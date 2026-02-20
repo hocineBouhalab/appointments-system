@@ -7,14 +7,16 @@ import {
 import "./clients.css";
 import useClientsStore from "../../store/clientsStore";
 import { HiOutlineUserGroup } from "react-icons/hi";
-import { HiPlus } from "react-icons/hi";
-
 import useAuthStore from "../../store/useAuthStore";
+import Swal from "sweetalert2";
 
 const ClientsCard = () => {
   const [showMenu, setShowMenu] = useState(null);
   const user = useAuthStore((state) => state.user);
   const fetchClient = useClientsStore((state) => state.fetchClient);
+
+  const deleteClient = useClientsStore((state) => state.deleteClient);
+
   useEffect(() => {
     if (user?.uid) {
       const unsub = fetchClient(user.uid);
@@ -44,7 +46,7 @@ const ClientsCard = () => {
                     </h3>
                     <p className="text-[12px] text-slate-400 font-medium">
                       Joined <span></span>
-                       {new Date(client.joinedAt).toLocaleDateString("en-US", {
+                      {new Date(client.joinedAt).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
                       })}
@@ -65,10 +67,41 @@ const ClientsCard = () => {
 
                   {showMenu === client.id && (
                     <div className="absolute right-0 mt-1 w-28 bg-white rounded-xl shadow-xl border border-slate-50 z-50 py-1 overflow-hidden">
-                      <button className="w-full text-left px-3 py-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
-                        Edit
+                      <button className="w-full text-left px-3 py-2 text-[13px] cursor-pointer font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                        View history
                       </button>
-                      <button className="w-full text-left px-3 py-2 text-[13px] font-semibold text-red-500 hover:bg-red-50 transition-colors">
+                      <button
+                        className="w-full text-left px-3 py-2 text-[13px] cursor-pointer font-semibold text-red-500 hover:bg-red-50 transition-colors"
+                        onClick={() => {
+                          setShowMenu(null);
+                          Swal.fire({
+                            title: "Are you sure?",
+                            text: "You won't be able to revert this appointment!",
+                            icon: "warning",
+                            showCancelButton: true,
+                            confirmButtonColor: "#3085d6",
+                            cancelButtonColor: "#d33",
+                            confirmButtonText: "Yes, delete it!",
+                            cancelButtonText: "No, keep it",
+                            customClass: {
+                              popup: "rounded-xl",
+                              confirmButton: "rounded-lg",
+                              cancelButton: "rounded-lg",
+                            },
+                          }).then((result) => {
+                            if (result.isConfirmed) {
+                              deleteClient(client.id);
+                              Swal.fire({
+                                title: "Deleted!",
+                                text: "The appointment has been removed.",
+                                icon: "success",
+                                timer: 1500,
+                                showConfirmButton: false,
+                              });
+                            }
+                          });
+                        }}
+                      >
                         Delete
                       </button>
                     </div>

@@ -17,7 +17,7 @@ const useClientsStore = create((set, get) => ({
     const all = get().clients;
     if (client.trim()) {
       const filtredClient = all.filter((cl) =>
-        cl.name.toLowerCase().includes(client.toLowerCase())
+        cl.name.toLowerCase().includes(client.toLowerCase()),
       );
       set({ clientsFiltred: filtredClient });
     } else {
@@ -27,6 +27,23 @@ const useClientsStore = create((set, get) => ({
 
   updateClientWithAppointment: async (info, user, now) => {
     await clientsService.updateClientWithAppointment(info, user, now);
+  },
+
+  calcNewClients: (clients) => {
+    const date = new Date().getDate();
+    const filter = clients.filter((app) => {
+      return new Date(app.joinedAt).getDate() === date;
+    });
+    return filter.length;
+  },
+
+  deleteClient: async (clientId) => {
+    try {
+      await clientsService.deleteClient(clientId);
+      console.log("succes sending id to delete");
+    } catch (err) {
+      console.log("failed to send id to delete");
+    }
   },
 }));
 

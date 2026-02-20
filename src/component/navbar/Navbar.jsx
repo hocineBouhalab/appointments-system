@@ -11,7 +11,7 @@ import { useLocation } from "react-router-dom";
 import useSidebarToggle from "../sidebar/useSidebarToggle";
 
 const Navbar = () => {
-  const toggle = useNotificationsStore((state) => state.togglemodul);
+  const toggle = useAppointmentsStore((state)=> state.togglemodul)
   const ToggleNotifcation = useNotificationsStore(
     (state) => state.ToggleNotifcation,
   );
@@ -27,7 +27,7 @@ const Navbar = () => {
   );
   const logout = useAuthStore((state) => state.logout);
 
-  const ModulAdd = useNotificationsStore((state) => state.Modul);
+  const ModulAdd = useAppointmentsStore((state) => state.Modul);
   const notificationModul = useNotificationsStore(
     (state) => state.notificationModul,
   );

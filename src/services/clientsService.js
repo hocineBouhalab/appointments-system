@@ -10,6 +10,7 @@ import {
   addDoc,
   arrayUnion,
   increment,
+  deleteDoc,
 } from "firebase/firestore";
 
 export const clientsService = {
@@ -31,7 +32,7 @@ export const clientsService = {
     const q = query(
       clientCollection,
       where("uid", "==", user.uid),
-      where("number", "==", info.number)
+      where("number", "==", info.number),
     );
     const querySnapshot = await getDocs(q);
 
@@ -60,7 +61,18 @@ export const clientsService = {
         email: info.email,
       };
       const docRef = await addDoc(clientCollection, clientsInfo);
-      return { type: "created", id: docRef.id, data: clientsInfo };
+      // return { type: "created", id: docRef.id, data: clientsInfo };
+    }
+  },
+
+  deleteClient: async (clientId) => {
+    try {
+      const myCollection = collection(db, "clients");
+      const docRef = doc(myCollection, clientId);
+      await deleteDoc(docRef);
+      console.log("succes delete", clientId);
+    } catch (err) {
+      console.log("failed to delete client", err);
     }
   },
 };

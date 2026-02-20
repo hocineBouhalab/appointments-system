@@ -15,7 +15,6 @@ export const authService = {
   logout: async () => {
     try {
       await signOut(auth);
-      // setPersistence(auth, browserSessionPersistence);
       return true;
     } catch (error) {
       console.error("Logout error:", error.message);

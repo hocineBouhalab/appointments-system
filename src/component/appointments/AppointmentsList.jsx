@@ -5,6 +5,8 @@ import {
   MdOutlineDoneAll,
   MdOutlineClose,
 } from "react-icons/md";
+import { MdDelete } from "react-icons/md";
+import Swal from "sweetalert2";
 import { IoTimerOutline } from "react-icons/io5";
 import { BsThreeDots } from "react-icons/bs";
 import useAppointmentsStore from "../../store/appointmentsStore";
@@ -12,6 +14,7 @@ import useAuthStore from "../../store/useAuthStore";
 import FiltreStatus from "./FiltreStatus";
 import FiltreService from "./FiltreService";
 import "./appointments.css";
+import useServiceStore from "../../store/serviceStore";
 
 const AppointmentsList = () => {
   const [status, setStatus] = useState("All Status");
@@ -27,7 +30,18 @@ const AppointmentsList = () => {
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const user = useAuthStore((state) => state.user);
 
-  const handleConfirm = async (id, name, price) => {
+  const deletAppointment = useAppointmentsStore(
+    (state) => state.deletAppointment,
+  );
+
+  const editeBookingServiceConfirme = useServiceStore(
+    (state) => state.editeBookingServiceConfirme,
+  );
+  const editeBookingServiceCancel = useServiceStore(
+    (state) => state.editeBookingServiceCancel,
+  );
+
+  const handleConfirm = async (id, name, price, serviceId) => {
     const res = await confermBtn(id, {
       id: id,
       type: "confirmed",
@@ -40,9 +54,13 @@ const AppointmentsList = () => {
       }),
       uid: user.uid,
     });
+    const sendBookingDataService = await editeBookingServiceConfirme(
+      serviceId,
+      price,
+    );
   };
 
-  const handleCancel = async (id, name, price) => {
+  const handleCancel = async (id, name, price, serviceId) => {
     const res = await cancelBtn(id, {
       id: id,
       type: "cancelled",
@@ -55,6 +73,10 @@ const AppointmentsList = () => {
       }),
       uid: user.uid,
     });
+    const sendBookingDataService = await editeBookingServiceCancel(
+      serviceId,
+      price,
+    );
   };
 
   useEffect(() => {
@@ -68,7 +90,10 @@ const AppointmentsList = () => {
         <FiltreService onSelect={(service) => setService(service)} />
       </div>
 
-      <div className="w-full mt-3 bg-white rounded-2xl shadow-sm border border-slate-100" data-aos="fade-up">
+      <div
+        className="w-full mt-3 bg-white rounded-2xl shadow-sm border border-slate-100"
+        data-aos="fade-up"
+      >
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50/50 border-b border-slate-100">
@@ -96,6 +121,7 @@ const AppointmentsList = () => {
               sortData.map((doc, i) => (
                 <tr
                   key={doc.id}
+                  style={{ zIndex: openMenuId === doc.id ? 100 : 1 }}
                   className="appointment hover:bg-slate-50/80 transition-all group w-full"
                   data-aos="fade-up"
                   data-aos-delay={i * 60}
@@ -115,7 +141,7 @@ const AppointmentsList = () => {
                             size={14}
                             className="text-indigo-400"
                           />
-                          {doc.email}
+                          {doc.email || "No email yet"}
                         </p>
                       </div>
                     </div>
@@ -144,10 +170,10 @@ const AppointmentsList = () => {
                     <div
                       className={`flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black border w-26.5 uppercase transition-all ${
                         doc.status === "confirmed"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200" // أخضر للمؤكد
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : doc.status === "cancelled"
-                            ? "bg-rose-50 text-rose-700 border-rose-200" // أحمر للملغي
-                            : "bg-amber-50 text-amber-700 border-amber-200" // أصفر للمنتظر
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : "bg-amber-50 text-amber-700 border-amber-200"
                       }`}
                     >
                       {doc.status === "confirmed" && (
@@ -164,38 +190,89 @@ const AppointmentsList = () => {
                     <h1>${doc.price}</h1>
                   </td>
                   {/* Column 5: Action Menu */}
-                  <td className="px-6 py-4 text-right">
-                    <div className="edite inline-block">
+                  <td className="px-6 py-4 text-right overflow-visible">
+                    <div className="relative menu-container inline-block text-left">
                       <button
                         type="button"
-                        className="edite-btn"
+                        className="p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer "
                         onClick={() =>
                           setOpenMenuId(openMenuId === doc.id ? null : doc.id)
                         }
                       >
-                        <BsThreeDots size={18} />
+                        <BsThreeDots size={18} className="text-slate-600" />
                       </button>
+
                       {openMenuId === doc.id && (
-                        <div className="edite-menu shadow-xl border border-slate-100">
+                        <div
+                          className="absolute right-0 top-full mt-1 w-48 bg-white shadow-2xl z-999 border border-slate-100 rounded-xl py-2 animate-in fade-in zoom-in duration-150"
+                          style={{
+                            position: "absolute",
+                            right: 0,
+                            top: "100%",
+                          }}
+                        >
                           <button
-                            type="button"
-                            className={`edite-item hover:bg-emerald-50 hover:text-emerald-700 transition-colors ${doc.status === "confirmed" ? "hidden" : ""}`}
+                            className={`w-full px-4 py-2 text-sm text-left flex items-center gap-2 cursor-pointer hover:bg-emerald-50 hover:text-emerald-700 ${doc.status === "confirmed" ? "hidden" : ""}`}
                             onClick={() => {
-                              handleConfirm(doc.id, doc.name, doc.price);
+                              handleConfirm(
+                                doc.id,
+                                doc.name,
+                                doc.price,
+                                doc.serviceId,
+                              );
                               setOpenMenuId(null);
                             }}
                           >
-                            Confirm Appointment
+                            <MdOutlineDoneAll size={16} /> Confirm
+                          </button>
+                          <button
+                            className={`w-full px-4 py-2 text-sm text-left flex items-center gap-2 cursor-pointer hover:bg-rose-50 hover:text-rose-700 ${doc.status === "cancelled" ? "hidden" : ""}`}
+                            onClick={() => {
+                              handleCancel(
+                                doc.id,
+                                doc.name,
+                                doc.price,
+                                doc.serviceId,
+                              );
+                              setOpenMenuId(null);
+                            }}
+                          >
+                            <MdOutlineClose size={16} /> Cancel
                           </button>
                           <button
                             type="button"
-                            className={`edite-item hover:bg-rose-50 hover:text-rose-700 transition-colors ${doc.status === "cancelled" ? "hidden" : ""}`}
+                            className="w-full px-4 py-2 text-sm text-left flex items-center gap-2 cursor-pointer hover:bg-rose-50 hover:text-rose-700"
                             onClick={() => {
-                              handleCancel(doc.id, doc.name, doc.price);
                               setOpenMenuId(null);
+                              Swal.fire({
+                                title: "Are you sure?",
+                                text: "You won't be able to revert this appointment!",
+                                icon: "warning",
+                                showCancelButton: true,
+                                confirmButtonColor: "#3085d6",
+                                cancelButtonColor: "#d33",
+                                confirmButtonText: "Yes, delete it!",
+                                cancelButtonText: "No, keep it",
+                                customClass: {
+                                  popup: "rounded-xl",
+                                  confirmButton: "rounded-lg",
+                                  cancelButton: "rounded-lg",
+                                },
+                              }).then((result) => {
+                                if (result.isConfirmed) {
+                                  deletAppointment(doc.id);
+                                  Swal.fire({
+                                    title: "Deleted!",
+                                    text: "The appointment has been removed.",
+                                    icon: "success",
+                                    timer: 1500,
+                                    showConfirmButton: false,
+                                  });
+                                }
+                              });
                             }}
                           >
-                            Cancel Appointment
+                            <MdDelete size={16} /> Delete
                           </button>
                         </div>
                       )}

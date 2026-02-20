@@ -8,6 +8,7 @@ import {
   where,
   query,
   getCountFromServer,
+  deleteDoc,
 } from "firebase/firestore";
 import useNotificationsStore from "../store/notificationsStore";
 
@@ -32,26 +33,36 @@ export const appointmentsService = {
     return snapshot.data().count;
   },
 
-  addAppointment: async (info, user, now , item) => {
+  addAppointment: async (info, user, now, item) => {
     const myCollection = collection(db, "appoinetments");
     const docRef = await addDoc(myCollection, {
       ...info,
       adedBy: user.displayName,
       createdAt: now,
     });
-    useNotificationsStore.getState().addNotification(item)
+    useNotificationsStore.getState().addNotification(item);
   },
 
-  confirmAppointment: async (itemId , item) => {
+  confirmAppointment: async (itemId, item) => {
     const docref = doc(db, "appoinetments", itemId);
     await updateDoc(docref, { status: "confirmed" });
-    useNotificationsStore.getState().addNotification(item)
+    useNotificationsStore.getState().addNotification(item);
   },
 
-  cancelAppointment: async (itemId , item) => {
+  cancelAppointment: async (itemId, item) => {
     const docref = doc(db, "appoinetments", itemId);
     await updateDoc(docref, { status: "cancelled" });
-        useNotificationsStore.getState().addNotification(item)
+    useNotificationsStore.getState().addNotification(item);
+  },
 
+  deletAppointment: async (docId) => {
+    try {
+      const myCollection = collection(db, "appoinetments");
+      const docRef = doc(myCollection, docId);
+      await deleteDoc(docRef);
+      console.log("succesful delete appointment", docId);
+    } catch (err) {
+      console.log("failed to delete appointment", err);
+    }
   },
 };

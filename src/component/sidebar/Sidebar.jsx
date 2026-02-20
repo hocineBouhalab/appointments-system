@@ -92,7 +92,7 @@ const Sidebar = () => {
               </div>
 
               <div className="link">
-                <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('services') ? "active" : ""}`}>
+                <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('/services') ? "active" : ""}`}>
                   <FaRegFolder className="icn-link" />
                   <span className={`${sidestatus && "hid-link"}`}>Services</span>
                 </Link>

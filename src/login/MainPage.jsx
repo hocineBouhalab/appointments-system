@@ -49,7 +49,7 @@ const MainPage = () => {
       <div className="warning">Under development</div>
       <div className="min-h-screen bg-white text-[#1a1a1a] font-['Plus_Jakarta_Sans'] antialiased">
         {/* --- 1. Navbar --- */}
-        <nav className="fixed top-0 left-0 right-0 z-[100] bg-white/80 backdrop-blur-md border-b border-slate-100 py-4 px-6 md:px-12">
+        <nav className="fixed top-0 left-0 right-0 z-100 bg-white/80 backdrop-blur-md border-b border-slate-100 py-4 px-6 md:px-12">
           <div className="max-w-7xl mx-auto flex justify-between items-center">
             {/* Logo */}
             <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ const MainPage = () => {
           </div>
 
           <h1
-            className="text-4xl sm:text-7xl md:text-8xl font-black text-[#1a1a1a] leading-[1] tracking-tighter mb-10 font-['Playfair_Display']"
+            className="text-4xl sm:text-7xl md:text-8xl font-black text-[#1a1a1a] leading-none tracking-tighter mb-10 font-['Playfair_Display']"
             data-aos="fade-up"
             data-aos-delay="100"
           >

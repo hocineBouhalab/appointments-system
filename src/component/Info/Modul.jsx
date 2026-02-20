@@ -1,16 +1,23 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
-import useNotificationsStore from "../../store/notificationsStore";
+import useServiceStore from "../../store/serviceStore";
+import Swal from "sweetalert2";
 
 const Modul = () => {
-  const toggle = useNotificationsStore((state) => state.togglemodul);
+  const services = useServiceStore((state) => state.services);
+  const fetchService = useServiceStore((state) => state.fetchService);
+  const serviceFiltred = services.filter((sr) => sr.isActive === true);
+  const data = useAppointmentsStore((state) => state.Appointments);
+
+  const toggle = useAppointmentsStore((state) => state.togglemodul);
   const addAppointements = useAppointmentsStore(
     (state) => state.addAPpointements,
   );
-  const addNotification = useNotificationsStore(
-    (state) => state.addNotification,
-  );
+  useEffect(() => {
+    fetchService();
+  }, []);
+
   const uid = useAuthStore((state) => state.user);
   const [value, setvalue] = useState({
     date: "",
@@ -20,14 +27,49 @@ const Modul = () => {
     number: "",
     price: "",
     time: "",
+    serviceId: "",
     status: "pending",
   });
 
   const submit = async (e) => {
     e.preventDefault();
+
+    const selectedDate = new Date(value.date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (selectedDate < today) {
+      toggle();
+      Swal.fire({
+        icon: "error",
+        title: "Invalid Date",
+        text: "You cannot select a date in the past.",
+        confirmButtonColor: "#ef4444",
+        timer: 3000,
+        timerProgressBar: true,
+        didOpen: (alert) => {
+          alert.style.zIndex = "10000";
+        },
+      });
+      return;
+    }
+
+    const isTimeSlotTaken = data.some((app) => {
+      return app.date === value.date && app.time === value.time && app.status === "pending"
+    });
+    if (isTimeSlotTaken) {
+      toggle();
+      Swal.fire({
+        icon: "warning",
+        title: "Appointment Conflict",
+        text: "This time slot is already reserved for a pending appointment.",
+        confirmButtonColor: "#f59e0b",
+      });
+      return;
+    }
+
     if (value) {
       const result = await addAppointements({ ...value, uid: uid?.uid }, uid, {
-        
         type: "pending",
         title: "New Appointment Added",
         clientName: value.name,
@@ -48,22 +90,23 @@ const Modul = () => {
         number: "",
         price: "",
         time: "",
+        serviceId: "",
         status: "pending",
       });
     }
     toggle();
   };
 
-  const SERVICES = [
-    "Web Development",
-    "Mobile App",
-    "UI/UX Design",
-    "Consultation",
-  ];
-
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-md z-9999 flex items-center justify-center p-4" data-aos="fade">
-      <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden transform transition-all max-h-[95vh] overflow-y-auto" data-aos="zoom-in" data-aos-delay="80">
+    <div
+      className="fixed inset-0 bg-black/40 backdrop-blur-md z-9999 flex items-center justify-center p-4"
+      data-aos="fade"
+    >
+      <div
+        className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden transform transition-all max-h-[95vh] overflow-y-auto"
+        data-aos="zoom-in"
+        data-aos-delay="80"
+      >
         <div className="bg-blue-600 p-4 text-white text-center">
           <h2 className="text-xl font-bold">Add New Appointment</h2>
           <p className="text-blue-100 text-xs">
@@ -91,14 +134,13 @@ const Modul = () => {
 
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
-              Email
+              Email (opional)
             </label>
             <input
               type="email"
               name="Email"
               className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition text-sm"
               placeholder="e.g. Contact@gmail.com"
-              required
               maxLength={40}
               onChange={(e) => setvalue({ ...value, email: e.target.value })}
             />
@@ -113,14 +155,23 @@ const Modul = () => {
               className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition cursor-pointer text-sm"
               required
               value={value.service}
-              onChange={(e) => setvalue({ ...value, service: e.target.value })}
+              onChange={(e) => {
+                const serviceId = e.target.value;
+                const serviceName = services.find((s) => s.id === serviceId);
+
+                setvalue({
+                  ...value,
+                  serviceId: serviceId,
+                  service: serviceName?.name,
+                });
+              }}
             >
               <option value="" disabled>
                 Select a service
               </option>
-              {SERVICES.map((service) => (
-                <option key={service} value={service}>
-                  {service}
+              {serviceFiltred.map((service) => (
+                <option key={service.id} value={service.id}>
+                  {service.name.charAt(0).toUpperCase() + service.name.slice(1)}
                 </option>
               ))}
             </select>
@@ -150,7 +201,6 @@ const Modul = () => {
               />
             </div>
           </div>
-
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">

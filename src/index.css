@@ -2,25 +2,56 @@
 .warning {
   position: absolute;
   z-index: 9999;
-  
+
   top: 72px;
   left: 50%;
   transform: translateX(-50%);
-  
-  background-color: rgba(245, 226, 55, 0.9); 
-  backdrop-filter: blur(4px); 
+
+  background-color: rgba(245, 226, 55, 0.9);
+  backdrop-filter: blur(4px);
   border: 1px solid rgba(0, 0, 0, 0.05);
-  border-radius: 12px; 
-  
+  border-radius: 12px;
+
   font-size: 11px;
   font-weight: 600;
   padding: 4px;
   color: #000;
-  white-space: nowrap; 
+  white-space: nowrap;
   animation: warningPulse 2s infinite ease-in-out;
 }
 
 @keyframes warningPulse {
-  0%, 100% { transform: translateX(-50%) scale(0.99); opacity: 0.9; }
-  50% { transform: translateX(-50%) scale(1.04); opacity: 1; }
+  0%,
+  100% {
+    transform: translateX(-50%) scale(0.99);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(-50%) scale(1.04);
+    opacity: 1;
+  }
+}
+
+/* 1. إزالة الإطار عن الحاوية التي تولدها Recharts */
+.recharts-wrapper {
+  outline: none !important;
+}
+
+/* 2. إزالة الإطار عن سطح الرسم (عنصر الـ SVG) */
+.recharts-surface {
+  outline: none !important;
+}
+
+/* 3. إزالة الإطار عن أي مسار أو شكل داخل الرسم البياني عند النقر */
+.recharts-curve,
+.recharts-rectangle,
+.recharts-sector,
+.recharts-pie-sector {
+  outline: none !important;
+}
+
+/* 4. منع ظهور الظل الأزرق الافتراضي في متصفحات الموبايل (Chrome/Safari) */
+svg {
+  -webkit-tap-highlight-color: transparent;
+  outline: none !important;
 }

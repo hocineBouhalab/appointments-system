@@ -19,15 +19,20 @@ import { auth } from "./firebase";
 import { useLocation } from "react-router-dom";
 import AOS from "aos";
 import Service from "./component/servicees/Service";
+import useAppointmentsStore from "./store/appointmentsStore";
+import useServiceStore from "./store/serviceStore";
+import ServiceModal from "./component/servicees/ServiceModul";
+
 
 function App() {
-  const status = useNotificationsStore((state) => state.Modul);
+  const status = useAppointmentsStore((state) => state.Modul);
   const notificationModul = useNotificationsStore(
     (state) => state.notificationModul,
   );
   const loading = useAuthStore((state) => state.loading);
   const initAuth = useAuthStore((state) => state.initAuth);
   const user = useAuthStore((state) => state.user);
+  const serviceModul = useServiceStore((state)=> state.serviceModul)
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -106,6 +111,7 @@ function App() {
                 element={
                   <>
                     <Service /> {status && <Modul />}
+                    {serviceModul && <ServiceModal/>}
                   </>
                 }
               />

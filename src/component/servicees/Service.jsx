@@ -1,15 +1,61 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import "./service.css";
 import { IoIosAdd } from "react-icons/io";
 import { FaDollarSign } from "react-icons/fa6";
-import { CiSearch } from "react-icons/ci";
 import { LuBriefcase } from "react-icons/lu";
 import { LiaCheckCircle } from "react-icons/lia";
 import { LuTrendingUp } from "react-icons/lu";
-
-
+import ServiceCard from "./ServiceCard";
+import useServiceStore from "../../store/serviceStore";
+import useAppointmentsStore from "../../store/appointmentsStore";
+import useAuthStore from "../../store/useAuthStore";
 
 const Service = () => {
+  const toggleModul = useServiceStore((state) => state.ToggleService);
+  const fetchCategory = useServiceStore((state) => state.fetchCategory);
+  const fetchService = useServiceStore((state) => state.fetchService);
+  const category = useServiceStore((state) => state.category);
+  const filterServiceByCategoryStatus = useServiceStore(
+    (state) => state.filterServiceByCategoryStatus,
+  );
+  const [searchFilter, setSearchFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+
+  const appointments = useAppointmentsStore((state) => state.Appointments);
+  const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
+
+  const services = useServiceStore((state) => state.services);
+  const total = useServiceStore((state) => state.total);
+  const totalServicesActiveFN = useServiceStore(
+    (state) => state.totalServicesActive,
+  );
+  const avrPrice = useServiceStore((state) => state.avrPrice);
+  const avgPriceServicesFN = useServiceStore((state) => state.avgPriceServices);
+
+  const user = useAuthStore((state) => state.user);
+
+  useEffect(() => {
+    if (user) {
+      fetchAppoint(user.uid);
+    }
+    fetchCategory();
+    fetchService();
+    totalServicesActiveFN();
+  }, []);
+
+  useEffect(() => {
+    filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
+  }, [searchFilter, statusFilter, categoryFilter]);
+
+  useEffect(() => {
+    if (total > 0 && services?.length > 0) {
+      avgPriceServicesFN(services);
+    }
+  }, [total, services]);
+
+  const servicesActive = services.filter((sr) => sr.isActive === true);
+
   return (
     <>
       <div className="service section">
@@ -18,7 +64,10 @@ const Service = () => {
             <h1>Services</h1>
             <p>Manage your service offerings and pricing</p>
           </div>
-          <button className="flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0">
+          <button
+            onClick={() => toggleModul()}
+            className="flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0"
+          >
             <IoIosAdd className="icn-add" />
             <span className="lg:inline">Add Service</span>
           </button>
@@ -33,7 +82,7 @@ const Service = () => {
               <p>Total Services</p>
               <LuBriefcase className="cart-icn text-blue-600" />
             </div>
-            <h1 className="text-blue-600">50</h1>
+            <h1 className="text-blue-600">{services?.length || 0}</h1>
           </div>
           <div
             className="cart-service shadow-lg rounded-xl"
@@ -44,7 +93,7 @@ const Service = () => {
               <p>Active</p>
               <LiaCheckCircle className="cart-icn text-lg text-green-600" />
             </div>
-            <h1 className="text-green-600">50</h1>
+            <h1 className="text-green-600">{servicesActive?.length || 0}</h1>
           </div>
           <div
             className="cart-service shadow-lg rounded-xl"
@@ -55,7 +104,7 @@ const Service = () => {
               <p>Total Bookings</p>
               <LuTrendingUp className="cart-icn text-cyan-500" />
             </div>
-            <h1 className="text-cyan-500">50</h1>
+            <h1 className="text-cyan-500">{appointments?.length || 0}</h1>
           </div>
           <div
             className="cart-service shadow-lg rounded-xl"
@@ -66,76 +115,46 @@ const Service = () => {
               <p>Avg. Price</p>
               <FaDollarSign className="cart-icn text-orange-400" />
             </div>
-            <h1 className="text-orange-400">50</h1>
+            <h1 className="text-orange-400">{avrPrice}</h1>
           </div>
         </div>
-        <div className="flex flex-row mt-6 items-center gap-2 mb-6 bg-white p-1 rounded-xl shadow-sm border border-slate-100 w-full h-13 overflow-hidden">
-          <div className="relative flex-1">
-            <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-              <CiSearch className="text-slate-400 text-base" />
-            </div>
-            <input
-              type="text"
-              placeholder="Search..."
-              className="block w-full h-10 pl-9 pr-2 py-1.5 bg-slate-50 border-none rounded-lg text-[15px] text-slate-700 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/10 focus:bg-white transition-all outline-none"
-              // onChange={(e) => searchClients(e.target.value)}
-            />
-          </div>
-
-          <div className="h-6 w-px bg-slate-100"></div>
-
-          <div className="relative flex items-center min-w-25">
+        <div className="Search-Form shadow-md bg-white rounded-xl h-16 gap-12 my-4 flex items-center justify-between px-5 ">
+          <input
+            type="text"
+            placeholder="Search for Services..."
+            onChange={(e) => setSearchFilter(e.target.value)}
+            className="w-full h-10 pl-6 rounded-lg outline-none border border-blue-200 "
+          />
+          <div className="flex gap-2.5 ">
             <select
-              className="w-full bg-transparent text-slate-500 font-bold text-[11px] py-1.5 pl-2 pr-6 outline-none cursor-pointer hover:text-blue-600 transition-colors appearance-none"
-              // onChange={(e) => console.log("Filter by:", e.target.value)}
+              className=" selectService outline-none h-10 rounded-lg px-2 cursor-pointer border border-gray-300 "
+              onChange={(e) => setCategoryFilter(e.target.value)}
             >
-              <option value="all">All</option>
-              <option value="recent">Recent</option>
-              <option value="top">Top</option>
+              <option>All Category</option>
+              {category &&
+                category.map((c) => (
+                  <option key={c.id} value={c.categoryName}>
+                    {c.categoryName}
+                  </option>
+                ))}
+              {category.length === 0 && (
+                <option disabled selected>
+                  no category
+                </option>
+              )}
             </select>
-
-            <div className="absolute right-1 pointer-events-none">
-              <svg
-                className="w-2.5 h-2.5 text-slate-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </div>
-          </div>
-          <div className="relative flex items-center min-w-25">
             <select
-              className="w-full bg-transparent text-slate-500 font-bold text-[11px] py-1.5 pl-2 pr-6 outline-none cursor-pointer hover:text-blue-600 transition-colors appearance-none"
-              // onChange={(e) => console.log("Filter by:", e.target.value)}
+              className=" selectService outline-none h-10 rounded-lg px-2 cursor-pointer border border-gray-300 "
+              onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <option value="all">All</option>
-              <option value="recent">Recent</option>
-              <option value="top">Top</option>
+              <option value="All Status">All Status</option>
+              <option value="Active">Active</option>
+              <option value="InActive">InActive</option>
             </select>
-
-            <div className="absolute right-1 pointer-events-none">
-              <svg
-                className="w-2.5 h-2.5 text-slate-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </div>
           </div>
+        </div>
+        <div className="services-cards flex justify-center flex-wrap gap-5 ">
+          <ServiceCard />
         </div>
       </div>
     </>

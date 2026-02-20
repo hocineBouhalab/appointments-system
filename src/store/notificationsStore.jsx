@@ -4,7 +4,6 @@ import { create } from "zustand";
 const useNotificationsStore = create((set, get) => ({
   notification: [],
   notificationModul: false,
-  Modul: false,
 
   addNotification: (item) =>
     set((state) => ({ notification: [item, ...state.notification] })),
@@ -14,7 +13,6 @@ const useNotificationsStore = create((set, get) => ({
 
   clearNotification: () => set(() => ({ notification: [] })),
 
-  togglemodul: () => set((state) => ({ Modul: !state.Modul })),
 }));
 
 export default useNotificationsStore;

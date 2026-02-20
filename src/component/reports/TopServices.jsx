@@ -1,19 +1,26 @@
-import React from "react";
+import React, { useEffect, useMemo } from "react";
 import "./topservices.css";
+import useServiceStore from "../../store/serviceStore";
 
+const TopServices = () => {
+  const services = useServiceStore((state) => state.services);
+  const fetchService = useServiceStore((state) => state.fetchService);
+  const servicesFiltred = useMemo(() => {
+    return [...services].sort((a, b) => {
+      return Number(b.totalBookingPrice) - Number(a.totalBookingPrice) || 0;
+    });
+  }, [services]);
 
-const TopServices = ({ services }) => {
-  const data =
-  services ||
-  [
-    { rank: 1, name: "Mobile Apps", revenue: 272000, bookings: 34, percent: 95, bar: "bar-blue" },
-    { rank: 2, name: "Web Development", revenue: 234500, bookings: 67, percent: 88, bar: "bar-teal" },
-    { rank: 3, name: "Cloud Architecture", revenue: 140000, bookings: 56, percent: 52, bar: "bar-green-orange" },
-    { rank: 4, name: "Brand Design", revenue: 106800, bookings: 89, percent: 42, bar: "bar-purple" },
-    { rank: 5, name: "Marketing", revenue: 84000, bookings: 112, percent: 30, bar: "bar-pink" },
-  ];
-  
-  const formatCurrency = (n) => `$${n.toLocaleString()}`;
+  const maxServiceRevenu = useMemo(() => {
+    if (services?.length === 0) return 0;
+    const max = Math.max(...services.map((s) => Number(s.totalBookingPrice)));
+    return max === 0 ? 1 : max;
+  }, [services]);
+
+  useEffect(() => {
+    fetchService();
+  }, []);
+
   return (
     <div className="topservices w-full h-full">
       <div className="ts-head">
@@ -21,24 +28,35 @@ const TopServices = ({ services }) => {
         <p>Performance of each service</p>
       </div>
       <div className="ts-list">
-        {data.map((item , index) => (
-          <div className="ts-row" key={item.rank}>
-            <div className="ts-row-head">
-              <div className="ts-left">
-                <span className="ts-rank">{index + 1}</span>
-                <span className="ts-name">{item.name}</span>
+        {servicesFiltred.map((item, index) => {
+          const percent =
+            (Number(item.totalBookingPrice) / maxServiceRevenu) * 100;
+          return (
+            <div className="ts-row" key={item.id}>
+              <div className="ts-row-head">
+                <div className="ts-left">
+                  <span className="ts-rank">{index + 1}</span>
+                  <span className="ts-name">{item.name}</span>
+                </div>
+                <div className="ts-right">
+                  <div className="ts-amount">${item.totalBookingPrice.toLocaleString() || 0}</div>
+                  <div className="ts-book">
+                    {item.totalBookingCount || 0} bookings
+                  </div>
+                </div>
               </div>
-              <div className="ts-right">
-                <div className="ts-amount">{formatCurrency(item.revenue)}</div>
-                <div className="ts-book">{item.bookings} bookings</div>
+              <div className="ts-progress">
+                <div className="ts-track" />
+                <div
+                  className={`ts-bar bar-blue`}
+                  style={{
+                    width: `${percent}%`,
+                  }}
+                />
               </div>
             </div>
-            <div className="ts-progress">
-              <div className="ts-track" />
-              <div className={`ts-bar ${item.bar}`} style={{ width: `${item.percent}%` }} />
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

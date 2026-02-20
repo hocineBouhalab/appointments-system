@@ -67,3 +67,37 @@
   margin-top: 7px;
   font-size: 14px;
 }
+
+.selectService {
+  background-color: #F6F7F9;
+  font-size: 14px;
+  padding-right: 15px;
+}
+
+.selectService option {
+  color: #265fda;
+}
+
+.selectForm {
+  background-color: #F6F7F9;
+}
+
+.service-card {
+  transition: .5s all;
+}
+
+.service-card:hover {
+  border: 1px solid rgba(0, 38, 255, 0.315) ;
+  transform: scale(1.018);
+}
+
+.add-category {
+  width: auto;
+  color: #265fda;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}

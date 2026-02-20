@@ -51,7 +51,7 @@ const NotificationPanel = () => {
                   </div>
 
                   <p className="p-notif-desc">
-                    {item.icon} Transaction for client <b>{item.clientName}</b>
+                    {item.icon} { item.type === "service" ? "Service Name" : "Transaction for client"} <b>{item.clientName}</b>
                     {item.amount && ` with amount of ${item.amount} $.`}
                   </p>
 

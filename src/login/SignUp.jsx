@@ -39,7 +39,7 @@ const SignUp = () => {
         uid: user.uid,
         displayName: name,
         email: email,
-        createdAt: new Date(),
+        createdAt: new Date().toISOString(),
         role: "admin",
       });
       console.log("Success! Account created and saved to DB.");

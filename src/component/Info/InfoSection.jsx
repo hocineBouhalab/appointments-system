@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./info.css";
+import Swal from "sweetalert2";
 import { LuCalendar } from "react-icons/lu";
 import { FaArrowTrendUp } from "react-icons/fa6";
 import { GoPeople } from "react-icons/go";
@@ -10,16 +11,17 @@ import { BsThreeDots } from "react-icons/bs";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useClientsStore from "../../store/clientsStore";
 import useAuthStore from "../../store/useAuthStore";
-import useNotificationsStore from "../../store/notificationsStore";
+import useServiceStore from "../../store/serviceStore";
+import useAnalyticsStore from "../../store/analyticsStore";
 
 const InfoSection = () => {
+  const toggle = useAppointmentsStore((state) => state.togglemodul);
+
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const data = useAppointmentsStore((state) => state.Appointments);
   const data2 = useAppointmentsStore((state) => state.filteredData);
   const user = useAuthStore((state) => state.user);
-  const addNotification = useNotificationsStore(
-    (state) => state.addNotification,
-  );
+
   const confermBtn = useAppointmentsStore((state) => state.confermBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const clients = useClientsStore((state) => state.clients);
@@ -29,20 +31,86 @@ const InfoSection = () => {
   const sortData = [...data2].sort((a, b) => {
     return new Date(b.date) - new Date(a.date);
   });
-
   const confirmeLength = data.filter((item) => item.status === "confirmed");
-  const total = confirmeLength.reduce((sum, item) => {
-    return sum + Number(item.price || 0);
-  }, 0);
   const pendingLength = data.filter((item) => item.status === "pending");
+
+  const calcNewClients = useClientsStore((state) => state.calcNewClients);
+
+  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
+  const calcGrouth = useAnalyticsStore((state) => state.calcGrouth);
+  const grouthPercent = useAnalyticsStore((state) => state.grouthPercent);
+
+  const deletAppointment = useAppointmentsStore(
+    (state) => state.deletAppointment,
+  );
+
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = date.getMonth();
+
+  const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
+  const total = useAnalyticsStore((state) => state.total);
+  const userData = useAnalyticsStore((state) => state.userData);
+  const updateTotal = useAnalyticsStore((state) => state.updateTotal);
+  const monthlyRevenu = useAnalyticsStore((state) => state.chartReport);
+  const grouthMonthPercent = useAnalyticsStore(
+    (state) => state.grouthMonthPercent,
+  );
+  const calcAppointmentsGrouth = useAnalyticsStore(
+    (state) => state.calcAppointmentsGrouth,
+  );
+
+  useEffect(() => {
+    const sendDatatoCalcGrouth = () => {
+      if (data.length > 0) {
+        calcAppointmentsGrouth(data);
+        console.log("send data succes");
+      } else {
+        console.log("still waiting data to send");
+      }
+    };
+    sendDatatoCalcGrouth();
+  }, [data]);
+
+  useEffect(() => {
+    const sendMonthlyRevenu = async () => {
+      const Revenu = monthlyRevenu(month, data);
+      const monthlyKey = `${year}-${month}`;
+      if (monthlyKey && Revenu) {
+        await updateTotal(monthlyKey, Revenu, user.uid);
+        return;
+      }
+    };
+    sendMonthlyRevenu();
+  }, [total, data]);
+
+  useEffect(() => {
+    if (user?.uid && total !== undefined) {
+      const unsub = fetchTotalUser(user.uid);
+      return () => unsub && unsub();
+    }
+  }, [user?.uid, total]);
+
+  useEffect(() => {
+    if (data.length > 0 && userData.length > 0) {
+      calcGrouth(data);
+    } else {
+      console.log("Still waiting for data:", {
+        dataLength: data.length,
+        hasRevenue: !!userData?.monthlyRevenu,
+      });
+    }
+  }, [data, userData]);
 
   useEffect(() => {
     if (user?.uid) {
       const unsubTrigger = trigger(user.uid);
       const unsubfetchClient = fetchClient(user.uid);
+      const unsubTotalRevenu = totalRevenu(user.uid);
       return () => {
         unsubTrigger && unsubTrigger();
         unsubfetchClient && unsubfetchClient();
+        unsubTotalRevenu && unsubTotalRevenu();
       };
     }
   }, [user?.uid]);
@@ -50,7 +118,14 @@ const InfoSection = () => {
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);
 
-  const handleConfirm = async (id, name, price) => {
+  const editeBookingServiceConfirme = useServiceStore(
+    (state) => state.editeBookingServiceConfirme,
+  );
+  const editeBookingServiceCancel = useServiceStore(
+    (state) => state.editeBookingServiceCancel,
+  );
+
+  const handleConfirm = async (id, name, price, serviceId) => {
     const res = await confermBtn(id, {
       id: id,
       type: "confirmed",
@@ -63,9 +138,13 @@ const InfoSection = () => {
       }),
       uid: user.uid,
     });
+    const sendBookingDataServcie = await editeBookingServiceConfirme(
+      serviceId,
+      price,
+    );
   };
 
-  const handleCancel = async (id, name, price) => {
+  const handleCancel = async (id, name, price, serviceId) => {
     const res = await cancelBtn(id, {
       id: id,
       type: "cancelled",
@@ -78,6 +157,10 @@ const InfoSection = () => {
       }),
       uid: user.uid,
     });
+    const sendBookingDataServcie = await editeBookingServiceCancel(
+      serviceId,
+      price,
+    );
   };
 
   return (
@@ -89,15 +172,23 @@ const InfoSection = () => {
             <p>Here's your activity summary for today</p>
           </div>
           <div className="carts">
-            <div className="card shadow-lg " data-aos="zoom-in" data-aos-delay="0">
+            <div
+              className="card shadow-lg "
+              data-aos="zoom-in"
+              data-aos-delay="0"
+            >
               <div className="card-info">
                 <h4>Total Appointments</h4>
                 <h1> {data?.length || 0} </h1>
-                <p>+12% from last month</p>
+                <p>+{grouthMonthPercent}% from last month</p>
               </div>
               <LuCalendar className="icn-calen" />
             </div>
-            <div className="card shadow-lg" data-aos="zoom-in" data-aos-delay="100">
+            <div
+              className="card shadow-lg"
+              data-aos="zoom-in"
+              data-aos-delay="100"
+            >
               <div className="card-info">
                 <h4>Confirmed</h4>
                 <h1>{confirmeLength?.length || 0}</h1>
@@ -107,19 +198,31 @@ const InfoSection = () => {
               </div>
               <FaArrowTrendUp className="icn-calen" />
             </div>
-            <div className="card shadow-lg " data-aos="zoom-in" data-aos-delay="200">
+            <div
+              className="card shadow-lg "
+              data-aos="zoom-in"
+              data-aos-delay="200"
+            >
               <div className="card-info">
                 <h4>Clients</h4>
                 <h1>{clients?.length || 0}</h1>
-                <p>+3 new clients</p>
+                <p>
+                  +{calcNewClients(clients) || 0} New{" "}
+                  {calcNewClients(clients) === 1 ? "Client" : "Clients"} this
+                  day{" "}
+                </p>
               </div>
               <GoPeople className="icn-calen" />
             </div>
-            <div className="card shadow-lg" data-aos="zoom-in" data-aos-delay="300">
+            <div
+              className="card shadow-lg"
+              data-aos="zoom-in"
+              data-aos-delay="300"
+            >
               <div className="card-info">
                 <h4>Revenue</h4>
-                <h1>${total ? total : 0}</h1>
-                <p>+8% growth</p>
+                <h1>${total ? total.toLocaleString() : 0}</h1>
+                <p>+{grouthPercent}% growth from last month</p>
               </div>
               <FaDollarSign className="icn-calen" />
             </div>
@@ -168,19 +271,22 @@ const InfoSection = () => {
             </div>
           </div>
           <div className="appointments-dashboard">
-            {sortData ? (
+            {sortData &&
               sortData.map((doc) => (
                 <div
                   className="appointment-dashboard hover:shadow-lg transition-all duration-300 "
                   key={doc.id}
                 >
                   <div className="name-logo">
-                    <div className="h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold shadow-sm">
+                    <div className="h-10 w-10 rounded-full bg-[#D1EAFB] flex items-center justify-center text-[#3A63EB] text-sm font-semibold shadow-sm">
                       {doc.name ? doc.name.slice(0, 2).toUpperCase() : "??"}
                     </div>
                     <div className="name">
                       <h2> {doc.name} </h2>
-                      <h3>{doc.service}</h3>
+                      <h3>
+                        {doc.service.charAt(0).toUpperCase() +
+                          doc.service.slice(1)}
+                      </h3>
                     </div>
                   </div>
                   <div className="time-date min-w-36 info-appionetment">
@@ -215,7 +321,12 @@ const InfoSection = () => {
                           type="button"
                           className={`edite-item cursor-pointer transition-all ${doc.status === "confirmed" ? "hidden" : ""} `}
                           onClick={() => {
-                            handleConfirm(doc.id, doc.name, doc.price);
+                            handleConfirm(
+                              doc.id,
+                              doc.name,
+                              doc.price,
+                              doc.serviceId,
+                            );
                             setOpenMenuId(null);
                           }}
                         >
@@ -225,22 +336,78 @@ const InfoSection = () => {
                           type="button"
                           className={`edite-item cursor-pointer transition-all ${doc.status === "cancelled" ? "hidden" : ""} `}
                           onClick={() => {
-                            handleCancel(doc.id, doc.name, doc.price);
+                            handleCancel(
+                              doc.id,
+                              doc.name,
+                              doc.price,
+                              doc.serviceId,
+                            );
                             setOpenMenuId(null);
                           }}
                         >
                           Cancel
                         </button>
+                        <button
+                          type="button"
+                          className="edite-item cursor-pointer text-red-600 hover:bg-red-50 transition-all"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            Swal.fire({
+                              title: "Are you sure?",
+                              text: "You won't be able to revert this appointment!",
+                              icon: "warning",
+                              showCancelButton: true,
+                              confirmButtonColor: "#3085d6",
+                              cancelButtonColor: "#d33",
+                              confirmButtonText: "Yes, delete it!",
+                              cancelButtonText: "No, keep it",
+                              customClass: {
+                                popup: "rounded-xl",
+                                confirmButton: "rounded-lg",
+                                cancelButton: "rounded-lg",
+                              },
+                            }).then((result) => {
+                              if (result.isConfirmed) {
+                                deletAppointment(doc.id);
+                                Swal.fire({
+                                  title: "Deleted!",
+                                  text: "The appointment has been removed.",
+                                  icon: "success",
+                                  timer: 1500,
+                                  showConfirmButton: false,
+                                });
+                              }
+                            });
+                          }}
+                        >
+                          Delete
+                        </button>
                       </div>
                     )}
                   </div>
                 </div>
-              ))
-            ) : (
-              <div>
-                <h2>
-                  "No confirmed appointments yet. Start by scheduling one!"
+              ))}
+            {sortData.length === 0 && (
+              <div
+                className="flex flex-col items-center justify-center py-12 px-4 text-center bg-gray-50/50 rounded-xl border-2 border-dashed border-gray-200"
+                data-aos="zoom-in"
+              >
+                <div className="bg-white p-4 rounded-full shadow-sm mb-4">
+                  <LuCalendar className="text-4xl text-blue-500 opacity-20" />
+                </div>
+                <h2 className="text-xl font-bold text-gray-800 mb-2">
+                  No Appointments Found
                 </h2>
+                <p className="text-gray-500 max-w-xs mx-auto mb-6">
+                  This space is looking a bit empty. Start by adding a new
+                  appointment to fill it!
+                </p>
+                <button
+                  onClick={() => toggle()}
+                  className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-white px-6 py-2 rounded-lg font-medium transition-all shadow-md active:scale-95"
+                >
+                  + Schedule Now
+                </button>
               </div>
             )}
           </div>

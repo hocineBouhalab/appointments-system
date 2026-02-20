@@ -41,3 +41,14 @@
   color: #374151;
   font-weight: 600;
 }
+
+.recharts-wrapper, 
+.recharts-surface {
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent; 
+}
+
+.recharts-pie-sector,
+.recharts-sector {
+    outline: none !important;
+}

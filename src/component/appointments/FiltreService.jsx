@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import useServiceStore from "../../store/serviceStore";
+
 const FiltreService = ({ onSelect }) => {
   const SERVICES = [
     "Web Development",
@@ -5,6 +8,13 @@ const FiltreService = ({ onSelect }) => {
     "UI/UX Design",
     "Consultation",
   ];
+
+  const services = useServiceStore((state)=> state.services)
+  const fetchService = useServiceStore((state)=> state.fetchService)
+
+  useEffect(()=> {
+    fetchService();
+  }, [])
 
   return (
     <div className="filter-container">
@@ -16,10 +26,10 @@ const FiltreService = ({ onSelect }) => {
           <option className="py-2" selected>
             All Service
           </option>
-          {SERVICES &&
-            SERVICES.map((ser, index) => (
+          {services &&
+            services.map((ser, index) => (
               <option key={index} className="py-2">
-                {ser}
+                {ser.name.charAt(0).toUpperCase() + ser.name.slice(1)}
               </option>
             ))}
         </select>

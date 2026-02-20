@@ -6,6 +6,9 @@ const useAppointmentsStore = create((set, get) => ({
   Appointments: [],
   filteredData: [],
   AllAppointmentsCount: 0,
+  Modul: false,
+
+  togglemodul: () => set((state) => ({ Modul: !state.Modul })),
 
   fetchAppoint: (uid) => {
     if (!uid) return;
@@ -25,7 +28,7 @@ const useAppointmentsStore = create((set, get) => ({
     const all = get().Appointments;
     const result = all.filter((app) => {
       const matchStatus = status === "All Status" || app.status === status;
-      const matchService = service === "All Service" || app.service === service;
+      const matchService = service === "All Service" || app.service === service.toLowerCase();
       return matchStatus && matchService;
     });
     set({ filteredData: result });
@@ -60,9 +63,9 @@ const useAppointmentsStore = create((set, get) => ({
     }
   },
 
-  confermBtn: async (itemId , item) => {
+  confermBtn: async (itemId, item) => {
     try {
-      await appointmentsService.confirmAppointment(itemId , item);
+      await appointmentsService.confirmAppointment(itemId, item);
       return true;
     } catch (error) {
       console.log("error faild to update", itemId);
@@ -70,9 +73,9 @@ const useAppointmentsStore = create((set, get) => ({
     }
   },
 
-  cancelBtn: async (itemID , item) => {
+  cancelBtn: async (itemID, item) => {
     try {
-      await appointmentsService.cancelAppointment(itemID , item);
+      await appointmentsService.cancelAppointment(itemID, item);
       return true;
     } catch (error) {
       console.log("failed to cancel ", itemID);
@@ -103,6 +106,15 @@ const useAppointmentsStore = create((set, get) => ({
         cancelled: daysApp.filter((app) => app.status === "cancelled").length,
       };
     });
+  },
+
+  deletAppointment: async (docId) => {
+    try {
+      await appointmentsService.deletAppointment(docId);
+      console.log("succesful send docId to delete in service");
+    } catch (err) {
+      console.log("failed to send docId to delete in service", err);
+    }
   },
 }));
 
