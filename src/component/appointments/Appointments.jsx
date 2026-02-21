@@ -4,6 +4,7 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 import AppointmentsList from "./AppointmentsList";
 
 import useAuthStore from "../../store/useAuthStore";
+import useAnalyticsStore from "../../store/analyticsStore";
 
 const Appointments = () => {
   const Appointments = useAppointmentsStore((state) => state.Appointments);
@@ -12,7 +13,19 @@ const Appointments = () => {
   const confirmed = Appointments.filter((app) => app.status === "confirmed");
   const pending = Appointments.filter((app) => app.status === "pending");
   const cancelled = Appointments.filter((app) => app.status === "cancelled");
-  
+
+  const calcMonthlyAppointments = useAnalyticsStore(
+    (state) => state.calcMonthlyAppointments,
+  );
+
+  useEffect(() => {
+    if (Appointments && user?.uid) {
+      calcMonthlyAppointments(Appointments, user?.uid);
+    } else {
+      console.log("data still loading");
+    }
+  }, [Appointments]);
+
   useEffect(() => {
     if (user?.uid) {
       const unsub = trigger(user.uid);

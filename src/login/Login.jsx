@@ -25,6 +25,8 @@ const LoginUI = () => {
         setError("Email or password incorrect. Please try again.");
       } else if (err.code === "auth/network-request-failed") {
         setError("Network error. Check your connection.");
+      } else if(!password){
+        setError("Access Denied. Please Entre a valid password")
       } else {
         setError("Access Denied. Internal security error.");
         console.log("THE REAL ERROR CODE IS:", err.code);

@@ -57,7 +57,8 @@
   font-size: 20px;
 }
 
-.cart-service h3, .cart-service h3 span {
+.cart-service h3,
+.cart-service h3 span {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -69,7 +70,7 @@
 }
 
 .selectService {
-  background-color: #F6F7F9;
+  background-color: #f6f7f9;
   font-size: 14px;
   padding-right: 15px;
 }
@@ -79,15 +80,15 @@
 }
 
 .selectForm {
-  background-color: #F6F7F9;
+  background-color: #f6f7f9;
 }
 
 .service-card {
-  transition: .5s all;
+  transition: 0.5s all;
 }
 
 .service-card:hover {
-  border: 1px solid rgba(0, 38, 255, 0.315) ;
+  border: 1px solid rgba(0, 38, 255, 0.315);
   transform: scale(1.018);
 }
 
@@ -100,4 +101,102 @@
   align-items: center;
   gap: 12px;
   cursor: pointer;
+}
+
+/* =========================
+   Responsive Layout
+========================= */
+
+/* Large tablets */
+@media (max-width: 1200px) {
+  .service-carts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Tablets */
+@media (max-width: 992px) {
+  /* .service-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  } */
+
+  /* .service-head button {
+    width: 100%;
+    justify-content: center;
+  } */
+
+  .service-carts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .Search-Form {
+    height: auto !important;
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 15px !important;
+    padding: 20px !important;
+  }
+
+  .Search-Form input {
+    width: 100%;
+  }
+
+  .Search-Form > div {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .selectService {
+    width: 100%;
+  }
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+  .service-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .service-head button {
+    width: 100%;
+    justify-content: center;
+  }
+  .service {
+    padding: 15px;
+  }
+
+  .service-title h1 {
+    font-size: 22px;
+  }
+
+  .service-title p {
+    font-size: 13px;
+  }
+
+  .service-carts {
+    grid-template-columns: 1fr;
+    margin-top: 60px;
+  }
+
+  .cart-service {
+    padding: 18px;
+  }
+
+  .cart-service h1 {
+    font-size: 20px;
+  }
+
+  .Search-Form {
+    margin-top: 20px;
+  }
+
+  .services-cards {
+    gap: 15px !important;
+  }
 }

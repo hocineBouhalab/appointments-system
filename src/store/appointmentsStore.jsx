@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { appointmentsService } from "../services/appointmentsService";
 import { clientsService } from "../services/clientsService";
+import { analyticsService } from "../services/analyticsService";
+import { serviceOfService } from "../services/serviceOfService";
 
 const useAppointmentsStore = create((set, get) => ({
   Appointments: [],
@@ -28,7 +30,8 @@ const useAppointmentsStore = create((set, get) => ({
     const all = get().Appointments;
     const result = all.filter((app) => {
       const matchStatus = status === "All Status" || app.status === status;
-      const matchService = service === "All Service" || app.service === service.toLowerCase();
+      const matchService =
+        service === "All Service" || app.service === service.toLowerCase();
       return matchStatus && matchService;
     });
     set({ filteredData: result });
@@ -108,9 +111,10 @@ const useAppointmentsStore = create((set, get) => ({
     });
   },
 
-  deletAppointment: async (docId) => {
+  deletAppointment: async (docId, serviceid , price) => {
     try {
       await appointmentsService.deletAppointment(docId);
+      await serviceOfService.editeBookingServiceCancel(serviceid, price);
       console.log("succesful send docId to delete in service");
     } catch (err) {
       console.log("failed to send docId to delete in service", err);

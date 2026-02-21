@@ -94,7 +94,7 @@ const AppointmentsList = () => {
         className="w-full mt-3 bg-white rounded-2xl shadow-sm border border-slate-100"
         data-aos="fade-up"
       >
-        <table className="w-full text-left border-collapse">
+        <table className="w-full text-left border-collapse min-h-40">
           <thead>
             <tr className="bg-slate-50/50 border-b border-slate-100">
               <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500 w-[30%]">

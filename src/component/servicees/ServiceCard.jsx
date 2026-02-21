@@ -28,12 +28,12 @@ const ServiceCard = () => {
         filteredService.map((s) => (
           <div
             key={s.id}
-            className=" service-card bg-white border border-gray-100 rounded-xl p-5 shadow-sm hover:shadow-md  transition-shadow w-[32%]"
+            className="service-card bg-white border border-gray-100 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow w-full sm:w-[48%] lg:w-[38%]"
           >
             {/* Header: Title and Menu */}
             <div className="flex justify-between items-start mb-2">
               <h3 className="font-bold text-gray-800 text-lg leading-tight">
-                {s.name.charAt(0).toUpperCase() + s.name.slice(1) }
+                {s.name.charAt(0).toUpperCase() + s.name.slice(1)}
               </h3>
               <button className="text-gray-400 hover:text-gray-600">
                 <MoreHorizontal size={20} />

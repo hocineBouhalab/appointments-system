@@ -38,21 +38,21 @@ const Modul = () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    if (selectedDate < today) {
-      toggle();
-      Swal.fire({
-        icon: "error",
-        title: "Invalid Date",
-        text: "You cannot select a date in the past.",
-        confirmButtonColor: "#ef4444",
-        timer: 3000,
-        timerProgressBar: true,
-        didOpen: (alert) => {
-          alert.style.zIndex = "10000";
-        },
-      });
-      return;
-    }
+    // if (selectedDate < today) {
+    //   toggle();
+    //   Swal.fire({
+    //     icon: "error",
+    //     title: "Invalid Date",
+    //     text: "You cannot select a date in the past.",
+    //     confirmButtonColor: "#ef4444",
+    //     timer: 3000,
+    //     timerProgressBar: true,
+    //     didOpen: (alert) => {
+    //       alert.style.zIndex = "10000";
+    //     },
+    //   });
+    //   return;
+    // }
 
     const isTimeSlotTaken = data.some((app) => {
       return app.date === value.date && app.time === value.time && app.status === "pending"

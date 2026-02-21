@@ -28,16 +28,55 @@ export const analyticsService = {
     return unsubscribe;
   },
 
-  updateTotal: async (Monthkey, data, uid) => {
+  updateTotal: async (Monthkey, data, id) => {
     try {
       const myCollection = collection(db, "users");
-      const docRef = doc(myCollection, uid);
+      const docRef = doc(myCollection, id);
       await updateDoc(docRef, {
-        [`monthlyRevenu.${Monthkey}`]: data,
+        [`monthlyRevenu.${Monthkey}`]: Number(data),
       });
-      console.log("succes updating total");
     } catch (err) {
       console.log("failed to update total", err);
+    }
+  },
+
+  updateCurrentAppointmens: async (id, data, key) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, id);
+      const finalData = data || [];
+      await updateDoc(docRef, {
+        [`monthlyAppointments.${key}`]: finalData,
+      });
+    } catch (err) {
+      console.log("failed to update current appointments");
+    }
+  },
+
+  updateCurrentClients: async (id, data, key) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, id);
+      const finalData = data || [];
+      await updateDoc(docRef, {
+        [`monthlyClients.${key}`]:finalData ,
+      });
+      console.log("succesful update montly Clients");
+    } catch (err) {
+      console.log("failed to update current Clients");
+    }
+  },
+
+  updateCurrentAvg: async (id, data, key) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, id);
+      await updateDoc(docRef, {
+        [`monthlyAvg.${key}`]:Number(data),
+      });
+      console.log("succesful update montly Avg");
+    } catch (err) {
+      console.log("failed to update current Avg");
     }
   },
 
@@ -53,8 +92,6 @@ export const analyticsService = {
         }));
         ondata(data);
       });
-      console.log("succes fetching users data");
-
       return unsub;
     } catch (err) {
       console.log("failed to fetch users data");

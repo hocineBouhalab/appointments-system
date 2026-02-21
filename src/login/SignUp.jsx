@@ -41,6 +41,9 @@ const SignUp = () => {
         email: email,
         createdAt: new Date().toISOString(),
         role: "admin",
+        monthlyClients : [],
+        monthlyAppointments : [],
+        monthlyRevenu : [],
       });
       console.log("Success! Account created and saved to DB.");
       navigate("/dashboard");

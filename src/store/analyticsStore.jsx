@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { analyticsService } from "../services/analyticsService";
+import { serviceOfService } from "../services/serviceOfService";
 
 const useAnalyticsStore = create((set, get) => ({
   total: 0,
@@ -7,6 +8,8 @@ const useAnalyticsStore = create((set, get) => ({
   userData: [],
   grouthPercent: 0,
   grouthMonthPercent: 0,
+  grouthMonthClPercent: 0,
+  grouthMonthlyAvg: 0,
 
   totalRevenu: (uid) => {
     if (!uid) return;
@@ -21,10 +24,14 @@ const useAnalyticsStore = create((set, get) => ({
     const confirmedCount = appointments.filter(
       (app) => app.status === "confirmed",
     ).length;
-    set({
-      AvgOrderValue:
-        confirmedCount > 0 ? (total / confirmedCount).toFixed(2) : 0,
-    });
+
+    let Avg;
+    if (confirmedCount === 0) {
+      Avg = 0;
+    } else {
+      Avg = (total / confirmedCount).toFixed(2);
+    }
+    set({ AvgOrderValue: Avg });
   },
 
   chartReport: (month, appointments) => {
@@ -42,8 +49,8 @@ const useAnalyticsStore = create((set, get) => ({
 
   updateTotal: async (key, data, uid) => {
     try {
-      await analyticsService.updateTotal(key, data, uid);
-      console.log("succes sending total to service");
+      const finalData = Number(data) === 0 ? 0 : Number(data);
+      await analyticsService.updateTotal(key, finalData, uid);
     } catch (err) {
       console.log("failed to send total to service", err);
     }
@@ -53,11 +60,93 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       const unsub = analyticsService.fetchTotalUser(uid, (data) => {
         set({ userData: data });
+        console.log(data);
       });
 
       return unsub;
     } catch (err) {
       console.log("failed to load total from service");
+    }
+  },
+
+  calcMonthlyAppointments: async (appointments, uid) => {
+    const date = new Date();
+    const month = date.getMonth();
+    const year = date.getFullYear();
+    const key = `${year}-${month}`;
+
+    const filtredData = appointments.filter((app) => {
+      return (
+        new Date(app.date).getMonth() === month &&
+        new Date(app.date).getFullYear() === year
+      );
+    });
+    try {
+      await analyticsService.updateCurrentAppointmens(uid, filtredData, key);
+    } catch (err) {
+      console.log("failed to send monthly appointments to service");
+    }
+  },
+
+  calcMonthlyClients: async (clients, uid) => {
+    console.log(clients);
+
+    const date = new Date();
+    const month = date.getMonth();
+    const year = date.getFullYear();
+    const key = `${year}-${month}`;
+
+    const filtredClients = clients.filter((cl) => {
+      return (
+        new Date(cl.joinedAt).getMonth() === month &&
+        new Date(cl.joinedAt).getFullYear() === year
+      );
+    });
+
+    try {
+      await analyticsService.updateCurrentClients(uid, filtredClients, key);
+    } catch (err) {
+      console.log("failed to send monthly clients to service");
+    }
+  },
+
+  calcMonthlyAvg: async (appointments, uid) => {
+    console.log(appointments);
+
+    const date = new Date();
+    const month = date.getMonth();
+    const year = date.getFullYear();
+    const key = `${year}-${month}`;
+
+    const filtredApp = appointments.filter((app) => {
+      return (
+        new Date(app.date).getMonth() === month &&
+        new Date(app.date).getFullYear() === year &&
+        app.status === "confirmed"
+      );
+    });
+    console.log(filtredApp);
+
+    const finalFiltrage = filtredApp.length === 0 ? [] : filtredApp;
+
+    const avgRevenu = finalFiltrage.reduce((sum, item) => {
+      return sum + Number(item.price);
+    }, 0);
+
+    let avg;
+    if (filtredApp.length === 0) {
+      avg = 0;
+    } else {
+      avg = avgRevenu / filtredApp.length;
+    }
+
+    const finalAvg = avg === 0 ? 0 : avg;
+    console.log(finalAvg);
+
+    try {
+      await analyticsService.updateCurrentAvg(uid, finalAvg, key);
+    } catch (err) {
+      console.log("failed sending avgRevenu to service");
     }
   },
 
@@ -78,7 +167,6 @@ const useAnalyticsStore = create((set, get) => ({
     const key = `${currentYear}-${currentMonth}`;
 
     const currentMonthRevenue = Number(userData.monthlyRevenu[key]) || 0;
-    console.log("Current Month Revenue from Array[0]:", currentMonthRevenue);
 
     const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
     const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
@@ -105,19 +193,22 @@ const useAnalyticsStore = create((set, get) => ({
       finalPercentage = calcPercentage.toFixed(2);
     }
 
-    console.log("🚀 Success! Growth calculated:", finalPercentage);
     set({ grouthPercent: finalPercentage });
   },
 
   calcAppointmentsGrouth: (appointments) => {
+    const userData = get().userData;
+
     const date = new Date();
     const currentYear = date.getFullYear();
     const currentMonth = date.getMonth();
+    const key = `${currentYear}-${currentMonth}`;
+    console.log(key);
 
     const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
     const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
 
-    if (!appointments) {
+    if (!appointments || userData.length === 0) {
       console.log("no appointments yet");
       return;
     }
@@ -129,25 +220,115 @@ const useAnalyticsStore = create((set, get) => ({
       );
     }).length;
 
-    const currentMonthAppointements = appointments.filter((app) => {
-      return (
-        new Date(app.date).getMonth() === currentMonth &&
-        new Date(app.date).getFullYear() === currentYear
-      );
-    }).length;
+    if (!userData || userData.length === 0) {
+      console.log("no data yet");
+      return;
+    }
+    if (!userData[0]?.monthlyAppointments) {
+      return;
+    }
+    const currentMonthAppointements =
+      userData[0]?.monthlyAppointments[key] || [];
 
     let grouthPercentage = "0.00";
     if (lastMonthAppointments === 0) {
-      grouthPercentage = currentMonthAppointements > 0 ? "100.00" : "0.00";
+      grouthPercentage =
+        currentMonthAppointements.length > 0 ? "100.00" : "0.00";
     } else {
       const calcPercentage =
-        ((currentMonthAppointements - lastMonthAppointments) /
+        ((currentMonthAppointements.length - lastMonthAppointments) /
           lastMonthAppointments) *
         100;
       grouthPercentage = calcPercentage.toFixed(2);
     }
 
     set({ grouthMonthPercent: grouthPercentage });
+  },
+
+  calcClientsGrouth: (clients) => {
+    const userData = get().userData;
+
+    if (!userData) {
+      console.log("no data yet");
+      return;
+    }
+    console.log(userData);
+
+    const date = new Date();
+    const currentYear = date.getFullYear();
+    const currentMonth = date.getMonth();
+    const key = `${currentYear}-${currentMonth}`;
+
+    const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+    const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+
+    const lastMonthClients = clients.filter((cl) => {
+      return (
+        new Date(cl.joinedAt).getMonth() === targetMonth &&
+        new Date(cl.joinedAt).getFullYear === targetYear
+      );
+    }).length;
+
+    if (!userData[0]?.monthlyClients) {
+      return;
+    }
+
+    const currentMonthlyClients = userData[0].monthlyClients[key].length;
+
+    let grouthPercentage;
+
+    if (lastMonthClients === 0) {
+      grouthPercentage = currentMonthlyClients > 0 ? "100.00" : "0.00";
+    } else {
+      const calcPercentage =
+        ((currentMonthlyClients - lastMonthClients) / lastMonthClients) * 100;
+      grouthPercentage = calcPercentage.toFixed(2);
+    }
+    set({ grouthMonthClPercent: grouthPercentage });
+  },
+
+  calcAvgGrouth: (appointments) => {
+    const userData = get().userData;
+
+    if (!userData) {
+      console.log("no data yet");
+      return;
+    }
+
+    const date = new Date();
+    const month = date.getMonth();
+    const year = date.getFullYear();
+    const key = `${year}-${month}`;
+
+    const targetMonth = month === 0 ? 11 : month - 1;
+    const targetyear = month === 0 ? year - 1 : year;
+
+    const LastfiltredApp = appointments.filter((app) => {
+      return (
+        new Date(app.date).getMonth() === targetMonth &&
+        new Date(app.date).getFullYear() === targetyear &&
+        app.status === "confirmed"
+      );
+    });
+
+    const finalFiltrage = LastfiltredApp.length === 0 ? [] : LastfiltredApp;
+
+    const LastAvgRevenu = finalFiltrage.reduce((sum, item) => {
+      return sum + Number(item.price);
+    }, 0);
+
+    const currentAvg = userData[0].monthlyAvg[key];
+
+    let avgPersentage;
+
+    if (LastAvgRevenu === 0) {
+      avgPersentage = currentAvg > 0 ? "100.00" : "0.00";
+    } else {
+      const calcPersentage = (currentAvg - LastAvgRevenu) / LastAvgRevenu;
+      avgPersentage = calcPersentage.toFixed(2);
+    }
+
+    set({ grouthMonthlyAvg: avgPersentage });
   },
 }));
 

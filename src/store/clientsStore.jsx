@@ -45,6 +45,38 @@ const useClientsStore = create((set, get) => ({
       console.log("failed to send id to delete");
     }
   },
+
+  sortFiltredClients: (sortName = "Name") => {
+    const Data = get().clientsFiltred;
+    let sortedData;
+
+    switch (sortName) {
+      case "Name":
+        sortedData = [...Data].sort((a, b) => {
+          return a.name.localeCompare(b.name, "en", { sensitivity: "base" });
+        });
+        break;
+      case "Total Spent":
+        sortedData = [...Data].sort((a, b) => {
+          return b.totalSpent - a.totalSpent;
+        });
+        break;
+      case "Appointments":
+        sortedData = [...Data].sort((a, b) => {
+          return b.appointments.length - a.appointments.length;
+        });
+        break;
+      case "Last Vist":
+        sortedData = [...Data].sort((a, b) => {
+          return new Date(b.lastVisit) - new Date(a.lastVisit);
+        });
+        break;
+
+      default:
+        sortedData = Data;
+    }
+    set({ clientsFiltred: sortedData });
+  },
 }));
 
 export default useClientsStore;

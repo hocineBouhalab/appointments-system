@@ -1,24 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import useClientsStore from "../../store/clientsStore";
 
-
 export default function ClientFilterBar() {
-  const [selected, setSelected] = useState("All Clients");
+  const [selected, setSelected] = useState("Last Visit");
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-    const searchClients = useClientsStore((state) => state.searchClients);
+  const searchClients = useClientsStore((state) => state.searchClients);
+  const sortFiltredClients = useClientsStore(
+    (state) => state.sortFiltredClients,
+  );
 
+  const options = ["Last Vist" , "Name", "Total Spent", "Appointments"];
 
-  const options = [
-    "All Clients",
-    "Active Clients",
-    "Inactive Clients",
-  ];
+  useEffect(() => {
+    sortFiltredClients(selected);
+  }, [selected]);
 
   return (
     <div className="flex items-center justify-between gap-6 w-full">
-
       {/* 🔎 Search Bar */}
       <div className="relative flex-1 w-[60%]">
         <Search
@@ -53,8 +52,10 @@ export default function ClientFilterBar() {
         </div>
 
         {open && (
-          <div className="absolute mt-2 w-full bg-white border border-gray-200 
-                          rounded-xl shadow-lg overflow-hidden z-50">
+          <div
+            className="absolute mt-2 w-full bg-white border border-gray-200 
+                          rounded-xl shadow-lg overflow-hidden z-50"
+          >
             {options.map((option) => (
               <div
                 key={option}

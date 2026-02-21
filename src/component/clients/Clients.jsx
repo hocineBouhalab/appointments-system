@@ -8,13 +8,28 @@ import useClientsStore from "../../store/clientsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useAuthStore from "../../store/useAuthStore";
 import ClientFilterBar from "./Search";
+import useAppointmentsStore from "../../store/appointmentsStore";
 
 const Clients = () => {
   const clients = useClientsStore((state) => state.clients);
-  const searchClients = useClientsStore((state) => state.searchClients);
   const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
   const total = useAnalyticsStore((state) => state.total);
   const user = useAuthStore((state) => state.user);
+  const Appointments = useAppointmentsStore((state) => state.Appointments);
+  
+
+  const calcMonthlyAppointments = useAnalyticsStore(
+    (state) => state.calcMonthlyAppointments,
+  );
+
+  useEffect(() => {
+    if (Appointments && user?.uid) {
+      calcMonthlyAppointments(Appointments, user?.uid);
+    } else {
+      console.log("data still loading");
+    }
+  }, [Appointments]);
+
 
   useEffect(() => {
     if (user?.uid) {

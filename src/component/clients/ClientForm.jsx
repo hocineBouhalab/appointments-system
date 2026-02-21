@@ -37,7 +37,7 @@ const ClientsCard = () => {
             >
               <div className="flex justify-between items-start mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-[#1e40af] flex items-center justify-center text-white font-bold text-sm shrink-0">
+                  <div className="w-11 h-11 rounded-full bg-linear-to-br  from-blue-700 to-blue-400  flex items-center bg-l justify-center text-white font-bold text-sm shrink-0">
                     {client.name.toUpperCase().slice(0, 2)}
                   </div>
                   <div className="overflow-hidden">

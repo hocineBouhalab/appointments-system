@@ -53,54 +53,56 @@ const InfoSection = () => {
   const userData = useAnalyticsStore((state) => state.userData);
   const updateTotal = useAnalyticsStore((state) => state.updateTotal);
   const monthlyRevenu = useAnalyticsStore((state) => state.chartReport);
+  const calcMonthlyAppointments = useAnalyticsStore(
+    (state) => state.calcMonthlyAppointments,
+  );
   const grouthMonthPercent = useAnalyticsStore(
     (state) => state.grouthMonthPercent,
   );
   const calcAppointmentsGrouth = useAnalyticsStore(
     (state) => state.calcAppointmentsGrouth,
   );
-
-  useEffect(() => {
-    const sendDatatoCalcGrouth = () => {
-      if (data.length > 0) {
-        calcAppointmentsGrouth(data);
-        console.log("send data succes");
-      } else {
-        console.log("still waiting data to send");
-      }
-    };
-    sendDatatoCalcGrouth();
-  }, [data]);
+  let Revenu = monthlyRevenu(month , data)
 
   useEffect(() => {
     const sendMonthlyRevenu = async () => {
-      const Revenu = monthlyRevenu(month, data);
+      const Revenu = monthlyRevenu(month, data); 
+      console.log(Revenu);
+           
       const monthlyKey = `${year}-${month}`;
-      if (monthlyKey && Revenu) {
+      if (monthlyKey && Revenu || Revenu === 0) {
         await updateTotal(monthlyKey, Revenu, user.uid);
         return;
       }
     };
     sendMonthlyRevenu();
-  }, [total, data]);
+  }, [Revenu ,total, data]);
 
   useEffect(() => {
     if (user?.uid && total !== undefined) {
       const unsub = fetchTotalUser(user.uid);
       return () => unsub && unsub();
     }
-  }, [user?.uid, total]);
+  }, [user?.uid, total , data , clients]);
 
   useEffect(() => {
-    if (data.length > 0 && userData.length > 0) {
-      calcGrouth(data);
+    if (data && user?.uid) {
+      calcMonthlyAppointments(data, user?.uid);
     } else {
-      console.log("Still waiting for data:", {
-        dataLength: data.length,
-        hasRevenue: !!userData?.monthlyRevenu,
-      });
+      console.log("data still loading");
     }
-  }, [data, userData]);
+  }, [data]);
+
+  useEffect(() => {
+    if (data && user?.uid && userData.length > 0) {
+      calcGrouth(data);
+      console.log(data);
+      
+      calcAppointmentsGrouth(data);
+    } else {
+      console.log("data still loading");
+    }
+  }, [data, user?.uid , userData]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -180,7 +182,7 @@ const InfoSection = () => {
               <div className="card-info">
                 <h4>Total Appointments</h4>
                 <h1> {data?.length || 0} </h1>
-                <p>+{grouthMonthPercent}% from last month</p>
+                <p>{grouthMonthPercent}% from last month</p>
               </div>
               <LuCalendar className="icn-calen" />
             </div>
@@ -209,7 +211,7 @@ const InfoSection = () => {
                 <p>
                   +{calcNewClients(clients) || 0} New{" "}
                   {calcNewClients(clients) === 1 ? "Client" : "Clients"} this
-                  day{" "}
+                  day
                 </p>
               </div>
               <GoPeople className="icn-calen" />
@@ -368,7 +370,7 @@ const InfoSection = () => {
                               },
                             }).then((result) => {
                               if (result.isConfirmed) {
-                                deletAppointment(doc.id);
+                                deletAppointment(doc.id , doc.serviceId , doc.price);
                                 Swal.fire({
                                   title: "Deleted!",
                                   text: "The appointment has been removed.",

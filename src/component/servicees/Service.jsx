@@ -9,6 +9,7 @@ import ServiceCard from "./ServiceCard";
 import useServiceStore from "../../store/serviceStore";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
+import useAnalyticsStore from "../../store/analyticsStore";
 
 const Service = () => {
   const toggleModul = useServiceStore((state) => state.ToggleService);
@@ -34,6 +35,18 @@ const Service = () => {
   const avgPriceServicesFN = useServiceStore((state) => state.avgPriceServices);
 
   const user = useAuthStore((state) => state.user);
+
+  const calcMonthlyAppointments = useAnalyticsStore(
+    (state) => state.calcMonthlyAppointments,
+  );
+
+  useEffect(() => {
+    if (appointments && user?.uid) {
+      calcMonthlyAppointments(appointments, user?.uid);
+    } else {
+      console.log("data still loading");
+    }
+  }, [appointments]);
 
   useEffect(() => {
     if (user) {
