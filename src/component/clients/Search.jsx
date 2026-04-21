@@ -1,25 +1,39 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import useClientsStore from "../../store/clientsStore";
+import ProSelect from "../ui/ProSelect";
 
 export default function ClientFilterBar() {
-  const [selected, setSelected] = useState("Last Visit");
-  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState(
+    () => localStorage.getItem("clients-sort-option") || "Last Visit",
+  );
+  const [query, setQuery] = useState(
+    () => localStorage.getItem("clients-search-query") || "",
+  );
   const searchClients = useClientsStore((state) => state.searchClients);
-  const sortFiltredClients = useClientsStore(
-    (state) => state.sortFiltredClients,
+  const sortFilteredClients = useClientsStore(
+    (state) => state.sortFilteredClients,
   );
 
-  const options = ["Last Vist" , "Name", "Total Spent", "Appointments"];
+  const options = ["Last Visit", "Name", "Total Spent", "Appointments"];
 
   useEffect(() => {
-    sortFiltredClients(selected);
-  }, [selected]);
+    localStorage.setItem("clients-sort-option", selected);
+    sortFilteredClients(selected);
+  }, [selected, sortFilteredClients]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      searchClients(query);
+      localStorage.setItem("clients-search-query", query);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [query, searchClients]);
 
   return (
-    <div className="flex items-center justify-between gap-6 w-full">
-      {/* 🔎 Search Bar */}
-      <div className="relative flex-1 w-[60%]">
+    <div className="flex w-full flex-row items-center gap-2 md:gap-4">
+      <div className="relative flex-1 min-w-[10px]">
         <Search
           size={18}
           className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
@@ -27,50 +41,29 @@ export default function ClientFilterBar() {
         <input
           type="text"
           placeholder="Search clients..."
-          onChange={(e) => searchClients(e.target.value)}
-          className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 bg-white shadow-sm 
-                     focus:outline-none
-                     transition duration-200"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-11 pr-4 text-sm shadow-sm transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Clear search"
+          >
+            <X size={14} />
+          </button>
+        )}
       </div>
 
-      {/* 🎯 Custom Select */}
-      <div className="relative w-28 md:w-40 lg:w-64">
-        <div
-          onClick={() => setOpen(!open)}
-          className="flex items-center justify-between bg-white border border-gray-300 
-                     rounded-xl px-4 py-3 cursor-pointer shadow-sm hover:shadow-md 
-                     transition duration-200 text-[12px] md:text-[13px] lg:text-[15px] "
-        >
-          <span className="text-gray-800 font-medium">{selected}</span>
-          <ChevronDown
-            size={18}
-            className={`transition-transform duration-200 ${
-              open ? "rotate-180" : ""
-            }`}
-          />
-        </div>
-
-        {open && (
-          <div
-            className="absolute mt-2 w-full bg-white border border-gray-200 
-                          rounded-xl shadow-lg overflow-hidden z-50"
-          >
-            {options.map((option) => (
-              <div
-                key={option}
-                onClick={() => {
-                  setSelected(option);
-                  setOpen(false);
-                }}
-                className="px-4 py-3 hover:bg-indigo-50 hover:text-indigo-600 
-                           cursor-pointer transition duration-150"
-              >
-                {option}
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="relative w-32 md:w-36 lg:w-40 shrink-0">
+        <ProSelect
+          options={options.map((option) => ({ label: option, value: option }))}
+          value={selected}
+          onChange={setSelected}
+          placeholder="Sort by"
+        />
       </div>
     </div>
   );

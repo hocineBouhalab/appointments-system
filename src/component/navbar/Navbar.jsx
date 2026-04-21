@@ -7,8 +7,11 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 import useNotificationsStore from "../../store/notificationsStore";
 import useAuthStore from "../../store/useAuthStore";
 import { FiLogOut } from "react-icons/fi";
-import { useLocation } from "react-router-dom";
 import useSidebarToggle from "../sidebar/useSidebarToggle";
+import useAnalyticsStore from "../../store/analyticsStore";
+import { useTranslation } from "react-i18next";
+import { IoLanguageOutline } from "react-icons/io5";
+import { IoMenuOutline } from "react-icons/io5";
 
 const Navbar = () => {
   const toggle = useAppointmentsStore((state)=> state.togglemodul)
@@ -21,6 +24,11 @@ const Navbar = () => {
   );
   const user = useAuthStore((state) => state.user);
   const sidestatus = useSidebarToggle((state) => state.sidebar);
+  const toggleSidebar = useSidebarToggle((state) => state.togglesidebar);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const notificationsEnabled = userData?.notificationsEnabled ?? true;
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
 
   const notificationFiltred = notification.filter(
     (not) => not.uid === user.uid,
@@ -44,38 +52,70 @@ const Navbar = () => {
     };
   }, [scroll]);
 
+  const toggleLanguage = () => {
+    const newLang = i18n.language === 'ar' ? 'en' : 'ar';
+    i18n.changeLanguage(newLang);
+  };
+
   return (
     <>
       <div
-        className={`navbar flex items-center justify-between transition-all duration-300
-        ${sidestatus ? "w-full lg:w-[calc(100%-70px)] lg:left-17.5" : "w-full lg:w-[calc(100%-260px)] lg:left-65"}
+        className={`navbar flex items-center justify-between gap-2 md:gap-6 transition-all duration-300
+        ${sidestatus ? "w-full lg:w-[calc(100%-70px)] lg:start-[70px]" : "w-full lg:w-[calc(100%-260px)] lg:start-[260px]"}
       `}
       >
-        <div
-          className={`search-bar flex items-center transition-all flex-1 lg:flex-none
-          ml-14 lg:ml-0 
-        `}
-        >
-          <CiSearch className="icn-search shrink-0" />
+        <div className="flex items-center gap-2 md:gap-4 flex-none">
+          <button
+            onClick={toggleSidebar}
+            className="flex justify-center items-center w-10 h-10 bg-[#0F1729] shrink-0 text-white rounded-lg lg:hidden transition-all duration-300 shadow-md"
+          >
+            <IoMenuOutline size={22} />
+          </button>
+          
+          <div
+            className={`search-bar relative flex items-center transition-all w-[150px] sm:w-[240px] md:w-[320px] lg:w-[480px]`}
+          >
+          <CiSearch 
+            style={{ insetInlineStart: "14px" }}
+            className="absolute text-slate-400 text-[18px] shrink-0" 
+          />
           <input
-            className="w-full lg:w-107.5 max-w-full"
+            className="w-full"
+            style={{ 
+              paddingInlineStart: '42px',
+              paddingInlineEnd: '16px'
+            }}
             type="text"
-            placeholder="Search..."
+            placeholder={t('navbar.search')}
             onChange={(e) => searchAppointments(e.target.value)}
           />
         </div>
+        </div>
         <div className="warning">
-            Under development
+            {t('navbar.underDev')}
         </div>
 
         <div className="Add-btn flex items-center gap-2 lg:gap-5 shrink-0">
+          <button
+            onClick={toggleLanguage}
+            className="lang-toggle-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/50 border border-slate-700/50 text-slate-300 hover:bg-slate-700/60 hover:text-white transition-all text-xs font-bold cursor-pointer"
+            title={t('navbar.lang')}
+          >
+            <IoLanguageOutline size={16} />
+            <span className="hidden sm:inline">{t('navbar.lang')}</span>
+          </button>
+
           <div className="notification relative">
-            {notificationFiltred?.length > 0 && (
+            {notificationsEnabled && notificationFiltred?.length > 0 && (
               <span className="red-note">{notificationFiltred.length}</span>
             )}
             <span
-              onClick={() => ToggleNotifcation()}
-              className={`icn-bell cursor-pointer ${notificationFiltred?.length > 0 ? "icn-notification" : ""}`}
+              onClick={() => {
+                if (notificationsEnabled) {
+                  ToggleNotifcation();
+                }
+              }}
+              className={`icn-bell ${notificationsEnabled ? "cursor-pointer" : "opacity-45 cursor-not-allowed"} ${notificationsEnabled && notificationFiltred?.length > 0 ? "icn-notification" : ""}`}
             >
               <FaRegBell />
             </span>
@@ -86,7 +126,7 @@ const Navbar = () => {
             className="flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0"
           >
             <IoIosAdd className="icn-add" />
-            <span className="lg:inline">New Appointment</span>
+            <span className="lg:inline">{t('navbar.newAppointment')}</span>
           </button>
 
           <FiLogOut
@@ -103,22 +143,22 @@ const Navbar = () => {
             onClick={() => setIsLogoutModalOpen(false)}
           ></div>
           <div className="relative bg-white w-full max-w-sm rounded-3xl p-8 shadow-2xl text-center" data-aos="zoom-in" data-aos-delay="60">
-            <h3 className="text-2xl font-bold text-slate-800 mb-3">Sign Out</h3>
+            <h3 className="text-2xl font-bold text-slate-800 mb-3">{t('navbar.signOut')}</h3>
             <p className="text-slate-500 mb-8">
-              Are you sure you want to log out?
+              {t('navbar.signOutConfirm')}
             </p>
             <div className="flex gap-4">
               <button
                 onClick={() => logout()}
                 className="flex-1 px-6 py-3 rounded-2xl border-2 cursor-pointer border-slate-100 font-semibold"
               >
-                Yes
+                {t('common.yes')}
               </button>
               <button
                 onClick={() => setIsLogoutModalOpen(false)}
                 className="flex-1 px-6 py-3 rounded-2xl cursor-pointer bg-red-500 text-white font-semibold"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>

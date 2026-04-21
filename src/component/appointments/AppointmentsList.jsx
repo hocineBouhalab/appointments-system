@@ -15,8 +15,12 @@ import FiltreStatus from "./FiltreStatus";
 import FiltreService from "./FiltreService";
 import "./appointments.css";
 import useServiceStore from "../../store/serviceStore";
+import useAnalyticsStore from "../../store/analyticsStore";
+import { getCurrencySymbol } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
 
 const AppointmentsList = () => {
+  const { t } = useTranslation();
   const [status, setStatus] = useState("All Status");
   const [service, setService] = useState("All Service");
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -29,6 +33,8 @@ const AppointmentsList = () => {
   const confermBtn = useAppointmentsStore((state) => state.confermBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const user = useAuthStore((state) => state.user);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   const deletAppointment = useAppointmentsStore(
     (state) => state.deletAppointment,
@@ -41,11 +47,25 @@ const AppointmentsList = () => {
     (state) => state.editeBookingServiceCancel,
   );
 
+  const getHijriDate = (dateString) => {
+    if (!dateString) return "";
+    try {
+      const date = new Date(dateString);
+      return new Intl.DateTimeFormat('en-u-ca-islamic-uma-nu-latn', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      }).format(date);
+    } catch (e) {
+      return "";
+    }
+  };
+
   const handleConfirm = async (id, name, price, serviceId) => {
     const res = await confermBtn(id, {
       id: id,
       type: "confirmed",
-      title: "New Confirmed Appointment",
+      title: t('notifications.newConfirmed'),
       clientName: name,
       amount: price,
       timestamp: new Date().toLocaleTimeString([], {
@@ -64,7 +84,7 @@ const AppointmentsList = () => {
     const res = await cancelBtn(id, {
       id: id,
       type: "cancelled",
-      title: "New Cancelled Appointment ",
+      title: t('notifications.newCancelled'),
       clientName: name,
       amount: price,
       timestamp: new Date().toLocaleTimeString([], {
@@ -85,32 +105,32 @@ const AppointmentsList = () => {
 
   return (
     <>
-      <div className="filtre-appointments rounded-xl" data-aos="fade-up">
+      <div className="filtre-appointments" data-aos="fade-up">
         <FiltreStatus onSelect={(status) => setStatus(status)} />
         <FiltreService onSelect={(service) => setService(service)} />
       </div>
 
       <div
-        className="w-full mt-3 bg-white rounded-2xl shadow-sm border border-slate-100"
+        className="appointments-table-container relative z-10 w-full mt-3 overflow-x-auto bg-white rounded-2xl shadow-sm border border-slate-100"
         data-aos="fade-up"
       >
-        <table className="w-full text-left border-collapse min-h-40">
+        <table className="w-full text-start border-collapse min-h-40">
           <thead>
             <tr className="bg-slate-50/50 border-b border-slate-100">
               <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500 w-[30%]">
-                Clients
+                {t('appointments.tableClients')}
               </th>
               <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500 w-[20%]">
-                Service
+                {t('appointments.tableService')}
               </th>
               <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500 w-[20%]">
-                The appointment
+                {t('appointments.tableAppointment')}
               </th>
               <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500 w-[15%]">
-                Status
+                {t('appointments.tableStatus')}
               </th>
               <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500 w-[10%]">
-                Amount
+                {t('appointments.tableAmount')}
               </th>
               <th className="px-6 py-4 w-[5%]"></th>
             </tr>
@@ -141,7 +161,7 @@ const AppointmentsList = () => {
                             size={14}
                             className="text-indigo-400"
                           />
-                          {doc.email || "No email yet"}
+                          {doc.email || t('clients.noEmail')}
                         </p>
                       </div>
                     </div>
@@ -154,12 +174,15 @@ const AppointmentsList = () => {
                   </td>
                   {/* Column 3: Date & Time */}
                   <td className="px-6 py-4">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
-                        <HiOutlineCalendar className="text-slate-400" />
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
+                        <HiOutlineCalendar className="text-indigo-500" />
                         {doc.date}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
+                      <div className="text-[10px] text-indigo-600 font-semibold uppercase tracking-wider ps-6">
+                        {getHijriDate(doc.date)}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-slate-500 ps-6">
                         <MdOutlineAccessTime className="text-slate-400" />
                         {doc.time}
                       </div>
@@ -187,11 +210,11 @@ const AppointmentsList = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 price font-semibold">
-                    <h1>${doc.price}</h1>
+                    <h1>{currencySymbol}{doc.price}</h1>
                   </td>
                   {/* Column 5: Action Menu */}
-                  <td className="px-6 py-4 text-right overflow-visible">
-                    <div className="relative menu-container inline-block text-left">
+                  <td className="px-6 py-4 text-end overflow-visible">
+                    <div className="relative menu-container inline-block text-start">
                       <button
                         type="button"
                         className="p-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer "
@@ -204,15 +227,14 @@ const AppointmentsList = () => {
 
                       {openMenuId === doc.id && (
                         <div
-                          className="absolute right-0 top-full mt-1 w-48 bg-white shadow-2xl z-999 border border-slate-100 rounded-xl py-2 animate-in fade-in zoom-in duration-150"
+                          className="absolute end-0 top-full mt-1 w-48 bg-white shadow-2xl z-[2200] border border-slate-100 rounded-xl py-2 animate-in fade-in zoom-in duration-150"
                           style={{
                             position: "absolute",
-                            right: 0,
                             top: "100%",
                           }}
                         >
                           <button
-                            className={`w-full px-4 py-2 text-sm text-left flex items-center gap-2 cursor-pointer hover:bg-emerald-50 hover:text-emerald-700 ${doc.status === "confirmed" ? "hidden" : ""}`}
+                            className={`w-full px-4 py-2 text-sm text-start flex items-center gap-2 cursor-pointer hover:bg-emerald-50 hover:text-emerald-700 ${doc.status === "confirmed" ? "hidden" : ""}`}
                             onClick={() => {
                               handleConfirm(
                                 doc.id,
@@ -223,10 +245,10 @@ const AppointmentsList = () => {
                               setOpenMenuId(null);
                             }}
                           >
-                            <MdOutlineDoneAll size={16} /> Confirm
+                            <MdOutlineDoneAll size={16} /> {t('common.confirm')}
                           </button>
                           <button
-                            className={`w-full px-4 py-2 text-sm text-left flex items-center gap-2 cursor-pointer hover:bg-rose-50 hover:text-rose-700 ${doc.status === "cancelled" ? "hidden" : ""}`}
+                            className={`w-full px-4 py-2 text-sm text-start flex items-center gap-2 cursor-pointer hover:bg-rose-50 hover:text-rose-700 ${doc.status === "cancelled" ? "hidden" : ""}`}
                             onClick={() => {
                               handleCancel(
                                 doc.id,
@@ -237,22 +259,22 @@ const AppointmentsList = () => {
                               setOpenMenuId(null);
                             }}
                           >
-                            <MdOutlineClose size={16} /> Cancel
+                            <MdOutlineClose size={16} /> {t('common.cancel')}
                           </button>
                           <button
                             type="button"
-                            className="w-full px-4 py-2 text-sm text-left flex items-center gap-2 cursor-pointer hover:bg-rose-50 hover:text-rose-700"
+                            className="w-full px-4 py-2 text-sm text-start flex items-center gap-2 cursor-pointer hover:bg-rose-50 hover:text-rose-700"
                             onClick={() => {
                               setOpenMenuId(null);
                               Swal.fire({
-                                title: "Are you sure?",
-                                text: "You won't be able to revert this appointment!",
+                                title: t('dashboard.deleteConfirmTitle'),
+                                text: t('dashboard.deleteConfirmText'),
                                 icon: "warning",
                                 showCancelButton: true,
                                 confirmButtonColor: "#3085d6",
                                 cancelButtonColor: "#d33",
-                                confirmButtonText: "Yes, delete it!",
-                                cancelButtonText: "No, keep it",
+                                confirmButtonText: t('dashboard.deleteConfirmYes'),
+                                cancelButtonText: t('dashboard.deleteConfirmNo'),
                                 customClass: {
                                   popup: "rounded-xl",
                                   confirmButton: "rounded-lg",
@@ -262,8 +284,8 @@ const AppointmentsList = () => {
                                 if (result.isConfirmed) {
                                   deletAppointment(doc.id);
                                   Swal.fire({
-                                    title: "Deleted!",
-                                    text: "The appointment has been removed.",
+                                    title: t('dashboard.deletedTitle'),
+                                    text: t('dashboard.deletedText'),
                                     icon: "success",
                                     timer: 1500,
                                     showConfirmButton: false,
@@ -272,7 +294,7 @@ const AppointmentsList = () => {
                               });
                             }}
                           >
-                            <MdDelete size={16} /> Delete
+                            <MdDelete size={16} /> {t('common.delete')}
                           </button>
                         </div>
                       )}
@@ -286,7 +308,7 @@ const AppointmentsList = () => {
                   colSpan="5"
                   className="px-6 py-12 text-center text-slate-400 italic"
                 >
-                  "No appointments found. Start by scheduling one!"
+                  {t('appointments.noAppointments')}
                 </td>
               </tr>
             )}

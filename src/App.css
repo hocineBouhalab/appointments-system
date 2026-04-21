@@ -1,25 +1,126 @@
+/* ================================================
+   NEXUS — App Layout & Content Area
+   ================================================ */
+
 .nav-side {
   display: flex;
 }
 
+/* ── Main Content Area ── */
 .nav-info {
   display: flex;
   flex-direction: column;
   width: 100%;
   flex: 1;
-  margin-left: 0;
-  transition: margin-left 0.3s ease;
+  margin-inline-start: 0;
+  transition: margin-inline-start 0.3s var(--nx-ease);
   min-height: 100vh;
   padding-top: 70px;
+  background: var(--nx-bg);
+  background-image: var(--nx-gradient-mesh);
+  background-attachment: fixed;
+  position: relative;
 }
 
+/* Subtle decorative gradient orbs */
+.nav-info::before {
+  content: "";
+  position: fixed;
+  top: -200px;
+  right: -200px;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(99,102,241,0.04) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
 
+.nav-info::after {
+  content: "";
+  position: fixed;
+  bottom: -200px;
+  left: -200px;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(14,165,233,0.04) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Section Layout ── */
+.section {
+  min-height: 100vh;
+  margin: 25px 35px;
+  position: relative;
+  z-index: 1;
+  animation: nx-fade-in 0.4s var(--nx-ease);
+}
+
+/* ── Page Headers ── */
+.head {
+  height: 60px;
+  margin-bottom: 8px;
+}
+
+.head h1 {
+  color: var(--nx-text-primary);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  background: linear-gradient(135deg, var(--nx-text-primary), #334155);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.head p {
+  color: var(--nx-text-muted);
+  font-size: 15px;
+  font-weight: 450;
+}
+
+/* ── Desktop Sidebar spacing ── */
 @media (min-width: 1024px) {
   .nav-side .sidebar + .nav-info {
-    margin-left: 260px;
+    margin-inline-start: 260px;
   }
 
   .nav-side .sidebar.hid + .nav-info {
-    margin-left: 70px;
+    margin-inline-start: 70px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .section {
+    margin: 20px 15px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .head h1 {
+    font-size: 20px;
+  }
+
+  .head p {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .section {
+    margin: 12px 8px !important;
+  }
+
+  .head h1 {
+    font-size: 18px;
+  }
+
+  .head p {
+    font-size: 12px;
+  }
+
+  .head {
+    height: auto;
+    margin-bottom: 6px;
   }
 }

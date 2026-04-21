@@ -1,17 +1,169 @@
 @import "tailwindcss";
+
+/* ================================================
+   NEXUS DESIGN SYSTEM — Global Tokens & Utilities
+   ================================================ */
+
+:root {
+  /* ── Primary Palette ── */
+  --nx-primary: #6366f1;
+  --nx-primary-light: #818cf8;
+  --nx-primary-dark: #4f46e5;
+  --nx-primary-glow: rgba(99, 102, 241, 0.25);
+  --nx-primary-subtle: rgba(99, 102, 241, 0.08);
+
+  /* ── Secondary / Accent ── */
+  --nx-accent: #0ea5e9;
+  --nx-accent-light: #38bdf8;
+  --nx-accent-glow: rgba(14, 165, 233, 0.2);
+
+  /* ── Semantic Colors ── */
+  --nx-success: #10b981;
+  --nx-success-light: #34d399;
+  --nx-success-bg: rgba(16, 185, 129, 0.1);
+  --nx-warning: #f59e0b;
+  --nx-warning-light: #fbbf24;
+  --nx-warning-bg: rgba(245, 158, 11, 0.1);
+  --nx-danger: #f43f5e;
+  --nx-danger-light: #fb7185;
+  --nx-danger-bg: rgba(244, 63, 94, 0.1);
+
+  /* ── Neutrals ── */
+  --nx-bg: #f8fafc;
+  --nx-bg-alt: #f1f5f9;
+  --nx-surface: #ffffff;
+  --nx-surface-hover: rgba(255, 255, 255, 0.85);
+  --nx-border: #e2e8f0;
+  --nx-border-light: #f1f5f9;
+  --nx-text-primary: #0f172a;
+  --nx-text-secondary: #475569;
+  --nx-text-muted: #94a3b8;
+
+  /* ── Sidebar ── */
+  --nx-sidebar-bg: #0f172a;
+  --nx-sidebar-bg-alt: #1e293b;
+  --nx-sidebar-border: rgba(148, 163, 184, 0.12);
+  --nx-sidebar-text: #94a3b8;
+  --nx-sidebar-text-hover: #e2e8f0;
+  --nx-sidebar-active: linear-gradient(135deg, #6366f1, #818cf8);
+
+  /* ── Shadows ── */
+  --nx-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --nx-shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+  --nx-shadow-lg: 0 8px 32px rgba(15, 23, 42, 0.08);
+  --nx-shadow-xl: 0 16px 48px rgba(15, 23, 42, 0.12);
+  --nx-shadow-glow: 0 0 20px var(--nx-primary-glow);
+  --nx-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --nx-shadow-card-hover: 0 8px 30px rgba(15, 23, 42, 0.1), 0 2px 8px rgba(15, 23, 42, 0.04);
+
+  /* ── Gradients ── */
+  --nx-gradient-primary: linear-gradient(135deg, #6366f1, #818cf8);
+  --nx-gradient-accent: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  --nx-gradient-success: linear-gradient(135deg, #10b981, #34d399);
+  --nx-gradient-warning: linear-gradient(135deg, #f59e0b, #fbbf24);
+  --nx-gradient-danger: linear-gradient(135deg, #f43f5e, #fb7185);
+  --nx-gradient-glass: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(248,250,252,0.7));
+  --nx-gradient-card: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  --nx-gradient-mesh: radial-gradient(at 20% 80%, rgba(99,102,241,0.06) 0%, transparent 50%),
+                       radial-gradient(at 80% 20%, rgba(14,165,233,0.06) 0%, transparent 50%),
+                       radial-gradient(at 50% 50%, rgba(16,185,129,0.03) 0%, transparent 50%);
+
+  /* ── Radii ── */
+  --nx-radius-sm: 8px;
+  --nx-radius-md: 12px;
+  --nx-radius-lg: 16px;
+  --nx-radius-xl: 20px;
+  --nx-radius-2xl: 24px;
+  --nx-radius-full: 9999px;
+
+  /* ── Transitions ── */
+  --nx-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --nx-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --nx-duration-fast: 150ms;
+  --nx-duration: 250ms;
+  --nx-duration-slow: 400ms;
+}
+
+/* ── Global Reset Enhancements ── */
+body {
+  background-color: var(--nx-bg);
+  color: var(--nx-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Scrollbar Styling ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: var(--nx-radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ── Global Animations ── */
+@keyframes nx-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nx-slide-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nx-scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes nx-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes nx-pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes nx-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes nx-glow-pulse {
+  0%, 100% { box-shadow: 0 0 5px var(--nx-primary-glow); }
+  50% { box-shadow: 0 0 20px var(--nx-primary-glow); }
+}
+
+@keyframes nx-gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ── Warning Badge ── */
 .warning {
   position: absolute;
   z-index: 9999;
-
   top: 72px;
   left: 50%;
   transform: translateX(-50%);
-
   background-color: rgba(245, 226, 55, 0.9);
   backdrop-filter: blur(4px);
   border: 1px solid rgba(0, 0, 0, 0.05);
   border-radius: 12px;
-
   font-size: 11px;
   font-weight: 600;
   padding: 4px;
@@ -21,37 +173,237 @@
 }
 
 @keyframes warningPulse {
-  0%,
-  100% {
-    transform: translateX(-50%) scale(0.99);
-    opacity: 0.9;
-  }
-  50% {
-    transform: translateX(-50%) scale(1.04);
-    opacity: 1;
-  }
+  0%, 100% { transform: translateX(-50%) scale(0.99); opacity: 0.9; }
+  50% { transform: translateX(-50%) scale(1.04); opacity: 1; }
 }
 
-/* 1. إزالة الإطار عن الحاوية التي تولدها Recharts */
-.recharts-wrapper {
-  outline: none !important;
-}
-
-/* 2. إزالة الإطار عن سطح الرسم (عنصر الـ SVG) */
-.recharts-surface {
-  outline: none !important;
-}
-
-/* 3. إزالة الإطار عن أي مسار أو شكل داخل الرسم البياني عند النقر */
+/* ── Recharts Overrides ── */
+.recharts-wrapper { outline: none !important; }
+.recharts-surface { outline: none !important; }
 .recharts-curve,
 .recharts-rectangle,
 .recharts-sector,
-.recharts-pie-sector {
-  outline: none !important;
+.recharts-pie-sector { outline: none !important; }
+svg { -webkit-tap-highlight-color: transparent; outline: none !important; }
+
+/* ── Selection Color ── */
+::selection {
+  background: var(--nx-primary-glow);
+  color: var(--nx-text-primary);
 }
 
-/* 4. منع ظهور الظل الأزرق الافتراضي في متصفحات الموبايل (Chrome/Safari) */
-svg {
-  -webkit-tap-highlight-color: transparent;
-  outline: none !important;
+/* ================================================
+   RTL (Arabic) Support
+   ================================================ */
+
+[dir="rtl"],
+[dir="rtl"] body,
+[dir="rtl"] * {
+  font-family: 'Tajawal', 'Cairo', sans-serif !important;
+}
+
+/* ── Sidebar: flip to right side ── */
+[dir="rtl"] .sidebar {
+  left: auto;
+  right: 0;
+  border-right: none;
+  border-left: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+[dir="rtl"] .sidebar.hid {
+  left: auto;
+  right: 0;
+}
+
+/* ── Main content area: swap margin-left → margin-right ── */
+/* Must match specificity of App.css selectors */
+[dir="rtl"] .nav-info {
+  margin-left: 0 !important;
+  margin-right: 0;
+}
+
+@media (min-width: 1024px) {
+  [dir="rtl"] .nav-side .sidebar + .nav-info {
+    margin-left: 0;
+    margin-right: 260px;
+  }
+
+  [dir="rtl"] .nav-side .sidebar.hid + .nav-info {
+    margin-left: 0;
+    margin-right: 70px;
+  }
+}
+
+/* ── Navbar: flip position from left to right ── */
+/* Must match specificity of navbar.css selectors */
+[dir="rtl"] .nav-side .sidebar + .nav-info .navbar {
+  left: auto;
+  right: 260px;
+  width: calc(100% - 260px);
+}
+
+[dir="rtl"] .nav-side .sidebar.hid + .nav-info .navbar {
+  left: auto;
+  right: 70px;
+  width: calc(100% - 70px);
+}
+
+/* ── Text alignment ── */
+[dir="rtl"] .head h1,
+[dir="rtl"] .head p {
+  text-align: right;
+}
+
+/* ── Settings items ── */
+[dir="rtl"] .item-left {
+  flex-direction: row;
+}
+
+[dir="rtl"] .item-value-actions {
+  flex-direction: row-reverse;
+}
+
+/* ── Tables ── */
+[dir="rtl"] table {
+  text-align: right;
+}
+
+[dir="rtl"] th,
+[dir="rtl"] td {
+  text-align: right;
+}
+
+/* ── Menu dropdowns ── */
+[dir="rtl"] .edite-menu {
+  left: 0;
+  right: auto;
+}
+
+[dir="rtl"] .menu-container .absolute {
+  left: 0 !important;
+  right: auto !important;
+}
+
+/* ── Notification panel: slide from left in RTL ── */
+[dir="rtl"] .p-notif-panel {
+  left: 0;
+  right: auto;
+}
+
+/* ── Client page back button ── */
+[dir="rtl"] .btn-back {
+  flex-direction: row-reverse;
+}
+
+/* ── Sidebar link hover flip ── */
+[dir="rtl"] .a:hover {
+  transform: translateX(-2px);
+}
+
+[dir="rtl"] .a {
+  padding-left: 0;
+  padding-right: 14px;
+}
+
+/* ── User profile padding ── */
+[dir="rtl"] .user-profile {
+  padding-left: 0;
+  padding-right: 15px;
+}
+
+/* ── Logout icon ── */
+[dir="rtl"] .logout-icn {
+  margin-left: 0;
+  margin-right: 16px;
+}
+
+/* ── Mobile responsive RTL ── */
+@media (max-width: 1023px) {
+  [dir="rtl"] .sidebar {
+    left: auto;
+    right: 0;
+    transform: translateX(0) !important;
+  }
+
+  [dir="rtl"] .sidebar.hid {
+    transform: translateX(100%) !important;
+  }
+
+  [dir="rtl"] .nav-side .sidebar + .nav-info,
+  [dir="rtl"] .nav-side .sidebar.hid + .nav-info {
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  [dir="rtl"] .nav-side .sidebar + .nav-info .navbar,
+  [dir="rtl"] .nav-side .sidebar.hid + .nav-info .navbar {
+    right: 0 !important;
+    left: auto !important;
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 480px) {
+  [dir="rtl"] .logout-icn {
+    margin-right: 4px;
+  }
+}
+
+/* ── Working hours / holidays RTL ── */
+[dir="rtl"] .working-hour-item .item-left {
+  text-align: right;
+}
+
+[dir="rtl"] .working-hours-controls {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .time-inputs {
+  flex-direction: row-reverse;
+}
+
+/* ── Reports head ── */
+[dir="rtl"] .reports-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* ── Reports cards ── */
+[dir="rtl"] .cart-reports,
+[dir="rtl"] .cart-reports p,
+[dir="rtl"] .cart-reports h1,
+[dir="rtl"] .cart-reports h3,
+[dir="rtl"] .cart-head-reports p {
+  text-align: right;
+}
+
+
+/* ── Dashboard cards ── */
+[dir="rtl"] .card-info p,
+[dir="rtl"] .card-info h4,
+[dir="rtl"] .card-info h1 {
+  text-align: right;
+}
+
+
+
+[dir="rtl"] .name {
+  text-align: right;
+}
+
+/* ── Mobile menu & Search Bar RTL ── */
+[dir="rtl"] .search-bar input {
+  padding-left: 15px !important;
+  padding-right: 38px !important;
+}
+
+[dir="rtl"] .icn-search {
+  left: auto !important;
+  right: 12px !important;
+}
+
+[dir="rtl"] .mobile-menu-btn {
+  left: auto !important;
+  right: 10px !important;
 }

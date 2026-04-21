@@ -1,54 +1,133 @@
- .service-breakdown {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 18px;
+/* ================================================
+   NEXUS — Service Breakdown Chart (Premium)
+   ================================================ */
+
+.service-breakdown {
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-xl);
+  padding: 24px;
+  box-shadow: var(--nx-shadow-card);
+  transition: all 0.3s var(--nx-ease);
 }
+
+.service-breakdown:hover {
+  box-shadow: var(--nx-shadow-md);
+}
+
 .sb-head h3 {
   margin: 0;
   font-size: 18px;
-  font-weight: 600;
-  color: #0f1729;
+  font-weight: 700;
+  color: var(--nx-text-primary);
+  letter-spacing: -0.02em;
 }
+
 .sb-head p {
-  margin: 2px 0 14px;
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 500;
+  margin: 4px 0 18px;
+  color: var(--nx-text-muted);
+  font-size: 13px;
+  font-weight: 450;
 }
+
 .sb-chart {
   width: 100%;
   height: 220px;
 }
+
 .sb-legend {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 12px;
-  margin-top: 12px;
+  gap: 10px 14px;
+  margin-top: 16px;
 }
+
 .sb-legend-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--nx-radius-sm);
+  transition: background 0.2s var(--nx-ease);
 }
+
+.sb-legend-item:hover {
+  background: var(--nx-bg-alt);
+}
+
 .sb-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
+
 .sb-label {
-  font-size: 12px;
-  color: #374151;
+  font-size: 12.5px;
+  color: var(--nx-text-secondary);
   font-weight: 600;
 }
 
-.recharts-wrapper, 
+/* Recharts focus fix */
+.recharts-wrapper,
 .recharts-surface {
-    outline: none !important;
-    -webkit-tap-highlight-color: transparent; 
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .recharts-pie-sector,
 .recharts-sector {
-    outline: none !important;
+  outline: none !important;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .service-breakdown {
+    padding: 18px;
+  }
+
+  .sb-head h3 {
+    font-size: 16px;
+  }
+
+  .sb-head p {
+    font-size: 12px;
+  }
+
+  .sb-chart {
+    height: 180px;
+  }
+
+  .sb-legend {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .sb-legend-item {
+    padding: 5px 6px;
+  }
+
+  .sb-label {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .service-breakdown {
+    padding: 14px;
+  }
+
+  .sb-chart {
+    height: 160px;
+  }
+
+  .sb-head h3 {
+    font-size: 15px;
+  }
+
+  .sb-dot {
+    width: 8px;
+    height: 8px;
+  }
 }

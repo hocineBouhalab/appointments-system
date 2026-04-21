@@ -13,8 +13,12 @@ import useClientsStore from "../../store/clientsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
+import AppointmentSkeleton from "./AppointmentSkeleton";
+import { getCurrencySymbol } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
 
 const InfoSection = () => {
+  const { t } = useTranslation();
   const toggle = useAppointmentsStore((state) => state.togglemodul);
 
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
@@ -50,7 +54,7 @@ const InfoSection = () => {
 
   const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
   const total = useAnalyticsStore((state) => state.total);
-  const userData = useAnalyticsStore((state) => state.userData);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
   const updateTotal = useAnalyticsStore((state) => state.updateTotal);
   const monthlyRevenu = useAnalyticsStore((state) => state.chartReport);
   const calcMonthlyAppointments = useAnalyticsStore(
@@ -62,28 +66,29 @@ const InfoSection = () => {
   const calcAppointmentsGrouth = useAnalyticsStore(
     (state) => state.calcAppointmentsGrouth,
   );
-  let Revenu = monthlyRevenu(month , data)
+  let Revenu = monthlyRevenu(month, data);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   useEffect(() => {
     const sendMonthlyRevenu = async () => {
-      const Revenu = monthlyRevenu(month, data); 
+      const Revenu = monthlyRevenu(month, data);
       console.log(Revenu);
-           
+
       const monthlyKey = `${year}-${month}`;
-      if (monthlyKey && Revenu || Revenu === 0) {
+      if ((monthlyKey && Revenu) || Revenu === 0) {
         await updateTotal(monthlyKey, Revenu, user.uid);
         return;
       }
     };
     sendMonthlyRevenu();
-  }, [Revenu ,total, data]);
+  }, [Revenu, total, data]);
 
   useEffect(() => {
     if (user?.uid && total !== undefined) {
       const unsub = fetchTotalUser(user.uid);
       return () => unsub && unsub();
     }
-  }, [user?.uid, total , data , clients]);
+  }, [user?.uid, total, data, clients]);
 
   useEffect(() => {
     if (data && user?.uid) {
@@ -94,15 +99,15 @@ const InfoSection = () => {
   }, [data]);
 
   useEffect(() => {
-    if (data && user?.uid && userData.length > 0) {
+    if (data && user?.uid && userData) {
       calcGrouth(data);
       console.log(data);
-      
+
       calcAppointmentsGrouth(data);
     } else {
       console.log("data still loading");
     }
-  }, [data, user?.uid , userData]);
+  }, [data, user?.uid, userData]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -131,7 +136,7 @@ const InfoSection = () => {
     const res = await confermBtn(id, {
       id: id,
       type: "confirmed",
-      title: "New Confirmed Appointment",
+      title: t('notifications.newConfirmed'),
       clientName: name,
       amount: price,
       timestamp: new Date().toLocaleTimeString([], {
@@ -150,7 +155,7 @@ const InfoSection = () => {
     const res = await cancelBtn(id, {
       id: id,
       type: "cancelled",
-      title: "New Cancelled Appointment ",
+      title: t('notifications.newCancelled'),
       clientName: name,
       amount: price,
       timestamp: new Date().toLocaleTimeString([], {
@@ -165,13 +170,33 @@ const InfoSection = () => {
     );
   };
 
+  const isInitialLoading = !user || !data || !clients;
+
+  if (isInitialLoading) {
+    return (
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-[#050816]">
+        <div className="relative">
+          <div className="h-16 w-16 animate-spin rounded-full border-4 border-blue-500/20 border-t-blue-500"></div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="h-8 w-8 bg-blue-500/10 rounded-full animate-pulse"></div>
+          </div>
+        </div>
+        <p className="mt-4 text-blue-400 font-medium animate-pulse">
+          {t('dashboard.loadingDashboard')}
+        </p>
+      </div>
+    );
+  }
+
+  const newClientsCount = calcNewClients(clients) || 0;
+
   return (
     <>
       <div className="info" data-aos="fade-up">
         <div className="info-head" data-aos="fade-up">
           <div className="welcome" data-aos="fade-right">
-            <h1>Welcome back, {user.displayName} 👋</h1>
-            <p>Here's your activity summary for today</p>
+            <h1>{t('dashboard.welcomeBack', { name: user.displayName })}</h1>
+            <p>{t('dashboard.activitySummary')}</p>
           </div>
           <div className="carts">
             <div
@@ -180,9 +205,9 @@ const InfoSection = () => {
               data-aos-delay="0"
             >
               <div className="card-info">
-                <h4>Total Appointments</h4>
+                <h4>{t('dashboard.totalAppointments')}</h4>
                 <h1> {data?.length || 0} </h1>
-                <p>{grouthMonthPercent}% from last month</p>
+                <p>{grouthMonthPercent}% {t('common.fromLastMonth')}</p>
               </div>
               <LuCalendar className="icn-calen" />
             </div>
@@ -192,10 +217,10 @@ const InfoSection = () => {
               data-aos-delay="100"
             >
               <div className="card-info">
-                <h4>Confirmed</h4>
+                <h4>{t('dashboard.confirmed')}</h4>
                 <h1>{confirmeLength?.length || 0}</h1>
                 <h3 className="text-gray-500 font-medium text-sm ">
-                  {pendingLength?.length || 0} Pending
+                  {pendingLength?.length || 0} {t('dashboard.pending')}
                 </h3>
               </div>
               <FaArrowTrendUp className="icn-calen" />
@@ -206,12 +231,12 @@ const InfoSection = () => {
               data-aos-delay="200"
             >
               <div className="card-info">
-                <h4>Clients</h4>
+                <h4>{t('dashboard.clients')}</h4>
                 <h1>{clients?.length || 0}</h1>
                 <p>
-                  +{calcNewClients(clients) || 0} New{" "}
-                  {calcNewClients(clients) === 1 ? "Client" : "Clients"} this
-                  day
+                  +{newClientsCount} {t('common.new')}{" "}
+                  {newClientsCount === 1 ? t('dashboard.client') : t('dashboard.clients')}{" "}
+                  {t('common.thisDay')}
                 </p>
               </div>
               <GoPeople className="icn-calen" />
@@ -222,9 +247,9 @@ const InfoSection = () => {
               data-aos-delay="300"
             >
               <div className="card-info">
-                <h4>Revenue</h4>
-                <h1>${total ? total.toLocaleString() : 0}</h1>
-                <p>+{grouthPercent}% growth from last month</p>
+                <h4>{t('dashboard.revenue')}</h4>
+                <h1>{currencySymbol}{total ? total.toLocaleString() : 0}</h1>
+                <p>{grouthPercent > 0 && "+"}{grouthPercent}% {t('common.growthFromLastMonth')}</p>
               </div>
               <FaDollarSign className="icn-calen" />
             </div>
@@ -232,7 +257,7 @@ const InfoSection = () => {
         </div>
         <div className="info-body" data-aos="fade-up">
           <div className="info-body-head">
-            <h1>Upcoming Appointments</h1>
+            <h1>{t('dashboard.upcomingAppointments')}</h1>
             <div className="category-status">
               <button
                 onClick={() => {
@@ -241,7 +266,7 @@ const InfoSection = () => {
                 }}
                 className={`${color === "all" && "all"}`}
               >
-                All
+                {t('common.all')}
               </button>
               <button
                 onClick={() => {
@@ -250,7 +275,7 @@ const InfoSection = () => {
                 }}
                 className={`${color === "confirmed" && "confirmed"}`}
               >
-                Confirmed
+                {t('dashboard.confirmed')}
               </button>
               <button
                 onClick={() => {
@@ -259,7 +284,7 @@ const InfoSection = () => {
                 }}
                 className={`${color === "pending" && "pending"}`}
               >
-                Pending
+                {t('dashboard.pending')}
               </button>
               <button
                 onClick={() => {
@@ -268,12 +293,18 @@ const InfoSection = () => {
                 }}
                 className={`${color === "cancelled" && "cancelled"}`}
               >
-                Cancelled
+                {t('dashboard.cancelled')}
               </button>
             </div>
           </div>
           <div className="appointments-dashboard">
-            {sortData &&
+            {!sortData ? (
+              <>
+                <AppointmentSkeleton />
+                <AppointmentSkeleton />
+                <AppointmentSkeleton />
+              </>
+            ) : (
               sortData.map((doc) => (
                 <div
                   className="appointment-dashboard hover:shadow-lg transition-all duration-300 "
@@ -302,7 +333,7 @@ const InfoSection = () => {
                     <h3> {doc.number} </h3>
                   </div>
                   <div className="price font-semibold ">
-                    <h1>${doc.price}</h1>
+                    <h1>{currencySymbol}{doc.price}</h1>
                   </div>
                   <div className="status ">
                     <span className={`${doc.status}`}>{doc.status}</span>
@@ -332,7 +363,7 @@ const InfoSection = () => {
                             setOpenMenuId(null);
                           }}
                         >
-                          Confirme
+                          {t('common.confirm')}
                         </button>
                         <button
                           type="button"
@@ -347,7 +378,7 @@ const InfoSection = () => {
                             setOpenMenuId(null);
                           }}
                         >
-                          Cancel
+                          {t('common.cancel')}
                         </button>
                         <button
                           type="button"
@@ -355,14 +386,14 @@ const InfoSection = () => {
                           onClick={() => {
                             setOpenMenuId(null);
                             Swal.fire({
-                              title: "Are you sure?",
-                              text: "You won't be able to revert this appointment!",
+                              title: t('dashboard.deleteConfirmTitle'),
+                              text: t('dashboard.deleteConfirmText'),
                               icon: "warning",
                               showCancelButton: true,
                               confirmButtonColor: "#3085d6",
                               cancelButtonColor: "#d33",
-                              confirmButtonText: "Yes, delete it!",
-                              cancelButtonText: "No, keep it",
+                              confirmButtonText: t('dashboard.deleteConfirmYes'),
+                              cancelButtonText: t('dashboard.deleteConfirmNo'),
                               customClass: {
                                 popup: "rounded-xl",
                                 confirmButton: "rounded-lg",
@@ -370,10 +401,14 @@ const InfoSection = () => {
                               },
                             }).then((result) => {
                               if (result.isConfirmed) {
-                                deletAppointment(doc.id , doc.serviceId , doc.price);
+                                deletAppointment(
+                                  doc.id,
+                                  doc.serviceId,
+                                  doc.price,
+                                );
                                 Swal.fire({
-                                  title: "Deleted!",
-                                  text: "The appointment has been removed.",
+                                  title: t('dashboard.deletedTitle'),
+                                  text: t('dashboard.deletedText'),
                                   icon: "success",
                                   timer: 1500,
                                   showConfirmButton: false,
@@ -382,13 +417,14 @@ const InfoSection = () => {
                             });
                           }}
                         >
-                          Delete
+                          {t('common.delete')}
                         </button>
                       </div>
                     )}
                   </div>
                 </div>
-              ))}
+              ))
+            )}
             {sortData.length === 0 && (
               <div
                 className="flex flex-col items-center justify-center py-12 px-4 text-center bg-gray-50/50 rounded-xl border-2 border-dashed border-gray-200"
@@ -398,17 +434,16 @@ const InfoSection = () => {
                   <LuCalendar className="text-4xl text-blue-500 opacity-20" />
                 </div>
                 <h2 className="text-xl font-bold text-gray-800 mb-2">
-                  No Appointments Found
+                  {t('dashboard.noAppointments')}
                 </h2>
                 <p className="text-gray-500 max-w-xs mx-auto mb-6">
-                  This space is looking a bit empty. Start by adding a new
-                  appointment to fill it!
+                  {t('dashboard.noAppointmentsDesc')}
                 </p>
                 <button
                   onClick={() => toggle()}
                   className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-white px-6 py-2 rounded-lg font-medium transition-all shadow-md active:scale-95"
                 >
-                  + Schedule Now
+                  {t('dashboard.scheduleNow')}
                 </button>
               </div>
             )}

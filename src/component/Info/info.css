@@ -1,178 +1,294 @@
+/* ================================================
+   NEXUS — Dashboard / Info Section (Premium)
+   ================================================ */
+
 body {
-  background-color: #f6f7f9;
+  background-color: var(--nx-bg);
   height: 100vh;
 }
 
+/* ── Welcome Section ── */
 .welcome {
   margin: 25px 35px;
   height: 64px;
 }
+
 .welcome h1 {
-  color: #0f1729;
-  font-size: 32px;
-  font-weight: 700;
-}
-.welcome p {
-  color: #7d729f;
-  font-size: 16px;
-  font-weight: 400;
+  color: var(--nx-text-primary);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
+.welcome p {
+  color: var(--nx-text-muted);
+  font-size: 15px;
+  font-weight: 450;
+}
+
+/* ── Stat Cards Grid ── */
 .carts {
   height: 200px;
   display: flex;
-  gap: 25px;
+  gap: 20px;
   justify-content: center;
   padding: 30px 0;
 }
 
 .card {
   width: 22%;
-  background-color: #fbfbfc;
+  background: var(--nx-gradient-card);
   height: 100%;
   display: flex;
   justify-content: space-between;
   padding: 22px;
-  border-radius: 14px;
-  transition: 0.3s ease-in-out all;
+  border-radius: var(--nx-radius-xl);
+  transition: all 0.3s var(--nx-ease);
+  border: 1px solid var(--nx-border);
+  box-shadow: var(--nx-shadow-card);
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+}
+
+/* Decorative corner gradient */
+.card::before {
+  content: "";
+  position: absolute;
+  top: -30px;
+  inset-inline-end: -30px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--nx-primary-subtle);
+  transition: all 0.4s var(--nx-ease);
+  opacity: 0;
 }
 
 .card:hover {
-  background-color: rgba(197, 218, 250, 0.158);
+  transform: translateY(-4px);
+  box-shadow: var(--nx-shadow-card-hover);
+  border-color: rgba(99, 102, 241, 0.2);
 }
+
+.card:hover::before {
+  opacity: 1;
+  transform: scale(1.5);
+}
+
+/* Color accent for each card */
+.card:nth-child(1) { border-top: 3px solid var(--nx-primary); }
+.card:nth-child(1)::before { background: rgba(99, 102, 241, 0.06); }
+
+.card:nth-child(2) { border-top: 3px solid var(--nx-success); }
+.card:nth-child(2)::before { background: rgba(16, 185, 129, 0.06); }
+
+.card:nth-child(3) { border-top: 3px solid var(--nx-accent); }
+.card:nth-child(3)::before { background: rgba(14, 165, 233, 0.06); }
+
+.card:nth-child(4) { border-top: 3px solid var(--nx-warning); }
+.card:nth-child(4)::before { background: rgba(245, 158, 11, 0.06); }
 
 .card-info {
   display: flex;
   flex-direction: column;
   justify-content: center;
-}
-.card-info h4 {
-  color: #6b7280;
-  font-size: 15px;
-  font-weight: 500;
-}
-.card-info h1 {
-  font-size: 30px;
-  font-weight: 700;
-}
-.card-info p {
-  color: #16a249;
-  font-size: 13.5px;
-  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+  margin-inline-end: 15px;
 }
 
+.card-info h4 {
+  color: var(--nx-text-secondary);
+  font-size: 13.5px;
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-info h1 {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 4px;
+  color: var(--nx-text-primary);
+}
+
+.card-info p {
+  color: var(--nx-success);
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* For pending text which uses h3 inside card-info */
+.card-info h3 {
+  color: var(--nx-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Card Icons ── */
 .icn-calen {
-  background: linear-gradient(130deg, #1b6de0, #10bfeb);
-  width: 45px;
-  height: 45px;
+  background: var(--nx-gradient-primary);
+  width: 46px;
+  height: 46px;
   padding: 11px;
-  border-radius: 10px;
+  border-radius: var(--nx-radius-md);
   color: white;
   font-size: 20px;
-  top: 5px;
-  position: relative;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+  transition: all 0.3s var(--nx-ease);
+  flex-shrink: 0;
 }
 
+.card:hover .icn-calen {
+  transform: scale(1.08) rotate(3deg);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
+}
+
+/* ── Appointments Section Header ── */
 .info-body-head {
-  background-color: #f6f7f9;
+  background-color: transparent;
   height: 50px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin: 0 30px;
 }
+
 .info-body-head h1 {
   font-size: 20px;
-  font-weight: 500;
-  color: #0f1729;
-}
-.category-status {
-  display: flex;
-  gap: 15px;
-}
-.category-status button {
-  padding: 8px 15px;
-  border-radius: 10px;
-  color: #6b7280;
-  font-weight: 500;
-  cursor: pointer;
-  transition: 0.5s all;
-  font-size: 14px;
-}
-.category-status button:hover {
-  color: black;
+  font-weight: 700;
+  color: var(--nx-text-primary);
+  letter-spacing: -0.02em;
 }
 
-.category-status button.all {
-  background-color: #2462e8;
-  color: white;
+/* ── Status Filter Tabs ── */
+.category-status {
+  display: flex;
+  gap: 8px;
+  background: var(--nx-bg-alt);
+  padding: 4px;
+  border-radius: var(--nx-radius-md);
 }
-.category-status button.pending {
-  background-color: #2462e8;
-  color: white;
+
+.category-status button {
+  padding: 7px 16px;
+  border-radius: var(--nx-radius-sm);
+  color: var(--nx-text-secondary);
+  font-weight: 550;
+  cursor: pointer;
+  transition: all 0.25s var(--nx-ease);
+  font-size: 13.5px;
+  border: none;
+  background: transparent;
 }
-.category-status button.confirmed {
-  background-color: #2462e8;
-  color: white;
+
+.category-status button:hover {
+  color: var(--nx-text-primary);
+  background: rgba(255, 255, 255, 0.6);
 }
+
+.category-status button.all,
+.category-status button.pending,
+.category-status button.confirmed,
 .category-status button.cancelled {
-  background-color: #2462e8;
+  background: var(--nx-gradient-primary);
   color: white;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
 }
+
+/* ── Appointments List ── */
 .appointments-dashboard {
-  background-color: #f6f7f9;
-  margin: 25px 35px;
+  background: transparent;
+  margin: 20px 35px;
   display: flex;
   flex-direction: column;
-  padding: 15px;
+  padding: 0;
   min-height: 200px;
-  gap: 8px;
+  gap: 10px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+
+.appointments-dashboard::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Individual Appointment Row ── */
+.appointment-dashboard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: var(--nx-surface);
+  border-radius: var(--nx-radius-lg);
+  border: 1px solid var(--nx-border);
+  box-shadow: var(--nx-shadow-sm);
+  transition: all 0.25s var(--nx-ease);
+}
+
+.appointment-dashboard:hover {
+  box-shadow: var(--nx-shadow-md);
+  border-color: rgba(99, 102, 241, 0.15);
+  transform: translateX(2px);
+}
+
+/* ── Name & Avatar ── */
 .name {
   display: flex;
   flex-direction: column;
   width: 130px;
 }
+
 .name-logo {
   display: flex;
   gap: 15px;
   align-items: center;
 }
 
-.appointment-dashboard {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-right: 25px;
-  padding-left: 25px;
-  background-color: #ffffff;
-  padding-top: 13px;
-  padding-bottom: 13px;
-  border-radius: 10px;
-  border: 1px solid rgba(0, 0, 0, 0.062);
-}
-
 .name-logo h1 {
   width: 40px;
   height: 40px;
-  background-color: #d0ecfa;
+  background: linear-gradient(135deg, #ede9fe, #dbeafe);
   text-align: center;
   border-radius: 50%;
   display: flex;
   justify-content: center;
   align-items: center;
-  color: #3469eb;
-  font-weight: 500;
+  color: var(--nx-primary);
+  font-weight: 700;
+  font-size: 15px;
+  border: 2px solid rgba(99, 102, 241, 0.12);
+  transition: all 0.25s var(--nx-ease);
+}
+
+.appointment-dashboard:hover .name-logo h1 {
+  border-color: rgba(99, 102, 241, 0.25);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.15);
 }
 
 .name h2 {
-  font-weight: 500;
-  color: #0f1729;
+  font-weight: 600;
+  color: var(--nx-text-primary);
+  font-size: 14.5px;
 }
 
 .name h3 {
-  font-size: 15px;
-  color: #6b7280;
+  font-size: 13px;
+  color: var(--nx-text-muted);
   position: relative;
   top: -2px;
 }
@@ -180,40 +296,45 @@ body {
 .info-appionetment {
   display: flex;
   align-items: center;
-  color: #6b7280;
+  color: var(--nx-text-secondary);
   gap: 10px;
 }
-.phone {
-  font-size: 14px;
-}
-.time {
-  font-size: 14px;
+
+.phone { font-size: 14px; }
+.time { font-size: 14px; }
+
+/* ── Status Badges ── */
+.status span {
+  border-radius: var(--nx-radius-full);
+  font-size: 12px;
+  padding: 5px 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
-.status span {
-  border-radius: 15px;
-  font-size: 12px;
-  padding: 6px 8px;
-  font-weight: 500;
+.confirmed {
+  color: #059669;
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  border: 1px solid rgba(16, 185, 129, 0.15);
+}
+
+.pending {
+  color: #d97706;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border: 1px solid rgba(245, 158, 11, 0.15);
+}
+
+.cancelled {
+  color: #e11d48;
+  background: linear-gradient(135deg, #fff1f2, #fecdd3);
+  border: 1px solid rgba(244, 63, 94, 0.15);
 }
 
 .price h1 {
   width: 50px;
 }
 
-.confirmed {
-  color: #16a263;
-  background-color: #e7f5ec;
-}
-.pending {
-  color: #f7aa0a;
-  background-color: #fdf5e6;
-}
-.cancelled {
-  color: #ef4859;
-  background-color: #fdecec;
-}
-
+/* ── Edit Menu ── */
 .edite {
   position: relative;
   display: flex;
@@ -221,70 +342,90 @@ body {
 }
 
 .edite-btn {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--nx-radius-sm);
   background: transparent;
-  color: #6b7280;
+  color: var(--nx-text-muted);
   border: none;
   cursor: pointer;
-  transition: 0.2s all;
+  transition: all 0.2s var(--nx-ease);
   opacity: 0;
   visibility: hidden;
 }
+
 .appointment-dashboard:hover .edite-btn {
   opacity: 1;
   visibility: visible;
 }
+
 .edite-btn:hover {
-  color: #0f1729;
+  color: var(--nx-primary);
+  background: var(--nx-primary-subtle);
 }
 
 .edite-menu {
   position: absolute;
-  top: 34px;
-  right: 0;
-  padding: 8px;
+  top: 36px;
+  inset-inline-end: 0;
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   min-width: 160px;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-md);
+  box-shadow: var(--nx-shadow-lg);
   z-index: 10;
+  animation: nx-scale-in 0.15s var(--nx-ease);
 }
 
 .edite-item {
-  padding: 8px 10px;
-  border-radius: 6px;
-  font-size: 14px;
-  color: #0f1729;
-  text-align: left;
+  padding: 8px 12px;
+  border-radius: var(--nx-radius-sm);
+  font-size: 13.5px;
+  color: var(--nx-text-primary);
+  text-align: start;
   background: transparent;
   cursor: pointer;
-}
-.edite-item:hover {
-  color: #1b6de0;
+  font-weight: 500;
+  transition: all 0.15s var(--nx-ease);
 }
 
-@media (max-width: 1024px) {
+.edite-item:hover {
+  color: var(--nx-primary);
+  background: var(--nx-primary-subtle);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1120px) {
   .carts {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     height: auto !important;
     padding: 20px !important;
-    gap: 15px;
+    gap: 12px;
     margin-top: 35px;
   }
 
   .card {
     width: 100% !important;
-    height: 120px !important;
+    height: auto !important;
+    min-height: 110px;
+    border-top: none !important;
+    border-inline-start: 3px solid var(--nx-primary);
+  }
+
+  .card:nth-child(2) { border-inline-start-color: var(--nx-success); }
+  .card:nth-child(3) { border-inline-start-color: var(--nx-accent); }
+  .card:nth-child(4) { border-inline-start-color: var(--nx-warning); }
+
+  .welcome {
+    margin: 20px 15px;
   }
 
   .welcome h1 {
@@ -305,7 +446,7 @@ body {
     flex-direction: column;
     align-items: flex-start;
     height: auto;
-    gap: 15px;
+    gap: 12px;
     margin: 0 15px;
   }
 
@@ -317,8 +458,109 @@ body {
 }
 
 @media (max-width: 768px) {
+  .carts {
+    grid-template-columns: 1fr;
+    padding: 15px !important;
+    gap: 10px;
+  }
+
+  .card {
+    min-height: 95px;
+    padding: 18px;
+  }
+
+  .card-info h4 {
+    font-size: 12px;
+  }
+
+  .card-info h1 {
+    font-size: 26px;
+  }
+
+  .card-info p {
+    font-size: 12px;
+  }
+
+  .icn-calen {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+    font-size: 18px;
+  }
+
+  .welcome h1 {
+    font-size: 20px;
+  }
+
+  .welcome p {
+    font-size: 13px;
+  }
+
+  .welcome {
+    margin: 15px 10px;
+    height: auto;
+  }
+
   .edite-btn {
     opacity: 1 !important;
     visibility: visible !important;
+  }
+
+  .edite-btn {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .info-body-head h1 {
+    font-size: 18px;
+  }
+
+  .category-status button {
+    font-size: 12px;
+    padding: 6px 12px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .card {
+    min-height: 85px;
+    padding: 14px;
+  }
+
+  .card-info h1 {
+    font-size: 22px;
+  }
+
+  .card-info h4 {
+    font-size: 11px;
+  }
+
+  .icn-calen {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    font-size: 16px;
+  }
+
+  .welcome h1 {
+    font-size: 18px;
+  }
+
+  .name h2 {
+    font-size: 13px;
+  }
+
+  .name h3 {
+    font-size: 11px;
+  }
+
+  .time-date,
+  .phone {
+    font-size: 12px;
+  }
+
+  .info-appionetment {
+    gap: 6px;
   }
 }

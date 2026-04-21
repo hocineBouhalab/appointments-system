@@ -1,0 +1,151 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import "./clientPage.css";
+import { HiArrowLeft } from "react-icons/hi2";
+import { MdOutlineMail } from "react-icons/md";
+import { IoCallOutline } from "react-icons/io5";
+import { LuCalendar } from "react-icons/lu";
+import { FaDollarSign } from "react-icons/fa6";
+import { RiHashtag } from "react-icons/ri";
+import { FaRegCheckCircle } from "react-icons/fa";
+import { RiErrorWarningLine } from "react-icons/ri";
+import AppointmentHistory from "./ClientInfoForm";
+import useClientsStore from "../../../store/clientsStore";
+import useAppointmentsStore from "../../../store/appointmentsStore";
+import useAnalyticsStore from "../../../store/analyticsStore";
+import { getCurrencySymbol } from "../../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
+
+const ClientPage = () => {
+  const { t } = useTranslation();
+  const param = useParams();
+  const clientId = param.clientId;
+  const navigate = useNavigate();
+  console.log(clientId);
+
+  const appointemnts = useAppointmentsStore((state) => state.Appointments);
+  const fetchClientbyNum = useClientsStore((state) => state.fetchClientbyNum);
+  const clientInfo = useClientsStore((state) => state.clientInfo);
+  const fetchClientInfo = useClientsStore((state) => state.fetchClientInfo);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
+
+  console.log(clientInfo);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      if (clientId) {
+        await fetchClientInfo(clientId);
+      }
+    };
+    fetchData();
+  }, [clientId, appointemnts]);
+
+  const fetch = useMemo(() => {
+    if (!clientInfo || !appointemnts) return;
+    return fetchClientbyNum(clientInfo.number, appointemnts);
+  }, [clientInfo, appointemnts]);
+
+  const confirme = fetch.filter((app) => {
+    return app.status === "confirmed";
+  });
+  const pending = fetch.filter((app) => {
+    return app.status === "pending";
+  });
+
+  return (
+    <>
+      <section className="clientSection h-full ">
+        <button onClick={() => navigate(-1)} className="btn-back w-40 h-10">
+          <HiArrowLeft className=" text-[16px] " />
+          {t('clients.backToClients')}
+        </button>
+        <div className="client-cart px-7">
+          <div className="client">
+            <div className="clientlogo">{clientInfo?.name ? clientInfo?.name.slice(0,2).toUpperCase() : "NU" }</div>
+            <div className="client-info">
+              <h1> {clientInfo?.name ? clientInfo?.name?.charAt(0).toUpperCase() + clientInfo?.name?.slice(1).toLowerCase() : "UNDIFIND" }</h1>
+              <div className="infoCl">
+                <span>
+                  <span>
+                    <MdOutlineMail />
+                  </span>
+                  {clientInfo?.email || t('clients.noEmail')}
+                </span>
+                <span>
+                  <span>
+                    <IoCallOutline />
+                  </span>
+                  {clientInfo?.number}
+                </span>
+                <span>
+                  <span>
+                    <LuCalendar />
+                  </span>
+                  {t('clients.joined')}{" "}
+                  {new Date(clientInfo.joinedAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="clientInfo-carts">
+          <div
+            className="cart-clientInfo hover:scale-[1.02] transition-all duration-200 hover:shadow-md shadow-lg rounded-xl"
+            data-aos="zoom-in"
+            data-aos-delay="0"
+          >
+            <div className="cart-head-reports">
+              <p>{t('clients.totalAppointments')}</p>
+              <RiHashtag className="cart-icn text-green-600" />
+            </div>
+            <h1 className="text-green-600">{clientInfo?.appointments ? clientInfo?.appointments.length : 0}</h1>
+          </div>
+
+          <div
+            className="cart-clientInfo hover:scale-[1.02] transition-all duration-200 hover:shadow-md shadow-lg rounded-xl"
+            data-aos="zoom-in"
+            data-aos-delay="100"
+          >
+            <div className="cart-head-reports">
+              <p>{t('clients.totalSpent')}</p>
+              <FaDollarSign className="cart-icn text-blue-600" />
+            </div>
+            <h1 className="text-blue-600">{currencySymbol}{clientInfo?.totalSpent || 0}</h1>
+          </div>
+
+          <div
+            className="cart-clientInfo hover:scale-[1.02] hover:shadow-md shadow-lg rounded-xl transition-all duration-200"
+            data-aos="zoom-in"
+            data-aos-delay="200"
+          >
+            <div className="cart-head-reports">
+              <p>{t('clients.confirmed')}</p>
+              <FaRegCheckCircle className="cart-icn text-cyan-400" />
+            </div>
+            <h1 className="text-cyan-400">{confirme?.length}</h1>
+          </div>
+
+          <div
+            className="cart-clientInfo hover:scale-[1.02] transition-all duration-300 hover:shadow-md shadow-lg rounded-xl"
+            data-aos="zoom-in"
+            data-aos-delay="300"
+          >
+            <div className="cart-head-reports">
+              <p>{t('clients.pending')}</p>
+              <RiErrorWarningLine className="cart-icn text-orange-400" />
+            </div>
+            <h1 className="text-orange-400">{pending?.length}</h1>
+            <h3></h3>
+          </div>
+        </div>
+        <AppointmentHistory number={clientInfo?.number} appLength={clientInfo?.appointments ? clientInfo?.appointments.length : 0} />
+      </section>
+    </>
+  );
+};
+
+export default ClientPage;

@@ -1,14 +1,17 @@
-import React, { use, useState } from "react";
+import React from "react";
 import "./sidebar.css";
 import { GoChevronLeft, GoChevronRight, GoPeople } from "react-icons/go";
 import { MdOutlineDashboard } from "react-icons/md";
 import { CiCalendar } from "react-icons/ci";
 import { FaRegChartBar, FaRegFolder } from "react-icons/fa";
 import { FiNavigation2 } from "react-icons/fi";
-import { IoMenuOutline } from "react-icons/io5"; 
+import { IoMenuOutline } from "react-icons/io5";
 import useSidebarToggle from "./useSidebarToggle";
 import { useLocation, Link } from "react-router-dom";
 import useAuthStore from "../../store/useAuthStore";
+import { IoSettingsOutline } from "react-icons/io5";
+import useAnalyticsStore from "../../store/analyticsStore";
+import { useTranslation } from "react-i18next";
 
 const Sidebar = () => {
   const sidestatus = useSidebarToggle((state) => state.sidebar);
@@ -16,29 +19,32 @@ const Sidebar = () => {
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
   const isActive = (path) => location.pathname === path;
+  const { t } = useTranslation();
+
+  const userData = useAnalyticsStore((state) => state.userData);
+  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
+
+  React.useEffect(() => {
+    if (user?.uid) {
+      fetchTotalUser(user.uid);
+    }
+  }, [fetchTotalUser, user?.uid]);
 
   return (
     <>
-      <button 
-        onClick={toggle}
-        className={`fixed top-4 left-4 z-999 p-2 bg-[#0F1729] text-white rounded-lg lg:hidden transition-opacity duration-300 ${!sidestatus ? "opacity-0 pointer-events-none" : "opacity-100"}`}
-      >
-        <IoMenuOutline size={20} />
-      </button>
 
       {!sidestatus && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-999 lg:hidden" 
-          onClick={toggle} 
+        <div
+          className="fixed inset-0 bg-black/50 z-[999] lg:hidden"
+          onClick={toggle}
         />
       )}
 
       <div className={`sidebar ${sidestatus && "hid"} 
-        ${sidestatus ? "-translate-x-full lg:translate-x-0" : "translate-x-0"} 
-        fixed z-1000 transition-all duration-300 lg:transition-[width,transform]`}
+        fixed z-[1000] transition-all duration-300 lg:transition-[width,transform]`}
       >
         <div className="aside">
-          <div className={`side-head ${sidestatus && "side-hid"} `}>
+          <div className={`side-head ${sidestatus && "side-hid"}`}>
             {sidestatus && (
               <button onClick={toggle}>
                 <GoChevronRight
@@ -66,35 +72,41 @@ const Sidebar = () => {
               <div className="link">
                 <Link to="/dashboard" className={`a ${sidestatus && "hiddd"} ${isActive("/dashboard") ? "active" : ""}`}>
                   <MdOutlineDashboard className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>Dashboard</span>
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.dashboard')}</span>
                 </Link>
               </div>
 
               <div className="link">
                 <Link to="/appointments" className={`a ${sidestatus && "hiddd"} ${isActive('/appointments') ? "active" : ""}`}>
                   <CiCalendar className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>Appointments</span>
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.appointments')}</span>
                 </Link>
               </div>
 
               <div className="link">
                 <Link to="/clients" className={`a ${sidestatus && "hiddd"} ${isActive('/clients') ? "active" : ""}`}>
                   <GoPeople className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>Clients</span>
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.clients')}</span>
                 </Link>
               </div>
 
               <div className="link">
                 <Link to="/reports" className={`a ${sidestatus && "hiddd"} ${isActive('/reports') ? "active" : ""}`}>
                   <FaRegChartBar className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>Reports</span>
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.reports')}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('/services') ? "active" : ""}`}>
+                <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('/services')  ? "active" : ""}`}>
                   <FaRegFolder className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>Services</span>
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.services')}</span>
+                </Link>
+              </div>
+              <div className="link">
+                <Link to="/settings" className={`a ${sidestatus && "hiddd"} ${isActive('/settings')  ? "active" : ""}`}>
+                  <IoSettingsOutline className="icn-link" />
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.settings')}</span>
                 </Link>
               </div>
             </div>
@@ -103,14 +115,14 @@ const Sidebar = () => {
 
         <div className="user">
           <div className={`user-profile ${sidestatus && "hiddd-user"} `}>
-            <Link className=" cursor-pointer ">
+            <Link to="/settings" className=" cursor-pointer ">
               <div className="w-9 h-9 bg-[#0081ff] rounded-full flex items-center justify-center text-white shadow-md shadow-blue-600">
                 <FiNavigation2 className="w-5 h-5 fill-white transition-transform" />
               </div>
             </Link>
             <div className={`user-name ${sidestatus && "hid-link"} `}>
-              <h4>{user.displayName?.toUpperCase()}</h4>
-              <h5>Admin</h5>
+              <h4>{userData?.displayName?.charAt(0)?.toUpperCase() + userData?.displayName?.slice(1)}</h4>
+              <h5>{t('sidebar.admin')}</h5>
             </div>
           </div>
         </div>

@@ -71,3 +71,58 @@
   70% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
   100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
 }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .demo-account-card {
+    width: 220px;
+    bottom: 20px;
+    right: 20px;
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .card-header h3 {
+    font-size: 12px;
+  }
+
+  .detail-item label {
+    font-size: 9px;
+  }
+
+  .value-box span {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .demo-account-card {
+    width: 200px;
+    bottom: 12px;
+    right: 12px;
+    padding: 14px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+
+  .card-header {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-header h3 {
+    font-size: 11px;
+  }
+
+  .detail-item {
+    margin-bottom: 8px;
+  }
+
+  .value-box {
+    padding: 6px 10px;
+  }
+
+  .value-box span {
+    font-size: 10px;
+  }
+}

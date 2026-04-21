@@ -1,53 +1,205 @@
+/* ================================================
+   NEXUS — Clients Page (Premium)
+   ================================================ */
+
+/* ── Stat Cards ── */
 .clients-carts {
-  height: 110px;
+  min-height: 120px;
   margin-top: 25px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
 }
+
 .cart-clients {
-  width: 49%;
   height: 100%;
   display: flex;
   flex-direction: column;
   padding: 24px;
-  background-color: #fcfcfd;
+  background: var(--nx-gradient-card);
   justify-content: center;
-  transition: 0.3s ease-in-out all;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-xl);
+  transition: all 0.3s var(--nx-ease);
+  box-shadow: var(--nx-shadow-card);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
 }
+
+.cart-clients::before {
+  content: "";
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  opacity: 0;
+  transition: all 0.4s var(--nx-ease);
+}
+
+.cart-clients:first-child { border-top: 3px solid var(--nx-primary); }
+.cart-clients:first-child::before { background: rgba(99, 102, 241, 0.06); }
+.cart-clients:last-child { border-top: 3px solid var(--nx-success); }
+.cart-clients:last-child::before { background: rgba(16, 185, 129, 0.06); }
+
 .cart-clients:hover {
-    scale: 1.03;
+  transform: translateY(-4px);
+  box-shadow: var(--nx-shadow-card-hover);
+  border-color: rgba(99, 102, 241, 0.2);
 }
+
+.cart-clients:hover::before {
+  opacity: 1;
+  transform: scale(2);
+}
+
 .cart-clients p {
-    color: #6B7280;
-    font-size: 14px;
-    font-weight: 400;
+  color: var(--nx-text-secondary);
+  font-size: 13.5px;
+  font-weight: 550;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
+
 .cart-clients h1 {
-    font-size: 24px;
-    font-weight: 700;
-    margin-top: 4px;
+  font-size: 30px;
+  font-weight: 800;
+  margin-top: 0;
+  background: linear-gradient(135deg, var(--nx-primary-dark), var(--nx-primary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
 }
 
 .cart-head {
-    display: flex;
-    justify-content: space-between;
+  display: flex;
+  justify-content: space-between;
 }
 
 .cart-icn {
-    font-size: 20px;
+  font-size: 20px;
 }
+
 .cart-total-icn {
-    color: #2463EB;
+  color: var(--nx-primary);
 }
-.clients-form {
-    display: flex;
-    width: 100%;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 20px;
-    
+
+/* ── Search & Filter Bar ── */
+.Search-Form {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  padding: 14px 24px;
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-xl);
+  box-shadow: var(--nx-shadow-card);
+  transition: all 0.25s var(--nx-ease);
+}
+
+.Search-Form:hover {
+  box-shadow: var(--nx-shadow-md);
 }
 
 .select-Form {
-    background-color: #F6F7F9;
+  background-color: var(--nx-bg);
+}
+
+/* ── Client Cards Grid ── */
+.clients-form {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+/* ── Individual Client Card ── */
+.cart-client-form {
+  transition: all 0.3s var(--nx-ease);
+  position: relative;
+  overflow: hidden;
+}
+
+.cart-client-form::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--nx-gradient-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--nx-ease);
+}
+
+.cart-client-form:hover {
+  border-color: rgba(99, 102, 241, 0.2) !important;
+  box-shadow: var(--nx-shadow-card-hover) !important;
+  transform: translateY(-4px);
+  cursor: pointer;
+}
+
+.cart-client-form:hover::before {
+  transform: scaleX(1);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .clients-form {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .clients-carts {
+    grid-template-columns: 1fr;
+  }
+
+  .Search-Form {
+    padding: 12px;
+    flex-direction: row;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .clients-form {
+    gap: 14px;
+    justify-content: center;
+  }
+
+  .cart-clients h1 {
+    font-size: 24px;
+  }
+
+  .cart-clients p {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .clients-carts {
+    gap: 10px;
+  }
+
+  .cart-clients {
+    padding: 18px;
+  }
+
+  .cart-clients h1 {
+    font-size: 22px;
+  }
+
+  .Search-Form {
+    padding: 10px;
+  }
+
+  .clients-form {
+    gap: 12px;
+  }
 }

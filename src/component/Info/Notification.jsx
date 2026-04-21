@@ -3,12 +3,18 @@ import "./notification.css";
 import { IoCloseOutline } from "react-icons/io5";
 import useNotificationsStore from "../../store/notificationsStore";
 import useAuthStore from "../../store/useAuthStore";
+import useAnalyticsStore from "../../store/analyticsStore";
+import { getCurrencySymbol } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
 
 const NotificationPanel = () => {
+  const { t } = useTranslation();
   const ToggleNotifcation = useNotificationsStore((state) => state.ToggleNotifcation);
   const notification = useNotificationsStore((state) => state.notification);
   const clearNotification = useNotificationsStore((state) => state.clearNotification);
   const user = useAuthStore((state) => state.user);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
   const notificationFiltred = notification.filter(
     (not) => not.uid === user.uid,
   );
@@ -22,8 +28,8 @@ const NotificationPanel = () => {
           <div className="p-notif-title-area">
             <div className="p-notif-icon-bg">🔔</div>
             <div>
-              <h2>Activity Log</h2>
-              <p>System Records</p>
+              <h2>{t('notifications.activityLog')}</h2>
+              <p>{t('notifications.systemRecords')}</p>
             </div>
           </div>
           <button
@@ -51,8 +57,8 @@ const NotificationPanel = () => {
                   </div>
 
                   <p className="p-notif-desc">
-                    {item.icon} { item.type === "service" ? "Service Name" : "Transaction for client"} <b>{item.clientName}</b>
-                    {item.amount && ` with amount of ${item.amount} $.`}
+                    {item.icon} { item.type === "service" ? t('notifications.serviceName') : t('notifications.transactionFor')} <b>{item.clientName}</b>
+                    {item.amount && ` ${t('notifications.withAmount', { symbol: currencySymbol, amount: item.amount })}`}
                   </p>
 
                   <div className="p-notif-footer">
@@ -66,9 +72,9 @@ const NotificationPanel = () => {
           ) : (
             <div className="p-empty-state">
               <div className="p-empty-icon">📂</div>
-              <h3>Your log is clear</h3>
+              <h3>{t('notifications.emptyTitle')}</h3>
               <p>
-                No new activities to show right now. Everything is up to date!
+                {t('notifications.emptyDesc')}
               </p>
             </div>
           )}
@@ -77,7 +83,7 @@ const NotificationPanel = () => {
         {notification?.length > 0 && (
           <div className="p-notif-footer-panel">
             <button className="p-clear-all" onClick={() => clearNotification()}>
-              Clear All History
+              {t('notifications.clearAll')}
             </button>
           </div>
         )}

@@ -1,17 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { MoreHorizontal, DollarSign, Clock, TrendingUp } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
+import useAnalyticsStore from "../../store/analyticsStore";
+import { getCurrencySymbol } from "../../services/currencyUtils";
 const ServiceCard = () => {
   const fetchService = useServiceStore((state) => state.fetchService);
-  const services = useServiceStore((state) => state.services);
   const activeService = useServiceStore((state) => state.activeService);
   const filteredService = useServiceStore((state) => state.filteredService);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   useEffect(() => {
     fetchService();
-    if (services) {
-      console.log(services);
-    }
   }, []);
 
   if (!filteredService || filteredService.length === 0) {
@@ -28,44 +28,44 @@ const ServiceCard = () => {
         filteredService.map((s) => (
           <div
             key={s.id}
-            className="service-card bg-white border border-gray-100 rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow w-full sm:w-[48%] lg:w-[38%]"
+            className="service-card bg-white border border-slate-100 rounded-2xl p-4 shadow-sm hover:shadow-lg transition-all duration-200"
           >
             {/* Header: Title and Menu */}
             <div className="flex justify-between items-start mb-2">
-              <h3 className="font-bold text-gray-800 text-lg leading-tight">
+              <h3 className="font-bold text-gray-800 text-base leading-tight">
                 {s.name.charAt(0).toUpperCase() + s.name.slice(1)}
               </h3>
-              <button className="text-gray-400 hover:text-gray-600">
+              <button className="text-gray-400 hover:text-gray-600 cursor-pointer">
                 <MoreHorizontal size={20} />
               </button>
             </div>
             {/* Badge */}
-            <div className="mb-4">
+            <div className="mb-3">
               <span className="bg-blue-50 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full border border-blue-100">
                 {s.category}
               </span>
             </div>
             {/* Description */}
-            <p className="text-gray-500 text-sm mb-6 overflow-hidden line-clamp-2 wrap-break-words leading-relaxed w-full h-11">
+            <p className="text-gray-500 text-sm mb-4 overflow-hidden line-clamp-2 break-words leading-relaxed w-full min-h-10">
               {s.description}
             </p>
             {/* Price and Time */}
-            <div className="flex items-center gap-4 mb-6">
-              <div className="flex items-center text-green-600 font-bold text-lg">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="flex items-center text-green-600 font-bold text-base">
                 <DollarSign size={18} />
-                <span>{s.price}</span>
+                <span>{currencySymbol}{s.price}</span>
               </div>
               <div className="flex items-center text-gray-400 text-sm gap-1">
                 <Clock size={16} />
-                <span>3h</span>
+                <span>By schedule</span>
               </div>
             </div>
             {/* Footer: Analytics and Toggle */}
-            <div className="flex justify-between items-center pt-4 border-t border-gray-50">
+            <div className="flex justify-between items-center pt-3 border-t border-gray-100">
               <div className="flex items-center gap-2 text-cyan-500">
                 <TrendingUp size={16} />
                 <span className="text-sm font-medium text-gray-600">
-                  67 bookings
+                  {s.totalBookingCount || 0} bookings
                 </span>
               </div>
 

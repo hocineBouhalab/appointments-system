@@ -1,27 +1,34 @@
 import { create } from "zustand";
 import { clientsService } from "../services/clientsService";
 
+const isSameDay = (firstDate, secondDate) =>
+  firstDate.getFullYear() === secondDate.getFullYear() &&
+  firstDate.getMonth() === secondDate.getMonth() &&
+  firstDate.getDate() === secondDate.getDate();
+
 const useClientsStore = create((set, get) => ({
   clients: [],
+  filteredClients: [],
   clientsFiltred: [],
+  clientInfo: [],
 
   fetchClient: (uid) => {
     if (!uid) return;
     const unsub = clientsService.fetchClients(uid, (data) => {
-      set({ clients: data, clientsFiltred: data });
+      set({ clients: data, filteredClients: data, clientsFiltred: data });
     });
     return unsub;
   },
 
-  searchClients: (client) => {
+  searchClients: (clientQuery) => {
     const all = get().clients;
-    if (client.trim()) {
-      const filtredClient = all.filter((cl) =>
-        cl.name.toLowerCase().includes(client.toLowerCase()),
+    if (clientQuery.trim()) {
+      const filteredClients = all.filter((client) =>
+        client.name.toLowerCase().includes(clientQuery.toLowerCase()),
       );
-      set({ clientsFiltred: filtredClient });
+      set({ filteredClients, clientsFiltred: filteredClients });
     } else {
-      set({ clientsFiltred: all });
+      set({ filteredClients: all, clientsFiltred: all });
     }
   },
 
@@ -30,52 +37,70 @@ const useClientsStore = create((set, get) => ({
   },
 
   calcNewClients: (clients) => {
-    const date = new Date().getDate();
-    const filter = clients.filter((app) => {
-      return new Date(app.joinedAt).getDate() === date;
+    const today = new Date();
+    const filteredClients = clients.filter((client) => {
+      if (!client?.joinedAt) return false;
+      return isSameDay(new Date(client.joinedAt), today);
     });
-    return filter.length;
+    return filteredClients.length;
   },
 
   deleteClient: async (clientId) => {
-    try {
-      await clientsService.deleteClient(clientId);
-      console.log("succes sending id to delete");
-    } catch (err) {
-      console.log("failed to send id to delete");
-    }
+    await clientsService.deleteClient(clientId);
   },
 
-  sortFiltredClients: (sortName = "Name") => {
-    const Data = get().clientsFiltred;
+  sortFilteredClients: (sortName = "Name") => {
+    const data = get().filteredClients;
     let sortedData;
 
     switch (sortName) {
       case "Name":
-        sortedData = [...Data].sort((a, b) => {
+        sortedData = [...data].sort((a, b) => {
           return a.name.localeCompare(b.name, "en", { sensitivity: "base" });
         });
         break;
       case "Total Spent":
-        sortedData = [...Data].sort((a, b) => {
-          return b.totalSpent - a.totalSpent;
+        sortedData = [...data].sort((a, b) => {
+          return (b.totalSpent || 0) - (a.totalSpent || 0);
         });
         break;
       case "Appointments":
-        sortedData = [...Data].sort((a, b) => {
-          return b.appointments.length - a.appointments.length;
+        sortedData = [...data].sort((a, b) => {
+          return (b.appointments?.length || 0) - (a.appointments?.length || 0);
         });
         break;
+      case "Last Visit":
       case "Last Vist":
-        sortedData = [...Data].sort((a, b) => {
+        sortedData = [...data].sort((a, b) => {
           return new Date(b.lastVisit) - new Date(a.lastVisit);
         });
         break;
 
       default:
-        sortedData = Data;
+        sortedData = data;
     }
-    set({ clientsFiltred: sortedData });
+    set({ filteredClients: sortedData, clientsFiltred: sortedData });
+  },
+  sortFiltredClients: (sortName = "Name") => {
+    get().sortFilteredClients(sortName);
+  },
+
+  fetchClientInfo: async (clientId) => {
+    try {
+      await clientsService.fetchClientInfo(clientId, (data) => {
+        set({ clientInfo: data });
+      });
+    } catch {
+      set({ clientInfo: [] });
+    }
+  },
+
+  fetchClientByNumber: (number, appointments) => {
+    if (!Array.isArray(appointments)) return [];
+    return appointments.filter((appointment) => appointment.number === number);
+  },
+  fetchClientbyNum: (number, appointments) => {
+    return get().fetchClientByNumber(number, appointments);
   },
 }));
 

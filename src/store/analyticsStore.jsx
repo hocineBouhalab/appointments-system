@@ -11,6 +11,7 @@ const useAnalyticsStore = create((set, get) => ({
   grouthMonthClPercent: 0,
   grouthMonthlyAvg: 0,
 
+
   totalRevenu: (uid) => {
     if (!uid) return;
     const unsub = analyticsService.fetchTotalRevenue(uid, (total) => {
@@ -68,6 +69,62 @@ const useAnalyticsStore = create((set, get) => ({
       console.log("failed to load total from service");
     }
   },
+  
+  updateUserDataName : async (uid, newName) => {
+    try {
+      await analyticsService.updateUserDataName(uid, newName);
+    } catch (err) {
+      console.log("failed to update name in service");
+    }
+  },
+
+  updateUserDataPhone : async (uid, newPhone) => {
+    try {
+      await analyticsService.updateUserDataPhone(uid, newPhone);
+    } catch (err) {
+      console.log("failed to update phone in service");
+    }
+  },
+
+  updateUserDataLanguage : async (uid, newLanguage) => {
+    try {
+      await analyticsService.updateUserDataLanguage(uid, newLanguage);
+    } catch (err) {
+      console.log("failed to update language in service");
+    }
+  },
+
+  updateUserDataCurrency : async (uid, newCurrency) => {
+    try {
+      await analyticsService.updateUserDataCurrency(uid, newCurrency);
+    } catch (err) {
+      console.log("failed to update currency in service");
+    }
+  },
+
+  updateUserDataNotifications: async (uid, notificationsEnabled) => {
+    try {
+      await analyticsService.updateUserDataNotifications(uid, notificationsEnabled);
+    } catch {
+      console.log("failed to update notifications setting in service");
+    }
+  },
+
+  updateWorkingHours: async (uid, workingHours) => {
+    try {
+      await analyticsService.updateWorkingHours(uid, workingHours);
+    } catch (err) {
+      console.log("failed to update working hours in store");
+    }
+  },
+
+  updateHolidays: async (uid, holidays) => {
+    try {
+      await analyticsService.updateHolidays(uid, holidays);
+    } catch (err) {
+      console.log("failed to update holidays in store");
+    }
+  },
 
   calcMonthlyAppointments: async (appointments, uid) => {
     const date = new Date();
@@ -111,7 +168,6 @@ const useAnalyticsStore = create((set, get) => ({
   },
 
   calcMonthlyAvg: async (appointments, uid) => {
-    console.log(appointments);
 
     const date = new Date();
     const month = date.getMonth();
@@ -125,7 +181,6 @@ const useAnalyticsStore = create((set, get) => ({
         app.status === "confirmed"
       );
     });
-    console.log(filtredApp);
 
     const finalFiltrage = filtredApp.length === 0 ? [] : filtredApp;
 
@@ -273,15 +328,17 @@ const useAnalyticsStore = create((set, get) => ({
       return;
     }
 
-    const currentMonthlyClients = userData[0].monthlyClients[key].length;
+    const currentMonthlyClients = userData[0].monthlyClients[key];
+    console.log(currentMonthlyClients);
+    
 
     let grouthPercentage;
 
     if (lastMonthClients === 0) {
-      grouthPercentage = currentMonthlyClients > 0 ? "100.00" : "0.00";
+      grouthPercentage = currentMonthlyClients.length > 0 ? "100.00" : "0.00";
     } else {
       const calcPercentage =
-        ((currentMonthlyClients - lastMonthClients) / lastMonthClients) * 100;
+        ((currentMonthlyClients.length - lastMonthClients) / lastMonthClients) * 100;
       grouthPercentage = calcPercentage.toFixed(2);
     }
     set({ grouthMonthClPercent: grouthPercentage });

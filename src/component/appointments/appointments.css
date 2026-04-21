@@ -1,374 +1,262 @@
-.section {
-    min-height: 100vh;
-    margin: 25px 35px;
-}
-.head {
-    height: 60px;
-}
-.head h1 {
-  color: #0f1729;
-  font-size: 26px;
-  font-weight: 700;
-}
-.head p {
-  color: #6B7280;
-  font-size: 16px;
-  font-weight: 400;
-}
+/* ================================================
+   NEXUS — Appointments Page (Premium)
+   ================================================ */
+
+/* ── Stat Cards Grid ── */
 .carts-appointments {
-    height: 110px;
-    margin-top: 25px;
-    display: flex;
-    justify-content: space-between;
+  margin-top: 25px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
 }
+
 .cart-appointments {
-    width: 23%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    padding: 24px;
-    background-color: #FCFCFD;
-    justify-content: center;
-    transition: .3s ease-in-out all;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-xl);
+  background: var(--nx-gradient-card);
+  box-shadow: var(--nx-shadow-card);
+  transition: all 0.3s var(--nx-ease);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
 }
+
+/* Decorative background element */
+.cart-appointments::after {
+  content: "";
+  position: absolute;
+  bottom: -20px;
+  inset-inline-end: -20px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  opacity: 0;
+  transition: all 0.3s var(--nx-ease);
+}
+
+.cart-appointments:nth-child(1)::after { background: rgba(99, 102, 241, 0.06); }
+.cart-appointments:nth-child(2)::after { background: rgba(16, 185, 129, 0.06); }
+.cart-appointments:nth-child(3)::after { background: rgba(245, 158, 11, 0.06); }
+.cart-appointments:nth-child(4)::after { background: rgba(244, 63, 94, 0.06); }
+
+.cart-appointments:nth-child(1) { border-top: 3px solid var(--nx-primary); }
+.cart-appointments:nth-child(2) { border-top: 3px solid var(--nx-success); }
+.cart-appointments:nth-child(3) { border-top: 3px solid var(--nx-warning); }
+.cart-appointments:nth-child(4) { border-top: 3px solid var(--nx-danger); }
+
 .cart-appointments:hover {
-    scale: 1.03;
+  transform: translateY(-4px);
+  border-color: rgba(99, 102, 241, 0.2);
+  box-shadow: var(--nx-shadow-card-hover);
 }
+
+.cart-appointments:hover::after {
+  opacity: 1;
+  transform: scale(2);
+}
+
 .cart-appointments p {
-    color: #6B7280;
-    font-size: 14px;
-    font-weight: 400;
+  margin: 0 0 6px;
+  color: var(--nx-text-secondary);
+  font-size: 13.5px;
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
+
 .cart-appointments h1 {
-    font-size: 24px;
-    font-weight: 700;
-    margin-top: 4px;
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
+
+/* ── Filter Bar ── */
 .filtre-appointments {
-    height:70px;
-    padding:16px ;
-    display: flex;
-    gap: 15px;
-    margin-top: 28px;
-    background-color: #FDFDFE;
-    border: 1px solid #6b72801f;
+  position: relative;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 14px 20px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-xl);
+  background: var(--nx-surface);
+  box-shadow: var(--nx-shadow-card);
+  overflow: visible;
+  transition: all 0.25s var(--nx-ease);
 }
 
-.appointment {
-    position: relative;
-    transition: all 0.2s ease;
-}
-
-.appointments table .appointment {
-    display: table-row !important;
-}
-.appointments table .appointment > td {
-    display: table-cell !important;
-    width: auto;
-}
-
-.appointments table {
-    table-layout: auto;
-    width: 100%;      
-    min-width: 700px; 
-}
-.appointments thead th,
-.appointments tbody td {
-    vertical-align: middle;
-    white-space: normal;
-}
-.appointments tbody tr {
-    width: 100%;
-}
-.appointments tbody td {
-    word-break: break-word;
-}
-
-.edite-btn {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-    color: #94a3b8;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    opacity: 0; 
-    visibility: hidden;
-}
-
-.appointment:hover .edite-btn {
-    opacity: 1;
-    visibility: visible;
-}
-
-.edite-btn:hover {
-    background-color: #f1f5f9;
-    color: #1e293b;
-}
-
-.edite {
-    position: relative;
-    display: inline-block;
-}
-
-.edite-menu {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    margin-top: 8px;
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-    z-index: 999;
-    min-width: 180px;
-    overflow: hidden;
-    padding: 6px;
-}
-
-.edite-item {
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #475569;
-    text-align: left;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.edite-item:hover {
-    background-color: #f8fafc;
-    color: #2563eb;
-}
-
-.hidden {
-    display: none;
-}
-
-
-@media (max-width: 1024px) {
-    .section {
-        margin: 20px 15px !important;
-    }
-
-    .carts-appointments {
-        display: flex;
-        flex-wrap: wrap;
-        height: auto !important;
-        gap: 12px;
-    }
-
-    .cart-appointments {
-        width: 48% !important; 
-        padding: 15px !important;
-    }
-
-    .filtre-appointments {
-        display: flex !important;
-        flex-direction: row !important; 
-        height: auto !important;
-        padding: 10px !important;
-        gap: 8px !important;
-        overflow-x: auto;
-        white-space: nowrap;
-    }
-
-    .filtre-appointments > * {
-        flex: 1; 
-        min-width: 120px;
-    }
-
-    .filtre-appointments select,
-    .filtre-appointments button,
-    .filtre-appointments div[class*="select"], 
-    .filtre-appointments .filter-item {
-        font-size: 12px !important;
-        padding: 6px 8px !important;
-        height: 38px !important;
-    }
-
-    div.w-full.mt-3 {
-        overflow-x: auto !important;
-        display: block;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .appointments table {
-        min-width: 900px !important; 
-    }
-
-    .edite-btn {
-        opacity: 1 !important;
-        visibility: visible !important;
-        background-color: #f8fafc;
-        border: 1px solid #6b72801a;
-    }
-}
-
-@media (max-width: 640px) {
-    .cart-appointments {
-        width: 100% !important; 
-    }
-
-    .head h1 { font-size: 20px; }
-    .head p { font-size: 13px; }
-    
-    .filtre-appointments {
-        padding: 8px !important;
-    }
-}
-
-
-.filtre-appointments select,
-.filtre-appointments ul,
-.filtre-appointments [class*="menu"],
-.filtre-appointments [class*="list"] {
-    font-size: 13px !important; 
-    max-height: 250px !important; 
-    min-width: 120px !important; 
-}
-
-.appointments td:nth-child(2), 
-.appointments th:nth-child(2) {
-    white-space: nowrap !important; 
-    min-width: 160px !important; 
-}
-
-.appointments td.price, 
-.appointments th:nth-child(5) {
-    white-space: nowrap !important;
-    min-width: 100px !important; 
-}
-
-@media (max-width: 1024px) {
-    .appointments table {
-        min-width: 1000px !important; 
-    }
-}
-
-.status div {
-    white-space: nowrap !important;
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-    width: fit-content !important;
-    padding: 4px 12px !important;
-}
-
-
-
-
-
-@media (max-width: 1024px) {
-    .filtre-appointments .flex.items-center.gap-4.p-4 {
-        padding: 0 !important;
-        gap: 8px !important;
-    }
-
-    .filtre-appointments .relative.inline-block.w-52 {
-        width: 145px !important;
-    }
-
-    .filtre-appointments select {
-        padding-top: 8px !important;
-        padding-bottom: 8px !important;
-        padding-left: 30px !important; 
-        padding-right: 25px !important;
-        font-size: 12px !important;
-        height: 38px !important;
-        border-radius: 10px !important;
-    }
-
-    .filtre-appointments .absolute.left-3\.5 {
-        left: 8px !important;
-        top: 50% !important;
-        transform: translateY(-50%) scale(0.8) !important;
-    }
-
-    .filtre-appointments .absolute.right-4 {
-        right: 8px !important;
-        top: 50% !important;
-        transform: translateY(-50%) scale(0.8) !important;
-    }
-}
-
-.appointments table {
-    min-width: 1050px !important;
-}
-
-.appointments td, 
-.appointments th {
-    white-space: nowrap !important;
-}
-.filtre-appointments {
-    display: flex !important;
-    flex-direction: row !important; 
-    align-items: center;
-    gap: 10px;
-    margin-top: 20px;
-    background: #fff;
-    border: 1px solid #f1f5f9;
-    height: auto !important;
-    padding: 8px !important;
+.filtre-appointments:hover {
+  box-shadow: var(--nx-shadow-md);
 }
 
 .filter-container {
-    display: flex;
-    align-items: center;
+  position: relative;
+  z-index: 1600;
 }
 
 .filter-relative {
-    position: relative;
-    width: 150px; 
+  width: 170px;
 }
 
-.filter-select {
-    width: 100%;
-    height: 38px; 
-    padding: 0 30px 0 12px; 
-    font-size: 13px !important;
-    font-weight: 600;
-    color: #475569;
-    background-color: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    appearance: none;
-    cursor: pointer;
-    transition: all 0.2s;
+.appointment {
+  position: relative;
+  transition: all 0.2s var(--nx-ease);
 }
 
-.filter-select:focus {
-    outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+/* ── Table Styling ── */
+.appointments-table-container {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
 }
 
-.appointments-list-container {
-    overflow-x: auto !important; 
+.appointments-table-container::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
 }
 
 .appointments table {
-    min-width: 1000px !important; 
-    border-collapse: collapse;
+  width: 100%;
+  min-width: 980px;
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
-.appointments td, 
-.appointments th {
-    white-space: nowrap !important; 
-    padding: 12px 15px !important;
+.appointments thead th,
+.appointments tbody td {
+  padding: 14px 16px;
+  vertical-align: middle;
 }
 
-.price-col, .service-col {
-    width: auto !important;
-    min-width: 120px;
+.appointments thead th {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--nx-text-secondary);
+  text-transform: uppercase;
+  background: linear-gradient(180deg, var(--nx-bg-alt) 0%, #eef2f7 100%);
+  border-bottom: 2px solid var(--nx-border);
 }
 
+.appointments thead th:first-child {
+  border-start-start-radius: var(--nx-radius-md);
+}
 
+.appointments thead th:last-child {
+  border-start-end-radius: var(--nx-radius-md);
+}
+
+.appointments tbody td {
+  border-bottom: 1px solid var(--nx-border-light);
+  font-size: 14px;
+  color: var(--nx-text-primary);
+  font-weight: 450;
+}
+
+.appointments tbody tr {
+  transition: all 0.2s var(--nx-ease);
+}
+
+.appointments tbody tr:hover {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.02), rgba(14, 165, 233, 0.02));
+}
+
+.appointments tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.appointments td.price,
+.appointments th:nth-child(5) {
+  white-space: nowrap;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .carts-appointments {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .filtre-appointments {
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .filter-relative {
+    width: 100%;
+  }
+
+  .appointments table {
+    min-width: 920px;
+  }
+}
+
+@media (max-width: 768px) {
+  .carts-appointments {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-appointments {
+    min-height: 95px;
+    padding: 18px;
+  }
+
+  .cart-appointments h1 {
+    font-size: 24px;
+  }
+
+  .cart-appointments p {
+    font-size: 12px;
+  }
+
+  .filtre-appointments {
+    padding: 12px;
+    gap: 10px;
+    flex-direction: column;
+  }
+
+  .appointments table {
+    min-width: 800px;
+  }
+
+  .appointments thead th,
+  .appointments tbody td {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cart-appointments {
+    min-height: 85px;
+    padding: 14px;
+  }
+
+  .cart-appointments h1 {
+    font-size: 20px;
+  }
+
+  .filtre-appointments {
+    padding: 10px;
+  }
+
+  .appointments table {
+    min-width: 700px;
+  }
+
+  .appointments thead th {
+    font-size: 10px;
+    padding: 8px 10px;
+  }
+
+  .appointments tbody td {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+}

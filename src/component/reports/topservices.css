@@ -1,104 +1,214 @@
- .topservices {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 18px;
+/* ================================================
+   NEXUS — Top Services Report (Premium)
+   ================================================ */
+
+.topservices {
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-xl);
+  padding: 24px;
+  box-shadow: var(--nx-shadow-card);
+  transition: all 0.3s var(--nx-ease);
 }
+
+.topservices:hover {
+  box-shadow: var(--nx-shadow-md);
+}
+
 .ts-head h3 {
   margin: 0;
   font-size: 18px;
-  font-weight: 600;
-  color: #0f1729;
+  font-weight: 700;
+  color: var(--nx-text-primary);
+  letter-spacing: -0.02em;
 }
+
 .ts-head p {
-  margin: 2px 0 14px;
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 500;
+  margin: 4px 0 18px;
+  color: var(--nx-text-muted);
+  font-size: 13px;
+  font-weight: 450;
 }
+
 .ts-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
+
 .ts-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--nx-radius-md);
+  transition: all 0.2s var(--nx-ease);
 }
+
+.ts-row:hover {
+  background: var(--nx-bg-alt);
+}
+
 .ts-row-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
+
 .ts-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
+
 .ts-rank {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  font-weight: 600;
-  color: #6b7280;
-  background: #eef2f7;
+  font-weight: 700;
+  color: var(--nx-text-secondary);
+  background: linear-gradient(135deg, var(--nx-bg-alt), #e2e8f0);
+  border: 1px solid var(--nx-border);
 }
+
+.ts-row:first-child .ts-rank {
+  background: var(--nx-gradient-primary);
+  color: white;
+  border: none;
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.25);
+}
+
 .ts-name {
   font-size: 14px;
   font-weight: 600;
-  color: #0f1729;
+  color: var(--nx-text-primary);
 }
+
 .ts-right {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
 }
+
 .ts-amount {
   font-size: 14px;
-  font-weight: 600;
-  color: #0f1729;
+  font-weight: 700;
+  color: var(--nx-text-primary);
 }
+
 .ts-book {
   font-size: 12px;
-  color: #6b7280;
-  font-weight: 600;
+  color: var(--nx-text-muted);
+  font-weight: 500;
 }
+
+/* ── Progress Bars ── */
 .ts-progress {
   position: relative;
-  height: 8px;
-  border-radius: 999px;
+  height: 7px;
+  border-radius: var(--nx-radius-full);
 }
+
 .ts-track {
   position: absolute;
   inset: 0;
-  background: #f1f5f9;
-  border-radius: 999px;
+  background: var(--nx-bg-alt);
+  border-radius: var(--nx-radius-full);
 }
+
 .ts-bar {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  border-radius: 999px;
+  border-radius: var(--nx-radius-full);
+  transition: width 0.6s var(--nx-ease);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
-.bar-blue {
-  background: linear-gradient(90deg, #00b8ff, #2563eb);
+
+.bar-blue { background: linear-gradient(90deg, #6366f1, #818cf8); }
+.bar-teal { background: linear-gradient(90deg, #0ea5e9, #10b981); }
+.bar-green-orange { background: linear-gradient(90deg, #10b981, #f59e0b); }
+.bar-purple { background: linear-gradient(90deg, #8b5cf6, #ec4899); }
+.bar-pink { background: linear-gradient(90deg, #ec4899, #d946ef); }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .topservices {
+    padding: 18px;
+  }
+
+  .ts-head h3 {
+    font-size: 16px;
+  }
+
+  .ts-head p {
+    font-size: 12px;
+  }
+
+  .ts-list {
+    gap: 14px;
+  }
+
+  .ts-row {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .ts-name {
+    font-size: 13px;
+  }
+
+  .ts-amount {
+    font-size: 13px;
+  }
+
+  .ts-book {
+    font-size: 11px;
+  }
+
+  .ts-rank {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .ts-left {
+    gap: 8px;
+  }
 }
-.bar-teal {
-  background: linear-gradient(90deg, #22d3ee, #10b981);
-}
-.bar-green-orange {
-  background: linear-gradient(90deg, #10b981, #f59e0b);
-}
-.bar-purple {
-  background: linear-gradient(90deg, #a855f7, #ec4899);
-}
-.bar-pink {
-  background: linear-gradient(90deg, #ec4899, #d946ef);
+
+@media (max-width: 480px) {
+  .topservices {
+    padding: 14px;
+  }
+
+  .ts-row-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .ts-right {
+    align-items: flex-start;
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .ts-head h3 {
+    font-size: 15px;
+  }
+
+  .ts-name {
+    font-size: 12px;
+  }
+
+  .ts-progress {
+    height: 5px;
+  }
 }

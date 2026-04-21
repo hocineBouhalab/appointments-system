@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo } from "react";
 import "./topservices.css";
 import useServiceStore from "../../store/serviceStore";
+import { useTranslation } from "react-i18next";
 
-const TopServices = () => {
+const TopServices = ({ currencySymbol = "$" }) => {
+  const { t } = useTranslation();
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
   const servicesFiltred = useMemo(() => {
@@ -24,8 +26,8 @@ const TopServices = () => {
   return (
     <div className="topservices w-full h-full">
       <div className="ts-head">
-        <h3>Top Services by Revenue</h3>
-        <p>Performance of each service</p>
+        <h3>{t('reports.topServicesTitle', 'Top Services by Revenue')}</h3>
+        <p>{t('reports.topServicesSubtitle', 'Performance of each service')}</p>
       </div>
       <div className="ts-list">
         {servicesFiltred.map((item, index) => {
@@ -39,9 +41,9 @@ const TopServices = () => {
                   <span className="ts-name">{item.name}</span>
                 </div>
                 <div className="ts-right">
-                  <div className="ts-amount">${item.totalBookingPrice.toLocaleString() || 0}</div>
+                  <div className="ts-amount">{currencySymbol}{item.totalBookingPrice.toLocaleString() || 0}</div>
                   <div className="ts-book">
-                    {item.totalBookingCount || 0} bookings
+                    {item.totalBookingCount || 0} {t('reports.bookings', 'bookings')}
                   </div>
                 </div>
               </div>

@@ -4,21 +4,24 @@ import { X, DollarSign, Tag, FileText, LayoutGrid } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
 import useAuthStore from "../../store/useAuthStore";
 import { IoIosAddCircleOutline } from "react-icons/io";
+import ProSelect from "../ui/ProSelect";
+import useAnalyticsStore from "../../store/analyticsStore";
+import { getCurrencySymbol } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
 
 const ServiceModal = () => {
+  const { t } = useTranslation();
   const ToggleService = useServiceStore((state) => state.ToggleService);
   const addService = useServiceStore((state) => state.addService);
   const user = useAuthStore((state) => state.user);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
   const fetchCategory = useServiceStore((state) => state.fetchCategory);
   const category = useServiceStore((state) => state.category);
   const date = new Date().toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
   });
-
-  const generateProColor = () => {
-    return `hsl(${Math.floor(Math.random() * 360)}, 70%, 60%)`;
-  };
 
   const [service, setService] = useState({
     name: "",
@@ -29,7 +32,7 @@ const ServiceModal = () => {
     lastUse: "",
     totalBookingCount: 0,
     totalBookingPrice: 0,
-    color: generateProColor(),
+    color: "#3b82f6",
   });
 
   const [categoryModul, setCategoryModul] = useState(false);
@@ -55,7 +58,7 @@ const ServiceModal = () => {
       console.log(service);
 
       await addService(service, {
-        title: "New Service Added",
+        title: t('notifications.newService'),
         clientName: service.name,
         amount: service.price,
         time: date,
@@ -86,14 +89,14 @@ const ServiceModal = () => {
     <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
       {/* Container */}
       <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-100 animate-in fade-in zoom-in duration-200">
-        {/* Header - Blue & White Theme */}
+        {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-slate-50">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-50 rounded-lg">
               <LayoutGrid size={20} className="text-blue-600" />
             </div>
             <h2 className="text-xl font-bold text-slate-800">
-              Add New Service
+              {t('services.addNewService')}
             </h2>
           </div>
           <button
@@ -112,12 +115,12 @@ const ServiceModal = () => {
           {/* Service Title */}
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-2">
-              Service Name
+              {t('services.serviceName')}
             </label>
             <input
               required
               type="text"
-              placeholder="Example: User interface design"
+              placeholder={t('services.serviceNamePlaceholder')}
               className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all placeholder:text-slate-400 text-slate-800"
               onChange={(e) =>
                 setService({
@@ -130,11 +133,11 @@ const ServiceModal = () => {
 
           {/* Row: Category & Price */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Category - استبدال الوقت بالتصنيف كما طلبت */}
+            {/* Category */}
             <div>
               <div className="head-category flex justify-between align-middle ">
                 <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                  <Tag size={16} className="text-blue-600" /> Category
+                  <Tag size={16} className="text-blue-600" /> {t('services.category')}
                 </label>
                 {category?.length > 0 && (
                   <button
@@ -154,36 +157,26 @@ const ServiceModal = () => {
                     className="add-category"
                     onClick={() => setCategoryModul(!categoryModul)}
                   >
-                    <IoIosAddCircleOutline className=" text-lg " /> Add Category
+                    <IoIosAddCircleOutline className=" text-lg " /> {t('services.addCategory')}
                   </button>
                 )}
                 {category?.length > 0 && (
-                  <select
-                    required
-                    onChange={(e) =>
+                  <ProSelect
+                    options={category.map((item) => ({
+                      label:
+                        item.categoryName.charAt(0).toUpperCase() +
+                        item.categoryName.slice(1),
+                      value: item.categoryName.toLowerCase(),
+                    }))}
+                    value={service.category}
+                    placeholder={t('services.chooseCategory')}
+                    onChange={(selectedCategory) =>
                       setService({
                         ...service,
-                        category: e.target.value.toLowerCase(),
+                        category: selectedCategory,
                       })
                     }
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none appearance-none cursor-pointer text-slate-700"
-                  >
-                    <option disabled selected>
-                      Choose a Category
-                    </option>
-                    {category &&
-                      category.map((c) => (
-                        <option key={c.id}>
-                          {c.categoryName.charAt(0).toUpperCase() +
-                            c.categoryName.slice(1)}
-                        </option>
-                      ))}
-                  </select>
-                )}
-                {!categoryModul && category?.length > 0 && (
-                  <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-400">
-                    <Tag size={14} />
-                  </div>
+                  />
                 )}
               </div>
             </div>
@@ -191,7 +184,7 @@ const ServiceModal = () => {
             {/* Price */}
             <div>
               <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                <DollarSign size={16} className="text-blue-600" /> Price ($)
+                <DollarSign size={16} className="text-blue-600" /> {t('services.price')} ({currencySymbol})
               </label>
               <input
                 required
@@ -208,13 +201,12 @@ const ServiceModal = () => {
           {/* Description */}
           <div>
             <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-              <FileText size={16} className="text-blue-600" /> Service
-              Description
+              <FileText size={16} className="text-blue-600" /> {t('services.serviceDescription')}
             </label>
             <textarea
               required
               rows="4"
-              placeholder="Entre your Service Details..."
+              placeholder={t('services.serviceDescPlaceholder')}
               className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none resize-none text-slate-800"
               onChange={(e) =>
                 setService({ ...service, description: e.target.value })
@@ -229,13 +221,13 @@ const ServiceModal = () => {
               onClick={ToggleService}
               className="flex-1 py-3 px-4 border border-slate-200 text-slate-600 font-bold rounded-xl cursor-pointer hover:bg-slate-50 transition-all"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 py-3 px-4 cursor-pointer bg-blue-600 text-white font-bold rounded-xl shadow-lg shadow-blue-100 hover:bg-blue-700 active:scale-[0.98] transition-all"
             >
-              Save Service
+              {t('services.saveService')}
             </button>
           </div>
         </form>
@@ -243,14 +235,13 @@ const ServiceModal = () => {
 
       {categoryModul && (
         <div className="fixed inset-0 z-10000 flex items-center justify-center bg-black/50 p-4">
-          {/* القائمة البيضاء */}
           <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl relative">
-            <h3 className="text-lg font-bold mb-4">Add Category</h3>
+            <h3 className="text-lg font-bold mb-4">{t('services.addCategory')}</h3>
             <form onSubmit={handelAddCategoryName}>
               <input
                 type="text"
                 className="w-full border border-gray-300 p-3 rounded-lg mb-4 outline-none focus:border-indigo-600"
-                placeholder=" Category Name..."
+                placeholder={t('services.categoryNamePlaceholder')}
                 onChange={(e) =>
                   setAddCategory({
                     categoryName: e.target.value.toLowerCase().trim(),
@@ -264,14 +255,13 @@ const ServiceModal = () => {
                   className="flex-1 py-2 bg-gray-100 rounded-lg cursor-pointer "
                   onClick={() => setCategoryModul(false)}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   className="flex-1 py-2 bg-indigo-600 text-white rounded-lg disabled:bg-gray-400 cursor-pointer"
                 >
-                  Save
-                  {/* {loading ? "جاري الحفظ..." : "حفظ"} */}
+                  {t('common.save')}
                 </button>
               </div>
             </form>

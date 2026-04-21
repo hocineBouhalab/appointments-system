@@ -10,32 +10,34 @@ import {
 } from "recharts";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
+import { useTranslation } from "react-i18next";
 
-const Charts = () => {
+const Charts = ({ currencySymbol = "$" }) => {
+  const { t } = useTranslation();
   const appointments = useAppointmentsStore((state) => state.Appointments);
   const chartReport = useAnalyticsStore((state) => state.chartReport);
 
   const dataForChart = useMemo(() => {
     const months = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
+      t('months.jan', 'Jan'),
+      t('months.feb', 'Feb'),
+      t('months.mar', 'Mar'),
+      t('months.apr', 'Apr'),
+      t('months.may', 'May'),
+      t('months.jun', 'Jun'),
+      t('months.jul', 'Jul'),
+      t('months.aug', 'Aug'),
+      t('months.sep', 'Sep'),
+      t('months.oct', 'Oct'),
+      t('months.nov', 'Nov'),
+      t('months.dec', 'Dec'),
     ];
 
     return months.map((month, index) => ({
       name: month,
       revenue: chartReport(index, appointments) || 0,
     }));
-  }, [appointments, chartReport]);
+  }, [appointments, chartReport, t]);
 
   const maxRevenue = useMemo(() => {
     const max = Math.max(...dataForChart.map((d) => d.revenue), 1000);
@@ -47,17 +49,17 @@ const Charts = () => {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h3 className="text-slate-800 text-lg font-extrabold tracking-tight">
-            Revenue Analytics
+            {t('reports.revenueAnalytics', 'Revenue Analytics')}
           </h3>
           <p className="text-slate-400 text-xs mt-1">
-            Real-time earnings tracking
+            {t('reports.revenueSubtitle', 'Real-time earnings tracking')}
           </p>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-blue-600 shadow-[0_0_10px_rgba(37,99,235,0.4)]"></span>
             <span className="text-slate-600 text-xs font-semibold">
-              Revenue
+              {t('reports.revenueLabel', 'Revenue')}
             </span>
           </div>
         </div>
@@ -94,13 +96,13 @@ const Charts = () => {
             tickLine={false}
             tick={{ fill: "#94a3b8", fontSize: 11 }}
             tickFormatter={(value) =>
-              `$${value >= 1000 ? (value / 1000).toFixed(1) + "k" : value}`
+              `${currencySymbol}${value >= 1000 ? (value / 1000).toFixed(1) + "k" : value}`
             }
             domain={[0, maxRevenue]}
           />
 
           <Tooltip
-            content={<CustomTooltip />}
+            content={<CustomTooltip currencySymbol={currencySymbol} />}
             cursor={{
               stroke: "#3b82f6",
               strokeWidth: 2,
@@ -125,7 +127,7 @@ const Charts = () => {
   );
 };
 
-const CustomTooltip = ({ active, payload, label }) => {
+const CustomTooltip = ({ active, payload, label, currencySymbol = "$" }) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-800">
@@ -133,7 +135,7 @@ const CustomTooltip = ({ active, payload, label }) => {
           {label}
         </p>
         <p className="text-sm font-bold">
-          ${payload[0].value.toLocaleString()}
+          {currencySymbol}{payload[0].value.toLocaleString()}
         </p>
       </div>
     );

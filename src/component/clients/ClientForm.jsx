@@ -9,47 +9,56 @@ import useClientsStore from "../../store/clientsStore";
 import { HiOutlineUserGroup } from "react-icons/hi";
 import useAuthStore from "../../store/useAuthStore";
 import Swal from "sweetalert2";
+import { Link } from "react-router-dom";
+import useAnalyticsStore from "../../store/analyticsStore";
+import { getCurrencySymbol } from "../../services/currencyUtils";
 
 const ClientsCard = () => {
   const [showMenu, setShowMenu] = useState(null);
   const user = useAuthStore((state) => state.user);
   const fetchClient = useClientsStore((state) => state.fetchClient);
-
   const deleteClient = useClientsStore((state) => state.deleteClient);
+  const filteredClients = useClientsStore((state) => state.filteredClients);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
+
+  const formatDate = (value) => {
+    if (!value) return "N/A";
+    const parsedDate = new Date(value);
+    if (Number.isNaN(parsedDate.getTime())) return "N/A";
+    return parsedDate.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
+  };
 
   useEffect(() => {
     if (user?.uid) {
       const unsub = fetchClient(user.uid);
       return () => unsub && unsub();
     }
-  }, [user?.uid]);
-  const clientFiltred = useClientsStore((state) => state.clientsFiltred);
-  console.log(clientFiltred);
+  }, [fetchClient, user?.uid]);
 
   return (
     <>
       <div className="clients-form ">
-        {clientFiltred?.length > 0 ? (
-          clientFiltred.map((client) => (
+        {filteredClients?.length > 0 ? (
+          filteredClients.map((client) => (
             <div
               key={client.id}
-              className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 hover:scale-[1.03] w-full max-w-[320px]"
+              className="cart-client-form bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.03] w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:max-w-[320px]"
             >
               <div className="flex justify-between items-start mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-linear-to-br  from-blue-700 to-blue-400  flex items-center bg-l justify-center text-white font-bold text-sm shrink-0">
-                    {client.name.toUpperCase().slice(0, 2)}
+                  <div className="w-11 h-11 rounded-full bg-linear-to-br  from-blue-700 to-blue-400 flex items-center bg-l justify-center text-white font-bold text-sm shrink-0">
+                    {(client.name || "NA").toUpperCase().slice(0, 2)}
                   </div>
                   <div className="overflow-hidden">
                     <h3 className="text-[16px] font-bold text-slate-800 truncate leading-tight">
-                      {client.name}
+                      {client.name || "Unknown Client"}
                     </h3>
                     <p className="text-[12px] text-slate-400 font-medium">
-                      Joined <span></span>
-                      {new Date(client.joinedAt).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      Joined {formatDate(client.joinedAt)}
                     </p>
                   </div>
                 </div>
@@ -58,7 +67,6 @@ const ClientsCard = () => {
                   <button
                     onClick={() => {
                       setShowMenu(showMenu === client.id ? null : client.id);
-                      console.log(client.id);
                     }}
                     className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer "
                   >
@@ -67,16 +75,16 @@ const ClientsCard = () => {
 
                   {showMenu === client.id && (
                     <div className="absolute right-0 mt-1 w-28 bg-white rounded-xl shadow-xl border border-slate-50 z-50 py-1 overflow-hidden">
-                      <button className="w-full text-left px-3 py-2 text-[13px] cursor-pointer font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+                      <Link to={`/client/${client.id}`} className="w-full text-left px-3 py-2 text-[13px] cursor-pointer font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
                         View history
-                      </button>
+                      </Link>
                       <button
                         className="w-full text-left px-3 py-2 text-[13px] cursor-pointer font-semibold text-red-500 hover:bg-red-50 transition-colors"
                         onClick={() => {
                           setShowMenu(null);
                           Swal.fire({
                             title: "Are you sure?",
-                            text: "You won't be able to revert this appointment!",
+                            text: "You won't be able to restore this client.",
                             icon: "warning",
                             showCancelButton: true,
                             confirmButtonColor: "#3085d6",
@@ -93,7 +101,7 @@ const ClientsCard = () => {
                               deleteClient(client.id);
                               Swal.fire({
                                 title: "Deleted!",
-                                text: "The appointment has been removed.",
+                                text: "The client has been removed.",
                                 icon: "success",
                                 timer: 1500,
                                 showConfirmButton: false,
@@ -111,13 +119,13 @@ const ClientsCard = () => {
 
               <div className="space-y-1.5 mb-4 border-b border-slate-50 pb-4">
                 <div className="flex items-center gap-2 text-slate-500">
-                  <HiOutlineMail size={13} className="text-slate-400" />
-                  <span className="text-[13px] truncate">{client.email}</span>
+                  <HiOutlineMail size={14} className="text-slate-400" />
+                  <span className="text-[14px] truncate">{client.email || "No email yet"}</span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-500">
-                  <HiOutlinePhone size={13} className="text-slate-400" />
-                  <span className="text-[13px] font-medium">
-                    {client.number}
+                  <HiOutlinePhone size={14} className="text-slate-400" />
+                  <span className="text-[14px] font-medium">
+                    {client.number || "N/A"}
                   </span>
                 </div>
               </div>
@@ -125,7 +133,7 @@ const ClientsCard = () => {
               <div className="flex justify-between items-center text-center">
                 <div>
                   <p className="text-[15px] font-bold text-slate-800 leading-none">
-                    {client.appointments.length}
+                    {client.appointments?.length || 0}
                   </p>
                   <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
                     Appts
@@ -133,7 +141,7 @@ const ClientsCard = () => {
                 </div>
                 <div>
                   <p className="text-[15px] font-bold text-cyan-500 leading-none">
-                    ${client.totalSpent}
+                    {currencySymbol}{(client.totalSpent || 0).toLocaleString()}
                   </p>
                   <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
                     Total
@@ -141,10 +149,7 @@ const ClientsCard = () => {
                 </div>
                 <div>
                   <p className="text-[15px] font-bold text-slate-800 leading-none">
-                    {new Date(client.lastVisit).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                    })}
+                    {formatDate(client.lastVisit)}
                   </p>
                   <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
                     Last Visit

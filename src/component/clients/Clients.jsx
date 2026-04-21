@@ -3,76 +3,73 @@ import "./clients.css";
 import { GoPeople } from "react-icons/go";
 import { LuTrendingUp } from "react-icons/lu";
 import ClientsCard from "./ClientForm";
-import { CiSearch } from "react-icons/ci";
 import useClientsStore from "../../store/clientsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useAuthStore from "../../store/useAuthStore";
 import ClientFilterBar from "./Search";
 import useAppointmentsStore from "../../store/appointmentsStore";
+import { getCurrencySymbol } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
 
 const Clients = () => {
+  const { t } = useTranslation();
   const clients = useClientsStore((state) => state.clients);
   const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
   const total = useAnalyticsStore((state) => state.total);
   const user = useAuthStore((state) => state.user);
-  const Appointments = useAppointmentsStore((state) => state.Appointments);
-  
+  const appointments = useAppointmentsStore((state) => state.Appointments);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,
   );
 
   useEffect(() => {
-    if (Appointments && user?.uid) {
-      calcMonthlyAppointments(Appointments, user?.uid);
-    } else {
-      console.log("data still loading");
+    if (appointments && user?.uid) {
+      calcMonthlyAppointments(appointments, user.uid);
     }
-  }, [Appointments]);
-
+  }, [appointments, calcMonthlyAppointments, user?.uid]);
 
   useEffect(() => {
     if (user?.uid) {
       const unsub = totalRevenu(user.uid);
       return () => unsub && unsub();
     }
-  }, [user?.uid]);
+  }, [totalRevenu, user?.uid]);
+
+  useEffect(() => {
+    if (user?.uid) {
+      const unsub = fetchTotalUser(user.uid);
+      return () => unsub && unsub();
+    }
+  }, [fetchTotalUser, user?.uid]);
 
   return (
     <>
       <div className="clients section">
         <div className="clients-head head">
-          <h1>Clients</h1>
-          <p>Clients who have interacted with us</p>
+          <h1>{t('clients.title')}</h1>
+          <p>{t('clients.subtitle')}</p>
         </div>
         <div className="clients-carts">
           <div className="cart-clients shadow-lg rounded-xl ">
             <div className="cart-head">
-              <p>Total Clients</p>
+              <p>{t('clients.totalClients')}</p>
               <GoPeople className="cart-total-icn cart-icn" />
             </div>
-            <h1 className=" text-blue-600 ">{clients?.length}</h1>
+            <h1 className=" text-blue-600 ">{clients?.length || 0}</h1>
           </div>
           <div className="cart-clients  shadow-lg rounded-xl ">
             <div className="cart-head">
-              <p>Total Revenue</p>
+              <p>{t('clients.totalRevenue')}</p>
               <LuTrendingUp className="cart-total-icn cart-icn" />
             </div>
-            <h1 className=" text-blue-600 ">${total || 0}</h1>
+            <h1 className=" text-blue-600 ">{currencySymbol}{(total || 0).toLocaleString()}</h1>
           </div>
         </div>
-        <div className="Search-Form shadow-md bg-white rounded-xl h-16 gap-12 my-4 flex items-center justify-between px-5 ">
-          {/* <input
-            type="text"
-            placeholder="Search for Client"
-            onChange={(e) => searchClients(e.target.value)}
-            className="select-Form w-full h-10 pl-6 rounded-lg outline-none border border-blue-200 "
-          />
-          <select className="select-Form outline-none h-10 rounded-lg px-2 border border-blue-200 cursor-pointer ">
-            <option value="">Name</option>
-            <option value="">Hello</option>
-            <option value="">Gerio</option>
-          </select> */}
+        <div className="Search-Form my-4">
           <ClientFilterBar />
         </div>
 

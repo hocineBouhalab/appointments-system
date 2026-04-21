@@ -1,28 +1,39 @@
 import "./App.css";
-import InfoSection from "./component/Info/InfoSection";
 import Modul from "./component/Info/Modul";
 import Navbar from "./component/navbar/Navbar";
 import Sidebar from "./component/sidebar/Sidebar";
 import useNotificationsStore from "./store/notificationsStore";
 import NotificationPanel from "./component/Info/Notification";
-import Appointments from "./component/appointments/Appointments";
-import { Routes, Route, useNavigate } from "react-router-dom";
-import LoginUI from "./login/Login";
 import useAuthStore from "./store/useAuthStore";
-import { useEffect } from "react";
-import MainPage from "./login/MainPage";
-import SignUp from "./login/SignUp";
-import Clients from "./component/clients/Clients";
-import Reports from "./component/reports/Reports";
+import { lazy, Suspense, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { browserSessionPersistence, setPersistence } from "firebase/auth";
 import { auth } from "./firebase";
-import { useLocation } from "react-router-dom";
 import AOS from "aos";
-import Service from "./component/servicees/Service";
 import useAppointmentsStore from "./store/appointmentsStore";
 import useServiceStore from "./store/serviceStore";
 import ServiceModal from "./component/servicees/ServiceModul";
+import Setttings from "./component/settings/Setttings";
 
+const MainPage = lazy(() => import("./login/MainPage"));
+const LoginUI = lazy(() => import("./login/Login"));
+const InfoSection = lazy(() => import("./component/Info/InfoSection"));
+const Appointments = lazy(
+  () => import("./component/appointments/Appointments"),
+);
+const Clients = lazy(() => import("./component/clients/Clients"));
+const ClientPage = lazy(
+  () => import("./component/clients/clientPage/ClientPage"),
+);
+const Reports = lazy(() => import("./component/reports/Reports"));
+const Service = lazy(() => import("./component/servicees/Service"));
+
+const PageFallback = () => (
+  <div className="w-full min-h-[calc(100vh-70px)] flex items-center justify-center">
+    <div className="h-10 w-10 animate-spin rounded-full border-2 border-blue-100 border-t-blue-600"></div>
+  </div>
+);
 
 function App() {
   const status = useAppointmentsStore((state) => state.Modul);
@@ -32,9 +43,18 @@ function App() {
   const loading = useAuthStore((state) => state.loading);
   const initAuth = useAuthStore((state) => state.initAuth);
   const user = useAuthStore((state) => state.user);
-  const serviceModul = useServiceStore((state)=> state.serviceModul)
-  const navigate = useNavigate();
+  const serviceModul = useServiceStore((state) => state.serviceModul);
   const location = useLocation();
+  const { i18n } = useTranslation();
+
+  useEffect(() => {
+    const dir = i18n.language === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = dir;
+    document.documentElement.lang = i18n.language;
+    document.body.style.fontFamily = i18n.language === 'ar'
+      ? "'Tajawal', 'Cairo', sans-serif"
+      : "'Plus Jakarta Sans', 'Inter', sans-serif";
+  }, [i18n.language]);
 
   useEffect(() => {
     const radar = initAuth();
@@ -42,6 +62,7 @@ function App() {
   }, [initAuth]);
 
   useEffect(() => {
+    AOS.init({ duration: 450, once: true, easing: "ease-out-cubic" });
     AOS.refresh();
   }, [location]);
 
@@ -62,60 +83,83 @@ function App() {
   return (
     <>
       {!user ? (
-        <Routes>
-          <Route path="/" element={<MainPage />} />
-          <Route path="/login" element={<LoginUI />} />
-          {/* <Route path="/signup" element={<SignUp />} /> */}
-        </Routes>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/" element={<MainPage />} />
+            <Route path="/login" element={<LoginUI />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       ) : (
         <div className="nav-side">
           <Sidebar />
           <div className="nav-info">
             <Navbar />
-            <Routes>
-              <Route
-                path="/dashboard"
-                element={
-                  <>
-                    <InfoSection />
-                    {status && <Modul />}
-                  </>
-                }
-              />
-              <Route
-                path="/appointments"
-                element={
-                  <>
-                    <Appointments /> {status && <Modul />}
-                  </>
-                }
-              />
-              <Route
-                path="/clients"
-                element={
-                  <>
-                    <Clients /> {status && <Modul />}
-                  </>
-                }
-              />
-              <Route
-                path="/reports"
-                element={
-                  <>
-                    <Reports /> {status && <Modul />}
-                  </>
-                }
-              />
-              <Route
-                path="/services"
-                element={
-                  <>
-                    <Service /> {status && <Modul />}
-                    {serviceModul && <ServiceModal/>}
-                  </>
-                }
-              />
-            </Routes>
+            <Suspense fallback={<PageFallback />}>
+              <Routes>
+                <Route
+                  path="/dashboard"
+                  element={
+                    <>
+                      <InfoSection />
+                      {status && <Modul />}
+                    </>
+                  }
+                />
+                <Route
+                  path="/appointments"
+                  element={
+                    <>
+                      <Appointments /> {status && <Modul />}
+                    </>
+                  }
+                />
+                <Route
+                  path="/clients"
+                  element={
+                    <>
+                      <Clients /> {status && <Modul />}
+                    </>
+                  }
+                />
+                <Route
+                  path="/client/:clientId"
+                  element={
+                    <>
+                      <ClientPage /> {status && <Modul />}
+                    </>
+                  }
+                />
+                <Route
+                  path="/reports"
+                  element={
+                    <>
+                      <Reports /> {status && <Modul />}
+                    </>
+                  }
+                />
+                <Route
+                  path="/services"
+                  element={
+                    <>
+                      <Service /> {status && <Modul />}
+                      {serviceModul && <ServiceModal />}
+                    </>
+                  }
+                />
+                <Route
+                  path="/settings"
+                  element={
+                    <>
+                      <Setttings /> {status && <Modul />}
+                      {serviceModul && <ServiceModal />}
+                    </>
+                  }
+                />
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
+            </Suspense>
           </div>
         </div>
       )}

@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import "./reports.css";
 import { GoPeople, GoArrowUpRight } from "react-icons/go";
 import { FaDollarSign } from "react-icons/fa6";
-import { LuCalendar, LuChartColumn } from "react-icons/lu";
+import { LuCalendar, LuChartColumn, LuDownload } from "react-icons/lu";
 import Charts from "./Charts";
 import Chart2 from "./ِCharts2";
 import TopServices from "./TopServices";
@@ -11,8 +11,14 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 import useClientsStore from "../../store/clientsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useAuthStore from "../../store/useAuthStore";
+import { getCurrencySymbol } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
+import { generateBusinessReport } from "../../services/pdfService";
+import useServiceStore from "../../store/serviceStore";
 
 const Reports = () => {
+  const { t } = useTranslation();
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
   const fetchClient = useClientsStore((state) => state.fetchClient);
   const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
@@ -22,6 +28,7 @@ const Reports = () => {
   const total = useAnalyticsStore((state) => state.total);
   const Appointments = useAppointmentsStore((state) => state.Appointments);
   const clients = useClientsStore((state) => state.clients);
+  const services = useServiceStore((state) => state.services);
 
   const calcMonthlyClients = useAnalyticsStore(
     (state) => state.calcMonthlyClients,
@@ -42,7 +49,8 @@ const Reports = () => {
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,
   );
-  const userData = useAnalyticsStore((state) => state.userData);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   const grouthMonthClPercent = useAnalyticsStore(
     (state) => state.grouthMonthClPercent,
@@ -122,7 +130,7 @@ const Reports = () => {
   }, [user?.uid, total]);
 
   useEffect(() => {
-    if (clients.length > 0 && userData?.length > 0) {
+    if (clients.length > 0 && userData) {
       calcClientsGrouth(clients);
     }
   }, [clients, userData]);
@@ -136,7 +144,7 @@ const Reports = () => {
   }, [Appointments]);
 
   useEffect(() => {
-    if (Appointments && user?.uid && userData.length > 0) {
+    if (Appointments && user?.uid && userData) {
       calcGrouth(Appointments);
       calcAppointmentsGrouth(Appointments);
       calcAvgGrouth(Appointments);
@@ -145,11 +153,46 @@ const Reports = () => {
     }
   }, [Appointments, user?.uid, userData]);
 
+  const handleExportPdf = async () => {
+    setIsGeneratingPdf(true);
+    try {
+      await generateBusinessReport({
+        totalRevenue: total || 0,
+        totalAppointments: Appointments?.length || 0,
+        totalClients: clients?.length || 0,
+        avgOrderValue: AvgOrderValue || 0,
+        grouthPercent,
+        grouthMonthAppPercent,
+        grouthMonthClPercent,
+        grouthMonthlyAvg,
+        currencySymbol,
+        services: services || [],
+        appointments: Appointments || [],
+        userName: user?.displayName || "User",
+        t,
+      });
+    } catch (err) {
+      console.error("PDF generation error:", err);
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
   return (
     <div className="reports section" data-aos="fade-up">
       <div className="reports-head head" data-aos="fade-up">
-        <h1>Reports & Analytics</h1>
-        <p>Track your business performance and insights</p>
+        <div>
+          <h1>{t('reports.title')}</h1>
+          <p>{t('reports.subtitle')}</p>
+        </div>
+        <button
+          onClick={handleExportPdf}
+          disabled={isGeneratingPdf}
+          className="export-pdf-btn flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <LuDownload size={16} />
+          {isGeneratingPdf ? t('reports.generatingPdf') : t('reports.exportPdf')}
+        </button>
       </div>
 
       <div className="reports-carts">
@@ -159,15 +202,15 @@ const Reports = () => {
           data-aos-delay="0"
         >
           <div className="cart-head-reports">
-            <p>Total Revenue</p>
+            <p>{t('reports.totalRevenue')}</p>
             <FaDollarSign className="cart-icn text-green-600" />
           </div>
-          <h1 className="text-green-600">${total || 0}</h1>
+          <h1 className="text-green-600">{currencySymbol}{total || 0}</h1>
           <h3>
             <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" /> +{grouthPercent}%
+              <GoArrowUpRight className="icn-reports" /> {grouthPercent > 0 && "+"}{grouthPercent}%
             </span>
-            <p>vs last period</p>
+            <p>{t('common.vsLastPeriod')}</p>
           </h3>
         </div>
 
@@ -177,16 +220,16 @@ const Reports = () => {
           data-aos-delay="100"
         >
           <div className="cart-head-reports">
-            <p>Appointments</p>
+            <p>{t('reports.appointments')}</p>
             <LuCalendar className="cart-icn text-blue-600" />
           </div>
-          <h1 className="text-blue-600">{Appointments?.length}</h1>
+          <h1 className="text-blue-600">{Appointments?.length || 0}</h1>
           <h3>
             <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" /> +
-              {grouthMonthAppPercent}%
+              <GoArrowUpRight className="icn-reports" />
+              {grouthMonthAppPercent > 0 && "+"}{grouthMonthAppPercent || 0.00}%
             </span>
-            <p>vs last period</p>
+            <p>{t('common.vsLastPeriod')}</p>
           </h3>
         </div>
 
@@ -196,16 +239,16 @@ const Reports = () => {
           data-aos-delay="200"
         >
           <div className="cart-head-reports">
-            <p>Total Clients</p>
+            <p>{t('reports.totalClients')}</p>
             <GoPeople className="cart-icn text-cyan-400" />
           </div>
           <h1 className="text-cyan-400">{clients?.length}</h1>
           <h3>
             <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" /> +{grouthMonthClPercent}
+              <GoArrowUpRight className="icn-reports" />{grouthMonthClPercent > 0 && "+"}{grouthMonthClPercent || 0.00}
               %
             </span>
-            <p>vs last period</p>
+            <p>{t('common.vsLastPeriod')}</p>
           </h3>
         </div>
 
@@ -215,22 +258,22 @@ const Reports = () => {
           data-aos-delay="300"
         >
           <div className="cart-head-reports">
-            <p>Avg. Order Value</p>
+            <p>{t('reports.avgOrderValue')}</p>
             <LuChartColumn className="cart-icn text-orange-400" />
           </div>
-          <h1 className="text-orange-400">${AvgOrderValue || 0}</h1>
+          <h1 className="text-orange-400">{currencySymbol}{AvgOrderValue || 0}</h1>
           <h3>
             <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" /> +{grouthMonthlyAvg || 0.00}%
+              <GoArrowUpRight className="icn-reports" /> {grouthMonthlyAvg > 0 && "+"}{grouthMonthlyAvg || 0.00}%
             </span>
-            <p>vs last period</p>
+            <p>{t('common.vsLastPeriod')}</p>
           </h3>
         </div>
       </div>
 
       <div className="charts-reports" data-aos="fade-up">
         <div className="chart-report" data-aos="fade-up" data-aos-delay="100">
-          <Charts />
+          <Charts currencySymbol={currencySymbol} />
         </div>
         <div className="chart-report" data-aos="fade-up" data-aos-delay="200">
           <Chart2 />
@@ -248,7 +291,7 @@ const Reports = () => {
           className="service-report top-services w-[64%] "
           data-aos="fade-left"
         >
-          <TopServices />
+          <TopServices currencySymbol={currencySymbol} />
         </div>
       </div>
     </div>

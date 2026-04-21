@@ -1,60 +1,150 @@
+/* ================================================
+   NEXUS — Services Page (Premium)
+   ================================================ */
+
+/* ── Page Header ── */
 .service-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
-.service-head button {
-  background-color: #2462e8;
-  width: 140px;
-  height: 42px;
+
+/* ── Add Service Button ── */
+.service-add-btn {
+  background: var(--nx-gradient-primary);
+  height: 44px;
   display: flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 18px;
   gap: 8px;
-  color: #f3f6fc;
-  font-size: 16px;
-  border-radius: 13px;
-  cursor: pointer;
-  transition: 0.3 all;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 600;
+  border-radius: var(--nx-radius-md);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.25);
+  transition: all 0.25s var(--nx-ease);
+  position: relative;
+  overflow: hidden;
+  border: none;
 }
+
+.service-add-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.5s var(--nx-ease);
+}
+
+.service-add-btn:hover::before {
+  left: 125%;
+}
+
+.service-add-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+}
+
+.service-add-btn:active {
+  transform: scale(0.98);
+}
+
+/* ── Stat Cards Grid ── */
 .service-carts {
-  margin-top: 25px;
+  margin-top: 22px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 15px;
+  gap: 16px;
 }
 
 .cart-service {
-  min-height: 100px;
+  min-height: 120px;
   display: flex;
   flex-direction: column;
   padding: 24px;
-  background-color: #fcfcfd;
+  background: var(--nx-gradient-card);
   justify-content: center;
-  transition: transform 0.3s ease-in-out;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-xl);
+  transition: all 0.3s var(--nx-ease);
+  box-shadow: var(--nx-shadow-card);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
 }
+
+/* Color-coded top borders */
+.cart-service:nth-child(1) { border-top: 3px solid var(--nx-primary); }
+.cart-service:nth-child(2) { border-top: 3px solid var(--nx-success); }
+.cart-service:nth-child(3) { border-top: 3px solid var(--nx-accent); }
+.cart-service:nth-child(4) { border-top: 3px solid var(--nx-warning); }
+
+.cart-service::before {
+  content: "";
+  position: absolute;
+  top: -25px;
+  right: -25px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  opacity: 0;
+  transition: all 0.4s var(--nx-ease);
+}
+
+.cart-service:nth-child(1)::before { background: rgba(99, 102, 241, 0.06); }
+.cart-service:nth-child(2)::before { background: rgba(16, 185, 129, 0.06); }
+.cart-service:nth-child(3)::before { background: rgba(14, 165, 233, 0.06); }
+.cart-service:nth-child(4)::before { background: rgba(245, 158, 11, 0.06); }
+
 .cart-service:hover {
-  transform: scale(1.03);
+  transform: translateY(-4px);
+  box-shadow: var(--nx-shadow-card-hover);
+  border-color: rgba(99, 102, 241, 0.2);
+}
+
+.cart-service:hover::before {
+  opacity: 1;
+  transform: scale(2);
 }
 
 .cart-head-service p {
-  color: #6b7280;
-  font-size: 14px;
+  color: var(--nx-text-secondary);
+  font-size: 13.5px;
+  font-weight: 550;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .cart-service h1 {
-  font-size: 24px;
-  font-weight: 700;
-  margin-top: 4px;
+  font-size: 30px;
+  font-weight: 800;
+  margin-top: 0;
+  background: linear-gradient(135deg, var(--nx-primary-dark), var(--nx-primary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
 }
 
 .cart-head-service {
   display: flex;
   justify-content: space-between;
+  align-items: center;
 }
 
 .cart-icn {
-  font-size: 20px;
+  font-size: 19px;
+  transition: all 0.25s var(--nx-ease);
+}
+
+.cart-service:hover .cart-icn {
+  transform: scale(1.1);
 }
 
 .cart-service h3,
@@ -69,93 +159,154 @@
   font-size: 14px;
 }
 
+/* ── Filter Bar ── */
+.service-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-xl);
+  box-shadow: var(--nx-shadow-card);
+  background: var(--nx-surface);
+  padding: 16px 24px;
+  min-height: 72px;
+  transition: all 0.25s var(--nx-ease);
+}
+
+.service-filter-bar:hover {
+  box-shadow: var(--nx-shadow-md);
+}
+
+.service-filter-input-wrap {
+  flex: 3;
+}
+
+.service-search-input {
+  transition: all 0.25s var(--nx-ease);
+  border: 1px solid #d1d5db;
+  border-radius: var(--nx-radius-md);
+  padding: 0 16px;
+  height: 44px;
+  font-size: 14px;
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+}
+
+.service-search-input:focus {
+  border-color: var(--nx-primary);
+  box-shadow: 0 0 0 3px var(--nx-primary-subtle);
+  outline: none;
+  background: white;
+}
+
+.service-selects {
+  flex: 2;
+  display: flex;
+  gap: 12px;
+}
+
+.service-selects > div {
+  flex: 1;
+}
+
+.services-cards {
+  align-items: stretch;
+}
+
 .selectService {
-  background-color: #f6f7f9;
+  background-color: var(--nx-bg);
   font-size: 14px;
   padding-right: 15px;
 }
 
 .selectService option {
-  color: #265fda;
+  color: var(--nx-primary);
 }
 
 .selectForm {
-  background-color: #f6f7f9;
+  background-color: var(--nx-bg);
 }
 
+/* ── Service Card ── */
 .service-card {
-  transition: 0.5s all;
+  transition: all 0.3s var(--nx-ease);
+  cursor: default;
+  position: relative;
+  overflow: hidden;
+}
+
+.service-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--nx-gradient-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--nx-ease);
+  border-radius: 2px 2px 0 0;
 }
 
 .service-card:hover {
-  border: 1px solid rgba(0, 38, 255, 0.315);
-  transform: scale(1.018);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  transform: translateY(-4px);
+  box-shadow: var(--nx-shadow-card-hover);
 }
 
+.service-card:hover::before {
+  transform: scaleX(1);
+}
+
+/* ── Add Category ── */
 .add-category {
   width: auto;
-  color: #265fda;
+  color: var(--nx-primary);
   font-size: 15px;
   font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   cursor: pointer;
+  transition: all 0.2s var(--nx-ease);
+  padding: 6px 12px;
+  border-radius: var(--nx-radius-sm);
 }
 
-/* =========================
-   Responsive Layout
-========================= */
+.add-category:hover {
+  background: var(--nx-primary-subtle);
+}
 
-/* Large tablets */
+/* ── Responsive ── */
 @media (max-width: 1200px) {
   .service-carts {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-/* Tablets */
 @media (max-width: 992px) {
-  /* .service-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 15px;
-  } */
-
-  /* .service-head button {
-    width: 100%;
-    justify-content: center;
-  } */
-
   .service-carts {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .Search-Form {
-    height: auto !important;
+  .service-filter-bar {
     flex-direction: column;
-    align-items: stretch !important;
-    gap: 15px !important;
-    padding: 20px !important;
+    align-items: stretch;
+    padding: 14px;
   }
 
-  .Search-Form input {
+  .service-selects {
     width: 100%;
+    justify-content: stretch;
   }
 
-  .Search-Form > div {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .selectService {
-    width: 100%;
+  .service-selects > div {
+    flex: 1;
+    min-width: 0;
   }
 }
 
-/* Mobile */
 @media (max-width: 576px) {
   .service-head {
     flex-direction: column;
@@ -167,6 +318,7 @@
     width: 100%;
     justify-content: center;
   }
+
   .service {
     padding: 15px;
   }
@@ -181,7 +333,7 @@
 
   .service-carts {
     grid-template-columns: 1fr;
-    margin-top: 60px;
+    margin-top: 20px;
   }
 
   .cart-service {
@@ -189,14 +341,14 @@
   }
 
   .cart-service h1 {
-    font-size: 20px;
-  }
-
-  .Search-Form {
-    margin-top: 20px;
+    font-size: 22px;
   }
 
   .services-cards {
     gap: 15px !important;
+  }
+  
+  .service-selects {
+    flex-direction: column;
   }
 }

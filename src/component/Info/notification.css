@@ -200,3 +200,87 @@
 .p-notif-list:has(.p-empty-state) {
   background: radial-gradient(circle at center, #ebf0f5 0%, #ffffff 100%);
 }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .p-notif-panel {
+    width: 340px;
+  }
+
+  .p-notif-header {
+    padding: 20px;
+  }
+
+  .p-notif-list {
+    padding: 15px;
+  }
+
+  .p-notif-card-body {
+    padding: 12px;
+  }
+
+  .p-notif-icon-bg {
+    width: 36px;
+    height: 36px;
+    font-size: 0.95rem;
+  }
+
+  .p-notif-title-area h2 {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .p-notif-panel {
+    width: 100%;
+  }
+
+  .p-notif-header {
+    padding: 16px;
+  }
+
+  .p-notif-list {
+    padding: 12px;
+  }
+
+  .p-notif-card {
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+
+  .p-notif-card-body {
+    padding: 10px;
+  }
+
+  .p-notif-card-header h4 {
+    font-size: 0.8rem;
+  }
+
+  .p-notif-desc {
+    font-size: 0.75rem;
+  }
+
+  .p-notif-time-tag {
+    font-size: 0.65rem;
+  }
+
+  .p-notif-footer-panel {
+    padding: 14px;
+  }
+
+  .p-empty-state {
+    padding: 40px 16px;
+  }
+
+  .p-empty-icon {
+    font-size: 48px;
+  }
+
+  .p-empty-state h3 {
+    font-size: 1rem;
+  }
+
+  .p-empty-state p {
+    font-size: 0.8rem;
+  }
+}

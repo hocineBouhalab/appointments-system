@@ -11,8 +11,10 @@ import {
   HiOutlineUser,
   HiEye,
 } from "react-icons/hi";
+import { useTranslation } from "react-i18next";
 
 const SignUp = () => {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,6 +46,9 @@ const SignUp = () => {
         monthlyClients : [],
         monthlyAppointments : [],
         monthlyRevenu : [],
+        currency : "usd",
+        language : "english",
+        notificationsEnabled: true,
       });
       console.log("Success! Account created and saved to DB.");
       navigate("/dashboard");
@@ -98,7 +103,7 @@ const SignUp = () => {
             className=" l flex items-center gap-2 hover:text-blue-600 font-bold text-xs cursor-pointer transition-colors"
             onClick={() => navigate("/")}
           >
-            <HiArrowRight className="rotate-180 " /> Back
+            <HiArrowRight className="rotate-180 " /> {t('common.back')}
           </Link>
         </div>
 
@@ -106,10 +111,10 @@ const SignUp = () => {
           {/* العنوان - مسافات مدروسة */}
           <div className="mb-5">
             <h2 className="text-3xl font-black text-slate-900 mb-1 tracking-tight">
-              Create account
+              {t('auth.createAccount')}
             </h2>
             <p className="text-sm text-slate-500 font-medium">
-              Start your 14-day free trial today.
+              {t('auth.signUpDesc')}
             </p>
           </div>
 
@@ -117,7 +122,7 @@ const SignUp = () => {
             {/* Full Name */}
             <div className="space-y-1.5">
               <label className="block text-[12px] font-black text-slate-700 uppercase tracking-wider">
-                Full Name
+                {t('auth.fullName')}
               </label>
               <div className="relative group">
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 group-focus-within:text-blue-600 transition-colors">
@@ -135,7 +140,7 @@ const SignUp = () => {
             {/* Email */}
             <div className="space-y-1.5">
               <label className="block text-[12px] font-black text-slate-700 uppercase tracking-wider">
-                Email
+                {t('auth.businessEmail')}
               </label>
               <div className="relative group">
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 group-focus-within:text-blue-600 transition-colors">
@@ -153,7 +158,7 @@ const SignUp = () => {
             {/* Password */}
             <div className="space-y-1.5">
               <label className="block text-[12px] font-black text-slate-700 uppercase tracking-wider">
-                Password
+                {t('auth.password')}
               </label>
               <div className="relative group">
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 group-focus-within:text-blue-600 transition-colors">
@@ -176,7 +181,7 @@ const SignUp = () => {
 
             {/* Submit Button */}
             <button className="w-full bg-blue-600 cursor-pointer text-white py-3.5 rounded-xl text-base font-black shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-2">
-              Create Account <HiArrowRight />
+              {t('auth.signUp')} <HiArrowRight />
             </button>
           </form>
           {error === "Firebase: Error (auth/email-already-in-use)." && (
@@ -196,10 +201,10 @@ const SignUp = () => {
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-[11px] font-black uppercase tracking-widest text-red-500/70">
-                  Error Detected
+                  {t('auth.errorDetected')}
                 </span>
                 <p className="text-[13px] font-bold text-red-700 leading-snug">
-                  email already in use
+                  {t('auth.emailOrPassword')}
                 </p>
               </div>
             </div>
@@ -225,12 +230,12 @@ const SignUp = () => {
           </div>
 
           <p className="mt-8 text-center text-[13px] font-bold text-slate-500">
-            Already have an account?{" "}
+            {t('auth.haveAccount')}{" "}
             <Link
               to={"/login"}
               className="text-blue-600 hover:underline cursor-pointer"
             >
-              Sign in
+              {t('auth.signInLink')}
             </Link>
           </p>
         </div>

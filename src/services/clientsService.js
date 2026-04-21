@@ -11,6 +11,7 @@ import {
   arrayUnion,
   increment,
   deleteDoc,
+  getDoc,
 } from "firebase/firestore";
 
 export const clientsService = {
@@ -73,6 +74,20 @@ export const clientsService = {
       console.log("succes delete", clientId);
     } catch (err) {
       console.log("failed to delete client", err);
+    }
+  },
+
+  fetchClientInfo: async (clientId, onData) => {
+    try {
+      const docRef = doc(db, "clients", clientId);
+      const snapshot = await getDoc(docRef);
+
+      if (snapshot.exists()) {
+        const data = { id: snapshot.id, ...snapshot.data() };
+        onData(data);
+      }
+    } catch (err) {
+      console.error("failed to load data", err.message);
     }
   },
 };

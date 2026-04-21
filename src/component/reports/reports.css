@@ -1,5 +1,11 @@
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
+.reports-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .reports-carts {
   margin-top: 25px;
   display: grid;
@@ -51,6 +57,20 @@
 .cart-reports h3 {
   margin-top: 7px;
   font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cart-reports h3 span {
+  flex-shrink: 0;
+}
+
+.cart-reports h3 p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .charts-reports {
@@ -77,7 +97,7 @@
   min-height: 500px;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1120px) {
   .reports-carts {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -96,7 +116,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .reports-carts {
     grid-template-columns: 1fr;
   }

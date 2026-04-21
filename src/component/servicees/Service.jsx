@@ -1,17 +1,22 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import "./service.css";
 import { IoIosAdd } from "react-icons/io";
 import { FaDollarSign } from "react-icons/fa6";
 import { LuBriefcase } from "react-icons/lu";
 import { LiaCheckCircle } from "react-icons/lia";
 import { LuTrendingUp } from "react-icons/lu";
+import { Search } from "lucide-react";
 import ServiceCard from "./ServiceCard";
 import useServiceStore from "../../store/serviceStore";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
+import ProSelect from "../ui/ProSelect";
+import { getCurrencySymbol } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
 
 const Service = () => {
+  const { t } = useTranslation();
   const toggleModul = useServiceStore((state) => state.ToggleService);
   const fetchCategory = useServiceStore((state) => state.fetchCategory);
   const fetchService = useServiceStore((state) => state.fetchService);
@@ -20,8 +25,8 @@ const Service = () => {
     (state) => state.filterServiceByCategoryStatus,
   );
   const [searchFilter, setSearchFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [categoryFilter, setCategoryFilter] = useState("All Category");
 
   const appointments = useAppointmentsStore((state) => state.Appointments);
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
@@ -35,6 +40,8 @@ const Service = () => {
   const avgPriceServicesFN = useServiceStore((state) => state.avgPriceServices);
 
   const user = useAuthStore((state) => state.user);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
 
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,
@@ -51,6 +58,7 @@ const Service = () => {
   useEffect(() => {
     if (user) {
       fetchAppoint(user.uid);
+      fetchTotalUser(user.uid);
     }
     fetchCategory();
     fetchService();
@@ -68,105 +76,109 @@ const Service = () => {
   }, [total, services]);
 
   const servicesActive = services.filter((sr) => sr.isActive === true);
+  const categoryOptions = useMemo(() => {
+    const all = [{ label: t('services.allCategory'), value: "All Category" }];
+    const mapped = (category || []).map((item) => ({
+      label: item.categoryName,
+      value: item.categoryName,
+    }));
+    return [...all, ...mapped];
+  }, [category, t]);
+  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   return (
     <>
       <div className="service section">
         <div className="service-head head" data-aos="fade-up">
           <div className="service-title">
-            <h1>Services</h1>
-            <p>Manage your service offerings and pricing</p>
+            <h1>{t('services.title')}</h1>
+            <p>{t('services.subtitle')}</p>
           </div>
           <button
             onClick={() => toggleModul()}
-            className="flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0"
+            className="service-add-btn flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0 cursor-pointer"
           >
             <IoIosAdd className="icn-add" />
-            <span className="lg:inline">Add Service</span>
+            <span className="lg:inline">{t('services.addService')}</span>
           </button>
         </div>
         <div className="service-carts">
           <div
-            className="cart-service shadow-lg rounded-xl"
+            className="cart-service service-stat-card shadow-lg rounded-xl"
             data-aos="zoom-in"
             data-aos-delay="0"
           >
             <div className="cart-head-service">
-              <p>Total Services</p>
+              <p>{t('services.totalServices')}</p>
               <LuBriefcase className="cart-icn text-blue-600" />
             </div>
             <h1 className="text-blue-600">{services?.length || 0}</h1>
           </div>
           <div
-            className="cart-service shadow-lg rounded-xl"
+            className="cart-service service-stat-card shadow-lg rounded-xl"
             data-aos="zoom-in"
             data-aos-delay="0"
           >
             <div className="cart-head-service">
-              <p>Active</p>
+              <p>{t('services.active')}</p>
               <LiaCheckCircle className="cart-icn text-lg text-green-600" />
             </div>
             <h1 className="text-green-600">{servicesActive?.length || 0}</h1>
           </div>
           <div
-            className="cart-service shadow-lg rounded-xl"
+            className="cart-service service-stat-card shadow-lg rounded-xl"
             data-aos="zoom-in"
             data-aos-delay="0"
           >
             <div className="cart-head-service">
-              <p>Total Bookings</p>
+              <p>{t('services.totalBookings')}</p>
               <LuTrendingUp className="cart-icn text-cyan-500" />
             </div>
             <h1 className="text-cyan-500">{appointments?.length || 0}</h1>
           </div>
           <div
-            className="cart-service shadow-lg rounded-xl"
+            className="cart-service service-stat-card shadow-lg rounded-xl"
             data-aos="zoom-in"
             data-aos-delay="0"
           >
             <div className="cart-head-service">
-              <p>Avg. Price</p>
+              <p>{t('services.avgPrice')}</p>
               <FaDollarSign className="cart-icn text-orange-400" />
             </div>
-            <h1 className="text-orange-400">{avrPrice}</h1>
+            <h1 className="text-orange-400">{currencySymbol}{avrPrice || 0}</h1>
           </div>
         </div>
-        <div className="Search-Form shadow-md bg-white rounded-xl h-16 gap-12 my-4 flex items-center justify-between px-5 ">
-          <input
-            type="text"
-            placeholder="Search for Services..."
-            onChange={(e) => setSearchFilter(e.target.value)}
-            className="w-full h-10 pl-6 rounded-lg outline-none border border-blue-200 "
-          />
-          <div className="flex gap-2.5 ">
-            <select
-              className=" selectService outline-none h-10 rounded-lg px-2 cursor-pointer border border-gray-300 "
-              onChange={(e) => setCategoryFilter(e.target.value)}
-            >
-              <option>All Category</option>
-              {category &&
-                category.map((c) => (
-                  <option key={c.id} value={c.categoryName}>
-                    {c.categoryName}
-                  </option>
-                ))}
-              {category.length === 0 && (
-                <option disabled selected>
-                  no category
-                </option>
-              )}
-            </select>
-            <select
-              className=" selectService outline-none h-10 rounded-lg px-2 cursor-pointer border border-gray-300 "
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="All Status">All Status</option>
-              <option value="Active">Active</option>
-              <option value="InActive">InActive</option>
-            </select>
+        <div className="service-filter-bar my-5">
+          <div className="service-filter-input-wrap relative">
+            <Search
+              size={17}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              placeholder={t('services.searchServices')}
+              onChange={(e) => setSearchFilter(e.target.value)}
+              className="service-search-input w-full pl-10"
+            />
+          </div>
+          <div className="service-selects">
+            <ProSelect
+              options={categoryOptions}
+              value={categoryFilter}
+              onChange={setCategoryFilter}
+            />
+            <ProSelect
+              options={[
+                { label: t('services.allStatus'), value: "All Status" },
+                { label: t('services.active'), value: "Active" },
+                { label: t('services.inactive'), value: "InActive" },
+              ]}
+              value={statusFilter}
+              onChange={setStatusFilter}
+            />
           </div>
         </div>
-        <div className="services-cards flex justify-center flex-wrap gap-5 ">
+        <div className="services-cards grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           <ServiceCard />
         </div>
       </div>

@@ -21,6 +21,7 @@ const useAuthStore = create((set) => ({
       console.error("Logout error:", error.message);
     }
   },
+
 }));
 
 export default useAuthStore;
