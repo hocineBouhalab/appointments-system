@@ -3,7 +3,10 @@ import { MoreHorizontal, DollarSign, Clock, TrendingUp } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { getCurrencySymbol } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
+
 const ServiceCard = () => {
+  const { t, i18n } = useTranslation();
   const fetchService = useServiceStore((state) => state.fetchService);
   const activeService = useServiceStore((state) => state.activeService);
   const filteredService = useServiceStore((state) => state.filteredService);
@@ -17,7 +20,7 @@ const ServiceCard = () => {
   if (!filteredService || filteredService.length === 0) {
     return (
       <div className="col-span-full py-10 text-center text-gray-400 font-medium">
-        No services found. Try adjusting your filters.
+        {t('services.noServicesFound')}
       </div>
     );
   }
@@ -57,7 +60,7 @@ const ServiceCard = () => {
               </div>
               <div className="flex items-center text-gray-400 text-sm gap-1">
                 <Clock size={16} />
-                <span>By schedule</span>
+                <span>{t('services.bySchedule')}</span>
               </div>
             </div>
             {/* Footer: Analytics and Toggle */}
@@ -65,13 +68,13 @@ const ServiceCard = () => {
               <div className="flex items-center gap-2 text-cyan-500">
                 <TrendingUp size={16} />
                 <span className="text-sm font-medium text-gray-600">
-                  {s.totalBookingCount || 0} bookings
+                  {s.totalBookingCount || 0} {t('services.bookings')}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
                 <span className="text-xs text-gray-400 font-medium">
-                  Active
+                  {s.isActive ? t('services.active') : t('services.inactive')}
                 </span>
                 <button
                   onClick={() => activeService(s.id, s.isActive)}
@@ -81,7 +84,13 @@ const ServiceCard = () => {
                 >
                   <span
                     className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      s.isActive ? "translate-x-6" : "translate-x-1"
+                      s.isActive
+                        ? i18n.language === "ar"
+                          ? "-translate-x-6"
+                          : "translate-x-6"
+                        : i18n.language === "ar"
+                        ? "-translate-x-1"
+                        : "translate-x-1"
                     }`}
                   />
                 </button>

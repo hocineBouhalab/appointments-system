@@ -186,7 +186,6 @@
   transition: all 0.25s var(--nx-ease);
   border: 1px solid #d1d5db;
   border-radius: var(--nx-radius-md);
-  padding: 0 16px;
   height: 44px;
   font-size: 14px;
   background: linear-gradient(135deg, #f8fafc, #f1f5f9);

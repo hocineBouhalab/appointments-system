@@ -16,7 +16,7 @@ import { getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const Service = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toggleModul = useServiceStore((state) => state.ToggleService);
   const fetchCategory = useServiceStore((state) => state.fetchCategory);
   const fetchService = useServiceStore((state) => state.fetchService);
@@ -152,13 +152,15 @@ const Service = () => {
           <div className="service-filter-input-wrap relative">
             <Search
               size={17}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 ${i18n.language === "ar" ? "right-3" : "left-3"
+                }`}
             />
             <input
               type="text"
               placeholder={t('services.searchServices')}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="service-search-input w-full pl-10"
+              className={`service-search-input w-full ${i18n.language === "ar" ? "pr-10 pl-4" : "pl-10 pr-4"
+                }`}
             />
           </div>
           <div className="service-selects">

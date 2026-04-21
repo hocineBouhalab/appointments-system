@@ -148,7 +148,10 @@
     "price": "السعر",
     "serviceDescription": "وصف الخدمة",
     "serviceDescPlaceholder": "أدخل تفاصيل الخدمة...",
-    "saveService": "حفظ الخدمة"
+    "saveService": "حفظ الخدمة",
+    "noServicesFound": "لا توجد خدمات. حاول تعديل فلاتر البحث.",
+    "bySchedule": "حسب الجدول",
+    "bookings": "حجوزات"
   },
 
   "settings": {

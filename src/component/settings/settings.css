@@ -97,6 +97,22 @@
   flex-direction: column;
 }
 
+/* Arabic vertical layout for personal info */
+.personal-info-list.ar-layout .profile-card-item {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 0.85rem !important;
+}
+
+.personal-info-list.ar-layout .item-right {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  gap: 0.85rem !important;
+}
+
 .profile-card-item {
   display: flex;
   align-items: center;
@@ -247,6 +263,7 @@
 
 .form-actions {
   display: flex;
+  flex-direction: row !important;
   gap: 0.75rem;
   justify-content: flex-end;
 }
@@ -616,7 +633,7 @@
 
   /* Form Actions */
   .form-actions {
-    flex-direction: column;
+    flex-direction: row !important;
   }
 
   .form-btn {

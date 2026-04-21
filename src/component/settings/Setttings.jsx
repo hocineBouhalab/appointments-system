@@ -35,7 +35,6 @@ const Setttings = () => {
   const [editFullName, setEditFullName] = useState(user?.displayName || "");
   const [editPhone, setEditPhone] = useState(user?.phone || "");
 
-  const updateUserDataLanguage = useAnalyticsStore((state) => state.updateUserDataLanguage);
   const updateUserDataCurrency = useAnalyticsStore((state) => state.updateUserDataCurrency);
   const updateUserDataNotifications = useAnalyticsStore(
     (state) => state.updateUserDataNotifications,
@@ -162,15 +161,7 @@ const Setttings = () => {
     }).format(date);
   };
 
-  const handleLanguageChange = async (value) => {
-    // Change i18n language
-    const langCode = value === "arabic" ? "ar" : "en";
-    i18n.changeLanguage(langCode);
-    
-    if (uid?.uid) {
-      await updateUserDataLanguage(uid.uid, value);
-    }
-  };
+
 
   const handleCurrencyChange = async (value) => {
     if (uid?.uid) {
@@ -251,7 +242,7 @@ const Setttings = () => {
             </div>
           </div>
 
-          <div className="profile-card-list">
+          <div className={`profile-card-list personal-info-list ${i18n.language === 'ar' ? 'ar-layout' : ''}`}>
             {isEditingFullName ? (
               <div className="profile-card-item edit-form">
                 <div className="form-group">
@@ -406,26 +397,7 @@ const Setttings = () => {
           </div>
 
           <div className="profile-card-list">
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoLanguageOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">{t('settings.language')}</span>
-                </div>
-              </div>
-              <div className="item-right">
-                <ProSelect
-                  options={[
-                    { label: "English", value: "english" },
-                    { label: "العربية", value: "arabic" },
-                  ]}
-                  value={user?.language}
-                  onChange={handleLanguageChange}
-                />
-              </div>
-            </div>
+
 
             <div className="profile-card-item">
               <div className="item-left">

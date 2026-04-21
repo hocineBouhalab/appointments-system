@@ -148,7 +148,10 @@
     "price": "Price",
     "serviceDescription": "Service Description",
     "serviceDescPlaceholder": "Enter your Service Details...",
-    "saveService": "Save Service"
+    "saveService": "Save Service",
+    "noServicesFound": "No services found. Try adjusting your filters.",
+    "bySchedule": "By schedule",
+    "bookings": "bookings"
   },
 
   "settings": {
