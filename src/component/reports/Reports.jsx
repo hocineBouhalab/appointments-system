@@ -11,7 +11,7 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 import useClientsStore from "../../store/clientsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useAuthStore from "../../store/useAuthStore";
-import { getCurrencySymbol } from "../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import { generateBusinessReport } from "../../services/pdfService";
 import useServiceStore from "../../store/serviceStore";
@@ -205,7 +205,7 @@ const Reports = () => {
             <p>{t('reports.totalRevenue')}</p>
             <FaDollarSign className="cart-icn text-green-600" />
           </div>
-          <h1 className="text-green-600">{currencySymbol}{total || 0}</h1>
+          <h1 className="text-green-600">{formatMoney(total || 0, userData?.currency, i18n.language)}</h1>
           <h3>
             <span className="text-green-500">
               <GoArrowUpRight className="icn-reports" /> {grouthPercent > 0 && "+"}{grouthPercent}%
@@ -261,7 +261,7 @@ const Reports = () => {
             <p>{t('reports.avgOrderValue')}</p>
             <LuChartColumn className="cart-icn text-orange-400" />
           </div>
-          <h1 className="text-orange-400">{currencySymbol}{AvgOrderValue || 0}</h1>
+          <h1 className="text-orange-400">{formatMoney(AvgOrderValue || 0, userData?.currency, i18n.language)}</h1>
           <h3>
             <span className="text-green-500">
               <GoArrowUpRight className="icn-reports" /> {grouthMonthlyAvg > 0 && "+"}{grouthMonthlyAvg || 0.00}%
@@ -291,7 +291,7 @@ const Reports = () => {
           className="service-report top-services w-[64%] "
           data-aos="fade-left"
         >
-          <TopServices currencySymbol={currencySymbol} />
+          <TopServices />
         </div>
       </div>
     </div>

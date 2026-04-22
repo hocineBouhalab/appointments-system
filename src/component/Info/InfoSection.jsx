@@ -14,7 +14,7 @@ import useAuthStore from "../../store/useAuthStore";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import AppointmentSkeleton from "./AppointmentSkeleton";
-import { getCurrencySymbol } from "../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const InfoSection = () => {
@@ -249,7 +249,7 @@ const InfoSection = () => {
             >
               <div className="card-info">
                 <h4>{t('dashboard.revenue')}</h4>
-                <h1>{currencySymbol}{total ? total.toLocaleString() : 0}</h1>
+                <h1>{formatMoney(total || 0, userData?.currency, i18n.language)}</h1>
                 <p>{grouthPercent > 0 && "+"}{grouthPercent}% {t('common.growthFromLastMonth')}</p>
               </div>
               <FaDollarSign className="icn-calen" />
@@ -337,7 +337,7 @@ const InfoSection = () => {
                     <h3> {doc.number || doc.phone || "No Number"} </h3>
                   </div>
                   <div className="price font-semibold ">
-                    <h1>{currencySymbol}{doc.price}</h1>
+                    <h1>{formatMoney(doc.price, userData?.currency, i18n.language)}</h1>
                   </div>
                   <div className="status ">
                     <span className={`${doc.status}`}>{doc.status}</span>

@@ -13,7 +13,7 @@ import AppointmentHistory from "./ClientInfoForm";
 import useClientsStore from "../../../store/clientsStore";
 import useAppointmentsStore from "../../../store/appointmentsStore";
 import useAnalyticsStore from "../../../store/analyticsStore";
-import { getCurrencySymbol } from "../../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const ClientPage = () => {
@@ -114,7 +114,7 @@ const ClientPage = () => {
               <p>{t('clients.totalSpent')}</p>
               <FaDollarSign className="cart-icn text-blue-600" />
             </div>
-            <h1 className="text-blue-600">{currencySymbol}{clientInfo?.totalSpent || 0}</h1>
+            <h1 className="text-blue-600">{formatMoney(clientInfo?.totalSpent || 0, userData?.currency, i18n.language)}</h1>
           </div>
 
           <div

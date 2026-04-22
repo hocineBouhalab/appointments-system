@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { MoreHorizontal, DollarSign, Clock, TrendingUp } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
-import { getCurrencySymbol } from "../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const ServiceCard = () => {
@@ -56,7 +56,7 @@ const ServiceCard = () => {
             <div className="flex items-center gap-4 mb-4">
               <div className="flex items-center text-green-600 font-bold text-base">
                 <DollarSign size={18} />
-                <span>{currencySymbol}{s.price}</span>
+                <span>{formatMoney(s.price, userData?.currency, i18n.language)}</span>
               </div>
               <div className="flex items-center text-gray-400 text-sm gap-1">
                 <Clock size={16} />

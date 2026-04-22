@@ -3,8 +3,8 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import useUiStore from "../../store/uiStore";
-import { getCurrencySymbol } from "../../services/currencyUtils";
-import { LuCheck, LuCalendar, LuUser, LuPhone } from "react-icons/lu";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages } from "react-icons/lu";
 import "./booking.css";
 
 const BookingPage = () => {
@@ -75,7 +75,7 @@ const BookingPage = () => {
     );
   }
 
-  const currencySymbol = getCurrencySymbol(providerInfo?.currency);
+  const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
 
   const handleNextStep = () => {
     if (step === 1 && !selectedService) return;
@@ -162,7 +162,18 @@ const BookingPage = () => {
     <div className="booking-page">
       <div className="booking-container shadow-2xl rounded-2xl">
         {/* Header */}
-        <div className="booking-header bg-slate-900 text-white rounded-t-2xl p-6 text-center">
+        <div className="booking-header bg-slate-900 text-white rounded-t-2xl p-6 text-center relative">
+          {/* Language Switcher */}
+          <div className="absolute top-4 end-4">
+            <button 
+              onClick={() => i18n.changeLanguage(i18n.language === 'ar' ? 'en' : 'ar')}
+              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border border-white/10"
+            >
+              <LuLanguages size={14} />
+              {i18n.language === 'ar' ? 'English' : 'العربية'}
+            </button>
+          </div>
+
           <div className="provider-logo bg-blue-600 text-white w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold shadow-lg">
             {providerInfo.displayName?.charAt(0).toUpperCase()}
           </div>
@@ -200,7 +211,7 @@ const BookingPage = () => {
                         <p className="text-sm text-slate-500 line-clamp-1">{srv.description}</p>
                       </div>
                       <div className="font-bold text-blue-600 shrink-0">
-                        {currencySymbol}{srv.price}
+                        {formatPrice(srv.price)}
                       </div>
                     </div>
                   ))}
@@ -326,7 +337,7 @@ const BookingPage = () => {
                    </p>
                    <p className="text-sm text-slate-500 flex justify-between">
                      <span>{t('services.price', 'Price')}:</span>
-                     <span className="font-semibold text-blue-600">{currencySymbol}{selectedService?.price}</span>
+                     <span className="font-semibold text-blue-600">{formatPrice(selectedService?.price)}</span>
                    </p>
                  </div>
 

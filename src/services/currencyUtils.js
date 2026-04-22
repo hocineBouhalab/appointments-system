@@ -30,8 +30,15 @@ export const getCurrencySymbol = (currencyCode) => {
   return normalized.toUpperCase();
 };
 
-export const formatMoney = (value, currencyCode) => {
+export const formatMoney = (value, currencyCode, lang = 'en') => {
   const symbol = getCurrencySymbol(currencyCode);
-  const numeric = Number(value || 0);
-  return `${symbol}${numeric.toLocaleString()}`;
+  const numeric = Number(value || 0).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
+  
+  if (lang === 'ar') {
+    // In Arabic, user requested currency on the left
+    return `${symbol} ${numeric}`;
+  } else {
+    // In English, user requested currency on the right
+    return `${numeric} ${symbol}`;
+  }
 };

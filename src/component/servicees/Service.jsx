@@ -12,7 +12,7 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
-import { getCurrencySymbol } from "../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const Service = () => {
@@ -145,7 +145,7 @@ const Service = () => {
               <p>{t('services.avgPrice')}</p>
               <FaDollarSign className="cart-icn text-orange-400" />
             </div>
-            <h1 className="text-orange-400">{currencySymbol}{avrPrice || 0}</h1>
+            <h1 className="text-orange-400">{formatMoney(avrPrice || 0, userData?.currency, i18n.language)}</h1>
           </div>
         </div>
         <div className="service-filter-bar my-5">
