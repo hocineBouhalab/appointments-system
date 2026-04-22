@@ -152,14 +152,14 @@ const Service = () => {
           <div className="service-filter-input-wrap relative">
             <Search
               size={17}
-              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 ${i18n.language === "ar" ? "right-3" : "left-3"
+              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 ${i18n.language?.startsWith('ar') ? "right-3" : "left-3"
                 }`}
             />
             <input
               type="text"
               placeholder={t('services.searchServices')}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className={`service-search-input w-full ${i18n.language === "ar" ? "pr-10 pl-4" : "pl-10 pr-4"
+              className={`service-search-input w-full ${i18n.language?.startsWith('ar') ? "pr-10 pl-4" : "pl-10 pr-4"
                 }`}
             />
           </div>

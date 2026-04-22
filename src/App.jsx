@@ -51,10 +51,10 @@ function App() {
   const { i18n } = useTranslation();
 
   useEffect(() => {
-    const dir = i18n.language === 'ar' ? 'rtl' : 'ltr';
+    const dir = i18n.language?.startsWith('ar') ? 'rtl' : 'ltr';
     document.documentElement.dir = dir;
     document.documentElement.lang = i18n.language;
-    document.body.style.fontFamily = i18n.language === 'ar'
+    document.body.style.fontFamily = i18n.language?.startsWith('ar')
       ? "'Tajawal', 'Cairo', sans-serif"
       : "'Plus Jakarta Sans', 'Inter', sans-serif";
   }, [i18n.language]);

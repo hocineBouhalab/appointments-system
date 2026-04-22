@@ -24,7 +24,10 @@
     "off": "Off",
     "closed": "Closed",
     "all": "All",
-    "hijriDate": "Hijri Date"
+    "hijriDate": "Hijri Date",
+    "retry": "Retry",
+    "continue": "Continue",
+    "submit": "Confirm Booking"
   },
 
   "sidebar": {
@@ -85,7 +88,14 @@
     "tableAmount": "Amount",
     "noAppointments": "No appointments found. Start by scheduling one!",
     "allStatus": "All Status",
-    "allService": "All Service"
+    "allService": "All Service",
+    "bookAppointment": "Book Appointment",
+    "selectDate": "Select Date & Time",
+    "yourDetails": "Your Details",
+    "bookingSuccess": "Booking Successful!",
+    "bookingSuccessDesc": "Your appointment has been sent to the provider and is pending confirmation.",
+    "date": "Date",
+    "publicBookingNote": "Booked via Public Link"
   },
 
   "clients": {
@@ -99,7 +109,9 @@
     "confirmed": "Confirmed",
     "pending": "Pending",
     "joined": "Joined",
-    "noEmail": "No email yet"
+    "noEmail": "No email yet",
+    "infoName": "Full Name",
+    "infoPhone": "Phone Number"
   },
 
   "reports": {
@@ -151,7 +163,8 @@
     "saveService": "Save Service",
     "noServicesFound": "No services found. Try adjusting your filters.",
     "bySchedule": "By schedule",
-    "bookings": "bookings"
+    "bookings": "bookings",
+    "selectService": "Select a Service"
   },
 
   "settings": {

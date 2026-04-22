@@ -55,7 +55,6 @@ const ServiceCard = () => {
             {/* Price and Time */}
             <div className="flex items-center gap-4 mb-4">
               <div className="flex items-center text-green-600 font-bold text-base">
-                <DollarSign size={18} />
                 <span>{formatMoney(s.price, userData?.currency, i18n.language)}</span>
               </div>
               <div className="flex items-center text-gray-400 text-sm gap-1">
@@ -85,10 +84,10 @@ const ServiceCard = () => {
                   <span
                     className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
                       s.isActive
-                        ? i18n.language === "ar"
+                        ? i18n.language?.startsWith('ar')
                           ? "-translate-x-6"
                           : "translate-x-6"
-                        : i18n.language === "ar"
+                        : i18n.language?.startsWith('ar')
                         ? "-translate-x-1"
                         : "translate-x-1"
                     }`}

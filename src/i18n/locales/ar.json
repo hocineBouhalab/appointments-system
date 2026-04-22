@@ -24,7 +24,10 @@
     "off": "معطّل",
     "closed": "مغلق",
     "all": "الكل",
-    "hijriDate": "التاريخ الهجري"
+    "hijriDate": "التاريخ الهجري",
+    "retry": "إعادة المحاولة",
+    "continue": "استمرار",
+    "submit": "تأكيد الحجز"
   },
 
   "sidebar": {
@@ -85,7 +88,14 @@
     "tableAmount": "المبلغ",
     "noAppointments": "لا توجد مواعيد. ابدأ بحجز موعد جديد!",
     "allStatus": "جميع الحالات",
-    "allService": "جميع الخدمات"
+    "allService": "جميع الخدمات",
+    "bookAppointment": "حجز موعد",
+    "selectDate": "اختر التاريخ والوقت",
+    "yourDetails": "بياناتك الشخصية",
+    "bookingSuccess": "تم الحجز بنجاح!",
+    "bookingSuccessDesc": "تم إرسال طلبك بنجاح وهو بانتظار التأكيد.",
+    "date": "التاريخ",
+    "publicBookingNote": "تم الحجز عبر الرابط العام"
   },
 
   "clients": {
@@ -99,7 +109,9 @@
     "confirmed": "مؤكد",
     "pending": "قيد الانتظار",
     "joined": "انضم",
-    "noEmail": "لا يوجد بريد إلكتروني"
+    "noEmail": "لا يوجد بريد إلكتروني",
+    "infoName": "الاسم الكامل",
+    "infoPhone": "رقم الهاتف"
   },
 
   "reports": {
@@ -151,7 +163,8 @@
     "saveService": "حفظ الخدمة",
     "noServicesFound": "لا توجد خدمات. حاول تعديل فلاتر البحث.",
     "bySchedule": "حسب الجدول",
-    "bookings": "حجوزات"
+    "bookings": "حجوزات",
+    "selectService": "اختر خدمة"
   },
 
   "settings": {

@@ -17,7 +17,7 @@ import { getCurrencySymbol, formatMoney } from "../../../services/currencyUtils"
 import { useTranslation } from "react-i18next";
 
 const ClientPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const param = useParams();
   const clientId = param.clientId;
   const navigate = useNavigate();

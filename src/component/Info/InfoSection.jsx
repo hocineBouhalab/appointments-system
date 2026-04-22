@@ -18,7 +18,7 @@ import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const InfoSection = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showConfirm, showToast } = useUiStore();
   const toggle = useAppointmentsStore((state) => state.togglemodul);
 

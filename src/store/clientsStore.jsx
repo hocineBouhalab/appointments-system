@@ -56,7 +56,9 @@ const useClientsStore = create((set, get) => ({
     switch (sortName) {
       case "Name":
         sortedData = [...data].sort((a, b) => {
-          return a.name.localeCompare(b.name, "en", { sensitivity: "base" });
+          const nameA = a.name || "";
+          const nameB = b.name || "";
+          return nameA.localeCompare(nameB, "en", { sensitivity: "base" });
         });
         break;
       case "Total Spent":
@@ -72,7 +74,9 @@ const useClientsStore = create((set, get) => ({
       case "Last Visit":
       case "Last Vist":
         sortedData = [...data].sort((a, b) => {
-          return new Date(b.lastVisit) - new Date(a.lastVisit);
+          const dateA = a.lastVisit ? new Date(a.lastVisit) : new Date(0);
+          const dateB = b.lastVisit ? new Date(b.lastVisit) : new Date(0);
+          return dateB - dateA;
         });
         break;
 

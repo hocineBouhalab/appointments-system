@@ -17,7 +17,7 @@ import { generateBusinessReport } from "../../services/pdfService";
 import useServiceStore from "../../store/serviceStore";
 
 const Reports = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
   const fetchClient = useClientsStore((state) => state.fetchClient);

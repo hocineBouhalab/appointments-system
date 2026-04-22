@@ -32,13 +32,14 @@ export const getCurrencySymbol = (currencyCode) => {
 
 export const formatMoney = (value, currencyCode, lang = 'en') => {
   const symbol = getCurrencySymbol(currencyCode);
-  const numeric = Number(value || 0).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
+  // Always use 'en-US' for the numeric part to keep standard digits (1, 2, 3...)
+  const numeric = Number(value || 0).toLocaleString('en-US');
   
-  if (lang === 'ar') {
-    // In Arabic, user requested currency on the left
+  if (lang?.startsWith('ar')) {
+    // In Arabic, user requested currency on the left: "$ 100"
     return `${symbol} ${numeric}`;
   } else {
-    // In English, user requested currency on the right
+    // In English, user requested currency on the right: "100 $"
     return `${numeric} ${symbol}`;
   }
 };
