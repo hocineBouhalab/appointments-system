@@ -16,17 +16,20 @@ import {
   IoCalendarOutline,
   IoTrashOutline,
   IoAddOutline,
+  IoLinkOutline,
+  IoCopyOutline,
 } from "react-icons/io5";
 import "./settings.css";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useNotificationsStore from "../../store/notificationsStore";
+import useUiStore from "../../store/uiStore";
 import ProSelect from "../ui/ProSelect";
-import Swal from "sweetalert2";
 import { useTranslation } from "react-i18next";
 
 const Setttings = () => {
   const { t, i18n } = useTranslation();
+  const { showToast, showConfirm } = useUiStore();
   const uid = useAuthStore((state) => state.user);
   const user = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
@@ -82,23 +85,13 @@ const Setttings = () => {
     });
 
     if (invalidDay) {
-      Swal.fire({
-        icon: "error",
-        title: t('settings.invalidHoursTitle'),
-        text: t('settings.invalidHoursText'),
-        confirmButtonColor: "#ef4444",
-      });
+      showToast(t('settings.invalidHoursText') || "Invalid hours format", "error");
       return;
     }
 
     if (uid?.uid) {
       await updateWorkingHours(uid.uid, workingHours);
-      Swal.fire({
-        icon: "success",
-        title: t('settings.hoursUpdated'),
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      showToast(t('settings.hoursUpdated') || "Hours updated successfully", "success");
     }
   };
 
@@ -111,22 +104,12 @@ const Setttings = () => {
     selected.setHours(0, 0, 0, 0);
 
     if (selected < today) {
-      Swal.fire({
-        icon: "warning",
-        title: t('settings.pastDateTitle'),
-        text: t('settings.pastDateText'),
-        confirmButtonColor: "#f59e0b",
-      });
+      showToast(t('settings.pastDateText') || "Cannot add past date", "error");
       return;
     }
 
     if (holidays.includes(newHoliday)) {
-      Swal.fire({
-        icon: "info",
-        title: t('settings.alreadyAddedTitle'),
-        text: t('settings.alreadyAddedText'),
-        confirmButtonColor: "#3b82f6",
-      });
+      showToast(t('settings.alreadyAddedText') || "Date already included", "info");
       return;
     }
 
@@ -142,12 +125,7 @@ const Setttings = () => {
   const saveHolidays = async () => {
     if (uid?.uid) {
       await updateHolidays(uid.uid, holidays);
-      Swal.fire({
-        icon: "success",
-        title: t('settings.holidaysUpdated'),
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      showToast(t('settings.holidaysUpdated') || "Holidays updated successfully", "success");
     }
   };
 
@@ -182,6 +160,12 @@ const Setttings = () => {
   const updateUserDataName = useAnalyticsStore((state) => state.updateUserDataName);
   const updateUserDataPhone = useAnalyticsStore((state) => state.updateUserDataPhone);
 
+
+  const handleCopyLink = () => {
+    const bookingUrl = `${window.location.origin}/book/${uid?.uid}`;
+    navigator.clipboard.writeText(bookingUrl);
+    showToast(t('settings.linkCopied', 'Booking link copied to clipboard.'), "success");
+  };
 
   const handleFullNameEdit = () => {
     setIsEditingFullName(true);
@@ -242,7 +226,7 @@ const Setttings = () => {
             </div>
           </div>
 
-          <div className={`profile-card-list personal-info-list ${i18n.language === 'ar' ? 'ar-layout' : ''}`}>
+          <div className="profile-card-list">
             {isEditingFullName ? (
               <div className="profile-card-item edit-form">
                 <div className="form-group">
@@ -381,6 +365,35 @@ const Setttings = () => {
                 </div>
               </div>
               <span className="item-value">Nexus Technologies</span>
+            </div>
+          </div>
+        </div>
+
+
+        <div className="profile-card preference-card relative overflow-hidden ring-1 ring-blue-100 shadow-sm border-blue-50/50">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+          <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 relative z-10">
+            <div className="profile-card-icon shadow-xs">
+              <IoLinkOutline className="profile-icon text-blue-600" />
+            </div>
+            <div className="profile-card-text">
+              <h1 className="text-slate-800 font-bold">{t('settings.publicBooking', 'Public Booking Link')}</h1>
+              <h4 className="text-slate-500 text-xs mt-1">{t('settings.publicBookingDesc', 'Share this link with clients to let them book appointments.')}</h4>
+            </div>
+          </div>
+          
+          <div className="w-full px-1 relative z-10">
+            <div className="bg-slate-50 rounded-xl border border-slate-200/60 p-1 flex items-center justify-between shadow-inner">
+              <div className="flex-1 overflow-hidden px-3 text-slate-600 font-mono text-sm tracking-tight truncate" dir="ltr">
+                {`${window.location.origin}/book/${uid?.uid}`}
+              </div>
+              <button 
+                onClick={handleCopyLink}
+                className="shrink-0 flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-blue-600 rounded-lg font-semibold transition-all border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-200 active:scale-95"
+              >
+                <IoCopyOutline size={16} />
+                {t('common.copy', 'Copy Link')}
+              </button>
             </div>
           </div>
         </div>

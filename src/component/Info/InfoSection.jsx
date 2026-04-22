@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./info.css";
-import Swal from "sweetalert2";
+import useUiStore from "../../store/uiStore";
 import { LuCalendar } from "react-icons/lu";
 import { FaArrowTrendUp } from "react-icons/fa6";
 import { GoPeople } from "react-icons/go";
@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 
 const InfoSection = () => {
   const { t } = useTranslation();
+  const { showConfirm, showToast } = useUiStore();
   const toggle = useAppointmentsStore((state) => state.togglemodul);
 
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
@@ -312,13 +313,16 @@ const InfoSection = () => {
                 >
                   <div className="name-logo">
                     <div className="h-10 w-10 rounded-full bg-[#D1EAFB] flex items-center justify-center text-[#3A63EB] text-sm font-semibold shadow-sm">
-                      {doc.name ? doc.name.slice(0, 2).toUpperCase() : "??"}
+                      {(doc.name || doc.clientName) ? (doc.name || doc.clientName).slice(0, 2).toUpperCase() : "??"}
                     </div>
                     <div className="name">
-                      <h2> {doc.name} </h2>
+                      <h2> {doc.name || doc.clientName || "??"} </h2>
                       <h3>
-                        {doc.service.charAt(0).toUpperCase() +
-                          doc.service.slice(1)}
+                        {doc.service 
+                          ? doc.service.charAt(0).toUpperCase() + doc.service.slice(1)
+                          : doc.serviceName
+                            ? doc.serviceName.charAt(0).toUpperCase() + doc.serviceName.slice(1)
+                            : "Unknown Service"}
                       </h3>
                     </div>
                   </div>
@@ -330,7 +334,7 @@ const InfoSection = () => {
                   </div>
                   <div className="phone min-w-20 info-appionetment">
                     <IoCallOutline className=" w-3.5 " />
-                    <h3> {doc.number} </h3>
+                    <h3> {doc.number || doc.phone || "No Number"} </h3>
                   </div>
                   <div className="price font-semibold ">
                     <h1>{currencySymbol}{doc.price}</h1>
@@ -385,34 +389,18 @@ const InfoSection = () => {
                           className="edite-item cursor-pointer text-red-600 hover:bg-red-50 transition-all"
                           onClick={() => {
                             setOpenMenuId(null);
-                            Swal.fire({
+                            showConfirm({
                               title: t('dashboard.deleteConfirmTitle'),
                               text: t('dashboard.deleteConfirmText'),
-                              icon: "warning",
-                              showCancelButton: true,
-                              confirmButtonColor: "#3085d6",
-                              cancelButtonColor: "#d33",
                               confirmButtonText: t('dashboard.deleteConfirmYes'),
                               cancelButtonText: t('dashboard.deleteConfirmNo'),
-                              customClass: {
-                                popup: "rounded-xl",
-                                confirmButton: "rounded-lg",
-                                cancelButton: "rounded-lg",
-                              },
-                            }).then((result) => {
-                              if (result.isConfirmed) {
+                              onConfirm: () => {
                                 deletAppointment(
                                   doc.id,
                                   doc.serviceId,
                                   doc.price,
                                 );
-                                Swal.fire({
-                                  title: t('dashboard.deletedTitle'),
-                                  text: t('dashboard.deletedText'),
-                                  icon: "success",
-                                  timer: 1500,
-                                  showConfirmButton: false,
-                                });
+                                showToast(t('dashboard.deletedText') || "Deleted", "success");
                               }
                             });
                           }}

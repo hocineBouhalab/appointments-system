@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useServiceStore from "../../store/serviceStore";
-import Swal from "sweetalert2";
+import useUiStore from "../../store/uiStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
 import { getCurrencySymbol } from "../../services/currencyUtils";
@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 
 const Modul = () => {
   const { t } = useTranslation();
+  const { showToast } = useUiStore();
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
   const serviceFiltred = services.filter((sr) => sr.isActive === true);
@@ -119,7 +120,7 @@ const Modul = () => {
     const slots = [];
     for (
       let minute = start;
-      minute + slotIntervalMinutes <= end;
+      minute <= end;
       minute += slotIntervalMinutes
     ) {
       const slot = toTimeLabel(minute);
@@ -140,22 +141,12 @@ const Modul = () => {
     const now = new Date();
 
     if (selectedDateTime < now) {
-      Swal.fire({
-        icon: "error",
-        title: t('modal.invalidTimeTitle'),
-        text: t('modal.invalidTimeText'),
-        confirmButtonColor: "#ef4444",
-      });
+      showToast(t('modal.invalidTimeText') || "Cannot pick a past time", "error");
       return;
     }
 
     if (userData?.holidays?.includes(value.date)) {
-      Swal.fire({
-        icon: "error",
-        title: t('modal.holidayTitle'),
-        text: t('modal.holidayText'),
-        confirmButtonColor: "#ef4444",
-      });
+      showToast(t('modal.holidayText') || "Business is closed on this holiday", "error");
       return;
     }
 
@@ -165,12 +156,7 @@ const Modul = () => {
     const businessHours = userData?.workingHours?.[dayOfWeek];
 
     if (!businessHours || businessHours.isClosed) {
-      Swal.fire({
-        icon: "error",
-        title: t('modal.closedTitle'),
-        text: t('modal.closedText', { day: dayOfWeek }),
-        confirmButtonColor: "#ef4444",
-      });
+      showToast(t('modal.closedText', { day: dayOfWeek }) || "Business is closed on this day", "error");
       return;
     }
 
@@ -186,22 +172,12 @@ const Modul = () => {
       selectedTimeInMinutes < startTimeInMinutes ||
       selectedTimeInMinutes >= endTimeInMinutes
     ) {
-      Swal.fire({
-        icon: "error",
-        title: t('modal.outsideHoursTitle'),
-        text: t('modal.outsideHoursText', { day: dayOfWeek, start: businessHours.start, end: businessHours.end }),
-        confirmButtonColor: "#ef4444",
-      });
+      showToast(t('modal.outsideHoursText', { day: dayOfWeek, start: businessHours.start, end: businessHours.end }) || "Time is outside business hours", "error");
       return;
     }
 
     if (availableSlots.length > 0 && !availableSlots.includes(value.time)) {
-      Swal.fire({
-        icon: "warning",
-        title: t('modal.unavailableSlotTitle'),
-        text: t('modal.unavailableSlotText'),
-        confirmButtonColor: "#f59e0b",
-      });
+      showToast(t('modal.unavailableSlotText') || "This specific slot is not available", "warning");
       return;
     }
 
@@ -214,12 +190,7 @@ const Modul = () => {
     });
 
     if (isTimeSlotTaken) {
-      Swal.fire({
-        icon: "warning",
-        title: t('modal.conflictTitle'),
-        text: t('modal.conflictText'),
-        confirmButtonColor: "#f59e0b",
-      });
+      showToast(t('modal.conflictText') || "Time slot is already taken", "warning");
       return;
     }
 

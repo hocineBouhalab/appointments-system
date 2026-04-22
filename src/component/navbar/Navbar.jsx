@@ -14,7 +14,7 @@ import { IoLanguageOutline } from "react-icons/io5";
 import { IoMenuOutline } from "react-icons/io5";
 
 const Navbar = () => {
-  const toggle = useAppointmentsStore((state)=> state.togglemodul)
+  const toggle = useAppointmentsStore((state) => state.togglemodul)
   const ToggleNotifcation = useNotificationsStore(
     (state) => state.ToggleNotifcation,
   );
@@ -57,6 +57,7 @@ const Navbar = () => {
     i18n.changeLanguage(newLang);
   };
 
+
   return (
     <>
       <div
@@ -71,28 +72,28 @@ const Navbar = () => {
           >
             <IoMenuOutline size={22} />
           </button>
-          
+
           <div
             className={`search-bar relative flex items-center transition-all w-[150px] sm:w-[240px] md:w-[320px] lg:w-[480px]`}
           >
-          <CiSearch 
-            style={{ insetInlineStart: "14px" }}
-            className="absolute text-slate-400 text-[18px] shrink-0" 
-          />
-          <input
-            className="w-full"
-            style={{ 
-              paddingInlineStart: '42px',
-              paddingInlineEnd: '16px'
-            }}
-            type="text"
-            placeholder={t('navbar.search')}
-            onChange={(e) => searchAppointments(e.target.value)}
-          />
-        </div>
+            <CiSearch
+              style={{ insetInlineStart: "14px" }}
+              className="absolute text-slate-400 text-[18px] shrink-0"
+            />
+            <input
+              className="w-full"
+              style={{
+                paddingInlineStart: '42px',
+                paddingInlineEnd: '16px'
+              }}
+              type="text"
+              placeholder={t('navbar.search')}
+              onChange={(e) => searchAppointments(e.target.value)}
+            />
+          </div>
         </div>
         <div className="warning">
-            {t('navbar.underDev')}
+          {t('navbar.underDev')}
         </div>
 
         <div className="Add-btn flex items-center gap-2 lg:gap-5 shrink-0">

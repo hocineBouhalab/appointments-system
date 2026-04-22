@@ -5,6 +5,8 @@ import Sidebar from "./component/sidebar/Sidebar";
 import useNotificationsStore from "./store/notificationsStore";
 import NotificationPanel from "./component/Info/Notification";
 import useAuthStore from "./store/useAuthStore";
+import Toaster from "./component/ui/Toaster";
+import ConfirmModal from "./component/ui/ConfirmModal";
 import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -28,6 +30,7 @@ const ClientPage = lazy(
 );
 const Reports = lazy(() => import("./component/reports/Reports"));
 const Service = lazy(() => import("./component/servicees/Service"));
+const BookingPage = lazy(() => import("./component/booking/BookingPage"));
 
 const PageFallback = () => (
   <div className="w-full min-h-[calc(100vh-70px)] flex items-center justify-center">
@@ -77,6 +80,18 @@ function App() {
       <div className="h-screen flex items-center justify-center bg-[#050816]">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-blue-500"></div>
       </div>
+    );
+  }
+
+  const isBookingPage = location.pathname.startsWith("/book/");
+
+  if (isBookingPage) {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/book/:uid" element={<BookingPage />} />
+        </Routes>
+      </Suspense>
     );
   }
 
@@ -164,6 +179,10 @@ function App() {
         </div>
       )}
       {notificationModul && <NotificationPanel />}
+      
+      {/* Global UI Components */}
+      <Toaster />
+      <ConfirmModal />
     </>
   );
 }

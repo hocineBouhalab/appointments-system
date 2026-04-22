@@ -8,13 +8,14 @@ import "./clients.css";
 import useClientsStore from "../../store/clientsStore";
 import { HiOutlineUserGroup } from "react-icons/hi";
 import useAuthStore from "../../store/useAuthStore";
-import Swal from "sweetalert2";
+import useUiStore from "../../store/uiStore";
 import { Link } from "react-router-dom";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { getCurrencySymbol } from "../../services/currencyUtils";
 
 const ClientsCard = () => {
   const [showMenu, setShowMenu] = useState(null);
+  const { showConfirm, showToast } = useUiStore();
   const user = useAuthStore((state) => state.user);
   const fetchClient = useClientsStore((state) => state.fetchClient);
   const deleteClient = useClientsStore((state) => state.deleteClient);
@@ -82,30 +83,14 @@ const ClientsCard = () => {
                         className="w-full text-left px-3 py-2 text-[13px] cursor-pointer font-semibold text-red-500 hover:bg-red-50 transition-colors"
                         onClick={() => {
                           setShowMenu(null);
-                          Swal.fire({
+                          showConfirm({
                             title: "Are you sure?",
                             text: "You won't be able to restore this client.",
-                            icon: "warning",
-                            showCancelButton: true,
-                            confirmButtonColor: "#3085d6",
-                            cancelButtonColor: "#d33",
                             confirmButtonText: "Yes, delete it!",
                             cancelButtonText: "No, keep it",
-                            customClass: {
-                              popup: "rounded-xl",
-                              confirmButton: "rounded-lg",
-                              cancelButton: "rounded-lg",
-                            },
-                          }).then((result) => {
-                            if (result.isConfirmed) {
+                            onConfirm: () => {
                               deleteClient(client.id);
-                              Swal.fire({
-                                title: "Deleted!",
-                                text: "The client has been removed.",
-                                icon: "success",
-                                timer: 1500,
-                                showConfirmButton: false,
-                              });
+                              showToast("The client has been removed.", "success");
                             }
                           });
                         }}

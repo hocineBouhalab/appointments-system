@@ -14,26 +14,41 @@ service cloud.firestore {
       return isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // Users: كل مستخدم يمكنه إنشاء/قراءة/تعديل/حذف وثيقته فقط
+    // Users: الزوار المجهولون يمكنهم القراءة (لرؤية اسم المتجر وساعات العمل)
     match /users/{userId} {
+      allow read: if true;
       allow create: if isOwnerByPath(userId) && isOwnerByField();
-      allow read: if isOwnerByPath(userId);
       allow update, delete: if isOwnerByPath(userId);
     }
 
-    // Clients: يقرأ ويكتب المالك فقط، مع منع تغيير المالك أثناء التحديث
-    match /clients/{clientId} {
+    // Services: الزوار المجهولون يمكنهم رؤية قائمة الخدمات
+    match /services/{serviceId} {
+      allow read: if true;
+      allow create: if isOwnerByField();
+      allow update: if resourceOwner() && request.resource.data.uid == resource.data.uid;
+      allow delete: if resourceOwner();
+    }
+
+    // Category: قراءة وكتابة للمالك فقط
+    match /category/{categoryId} {
       allow read: if resourceOwner();
       allow create: if isOwnerByField();
+      allow update, delete: if resourceOwner();
+    }
+
+    // Clients: المالك يقرأ، ولكن الزوار يمكنهم إنشاء بياناتهم أثناء الحجز
+    match /clients/{clientId} {
+      allow read: if resourceOwner();
+      allow create: if request.resource.data.uid != null;
       allow update: if resourceOwner()
                     && request.resource.data.uid == resource.data.uid;
       allow delete: if resourceOwner();
     }
 
-    // Appointments (appoinetments): نفس منطق المالك، مع تثبيت uid في التحديث
+    // Appointments (appoinetments): المالك يقرأ، الزوار يمكنهم الحجز وايضا قراءة المواعيد بشكل محدود لمعرفة الاوقات المتاحة
     match /appoinetments/{appointmentId} {
-      allow read: if resourceOwner();
-      allow create: if isOwnerByField();
+      allow read: if resourceOwner() || request.query.limit <= 50;
+      allow create: if request.resource.data.uid != null;
       allow update: if resourceOwner()
                     && request.resource.data.uid == resource.data.uid;
       allow delete: if resourceOwner();

@@ -4,11 +4,11 @@ import {
   MdOutlineAccessTime,
   MdOutlineDoneAll,
   MdOutlineClose,
+  MdDelete
 } from "react-icons/md";
-import { MdDelete } from "react-icons/md";
-import Swal from "sweetalert2";
 import { IoTimerOutline } from "react-icons/io5";
 import { BsThreeDots } from "react-icons/bs";
+import useUiStore from "../../store/uiStore";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import FiltreStatus from "./FiltreStatus";
@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 const AppointmentsList = () => {
   const { t } = useTranslation();
+  const { showConfirm, showToast } = useUiStore();
   const [status, setStatus] = useState("All Status");
   const [service, setService] = useState("All Service");
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -150,11 +151,11 @@ const AppointmentsList = () => {
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold shadow-sm">
-                        {doc.name ? doc.name.slice(0, 2).toUpperCase() : "??"}
+                        {(doc.name || doc.clientName) ? (doc.name || doc.clientName).slice(0, 2).toUpperCase() : "??"}
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-slate-800">
-                          {doc.name}
+                          {doc.name || doc.clientName || "??"}
                         </h4>
                         <p className="text-xs text-slate-500 flex items-center gap-1 mt-1 font-medium">
                           <HiOutlineMail
@@ -169,7 +170,7 @@ const AppointmentsList = () => {
                   {/* Column 2: Service */}
                   <td className="px-6 py-4">
                     <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100">
-                      {doc.service}
+                      {doc.service || doc.serviceName || "Unknown"}
                     </span>
                   </td>
                   {/* Column 3: Date & Time */}
@@ -265,31 +266,14 @@ const AppointmentsList = () => {
                             type="button"
                             className="w-full px-4 py-2 text-sm text-start flex items-center gap-2 cursor-pointer hover:bg-rose-50 hover:text-rose-700"
                             onClick={() => {
-                              setOpenMenuId(null);
-                              Swal.fire({
+                              showConfirm({
                                 title: t('dashboard.deleteConfirmTitle'),
                                 text: t('dashboard.deleteConfirmText'),
-                                icon: "warning",
-                                showCancelButton: true,
-                                confirmButtonColor: "#3085d6",
-                                cancelButtonColor: "#d33",
                                 confirmButtonText: t('dashboard.deleteConfirmYes'),
                                 cancelButtonText: t('dashboard.deleteConfirmNo'),
-                                customClass: {
-                                  popup: "rounded-xl",
-                                  confirmButton: "rounded-lg",
-                                  cancelButton: "rounded-lg",
-                                },
-                              }).then((result) => {
-                                if (result.isConfirmed) {
+                                onConfirm: () => {
                                   deletAppointment(doc.id);
-                                  Swal.fire({
-                                    title: t('dashboard.deletedTitle'),
-                                    text: t('dashboard.deletedText'),
-                                    icon: "success",
-                                    timer: 1500,
-                                    showConfirmButton: false,
-                                  });
+                                  showToast(t('dashboard.deletedText') || "Appointment deleted", "success");
                                 }
                               });
                             }}
