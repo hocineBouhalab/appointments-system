@@ -5,29 +5,43 @@ export const publicBookingService = {
   // Fetch the business owner's profile info (name, etc.)
   fetchProviderInfo: async (uid) => {
     try {
-      const q = query(collection(db, "users"), where("uid", "==", uid));
-      const snapshot = await getDocs(q);
+      console.log("Fetching provider info for UID:", uid);
+      if (!uid) throw new Error("No UID provided in URL");
+
+      // 1. Try direct document fetch (preferred)
+      const { doc, getDoc } = await import("firebase/firestore");
+      const userDocRef = doc(db, "users", uid);
+      const userDoc = await getDoc(userDocRef);
       
-      if (snapshot.empty) {
-        // Try getting it directly via document ID as a fallback, as some services do
-        const userDocRef = collection(db, "users");
-        // We'd usually do getDoc(doc(db, "users", uid)) but sticking to the query pattern in this codebase.
-        // If not found, return null
+      let userData = null;
+      
+      if (userDoc.exists()) {
+        userData = userDoc.data();
+      } else {
+        // 2. Fallback to query if doc ID is not UID
+        console.log("Doc not found by ID, trying query...");
+        const q = query(collection(db, "users"), where("uid", "==", uid));
+        const snapshot = await getDocs(q);
+        if (!snapshot.empty) {
+          userData = snapshot.docs[0].data();
+        }
+      }
+
+      if (!userData) {
+        console.error("Provider not found in Firestore for UID:", uid);
         return null;
       }
       
-      const userData = snapshot.docs[0].data();
-      // Return only safe public info
       return {
         displayName: userData.displayName || "Business Name",
         currency: userData.currency || "USD",
-        workingHours: userData.workingHours || [],
+        workingHours: userData.workingHours || {},
         holidays: userData.holidays || [],
         slotDuration: userData.slotDuration || 30,
       };
     } catch (err) {
-      console.error("Failed to fetch provider info:", err);
-      return null;
+      console.error("Critical error in fetchProviderInfo:", err);
+      throw err; // Throwing so the store can catch the specific message
     }
   },
 

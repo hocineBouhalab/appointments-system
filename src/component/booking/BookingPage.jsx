@@ -57,9 +57,20 @@ const BookingPage = () => {
 
   if (error || !providerInfo) {
     return (
-      <div className="booking-page error-state">
-        <h2>{t('reports.error') || "Error"}</h2>
-        <p>{error || "Provider not found"}</p>
+      <div className="booking-page error-state flex flex-col items-center justify-center min-h-[400px] p-6 text-center">
+        <div className="bg-rose-50 border border-rose-100 p-8 rounded-3xl shadow-sm max-w-md w-full">
+          <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
+             <LuPhone size={32} />
+          </div>
+          <h2 className="text-2xl font-black text-slate-800 mb-2">{t('reports.error') || "Error"}</h2>
+          <p className="text-slate-600 font-medium mb-6">{error || "Provider not found"}</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="px-6 py-2 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-700 transition-all"
+          >
+            {t('common.retry', 'Retry')}
+          </button>
+        </div>
       </div>
     );
   }

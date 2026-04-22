@@ -14,7 +14,7 @@ const usePublicBookingStore = create((set) => ({
     try {
       const providerInfo = await publicBookingService.fetchProviderInfo(uid);
       if (!providerInfo) {
-        set({ error: "Provider not found", isLoading: false });
+        set({ error: "Provider not found. Please check the URL.", isLoading: false });
         return;
       }
       
@@ -26,7 +26,8 @@ const usePublicBookingStore = create((set) => ({
         isLoading: false 
       });
     } catch (err) {
-      set({ error: "Failed to load booking page", isLoading: false });
+      console.error("Store error:", err);
+      set({ error: err.message || "Failed to load booking page", isLoading: false });
     }
   },
 
