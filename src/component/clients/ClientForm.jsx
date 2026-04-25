@@ -12,7 +12,7 @@ import useAuthStore from "../../store/useAuthStore";
 import useUiStore from "../../store/uiStore";
 import { Link } from "react-router-dom";
 import useAnalyticsStore from "../../store/analyticsStore";
-import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const ClientsCard = () => {
@@ -25,7 +25,6 @@ const ClientsCard = () => {
   const filteredClients = useClientsStore((state) => state.filteredClients);
   const Appointments = useAppointmentsStore((state) => state.Appointments); // ✅ تم الإصلاح: جلب كافة المواعيد للحساب الدقيق
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   const formatDate = (value) => {
     if (!value) return "N/A";

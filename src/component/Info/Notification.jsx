@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import "./notification.css";
 import { IoCloseOutline } from "react-icons/io5";
 import useNotificationsStore from "../../store/notificationsStore";
@@ -18,11 +18,10 @@ const NotificationPanel = () => {
   const notificationFiltred = notification.filter(
     (not) => not.uid === user.uid,
   );
-  const [close, setclose] = useState(false);
 
   return (
     <div className="p-notif-overlay" data-aos="fade">
-      <div className={`p-notif-panel ${close ? "close" : ""}`} data-aos="fade-left" data-aos-delay="60">
+      <div className="p-notif-panel" data-aos="fade-left" data-aos-delay="60">
         {/* Header */}
         <div className="p-notif-header">
           <div className="p-notif-title-area">

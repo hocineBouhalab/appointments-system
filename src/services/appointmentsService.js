@@ -58,7 +58,7 @@ export const appointmentsService = {
     }
 
     const myCollection = collection(db, "appoinetments");
-    const docRef = await addDoc(myCollection, {
+    await addDoc(myCollection, {
       ...info,
       addedBy: user.displayName,
       createdAt: now,
@@ -83,7 +83,7 @@ export const appointmentsService = {
       const myCollection = collection(db, "appoinetments");
       const docRef = doc(myCollection, docId);
       await deleteDoc(docRef);
-    } catch (err) {
+    } catch {
       // Delete error handled silently
     }
   },

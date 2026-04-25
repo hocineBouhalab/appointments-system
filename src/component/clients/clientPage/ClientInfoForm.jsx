@@ -1,13 +1,13 @@
 import { Calendar, Clock } from "lucide-react";
 import useAuthStore from "../../../store/useAuthStore";
 import useAppointmentsStore from "../../../store/appointmentsStore";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import useClientsStore from "../../../store/clientsStore";
 import { FaRegCheckCircle } from "react-icons/fa";
 import { RiErrorWarningLine } from "react-icons/ri";
 import { MdOutlineClose } from "react-icons/md";
 import useAnalyticsStore from "../../../store/analyticsStore";
-import { getCurrencySymbol, formatMoney } from "../../../services/currencyUtils";
+import { formatMoney } from "../../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 
@@ -15,7 +15,6 @@ const AppointmentHistory = ({ number , appLength }) => {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
   const appointemnts = useAppointmentsStore((state) => state.Appointments);
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
   const fetchClientbyNum = useClientsStore((state) => state.fetchClientbyNum);
@@ -27,10 +26,9 @@ const AppointmentHistory = ({ number , appLength }) => {
     }
   }, [user]);
   
-  const fetch = useMemo(() => {
-    if (!number || !appointemnts) return;
-    return fetchClientbyNum(number, appointemnts);
-  }, [number, appointemnts]);
+  const fetch = !number || !appointemnts
+    ? []
+    : (fetchClientbyNum(number, appointemnts) || []);
 
 
   if (!number)

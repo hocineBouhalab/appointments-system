@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { analyticsService } from "../services/analyticsService";
-import { serviceOfService } from "../services/serviceOfService";
 
 const useAnalyticsStore = create((set, get) => ({
   total: 0,
@@ -70,7 +69,7 @@ const useAnalyticsStore = create((set, get) => ({
       });
 
       return unsub;
-    } catch (err) {
+    } catch {
       console.log("failed to load total from service");
     }
   },
@@ -78,7 +77,7 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataName : async (uid, newName) => {
     try {
       await analyticsService.updateUserDataName(uid, newName);
-    } catch (err) {
+    } catch {
       console.log("failed to update name in service");
     }
   },
@@ -86,7 +85,7 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataPhone : async (uid, newPhone) => {
     try {
       await analyticsService.updateUserDataPhone(uid, newPhone);
-    } catch (err) {
+    } catch {
       console.log("failed to update phone in service");
     }
   },
@@ -94,7 +93,7 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataLanguage : async (uid, newLanguage) => {
     try {
       await analyticsService.updateUserDataLanguage(uid, newLanguage);
-    } catch (err) {
+    } catch {
       console.log("failed to update language in service");
     }
   },
@@ -102,7 +101,7 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataCurrency : async (uid, newCurrency) => {
     try {
       await analyticsService.updateUserDataCurrency(uid, newCurrency);
-    } catch (err) {
+    } catch {
       console.log("failed to update currency in service");
     }
   },
@@ -118,7 +117,7 @@ const useAnalyticsStore = create((set, get) => ({
   updateWorkingHours: async (uid, workingHours) => {
     try {
       await analyticsService.updateWorkingHours(uid, workingHours);
-    } catch (err) {
+    } catch {
       console.log("failed to update working hours in store");
     }
   },
@@ -126,7 +125,7 @@ const useAnalyticsStore = create((set, get) => ({
   updateHolidays: async (uid, holidays) => {
     try {
       await analyticsService.updateHolidays(uid, holidays);
-    } catch (err) {
+    } catch {
       console.log("failed to update holidays in store");
     }
   },
@@ -134,7 +133,7 @@ const useAnalyticsStore = create((set, get) => ({
   updateSlotInterval: async (uid, interval) => {
     try {
       await analyticsService.updateSlotInterval(uid, interval);
-    } catch (err) {
+    } catch {
       console.log("failed to update slot interval in store");
     }
   },
@@ -154,7 +153,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       set({ currentMonthAppointments: filtredData }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentAppointmens(uid, filtredData, key);
-    } catch (err) {
+    } catch {
       console.log("failed to send monthly appointments to service");
     }
   },
@@ -177,7 +176,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       set({ currentMonthClients: filtredClients }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentClients(uid, filtredClients, key);
-    } catch (err) {
+    } catch {
       console.log("failed to send monthly clients to service");
     }
   },
@@ -216,7 +215,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       set({ currentMonthAvg: finalAvg }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentAvg(uid, finalAvg, key);
-    } catch (err) {
+    } catch {
       console.log("failed sending avgRevenu to service");
     }
   },
@@ -235,8 +234,6 @@ const useAnalyticsStore = create((set, get) => ({
     const date = new Date();
     const currentMonth = date.getMonth();
     const currentYear = date.getFullYear();
-    const key = `${currentYear}-${currentMonth}`;
-
     const currentMonthRevenue = get().currentMonthRevenue; // ✅ استخدام الحالة المحلية بدلاً من الداتابيس
 
     const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
@@ -273,8 +270,7 @@ const useAnalyticsStore = create((set, get) => ({
     const date = new Date();
     const currentYear = date.getFullYear();
     const currentMonth = date.getMonth();
-    const key = `${currentYear}-${currentMonth}`;
-    console.log(key);
+    console.log(`${currentYear}-${currentMonth}`);
 
     const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
     const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
@@ -327,8 +323,6 @@ const useAnalyticsStore = create((set, get) => ({
     const date = new Date();
     const currentYear = date.getFullYear();
     const currentMonth = date.getMonth();
-    const key = `${currentYear}-${currentMonth}`;
-
     const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
     const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
 
@@ -370,8 +364,6 @@ const useAnalyticsStore = create((set, get) => ({
     const date = new Date();
     const month = date.getMonth();
     const year = date.getFullYear();
-    const key = `${year}-${month}`;
-
     const targetMonth = month === 0 ? 11 : month - 1;
     const targetyear = month === 0 ? year - 1 : year;
 

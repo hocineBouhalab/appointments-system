@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { MoreHorizontal, DollarSign, Clock, TrendingUp, Trash2, Edit3 } from "lucide-react";
+import { MoreHorizontal, Clock, TrendingUp, Trash2, Edit3 } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
-import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import useUiStore from "../../store/uiStore";
 
@@ -19,7 +19,6 @@ const ServiceCard = () => {
   const ToggleService = useServiceStore((state) => state.ToggleService);
 
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   useEffect(() => {
     const handleClickOutside = (event) => {

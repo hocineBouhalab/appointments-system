@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import useAuthStore from "../store/useAuthStore";
 
 const SuspendedAccount = () => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const logout = useAuthStore((state) => state.logout);
 
   const handleContactSupport = () => {

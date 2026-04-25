@@ -12,7 +12,7 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
-import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const Service = () => {
@@ -84,7 +84,6 @@ const Service = () => {
     }));
     return [...all, ...mapped];
   }, [category, t]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   return (
     <>

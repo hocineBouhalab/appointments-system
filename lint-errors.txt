@@ -1,0 +1,166 @@
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\ErrorBoundary.jsx|L9|no-unused-vars|'error' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\Info\InfoSection.jsx|L71|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\Info\InfoSection.jsx|L130|no-unused-vars|'res' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\Info\InfoSection.jsx|L142|no-unused-vars|'sendBookingDataServcie' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\Info\InfoSection.jsx|L149|no-unused-vars|'res' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\Info\InfoSection.jsx|L161|no-unused-vars|'sendBookingDataServcie' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\Info\Modul.jsx|L46|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\Info\Modul.jsx|L58|no-unused-vars|'e' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\Info\Notification.jsx|L21|no-unused-vars|'setclose' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\appointments\AppointmentsList.jsx|L38|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\appointments\AppointmentsList.jsx|L69|no-unused-vars|'e' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\appointments\AppointmentsList.jsx|L75|no-unused-vars|'res' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\appointments\AppointmentsList.jsx|L87|no-unused-vars|'sendBookingDataService' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\appointments\AppointmentsList.jsx|L94|no-unused-vars|'res' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\appointments\AppointmentsList.jsx|L106|no-unused-vars|'sendBookingDataService' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\booking\BookingPage.jsx|L6|no-unused-vars|'getCurrencySymbol' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\booking\BookingPage.jsx|L15|no-unused-vars|'showToast' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\booking\BookingPage.jsx|L35|react-hooks/set-state-in-effect|Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  33 |     if (uid && selectedDate) {
+  34 |       fetchBookedSlotsForDate(uid, selectedDate);
+> 35 |       setSelectedTime("");
+     |       ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  36 |     }
+  37 |   }, [uid, selectedDate, fetchBookedSlotsForDate]);
+  38 |
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\clients\ClientForm.jsx|L28|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\clients\Clients.jsx|L23|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\clients\clientPage\ClientInfoForm.jsx|L18|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\clients\clientPage\ClientInfoForm.jsx|L30|react-hooks/preserve-manual-memoization|Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `fetchClientbyNum`, but the source dependencies were [number, appointemnts]. Inferred different dependency than source.
+
+  28 |   }, [user]);
+  29 |   
+> 30 |   const fetch = useMemo(() => {
+     |                         ^^^^^^^
+> 31 |     if (!number || !appointemnts) return;
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 32 |     return fetchClientbyNum(number, appointemnts);
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 33 |   }, [number, appointemnts]);
+     | ^^^^ Could not preserve existing manual memoization
+  34 |
+  35 |
+  36 |   if (!number)
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\clients\clientPage\ClientPage.jsx|L1|no-unused-vars|'useState' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\clients\clientPage\ClientPage.jsx|L31|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\clients\clientPage\ClientPage.jsx|L44|react-hooks/preserve-manual-memoization|Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `fetchClientbyNum`, but the source dependencies were [clientInfo, appointemnts]. Inferred different dependency than source.
+
+  42 |   }, [clientId, appointemnts]);
+  43 |
+> 44 |   const fetch = useMemo(() => {
+     |                         ^^^^^^^
+> 45 |     if (!clientInfo || !appointemnts) return;
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 46 |     return fetchClientbyNum(clientInfo.number, appointemnts);
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 47 |   }, [clientInfo, appointemnts]);
+     | ^^^^ Could not preserve existing manual memoization
+  48 |
+  49 |   const confirme = fetch.filter((app) => {
+  50 |     return app.status === "confirmed";
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\navbar\Navbar.jsx|L31|no-unused-vars|'isRTL' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\reports\Charts.jsx|L14|no-unused-vars|'formatMoney' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\reports\Reports.jsx|L1|no-unused-vars|'useMemo' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\reports\ServiceBreakdown.jsx|L47|no-unused-vars|'i' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\reports\ServiceBreakdown.jsx|L68|no-unused-vars|'i' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\servicees\Service.jsx|L87|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\servicees\ServiceCard.jsx|L22|no-unused-vars|'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\servicees\ServiceModul.jsx|L62|react-hooks/set-state-in-effect|Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  60 |   useEffect(() => {
+  61 |     if (editingService) {
+> 62 |       setService({
+     |       ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  63 |         ...editingService
+  64 |       });
+  65 |     } else {
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\settings\Settings.jsx|L33|no-unused-vars|'showConfirm' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\component\settings\Settings.jsx|L71|react-hooks/set-state-in-effect|Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  69 |
+  70 |   useEffect(() => {
+> 71 |     if (user?.workingHours) setWorkingHours(user.workingHours);
+     |                             ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  72 |     if (user?.holidays) setHolidays(user.holidays);
+  73 |     if (user?.slotInterval) setSlotInterval(user.slotInterval);
+  74 |     if (user?.displayName) setEditFullName(user.displayName);
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\login\SuspendedAccount.jsx|L7|no-unused-vars|'t' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L32|no-unused-vars|'Monthkey' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L32|no-unused-vars|'data' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L32|no-unused-vars|'id' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L47|no-unused-vars|'id' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L47|no-unused-vars|'data' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L47|no-unused-vars|'key' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L63|no-unused-vars|'id' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L63|no-unused-vars|'data' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L63|no-unused-vars|'key' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L80|no-unused-vars|'id' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L80|no-unused-vars|'data' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L80|no-unused-vars|'key' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L109|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L121|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L133|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L145|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L157|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L181|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\analyticsService.js|L193|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\appointmentsService.js|L61|no-unused-vars|'docRef' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\appointmentsService.js|L86|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\clientsService.js|L78|no-unused-vars|'docRef' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\currencyUtils.js|L33|no-unused-vars|'lang' is assigned a value but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\notificationService.js|L1|no-unused-vars|'db' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\serviceOfService.js|L85|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\validationUtils.js|L13|no-useless-escape|Unnecessary escape character: \+.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\validationUtils.js|L13|no-useless-escape|Unnecessary escape character: \(.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\services\validationUtils.js|L13|no-useless-escape|Unnecessary escape character: \).
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L3|no-unused-vars|'serviceOfService' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L73|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L81|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L89|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L97|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L105|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L121|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L129|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L137|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L157|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L180|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L219|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L238|no-unused-vars|'key' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L330|no-unused-vars|'key' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\analyticsStore.jsx|L373|no-unused-vars|'key' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\appointmentsStore.jsx|L4|no-unused-vars|'analyticsService' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\appointmentsStore.jsx|L69|no-unused-vars|'docRef' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\publicBookingStore.js|L43|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L4|no-unused-vars|'average' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L19|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L31|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L40|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L49|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L61|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L94|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L116|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\serviceStore.jsx|L125|no-unused-vars|'err' is defined but never used.
+C:\Users\bouha\Desktop\Project-dashboard-Service\src\store\useAuthStore.jsx|L18|no-unused-vars|'error' is defined but never used.

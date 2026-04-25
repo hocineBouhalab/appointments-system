@@ -29,7 +29,7 @@ export const analyticsService = {
     return unsubscribe;
   },
 
-  updateTotal: async (Monthkey, data, id) => {
+  updateTotal: async () => {
     // تم الإيقاف لتقليل تكلفة الفايربيس - يتم الحساب برمجياً في الواجهة
     /*
     try {
@@ -44,7 +44,7 @@ export const analyticsService = {
     */
   },
 
-  updateCurrentAppointmens: async (id, data, key) => {
+  updateCurrentAppointmens: async () => {
     // تم الإيقاف لتقليل تكلفة الفايربيس
     /*
     try {
@@ -60,7 +60,7 @@ export const analyticsService = {
     */
   },
 
-  updateCurrentClients: async (id, data, key) => {
+  updateCurrentClients: async () => {
     // تم الإيقاف لتقليل تكلفة الفايربيس
     /*
     try {
@@ -77,7 +77,7 @@ export const analyticsService = {
     */
   },
 
-  updateCurrentAvg: async (id, data, key) => {
+  updateCurrentAvg: async () => {
     // تم الإيقاف لتقليل تكلفة الفايربيس
     /*
     try {
@@ -87,7 +87,7 @@ export const analyticsService = {
         [`monthlyAvg.${key}`]: Number(data),
       });
       console.log("succesful update montly Avg");
-    } catch (err) {
+    } catch {
       console.log("failed to update current Avg");
     }
     */
@@ -106,7 +106,7 @@ export const analyticsService = {
         ondata(data);
       });
       return unsub;
-    } catch (err) {
+    } catch {
       // Fetch user data error handled
     }
   },
@@ -118,7 +118,7 @@ export const analyticsService = {
       await updateDoc(docRef, {
         displayName: newName,
       });
-    } catch (err) {
+    } catch {
       // Update name error handled
     }
   },
@@ -130,7 +130,7 @@ export const analyticsService = {
       await updateDoc(docRef, {
         phone: newPhone,
       });
-    } catch (err) {
+    } catch {
       // Update phone error handled
     }
   },
@@ -142,7 +142,7 @@ export const analyticsService = {
       await updateDoc(docRef, {
         language: newLanguage,
       });
-    } catch (err) {
+    } catch {
       // Update language error handled
     }
   },
@@ -154,7 +154,7 @@ export const analyticsService = {
       await updateDoc(docRef, {
         currency: newCurrency,
       });
-    } catch (err) {
+    } catch {
       // Update currency error handled
     }
   },
@@ -178,7 +178,7 @@ export const analyticsService = {
       await updateDoc(docRef, {
         workingHours: workingHours,
       });
-    } catch (err) {
+    } catch {
       // Update working hours error handled
     }
   },
@@ -190,7 +190,7 @@ export const analyticsService = {
       await updateDoc(docRef, {
         holidays: holidays,
       });
-    } catch (err) {
+    } catch {
       // Update holidays error handled
     }
   },

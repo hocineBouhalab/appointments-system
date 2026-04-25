@@ -11,7 +11,6 @@ import {
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { useTranslation } from "react-i18next";
-import { formatMoney } from "../../services/currencyUtils";
 
 const Charts = ({ currencySymbol = "$" }) => {
   const { t, i18n } = useTranslation();

@@ -15,7 +15,7 @@ const useAuthStore = create((set) => ({
       await authService.logout();
       set({ user: null });
       window.location.href = "/";
-    } catch (error) {
+    } catch {
       // Logout handled silently
     }
   },

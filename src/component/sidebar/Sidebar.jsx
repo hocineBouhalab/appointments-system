@@ -123,7 +123,7 @@ const Sidebar = () => {
               </div>
             </Link>
             <div className={`user-name ${sidestatus && "hid-link"} `}>
-              <h4>{userData[0]?.displayName ? (userData[0].displayName.charAt(0).toUpperCase() + userData[0].displayName.slice(1)) : (user?.displayName || "User")}</h4>
+              <h4 className="w-full overflow-hidden">{userData[0]?.displayName ? (userData[0].displayName.charAt(0).toUpperCase() + userData[0].displayName.slice(1)) : (user?.displayName || "User")}</h4>
               <h5>{t('sidebar.admin')}</h5>
             </div>
           </div>

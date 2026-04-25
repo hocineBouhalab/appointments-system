@@ -10,7 +10,7 @@ export const validateEmail = (email) => {
 
 export const validatePhone = (phone) => {
   if (!phone || typeof phone !== 'string') return false;
-  const phoneRegex = /^[\d\s\-\+\(\)]+$/;
+  const phoneRegex = /^[\d\s\-+()]+$/;
   return phoneRegex.test(phone) && phone.replace(/\D/g, '').length >= 7;
 };
 

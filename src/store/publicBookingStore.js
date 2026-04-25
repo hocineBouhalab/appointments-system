@@ -40,7 +40,7 @@ const usePublicBookingStore = create((set) => ({
       } else {
         set({ error: "Failed to submit booking", isLoading: false });
       }
-    } catch (err) {
+    } catch {
       set({ error: "An unexpected error occurred", isLoading: false });
     }
   },

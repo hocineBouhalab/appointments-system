@@ -14,7 +14,7 @@ import useAuthStore from "../../store/useAuthStore";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import AppointmentSkeleton from "./AppointmentSkeleton";
-import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const InfoSection = () => {
@@ -68,7 +68,6 @@ const InfoSection = () => {
     (state) => state.calcAppointmentsGrouth,
   );
   let Revenu = monthlyRevenu(month, data);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   useEffect(() => {
     const sendMonthlyRevenu = async () => {
@@ -127,7 +126,7 @@ const InfoSection = () => {
   );
 
   const handleConfirm = async (id, name, price, serviceId) => {
-    const res = await confirmBtn(id, {
+    await confirmBtn(id, {
       id: id,
       type: "confirmed",
       title: t('notifications.newConfirmed'),
@@ -139,14 +138,14 @@ const InfoSection = () => {
       }),
       uid: user.uid,
     });
-    const sendBookingDataServcie = await editeBookingServiceConfirme(
+    await editeBookingServiceConfirme(
       serviceId,
       price,
     );
   };
 
   const handleCancel = async (id, name, price, serviceId) => {
-    const res = await cancelBtn(id, {
+    await cancelBtn(id, {
       id: id,
       type: "cancelled",
       title: t('notifications.newCancelled'),
@@ -158,7 +157,7 @@ const InfoSection = () => {
       }),
       uid: user.uid,
     });
-    const sendBookingDataServcie = await editeBookingServiceCancel(
+    await editeBookingServiceCancel(
       serviceId,
       price,
     );

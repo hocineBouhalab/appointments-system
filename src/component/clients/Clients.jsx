@@ -8,7 +8,7 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import useAuthStore from "../../store/useAuthStore";
 import ClientFilterBar from "./Search";
 import useAppointmentsStore from "../../store/appointmentsStore";
-import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const Clients = () => {
@@ -20,7 +20,6 @@ const Clients = () => {
   const appointments = useAppointmentsStore((state) => state.Appointments);
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,

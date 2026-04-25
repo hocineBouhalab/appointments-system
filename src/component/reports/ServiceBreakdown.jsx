@@ -44,7 +44,7 @@ const ServiceBreakdown = () => {
               paddingAngle={2}
               blendStroke
             >
-              {breakdownData.map((entry, i) => {
+              {breakdownData.map((entry) => {
                 return (
                   <Cell
                     key={`cell-${entry.name}`}
@@ -65,7 +65,7 @@ const ServiceBreakdown = () => {
         </ResponsiveContainer>
       </div>
       <div className="sb-legend">
-        {breakdownData.map((entry, i) => {
+        {breakdownData.map((entry) => {
           return (
             <div className="sb-legend-item" key={`legend-${entry.name}`}>
               <span

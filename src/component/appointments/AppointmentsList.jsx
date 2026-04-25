@@ -16,7 +16,7 @@ import FiltreService from "./FiltreService";
 import "./appointments.css";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
-import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const AppointmentsList = () => {
@@ -35,7 +35,6 @@ const AppointmentsList = () => {
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   const deleteAppointment = useAppointmentsStore(
     (state) => state.deleteAppointment,
@@ -66,13 +65,13 @@ const AppointmentsList = () => {
         month: 'short',
         year: 'numeric'
       }).format(date);
-    } catch (e) {
+    } catch {
       return "";
     }
   };
 
   const handleConfirm = async (id, name, price, serviceId) => {
-    const res = await confirmBtn(id, {
+    await confirmBtn(id, {
       id: id,
       type: "confirmed",
       title: t('notifications.newConfirmed'),
@@ -84,14 +83,14 @@ const AppointmentsList = () => {
       }),
       uid: user.uid,
     });
-    const sendBookingDataService = await editeBookingServiceConfirme(
+    await editeBookingServiceConfirme(
       serviceId,
       price,
     );
   };
 
   const handleCancel = async (id, name, price, serviceId) => {
-    const res = await cancelBtn(id, {
+    await cancelBtn(id, {
       id: id,
       type: "cancelled",
       title: t('notifications.newCancelled'),
@@ -103,7 +102,7 @@ const AppointmentsList = () => {
       }),
       uid: user.uid,
     });
-    const sendBookingDataService = await editeBookingServiceCancel(
+    await editeBookingServiceCancel(
       serviceId,
       price,
     );

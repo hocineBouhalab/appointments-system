@@ -5,7 +5,7 @@ import useServiceStore from "../../store/serviceStore";
 import useUiStore from "../../store/uiStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
-import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import { getAvailableSlots } from "../../services/timeUtils";
 
@@ -43,7 +43,6 @@ const Modul = () => {
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
   const slotIntervalMinutes = userData?.slotInterval || 30;
 
   const getHijriDate = (dateString) => {
@@ -55,7 +54,7 @@ const Modul = () => {
         month: 'long',
         year: 'numeric'
       }).format(date);
-    } catch (e) {
+    } catch {
       return "";
     }
   };

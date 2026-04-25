@@ -30,7 +30,7 @@ export const getCurrencySymbol = (currencyCode) => {
   return normalized.toUpperCase();
 };
 
-export const formatMoney = (value, currencyCode, lang = 'en') => {
+export const formatMoney = (value, currencyCode) => {
   const symbol = getCurrencySymbol(currencyCode);
   // Always use 'en-US' for the numeric part to keep standard digits (1, 2, 3...)
   const numeric = Number(value || 0).toLocaleString('en-US');

@@ -75,7 +75,7 @@ export const clientsService = {
         addedBy: user.displayName,
         email: info.email,
       };
-      const docRef = await addDoc(clientCollection, clientsInfo);
+      await addDoc(clientCollection, clientsInfo);
       // return { type: "created", id: docRef.id, data: clientsInfo };
     }
   },

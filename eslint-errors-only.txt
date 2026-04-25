@@ -1,0 +1,227 @@
+src\component\ErrorBoundary.jsx
+  9:35 | no-unused-vars | 'error' is defined but never used.
+
+src\component\Info\InfoSection.jsx
+  71:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  130:11 | no-unused-vars | 'res' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  142:11 | no-unused-vars | 'sendBookingDataServcie' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  149:11 | no-unused-vars | 'res' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  161:11 | no-unused-vars | 'sendBookingDataServcie' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\Info\Modul.jsx
+  46:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  58:14 | no-unused-vars | 'e' is defined but never used.
+
+src\component\Info\Notification.jsx
+  21:17 | no-unused-vars | 'setclose' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\appointments\AppointmentsList.jsx
+  38:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  69:14 | no-unused-vars | 'e' is defined but never used.
+  75:11 | no-unused-vars | 'res' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  87:11 | no-unused-vars | 'sendBookingDataService' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  94:11 | no-unused-vars | 'res' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  106:11 | no-unused-vars | 'sendBookingDataService' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\booking\BookingPage.jsx
+  6:10 | no-unused-vars | 'getCurrencySymbol' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+  15:11 | no-unused-vars | 'showToast' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  35:7 | react-hooks/set-state-in-effect | Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  33 |     if (uid && selectedDate) {
+  34 |       fetchBookedSlotsForDate(uid, selectedDate);
+> 35 |       setSelectedTime("");
+     |       ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  36 |     }
+  37 |   }, [uid, selectedDate, fetchBookedSlotsForDate]);
+  38 |
+
+src\component\clients\ClientForm.jsx
+  28:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\clients\Clients.jsx
+  23:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\clients\clientPage\ClientInfoForm.jsx
+  18:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  30:25 | react-hooks/preserve-manual-memoization | Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `fetchClientbyNum`, but the source dependencies were [number, appointemnts]. Inferred different dependency than source.
+
+  28 |   }, [user]);
+  29 |   
+> 30 |   const fetch = useMemo(() => {
+     |                         ^^^^^^^
+> 31 |     if (!number || !appointemnts) return;
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 32 |     return fetchClientbyNum(number, appointemnts);
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 33 |   }, [number, appointemnts]);
+     | ^^^^ Could not preserve existing manual memoization
+  34 |
+  35 |
+  36 |   if (!number)
+
+src\component\clients\clientPage\ClientPage.jsx
+  1:37 | no-unused-vars | 'useState' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+  31:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  44:25 | react-hooks/preserve-manual-memoization | Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. The inferred dependencies did not match the manually specified dependencies, which could cause the value to change more or less frequently than expected. The inferred dependency was `fetchClientbyNum`, but the source dependencies were [clientInfo, appointemnts]. Inferred different dependency than source.
+
+  42 |   }, [clientId, appointemnts]);
+  43 |
+> 44 |   const fetch = useMemo(() => {
+     |                         ^^^^^^^
+> 45 |     if (!clientInfo || !appointemnts) return;
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 46 |     return fetchClientbyNum(clientInfo.number, appointemnts);
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 47 |   }, [clientInfo, appointemnts]);
+     | ^^^^ Could not preserve existing manual memoization
+  48 |
+  49 |   const confirme = fetch.filter((app) => {
+  50 |     return app.status === "confirmed";
+
+src\component\navbar\Navbar.jsx
+  31:9 | no-unused-vars | 'isRTL' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\reports\Charts.jsx
+  14:10 | no-unused-vars | 'formatMoney' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\reports\Reports.jsx
+  1:28 | no-unused-vars | 'useMemo' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\reports\ServiceBreakdown.jsx
+  47:42 | no-unused-vars | 'i' is defined but never used.
+  68:36 | no-unused-vars | 'i' is defined but never used.
+
+src\component\servicees\Service.jsx
+  87:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\servicees\ServiceCard.jsx
+  22:9 | no-unused-vars | 'currencySymbol' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\component\servicees\ServiceModul.jsx
+  62:7 | react-hooks/set-state-in-effect | Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  60 |   useEffect(() => {
+  61 |     if (editingService) {
+> 62 |       setService({
+     |       ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  63 |         ...editingService
+  64 |       });
+  65 |     } else {
+
+src\component\settings\Settings.jsx
+  33:22 | no-unused-vars | 'showConfirm' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  71:29 | react-hooks/set-state-in-effect | Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+  69 |
+  70 |   useEffect(() => {
+> 71 |     if (user?.workingHours) setWorkingHours(user.workingHours);
+     |                             ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  72 |     if (user?.holidays) setHolidays(user.holidays);
+  73 |     if (user?.slotInterval) setSlotInterval(user.slotInterval);
+  74 |     if (user?.displayName) setEditFullName(user.displayName);
+
+src\login\SuspendedAccount.jsx
+  7:11 | no-unused-vars | 't' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\services\analyticsService.js
+  32:23 | no-unused-vars | 'Monthkey' is defined but never used.
+  32:33 | no-unused-vars | 'data' is defined but never used.
+  32:39 | no-unused-vars | 'id' is defined but never used.
+  47:36 | no-unused-vars | 'id' is defined but never used.
+  47:40 | no-unused-vars | 'data' is defined but never used.
+  47:46 | no-unused-vars | 'key' is defined but never used.
+  63:32 | no-unused-vars | 'id' is defined but never used.
+  63:36 | no-unused-vars | 'data' is defined but never used.
+  63:42 | no-unused-vars | 'key' is defined but never used.
+  80:28 | no-unused-vars | 'id' is defined but never used.
+  80:32 | no-unused-vars | 'data' is defined but never used.
+  80:38 | no-unused-vars | 'key' is defined but never used.
+  109:14 | no-unused-vars | 'err' is defined but never used.
+  121:14 | no-unused-vars | 'err' is defined but never used.
+  133:14 | no-unused-vars | 'err' is defined but never used.
+  145:14 | no-unused-vars | 'err' is defined but never used.
+  157:14 | no-unused-vars | 'err' is defined but never used.
+  181:14 | no-unused-vars | 'err' is defined but never used.
+  193:14 | no-unused-vars | 'err' is defined but never used.
+
+src\services\appointmentsService.js
+  61:11 | no-unused-vars | 'docRef' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  86:14 | no-unused-vars | 'err' is defined but never used.
+
+src\services\clientsService.js
+  78:13 | no-unused-vars | 'docRef' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\services\currencyUtils.js
+  33:50 | no-unused-vars | 'lang' is assigned a value but never used.
+
+src\services\notificationService.js
+  1:10 | no-unused-vars | 'db' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\services\serviceOfService.js
+  85:14 | no-unused-vars | 'err' is defined but never used.
+
+src\services\validationUtils.js
+  13:31 | no-useless-escape | Unnecessary escape character: \+.
+  13:33 | no-useless-escape | Unnecessary escape character: \(.
+  13:35 | no-useless-escape | Unnecessary escape character: \).
+
+src\store\analyticsStore.jsx
+  3:10 | no-unused-vars | 'serviceOfService' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+  73:14 | no-unused-vars | 'err' is defined but never used.
+  81:14 | no-unused-vars | 'err' is defined but never used.
+  89:14 | no-unused-vars | 'err' is defined but never used.
+  97:14 | no-unused-vars | 'err' is defined but never used.
+  105:14 | no-unused-vars | 'err' is defined but never used.
+  121:14 | no-unused-vars | 'err' is defined but never used.
+  129:14 | no-unused-vars | 'err' is defined but never used.
+  137:14 | no-unused-vars | 'err' is defined but never used.
+  157:14 | no-unused-vars | 'err' is defined but never used.
+  180:14 | no-unused-vars | 'err' is defined but never used.
+  219:14 | no-unused-vars | 'err' is defined but never used.
+  238:11 | no-unused-vars | 'key' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  330:11 | no-unused-vars | 'key' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+  373:11 | no-unused-vars | 'key' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\store\appointmentsStore.jsx
+  4:10 | no-unused-vars | 'analyticsService' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+  69:13 | no-unused-vars | 'docRef' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u.
+
+src\store\publicBookingStore.js
+  43:14 | no-unused-vars | 'err' is defined but never used.
+
+src\store\serviceStore.jsx
+  4:10 | no-unused-vars | 'average' is defined but never used. Allowed unused vars must match /^[A-Z_]/u.
+  19:14 | no-unused-vars | 'err' is defined but never used.
+  31:14 | no-unused-vars | 'err' is defined but never used.
+  40:14 | no-unused-vars | 'err' is defined but never used.
+  49:14 | no-unused-vars | 'err' is defined but never used.
+  61:14 | no-unused-vars | 'err' is defined but never used.
+  94:14 | no-unused-vars | 'err' is defined but never used.
+  116:14 | no-unused-vars | 'err' is defined but never used.
+  125:14 | no-unused-vars | 'err' is defined but never used.
+
+src\store\useAuthStore.jsx
+  18:14 | no-unused-vars | 'error' is defined but never used.

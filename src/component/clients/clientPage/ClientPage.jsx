@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./clientPage.css";
 import { HiArrowLeft } from "react-icons/hi2";
@@ -13,7 +13,7 @@ import AppointmentHistory from "./ClientInfoForm";
 import useClientsStore from "../../../store/clientsStore";
 import useAppointmentsStore from "../../../store/appointmentsStore";
 import useAnalyticsStore from "../../../store/analyticsStore";
-import { getCurrencySymbol, formatMoney } from "../../../services/currencyUtils";
+import { formatMoney } from "../../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const ClientPage = () => {
@@ -28,7 +28,6 @@ const ClientPage = () => {
   const clientInfo = useClientsStore((state) => state.clientInfo);
   const fetchClientInfo = useClientsStore((state) => state.fetchClientInfo);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
 
   console.log(clientInfo);
 
@@ -41,10 +40,9 @@ const ClientPage = () => {
     fetchData();
   }, [clientId, appointemnts]);
 
-  const fetch = useMemo(() => {
-    if (!clientInfo || !appointemnts) return;
-    return fetchClientbyNum(clientInfo.number, appointemnts);
-  }, [clientInfo, appointemnts]);
+  const fetch = !clientInfo || !appointemnts
+    ? []
+    : (fetchClientbyNum(clientInfo.number, appointemnts) || []);
 
   const confirme = fetch.filter((app) => {
     return app.status === "confirmed";

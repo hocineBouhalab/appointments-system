@@ -82,7 +82,7 @@ export const serviceOfService = {
         uid: user.uid,
       });
       console.log("add category done");
-    } catch (err) {
+    } catch {
       console.log("failed to add category");
     }
   },

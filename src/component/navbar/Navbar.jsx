@@ -28,7 +28,6 @@ const Navbar = () => {
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const notificationsEnabled = userData?.notificationsEnabled ?? true;
   const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === 'ar';
 
   const notificationFiltred = notification.filter(
     (not) => not.uid === user.uid,

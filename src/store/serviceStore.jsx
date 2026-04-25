@@ -1,7 +1,5 @@
-import React from "react";
 import { create } from "zustand";
 import { serviceOfService } from "../services/serviceOfService";
-import { average } from "firebase/firestore";
 
 const useServiceStore = create((set, get) => ({
   serviceModul: false,
@@ -16,7 +14,7 @@ const useServiceStore = create((set, get) => ({
     try {
       const date = new Date().toISOString();
       await serviceOfService.addService(service, notification, date);
-    } catch (err) {
+    } catch {
       // Add service error handled
     }
   },
@@ -28,7 +26,7 @@ const useServiceStore = create((set, get) => ({
       });
 
       return unsub;
-    } catch (err) {
+    } catch {
       // Fetch services error handled
     }
   },
@@ -37,7 +35,7 @@ const useServiceStore = create((set, get) => ({
     try {
       const newStatus = !status;
       await serviceOfService.activeService(id, newStatus);
-    } catch (err) {
+    } catch {
       // Active service error handled
     }
   },
@@ -46,7 +44,7 @@ const useServiceStore = create((set, get) => ({
     try {
       const date = new Date().toISOString();
       await serviceOfService.addCategory(category, date);
-    } catch (err) {
+    } catch {
       // Add category error handled
     }
   },
@@ -58,7 +56,7 @@ const useServiceStore = create((set, get) => ({
       });
 
       return unsub;
-    } catch (err) {
+    } catch {
       // Fetch category error handled
     }
   },
@@ -91,7 +89,7 @@ const useServiceStore = create((set, get) => ({
         set({ total: data });
       });
       return unsub;
-    } catch (err) {
+    } catch {
       // Fetch total error handled
     }
   },
@@ -113,7 +111,7 @@ const useServiceStore = create((set, get) => ({
       await serviceOfService.editeBookingServiceConfirme(serviceId, price);
       console.log("succesful sending data to bookingFN in Service");
       
-    } catch (err) {
+    } catch {
       console.log("failed to send data to bookingFN in Service");
     }
   },
@@ -122,7 +120,7 @@ const useServiceStore = create((set, get) => ({
       await serviceOfService.editeBookingServiceCancel(serviceId, price);
       console.log("succesful sending data to bookingFN in Service");
       
-    } catch (err) {
+    } catch {
       console.log("failed to send data to bookingFN in Service");
     }
   },

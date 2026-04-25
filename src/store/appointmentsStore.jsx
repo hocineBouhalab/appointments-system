@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { appointmentsService } from "../services/appointmentsService";
 import { clientsService } from "../services/clientsService";
-import { analyticsService } from "../services/analyticsService";
 import { serviceOfService } from "../services/serviceOfService";
 
 const useAppointmentsStore = create((set, get) => ({
@@ -66,7 +65,7 @@ const useAppointmentsStore = create((set, get) => ({
       const now = new Date().toISOString();
 
       await clientsService.updateClientWithAppointment(info, user, now);
-      const docRef = await appointmentsService.addAppointment(
+      await appointmentsService.addAppointment(
         info,
         user,
         now,

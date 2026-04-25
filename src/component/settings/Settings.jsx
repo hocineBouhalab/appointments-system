@@ -30,7 +30,7 @@ import { useTranslation } from "react-i18next";
 
 const Settings = () => {
   const { t, i18n } = useTranslation();
-  const { showToast, showConfirm } = useUiStore();
+  const { showToast } = useUiStore();
   const uid = useAuthStore((state) => state.user);
   const user = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
@@ -68,6 +68,7 @@ const Settings = () => {
   const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (user?.workingHours) setWorkingHours(user.workingHours);
     if (user?.holidays) setHolidays(user.holidays);
     if (user?.slotInterval) setSlotInterval(user.slotInterval);

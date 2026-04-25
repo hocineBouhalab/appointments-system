@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
-import useUiStore from "../../store/uiStore";
-import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages } from "react-icons/lu";
 import "./booking.css";
 import { getAvailableSlots } from "../../services/timeUtils";
@@ -12,7 +11,6 @@ const BookingPage = () => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
   const { providerInfo, services, bookedSlots, isLoading, error, isSuccess, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
-  const { showToast } = useUiStore();
 
   const [step, setStep] = useState(1);
   const [selectedService, setSelectedService] = useState(null);
@@ -32,7 +30,6 @@ const BookingPage = () => {
   useEffect(() => {
     if (uid && selectedDate) {
       fetchBookedSlotsForDate(uid, selectedDate);
-      setSelectedTime("");
     }
   }, [uid, selectedDate, fetchBookedSlotsForDate]);
 
@@ -210,7 +207,10 @@ const BookingPage = () => {
                   type="date"
                   className="w-full bg-transparent border-none outline-none ps-3 text-slate-700 font-medium cursor-pointer"
                   value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedDate(e.target.value);
+                    setSelectedTime("");
+                  }}
                   min={new Date().toISOString().slice(0, 10)}
                 />
               </div>
