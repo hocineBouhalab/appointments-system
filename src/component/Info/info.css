@@ -77,17 +77,37 @@ body {
 }
 
 /* Color accent for each card */
-.card:nth-child(1) { border-top: 3px solid var(--nx-primary); }
-.card:nth-child(1)::before { background: rgba(99, 102, 241, 0.06); }
+.card:nth-child(1) {
+  border-top: 3px solid var(--nx-primary);
+}
 
-.card:nth-child(2) { border-top: 3px solid var(--nx-success); }
-.card:nth-child(2)::before { background: rgba(16, 185, 129, 0.06); }
+.card:nth-child(1)::before {
+  background: rgba(99, 102, 241, 0.06);
+}
 
-.card:nth-child(3) { border-top: 3px solid var(--nx-accent); }
-.card:nth-child(3)::before { background: rgba(14, 165, 233, 0.06); }
+.card:nth-child(2) {
+  border-top: 3px solid var(--nx-success);
+}
 
-.card:nth-child(4) { border-top: 3px solid var(--nx-warning); }
-.card:nth-child(4)::before { background: rgba(245, 158, 11, 0.06); }
+.card:nth-child(2)::before {
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.card:nth-child(3) {
+  border-top: 3px solid var(--nx-accent);
+}
+
+.card:nth-child(3)::before {
+  background: rgba(14, 165, 233, 0.06);
+}
+
+.card:nth-child(4) {
+  border-top: 3px solid var(--nx-warning);
+}
+
+.card:nth-child(4)::before {
+  background: rgba(245, 158, 11, 0.06);
+}
 
 .card-info {
   display: flex;
@@ -116,6 +136,7 @@ body {
   letter-spacing: -0.02em;
   margin-top: 4px;
   color: var(--nx-text-primary);
+  white-space: nowrap;
 }
 
 .card-info p {
@@ -300,8 +321,13 @@ body {
   gap: 10px;
 }
 
-.phone { font-size: 14px; }
-.time { font-size: 14px; }
+.phone {
+  font-size: 14px;
+}
+
+.time {
+  font-size: 14px;
+}
 
 /* ── Status Badges ── */
 .status span {
@@ -331,7 +357,9 @@ body {
 }
 
 .price h1 {
-  width: 50px;
+  white-space: nowrap;
+  min-width: 60px;
+  text-align: end;
 }
 
 /* ── Edit Menu ── */
@@ -420,9 +448,17 @@ body {
     border-inline-start: 3px solid var(--nx-primary);
   }
 
-  .card:nth-child(2) { border-inline-start-color: var(--nx-success); }
-  .card:nth-child(3) { border-inline-start-color: var(--nx-accent); }
-  .card:nth-child(4) { border-inline-start-color: var(--nx-warning); }
+  .card:nth-child(2) {
+    border-inline-start-color: var(--nx-success);
+  }
+
+  .card:nth-child(3) {
+    border-inline-start-color: var(--nx-accent);
+  }
+
+  .card:nth-child(4) {
+    border-inline-start-color: var(--nx-warning);
+  }
 
   .welcome {
     margin: 20px 15px;

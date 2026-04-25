@@ -6,20 +6,24 @@ import {
 } from "react-icons/hi";
 import "./clients.css";
 import useClientsStore from "../../store/clientsStore";
+import useAppointmentsStore from "../../store/appointmentsStore"; // ✅ تم الإصلاح: استيراد المتجر
 import { HiOutlineUserGroup } from "react-icons/hi";
 import useAuthStore from "../../store/useAuthStore";
 import useUiStore from "../../store/uiStore";
 import { Link } from "react-router-dom";
 import useAnalyticsStore from "../../store/analyticsStore";
-import { getCurrencySymbol } from "../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
 
 const ClientsCard = () => {
+  const { t, i18n } = useTranslation();
   const [showMenu, setShowMenu] = useState(null);
   const { showConfirm, showToast } = useUiStore();
   const user = useAuthStore((state) => state.user);
   const fetchClient = useClientsStore((state) => state.fetchClient);
   const deleteClient = useClientsStore((state) => state.deleteClient);
   const filteredClients = useClientsStore((state) => state.filteredClients);
+  const Appointments = useAppointmentsStore((state) => state.Appointments); // ✅ تم الإصلاح: جلب كافة المواعيد للحساب الدقيق
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currencySymbol = getCurrencySymbol(userData?.currency);
 
@@ -47,11 +51,11 @@ const ClientsCard = () => {
           filteredClients.map((client) => (
             <div
               key={client.id}
-              className="cart-client-form bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.03] w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:max-w-[320px]"
+              className={`cart-client-form bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.03] w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:max-w-[320px] ${showMenu === client.id ? "z-50" : "z-10"}`}
             >
               <div className="flex justify-between items-start mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-linear-to-br  from-blue-700 to-blue-400 flex items-center bg-l justify-center text-white font-bold text-sm shrink-0">
+                  <div className="w-11 h-11 rounded-full bg-linear-to-br from-blue-700 to-blue-400 flex items-center bg-l justify-center text-white font-bold text-sm shrink-0">
                     {(client.name || "NA").toUpperCase().slice(0, 2)}
                   </div>
                   <div className="overflow-hidden">
@@ -59,7 +63,7 @@ const ClientsCard = () => {
                       {client.name || "Unknown Client"}
                     </h3>
                     <p className="text-[12px] text-slate-400 font-medium">
-                      Joined {formatDate(client.joinedAt)}
+                      {t('clients.joined')} {formatDate(client.joinedAt)}
                     </p>
                   </div>
                 </div>
@@ -75,27 +79,27 @@ const ClientsCard = () => {
                   </button>
 
                   {showMenu === client.id && (
-                    <div className="absolute right-0 mt-1 w-28 bg-white rounded-xl shadow-xl border border-slate-50 z-50 py-1 overflow-hidden">
-                      <Link to={`/client/${client.id}`} className="w-full text-left px-3 py-2 text-[13px] cursor-pointer font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
-                        View history
+                    <div className={`absolute ${i18n.language === 'ar' ? "left-0" : "right-0"} mt-1 w-32 bg-white rounded-xl shadow-xl border border-slate-50 z-[100] py-1 overflow-hidden`}>
+                      <Link to={`/client/${client.id}`} className={`w-full ${i18n.language === 'ar' ? "text-right" : "text-left"} block px-3 py-2 text-[13px] cursor-pointer font-semibold text-slate-600 hover:bg-slate-50 transition-colors`}>
+                        {t('clients.viewHistory')}
                       </Link>
                       <button
-                        className="w-full text-left px-3 py-2 text-[13px] cursor-pointer font-semibold text-red-500 hover:bg-red-50 transition-colors"
+                        className={`w-full ${i18n.language === 'ar' ? "text-right" : "text-left"} px-3 py-2 text-[13px] cursor-pointer font-semibold text-red-500 hover:bg-red-50 transition-colors`}
                         onClick={() => {
                           setShowMenu(null);
                           showConfirm({
-                            title: "Are you sure?",
-                            text: "You won't be able to restore this client.",
-                            confirmButtonText: "Yes, delete it!",
-                            cancelButtonText: "No, keep it",
+                            title: t('clients.deleteConfirmTitle'),
+                            text: t('clients.deleteConfirmText'),
+                            confirmButtonText: t('clients.deleteConfirmYes'),
+                            cancelButtonText: t('clients.deleteConfirmNo'),
                             onConfirm: () => {
                               deleteClient(client.id);
-                              showToast("The client has been removed.", "success");
+                              showToast(t('clients.deleteSuccess'), "success");
                             }
                           });
                         }}
                       >
-                        Delete
+                        {t('clients.delete')}
                       </button>
                     </div>
                   )}
@@ -105,7 +109,7 @@ const ClientsCard = () => {
               <div className="space-y-1.5 mb-4 border-b border-slate-50 pb-4">
                 <div className="flex items-center gap-2 text-slate-500">
                   <HiOutlineMail size={14} className="text-slate-400" />
-                  <span className="text-[14px] truncate">{client.email || "No email yet"}</span>
+                  <span className="text-[14px] truncate">{client.email || t('clients.noEmail')}</span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-500">
                   <HiOutlinePhone size={14} className="text-slate-400" />
@@ -118,26 +122,36 @@ const ClientsCard = () => {
               <div className="flex justify-between items-center text-center">
                 <div>
                   <p className="text-[15px] font-bold text-slate-800 leading-none">
-                    {client.appointments?.length || 0}
+                    {Array.isArray(client.appointments) ? client.appointments.length : 0}
                   </p>
                   <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
-                    Appts
+                    {t('clients.appts')}
                   </p>
                 </div>
                 <div>
                   <p className="text-[15px] font-bold text-cyan-500 leading-none">
-                    {currencySymbol}{(client.totalSpent || 0).toLocaleString()}
+                    {formatMoney(
+                      (Appointments || [])
+                        .filter(app => {
+                          const appNum = String(app.number || "").trim();
+                          const clientNum = String(client.number || "").trim();
+                          return appNum === clientNum && app.status === 'confirmed';
+                        })
+                        .reduce((sum, app) => sum + Number(app.price || 0), 0),
+                      userData?.currency,
+                      i18n.language
+                    )}
                   </p>
                   <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
-                    Total
+                    {t('clients.total')}
                   </p>
                 </div>
                 <div>
                   <p className="text-[15px] font-bold text-slate-800 leading-none">
-                    {formatDate(client.lastVisit)}
+                    {client.lastVisit ? formatDate(client.lastVisit) : (client.joinedAt ? formatDate(client.joinedAt) : "N/A")}
                   </p>
                   <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
-                    Last Visit
+                    {t('clients.lastVisit')}
                   </p>
                 </div>
               </div>
@@ -150,11 +164,10 @@ const ClientsCard = () => {
             </div>
 
             <h3 className="text-2xl font-bold text-slate-800 mb-2">
-              No clients found yet
+              {t('clients.noClients')}
             </h3>
             <p className="text-slate-500 max-w-sm mx-auto mb-8 font-medium">
-              Your client list is currently empty. Start growing your business
-              by adding Appointments Add your first client today.
+              {t('clients.noClientsDesc')}
             </p>
           </div>
         )}

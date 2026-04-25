@@ -53,10 +53,12 @@ const Sidebar = () => {
               </button>
             )}
             <div className={` logo ${sidestatus && "hid-link"}`}>
-              <div className="w-9 h-9 bg-[#0081ff] rounded-xl flex items-center justify-center text-white shadow-md shadow-blue-600">
-                <FiNavigation2 className="w-5 h-5 fill-white transition-transform" />
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+                <MdOutlineDashboard className="w-6 h-6" />
               </div>
-              <h2>Nexus</h2>
+              <h2 className="text-xl font-bold tracking-tight text-white">
+                Nexus <span className="text-blue-500">Tech</span>
+              </h2>
             </div>
             <button onClick={toggle}>
               <GoChevronLeft
@@ -116,12 +118,12 @@ const Sidebar = () => {
         <div className="user">
           <div className={`user-profile ${sidestatus && "hiddd-user"} `}>
             <Link to="/settings" className=" cursor-pointer ">
-              <div className="w-9 h-9 bg-[#0081ff] rounded-full flex items-center justify-center text-white shadow-md shadow-blue-600">
-                <FiNavigation2 className="w-5 h-5 fill-white transition-transform" />
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95">
+                <MdOutlineDashboard className="w-6 h-6" />
               </div>
             </Link>
             <div className={`user-name ${sidestatus && "hid-link"} `}>
-              <h4>{userData?.displayName?.charAt(0)?.toUpperCase() + userData?.displayName?.slice(1)}</h4>
+              <h4>{userData[0]?.displayName ? (userData[0].displayName.charAt(0).toUpperCase() + userData[0].displayName.slice(1)) : (user?.displayName || "User")}</h4>
               <h5>{t('sidebar.admin')}</h5>
             </div>
           </div>

@@ -10,6 +10,10 @@ const useAnalyticsStore = create((set, get) => ({
   grouthMonthPercent: 0,
   grouthMonthClPercent: 0,
   grouthMonthlyAvg: 0,
+  currentMonthRevenue: 0, // ✅ جديد: لحفظ الربح المحسوب حالياً
+  currentMonthAppointments: [], // ✅ جديد: لحفظ المواعيد المحسوبة حالياً
+  currentMonthClients: [], // ✅ جديد: لحفظ العملاء المحسوبين حالياً
+  currentMonthAvg: 0, // ✅ جديد: لحفظ المتوسط المحسوب حالياً
 
 
   totalRevenu: (uid) => {
@@ -51,6 +55,7 @@ const useAnalyticsStore = create((set, get) => ({
   updateTotal: async (key, data, uid) => {
     try {
       const finalData = Number(data) === 0 ? 0 : Number(data);
+      set({ currentMonthRevenue: finalData }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateTotal(key, finalData, uid);
     } catch (err) {
       console.log("failed to send total to service", err);
@@ -126,6 +131,14 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
+  updateSlotInterval: async (uid, interval) => {
+    try {
+      await analyticsService.updateSlotInterval(uid, interval);
+    } catch (err) {
+      console.log("failed to update slot interval in store");
+    }
+  },
+
   calcMonthlyAppointments: async (appointments, uid) => {
     const date = new Date();
     const month = date.getMonth();
@@ -139,6 +152,7 @@ const useAnalyticsStore = create((set, get) => ({
       );
     });
     try {
+      set({ currentMonthAppointments: filtredData }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentAppointmens(uid, filtredData, key);
     } catch (err) {
       console.log("failed to send monthly appointments to service");
@@ -161,6 +175,7 @@ const useAnalyticsStore = create((set, get) => ({
     });
 
     try {
+      set({ currentMonthClients: filtredClients }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentClients(uid, filtredClients, key);
     } catch (err) {
       console.log("failed to send monthly clients to service");
@@ -199,6 +214,7 @@ const useAnalyticsStore = create((set, get) => ({
     console.log(finalAvg);
 
     try {
+      set({ currentMonthAvg: finalAvg }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentAvg(uid, finalAvg, key);
     } catch (err) {
       console.log("failed sending avgRevenu to service");
@@ -221,7 +237,7 @@ const useAnalyticsStore = create((set, get) => ({
     const currentYear = date.getFullYear();
     const key = `${currentYear}-${currentMonth}`;
 
-    const currentMonthRevenue = Number(userData.monthlyRevenu[key]) || 0;
+    const currentMonthRevenue = get().currentMonthRevenue; // ✅ استخدام الحالة المحلية بدلاً من الداتابيس
 
     const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
     const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
@@ -282,8 +298,7 @@ const useAnalyticsStore = create((set, get) => ({
     if (!userData[0]?.monthlyAppointments) {
       return;
     }
-    const currentMonthAppointements =
-      userData[0]?.monthlyAppointments[key] || [];
+    const currentMonthAppointements = get().currentMonthAppointments; // ✅ استخدام الحالة المحلية
 
     let grouthPercentage = "0.00";
     if (lastMonthAppointments === 0) {
@@ -328,7 +343,7 @@ const useAnalyticsStore = create((set, get) => ({
       return;
     }
 
-    const currentMonthlyClients = userData[0].monthlyClients[key];
+    const currentMonthlyClients = get().currentMonthClients; // ✅ استخدام الحالة المحلية
     console.log(currentMonthlyClients);
     
 
@@ -374,7 +389,7 @@ const useAnalyticsStore = create((set, get) => ({
       return sum + Number(item.price);
     }, 0);
 
-    const currentAvg = userData[0].monthlyAvg[key];
+    const currentAvg = get().currentMonthAvg; // ✅ استخدام الحالة المحلية
 
     let avgPersentage;
 

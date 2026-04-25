@@ -18,6 +18,7 @@ import {
   IoAddOutline,
   IoLinkOutline,
   IoCopyOutline,
+  IoExitOutline,
 } from "react-icons/io5";
 import "./settings.css";
 import useAuthStore from "../../store/useAuthStore";
@@ -44,6 +45,7 @@ const Setttings = () => {
   );
   const updateWorkingHours = useAnalyticsStore((state) => state.updateWorkingHours);
   const updateHolidays = useAnalyticsStore((state) => state.updateHolidays);
+  const updateSlotInterval = useAnalyticsStore((state) => state.updateSlotInterval);
 
   const closeNotificationPanel = useNotificationsStore(
     (state) => state.closeNotificationPanel,
@@ -63,10 +65,12 @@ const Setttings = () => {
 
   const [holidays, setHolidays] = useState(user?.holidays || []);
   const [newHoliday, setNewHoliday] = useState("");
+  const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
 
   useEffect(() => {
     if (user?.workingHours) setWorkingHours(user.workingHours);
     if (user?.holidays) setHolidays(user.holidays);
+    if (user?.slotInterval) setSlotInterval(user.slotInterval);
     if (user?.displayName) setEditFullName(user.displayName);
     if (user?.phone) setEditPhone(user.phone);
   }, [user]);
@@ -157,6 +161,15 @@ const Setttings = () => {
     }
   };
 
+  const handleSlotIntervalChange = async (value) => {
+    const val = parseInt(value);
+    setSlotInterval(val);
+    if (uid?.uid) {
+      await updateSlotInterval(uid.uid, val);
+      showToast(t('settings.slotIntervalUpdated') || "Booking interval updated", "success");
+    }
+  };
+
   const updateUserDataName = useAnalyticsStore((state) => state.updateUserDataName);
   const updateUserDataPhone = useAnalyticsStore((state) => state.updateUserDataPhone);
 
@@ -205,7 +218,7 @@ const Setttings = () => {
       }
     };
   }, [fetchTotalUser, uid?.uid]);
-  
+
 
   return (
     <div className="settings section">
@@ -381,13 +394,13 @@ const Setttings = () => {
               <h4 className="text-slate-500 text-xs mt-1">{t('settings.publicBookingDesc', 'Share this link with clients to let them book appointments.')}</h4>
             </div>
           </div>
-          
+
           <div className="w-full px-1 relative z-10">
             <div className="bg-slate-50 rounded-xl border border-slate-200/60 p-1 flex items-center justify-between shadow-inner">
               <div className="flex-1 overflow-hidden px-3 text-slate-600 font-mono text-sm tracking-tight truncate" dir="ltr">
                 {`${window.location.origin}/book/${uid?.uid}`}
               </div>
-              <button 
+              <button
                 onClick={handleCopyLink}
                 className="shrink-0 flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-blue-600 rounded-lg font-semibold transition-all border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-200 active:scale-95"
               >
@@ -454,6 +467,32 @@ const Setttings = () => {
                   ]}
                   value={user?.notificationsEnabled ? "on" : "off"}
                   onChange={handleNotificationsChange}
+                />
+              </div>
+            </div>
+            <div className="profile-card-item">
+              <div className="item-left">
+                <div className="item-icon">
+                  <IoTimeOutline />
+                </div>
+                <div className="item-text">
+                  <span className="item-label">{t('settings.bookingInterval', 'Booking Interval')}</span>
+                </div>
+              </div>
+              <div className="item-right">
+                <ProSelect
+                  options={[
+                    { label: `5 ${t('common.minutes')}`, value: 5 },
+                    { label: `10 ${t('common.minutes')}`, value: 10 },
+                    { label: `15 ${t('common.minutes')}`, value: 15 },
+                    { label: `30 ${t('common.minutes')}`, value: 30 },
+                    { label: `45 ${t('common.minutes')}`, value: 45 },
+                    { label: `60 ${t('common.minutes')}`, value: 60 },
+                    { label: `90 ${t('common.minutes')}`, value: 90 },
+                    { label: `120 ${t('common.minutes')}`, value: 120 },
+                  ]}
+                  value={slotInterval}
+                  onChange={handleSlotIntervalChange}
                 />
               </div>
             </div>
@@ -570,6 +609,78 @@ const Setttings = () => {
               <button className="form-btn form-btn-save w-full justify-center" onClick={saveHolidays}>
                 <IoCheckmarkOutline /> {t('settings.saveHolidays')}
               </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Technical Support Section */}
+        <div className="profile-card mt-8 ring-1 ring-blue-50 shadow-md">
+          <div className="profile-card-head border-b border-slate-50 pb-4">
+            <div className="profile-card-icon bg-blue-50 text-blue-600 shadow-sm">
+              <IoSettingsOutline className="profile-icon" />
+            </div>
+            <div className="profile-card-text">
+              <h1 className="text-slate-800 font-bold">{t('settings.supportTitle', 'Technical Support')}</h1>
+              <h4 className="text-slate-500 text-xs mt-1">{t('settings.supportDesc', 'Have a question or facing an issue? Reach out to our team.')}</h4>
+            </div>
+          </div>
+
+          <div className="profile-card-list p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* WhatsApp Support */}
+            <a
+              href="https://wa.me/213671704995"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-4 p-4 bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-100 rounded-2xl transition-all group no-underline"
+            >
+              <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
+                <IoCallOutline size={24} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-0.5">{t('settings.whatsapp', 'WhatsApp Support')}</p>
+                <p className="text-sm font-semibold text-slate-700">+213 671 704 995</p>
+              </div>
+            </a>
+
+            {/* Email Support */}
+            <a
+              href="mailto:hocinebouhalab@gmail.com"
+              className="flex items-center gap-4 p-4 bg-blue-50/50 hover:bg-blue-50 border border-blue-100 rounded-2xl transition-all group no-underline"
+            >
+              <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+                <IoMailOutline size={24} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-blue-700 uppercase tracking-wider mb-0.5">{t('settings.emailSupport', 'Email Support')}</p>
+                <p className="text-sm font-semibold text-slate-700">hocinebouhalab@gmail.com</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        {/* Cancel / Suspend Account */}
+        <div className="profile-card mt-8" style={{ borderColor: '#fecaca' }}>
+          <div className="profile-card-head">
+            <div className="profile-card-icon" style={{ background: '#fee2e2', color: '#dc2626', boxShadow: '0 4px 12px rgba(220, 38, 38, 0.15)' }}>
+              <IoExitOutline className="profile-icon" style={{ color: '#dc2626' }} />
+            </div>
+            <div className="profile-card-text">
+              <h1 style={{ color: '#dc2626' }}>{t('settings.cancelTitle', 'Cancel or Suspend Account')}</h1>
+              <h4>{t('settings.cancelDesc', 'Need to pause or cancel your subscription? Contact us.')}</h4>
+            </div>
+          </div>
+          <div className="profile-card-list">
+            <div className="profile-card-item" style={{ borderBottom: 'none' }}>
+              <a
+                href={`https://wa.me/213671704995?text=${encodeURIComponent(i18n.language === 'ar' ? 'مرحباً، أريد تعليق حسابي أو إلغاء الاشتراك في Nexus. شكراً!' : 'Hello, I would like to suspend my account or cancel my Nexus subscription. Thank you!')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="form-btn form-btn-cancel w-full justify-center no-underline"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px', borderRadius: '12px', background: '#fee2e2', color: '#dc2626', border: '1px solid #fca5a5', fontWeight: 700, cursor: 'pointer', textDecoration: 'none', transition: 'all 0.2s' }}
+              >
+                <IoExitOutline size={18} />
+                {t('settings.cancelBtn', 'Cancel or Suspend Subscription')}
+              </a>
             </div>
           </div>
         </div>

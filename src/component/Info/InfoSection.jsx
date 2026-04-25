@@ -318,11 +318,13 @@ const InfoSection = () => {
                     <div className="name">
                       <h2> {doc.name || doc.clientName || "??"} </h2>
                       <h3>
-                        {doc.service 
-                          ? doc.service.charAt(0).toUpperCase() + doc.service.slice(1)
-                          : doc.serviceName
-                            ? doc.serviceName.charAt(0).toUpperCase() + doc.serviceName.slice(1)
-                            : "Unknown Service"}
+                        {i18n.language?.startsWith('ar') && (doc.service_ar || doc.serviceName_ar)
+                          ? (doc.service_ar || doc.serviceName_ar)
+                          : (doc.service
+                            ? doc.service.charAt(0).toUpperCase() + doc.service.slice(1)
+                            : doc.serviceName
+                              ? doc.serviceName.charAt(0).toUpperCase() + doc.serviceName.slice(1)
+                              : "Unknown Service")}
                       </h3>
                     </div>
                   </div>

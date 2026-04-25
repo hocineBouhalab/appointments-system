@@ -1,5 +1,4 @@
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import { formatMoney } from "./currencyUtils";
 
 export const generateBusinessReport = async ({
   totalRevenue,
@@ -15,285 +14,286 @@ export const generateBusinessReport = async ({
   appointments,
   userName,
   t,
+  lang = 'ar', // ✅ تم الإصلاح: الافتراضي هو العربية لدعم RTL
 }) => {
-  const doc = new jsPDF("p", "mm", "a4");
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 20;
-  let y = margin;
-
-  // Colors
-  const primaryColor = [15, 23, 42]; // Sophisticated Slate Dark
-  const accentColor = [37, 99, 235]; // Professional Blue
-  const darkColor = [15, 23, 42];
-  const grayColor = [100, 116, 139];
-  const lightBg = [248, 250, 252];
-  const borderCol = [226, 232, 240];
-
-  // ── Top Accent Bar ──
-  doc.setFillColor(...accentColor);
-  doc.rect(0, 0, pageWidth, 4, "F");
-
-  // ── Premium Header ──
-  y = 20;
-
-  // Logo Square Icon
-  doc.setFillColor(...primaryColor);
-  doc.roundedRect(margin, y, 11, 11, 2, 2, "F");
+  // ✅ تم الإصلاح: استبدال منطق jsPDF بـ window.print() لدعم الخطوط العربية و RTL بشكل كامل
+  const isRtl = lang?.startsWith('ar');
+  const dir = isRtl ? 'rtl' : 'ltr';
   
-  doc.setFontSize(14);
-  doc.setTextColor(255, 255, 255);
-  doc.setFont("helvetica", "bold");
-  doc.text("N", margin + 5.5, y + 8, { align: "center" });
-
-  // Company Name
-  doc.setFontSize(22);
-  doc.setTextColor(...darkColor);
-  doc.setFont("helvetica", "bold");
-  doc.text("N E X U S", margin + 16, y + 8);
-
-  // Report Label (Right side)
-  doc.setFontSize(12);
-  doc.setTextColor(...accentColor);
-  doc.setFont("helvetica", "bold");
-  doc.text(t("pdf.reportTitle").toUpperCase().replace("REPORT", "EXECUTIVE SUMMARY"), pageWidth - margin, y + 4, { align: "right" });
-
-  // Date
-  doc.setFontSize(9);
-  doc.setTextColor(...grayColor);
-  doc.setFont("helvetica", "normal");
-  const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-  doc.text(`${t("pdf.generatedOn")}: ${today}`, pageWidth - margin, y + 9, { align: "right" });
-
-  // Divider Line
-  y += 18;
-  doc.setDrawColor(...borderCol);
-  doc.setLineWidth(0.5);
-  doc.line(margin, y, pageWidth - margin, y);
+  const printWindow = window.open('', '_blank');
   
-  y += 8;
-
-  // Prepared for Text
-  doc.setFontSize(8);
-  doc.setTextColor(...grayColor);
-  doc.text("PREPARED FOR", margin, y);
-  doc.setFontSize(10);
-  doc.setTextColor(...darkColor);
-  doc.setFont("helvetica", "bold");
-  doc.text(userName, margin, y + 5);
-
-  y += 15;
-
-  // ── Summary Cards ──
-  doc.setFontSize(12);
-  doc.setTextColor(...darkColor);
-  doc.setFont("helvetica", "bold");
-  doc.text("PERFORMANCE OVERVIEW", margin, y);
-  y += 6;
-
-  const cardWidth = (pageWidth - margin * 2 - 15) / 4;
-  const cardHeight = 28;
-  const cards = [
-    {
-      label: t("pdf.totalRevenue"),
-      value: `${currencySymbol}${(totalRevenue || 0).toLocaleString()}`,
-      growth: `${grouthPercent > 0 ? "+" : ""}${grouthPercent || 0}%`,
-    },
-    {
-      label: t("pdf.totalAppointments"),
-      value: `${totalAppointments}`,
-      growth: `${grouthMonthAppPercent > 0 ? "+" : ""}${grouthMonthAppPercent || 0}%`,
-    },
-    {
-      label: t("pdf.totalClients"),
-      value: `${totalClients}`,
-      growth: `${grouthMonthClPercent > 0 ? "+" : ""}${grouthMonthClPercent || 0}%`,
-    },
-    {
-      label: t("pdf.avgOrderValue"),
-      value: `${currencySymbol}${avgOrderValue || 0}`,
-      growth: `${grouthMonthlyAvg > 0 ? "+" : ""}${grouthMonthlyAvg || 0}%`,
-    },
-  ];
-
-  cards.forEach((card, i) => {
-    const x = margin + i * (cardWidth + 5);
-
-    // Card background & Border
-    doc.setDrawColor(...borderCol);
-    doc.setFillColor(...lightBg);
-    doc.roundedRect(x, y, cardWidth, cardHeight, 2, 2, "FD");
-
-    // Label
-    doc.setFontSize(7);
-    doc.setTextColor(...grayColor);
-    doc.setFont("helvetica", "bold");
-    doc.text(card.label.toUpperCase(), x + 4, y + 8);
-
-    // Value
-    doc.setFontSize(15);
-    doc.setTextColor(...darkColor);
-    doc.setFont("helvetica", "bold");
-    doc.text(card.value, x + 4, y + 17);
-
-    // Growth Pill
-    const isPositive = card.growth.startsWith("+");
-    const pillBg = isPositive ? [220, 252, 231] : [254, 226, 226];
-    const textColor = isPositive ? [22, 163, 74] : [220, 38, 38];
-    
-    doc.setFontSize(7);
-    const textW = doc.getTextWidth(card.growth) + 4;
-    doc.setFillColor(...pillBg);
-    doc.roundedRect(x + 4, y + 21, textW, 4.5, 1, 1, "F");
-    
-    doc.setTextColor(...textColor);
-    doc.setFont("helvetica", "bold");
-    // Ensure text is vertically centered in the pill
-    doc.text(card.growth, x + 6, y + 24.5);
-  });
-
-  y += cardHeight + 15;
-
-  // ── Monthly Revenue Table ──
-  doc.setFontSize(12);
-  doc.setTextColor(...darkColor);
-  doc.setFont("helvetica", "bold");
-  doc.text(t("pdf.monthlyRevenue").toUpperCase(), margin, y);
-  y += 5;
-
-  const monthNames = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
-
-  const monthlyData = {};
-  (appointments || []).forEach((app) => {
-    if (app.date && app.status === "confirmed") {
-      const appDate = new Date(app.date);
-      const monthKey = appDate.getMonth();
-      monthlyData[monthKey] = (monthlyData[monthKey] || 0) + Number(app.price || 0);
-    }
-  });
-
-  const monthlyRows = Object.entries(monthlyData)
-    .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([monthIdx, revenue]) => [
-      monthNames[Number(monthIdx)],
-      `${currencySymbol}${revenue.toLocaleString()}`,
-    ]);
-
-  if (monthlyRows.length > 0) {
-    autoTable(doc, {
-      startY: y,
-      head: [[t("pdf.month").toUpperCase(), t("pdf.revenue").toUpperCase()]],
-      body: monthlyRows,
-      theme: "grid",
-      margin: { left: margin, right: margin },
-      headStyles: {
-        fillColor: lightBg,
-        textColor: grayColor,
-        fontStyle: "bold",
-        fontSize: 8,
-        cellPadding: 6,
-      },
-      bodyStyles: {
-        fontSize: 9,
-        cellPadding: 5,
-        textColor: darkColor,
-      },
-      styles: {
-        lineColor: borderCol,
-        lineWidth: 0.1,
-      },
-    });
-    y = doc.lastAutoTable.finalY + 15;
-  } else {
-    doc.setFontSize(9);
-    doc.setTextColor(...grayColor);
-    doc.text("No revenue data available for the period.", margin, y + 5);
-    y += 15;
+  if (!printWindow) {
+    alert(t('reports.popupBlocked') || "Please allow popups to export PDF");
+    return;
   }
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html lang="${lang}" dir="${dir}">
+    <head>
+      <meta charset="UTF-8">
+      <title>${t("pdf.reportTitle")}</title>
+      <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+      <style>
+        @page { size: A4; margin: 0; }
+        body {
+          font-family: 'Tajawal', sans-serif;
+          margin: 0;
+          padding: 0;
+          color: #1e293b;
+          background: white;
+          -webkit-print-color-adjust: exact;
+        }
+        .page-padding { padding: 40px; }
+        
+        /* Premium Header */
+        .header {
+          background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+          color: white;
+          padding: 40px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 4px solid #2563eb;
+        }
+        .logo-section { display: flex; align-items: center; gap: 15px; }
+        .logo-box {
+          background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+          color: white;
+          width: 50px;
+          height: 50px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 900;
+          font-size: 28px;
+          border-radius: 12px;
+          box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        .company-info h1 { margin: 0; font-size: 28px; letter-spacing: 2px; font-weight: 800; }
+        .company-info p { margin: 5px 0 0; font-size: 12px; opacity: 0.8; letter-spacing: 1px; }
+        .report-meta { text-align: ${isRtl ? 'left' : 'right'}; }
+        .report-meta h2 { margin: 0; font-size: 18px; color: #3b82f6; text-transform: uppercase; }
+        .report-meta p { margin: 5px 0 0; font-size: 11px; opacity: 0.7; }
 
-  // ── Top Services Table ──
-  if (y > pageHeight - 60) {
-    doc.addPage();
-    y = margin + 10;
-  }
+        .section-title {
+          font-size: 16px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 30px 0 15px;
+          padding-bottom: 8px;
+          border-bottom: 2px solid #f1f5f9;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .section-title::before {
+          content: '';
+          width: 4px;
+          height: 18px;
+          background: #2563eb;
+          border-radius: 2px;
+        }
 
-  doc.setFontSize(12);
-  doc.setTextColor(...darkColor);
-  doc.setFont("helvetica", "bold");
-  doc.text(t("pdf.topServices").toUpperCase(), margin, y);
-  y += 5;
+        /* Stats Cards */
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 20px;
+          margin-bottom: 30px;
+        }
+        .stat-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          padding: 20px;
+          border-radius: 16px;
+          position: relative;
+          overflow: hidden;
+        }
+        .stat-card::after {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 4px;
+          background: #2563eb;
+          opacity: 0.1;
+        }
+        .stat-label { font-size: 10px; color: #64748b; font-weight: 800; text-transform: uppercase; margin-bottom: 10px; }
+        .stat-value { font-size: 22px; font-weight: 800; color: #0f172a; }
+        .stat-growth {
+          font-size: 11px;
+          font-weight: 700;
+          margin-top: 8px;
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .growth-up { color: #16a34a; }
+        .growth-down { color: #dc2626; }
 
-  const topServices = [...(services || [])]
-    .filter((s) => s.totalBookingCount > 0)
-    .sort((a, b) => b.totalBookingCount - a.totalBookingCount)
-    .slice(0, 10);
+        /* Tables */
+        .table-container { background: white; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8fafc; padding: 15px; text-align: ${isRtl ? 'right' : 'left'}; font-size: 11px; color: #64748b; font-weight: 800; text-transform: uppercase; }
+        td { padding: 15px; font-size: 13px; border-top: 1px solid #f1f5f9; color: #334155; }
+        tr:nth-child(even) { background: #fcfdfe; }
+        
+        .badge {
+          padding: 4px 10px;
+          border-radius: 6px;
+          font-size: 11px;
+          font-weight: 700;
+          text-transform: uppercase;
+        }
+        .badge-pending { background: #fef3c7; color: #d97706; }
+        .badge-confirmed { background: #dcfce7; color: #16a34a; }
+        .badge-cancelled { background: #fee2e2; color: #dc2626; }
 
-  if (topServices.length > 0) {
-    const serviceRows = topServices.map((s) => [
-      (s.name || "").charAt(0).toUpperCase() + (s.name || "").slice(1),
-      s.totalBookingCount || 0,
-      `${currencySymbol}${(s.totalBookingPrice || 0).toLocaleString()}`,
-      `${currencySymbol}${s.price || 0}`,
-    ]);
+        .footer {
+          background: #f8fafc;
+          padding: 30px 40px;
+          margin-top: 40px;
+          font-size: 11px;
+          color: #94a3b8;
+          display: flex;
+          justify-content: space-between;
+          border-top: 1px solid #e2e8f0;
+        }
 
-    autoTable(doc, {
-      startY: y,
-      head: [[t("pdf.serviceName").toUpperCase(), t("pdf.bookings").toUpperCase(), t("pdf.revenue").toUpperCase(), t("services.price").toUpperCase()]],
-      body: serviceRows,
-      theme: "grid",
-      margin: { left: margin, right: margin },
-      headStyles: {
-        fillColor: lightBg,
-        textColor: grayColor,
-        fontStyle: "bold",
-        fontSize: 8,
-        cellPadding: 6,
-      },
-      bodyStyles: {
-        fontSize: 9,
-        cellPadding: 5,
-        textColor: darkColor,
-      },
-      styles: {
-        lineColor: borderCol,
-        lineWidth: 0.1,
-      },
-    });
-    y = doc.lastAutoTable.finalY + 10;
-  }
+        @media print {
+          .no-print { display: none; }
+          .page-break { page-break-before: always; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div class="logo-section">
+          <div class="logo-box">N</div>
+          <div class="company-info">
+            <h1>N E X U S</h1>
+            <p>INTELLIGENT SCHEDULING SOLUTIONS</p>
+          </div>
+        </div>
+        <div class="report-meta">
+          <h2>${t("pdf.reportTitle")}</h2>
+          <p>${t("pdf.generatedOn")}: ${new Date().toLocaleDateString(lang, { dateStyle: 'long' })}</p>
+          <p>ID: #RP-${new Date().getTime().toString().slice(-6)}</p>
+        </div>
+      </div>
+      
+      <div class="page-padding">
+        <div style="margin-bottom: 30px;">
+          <p style="font-size: 10px; color: #64748b; font-weight: 800; margin-bottom: 5px; text-transform: uppercase;">Executive summary for</p>
+          <h3 style="font-size: 20px; font-weight: 800; margin: 0; color: #0f172a;">${userName}</h3>
+        </div>
+        
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">${t("pdf.totalRevenue")}</div>
+            <div class="stat-value">${formatMoney(totalRevenue, currencySymbol, lang)}</div>
+            <div class="stat-growth ${grouthPercent >= 0 ? 'growth-up' : 'growth-down'}">
+              ${grouthPercent >= 0 ? '↑' : '↓'} ${Math.abs(grouthPercent)}%
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">${t("pdf.totalAppointments")}</div>
+            <div class="stat-value">${totalAppointments}</div>
+            <div class="stat-growth ${grouthMonthAppPercent >= 0 ? 'growth-up' : 'growth-down'}">
+              ${grouthMonthAppPercent >= 0 ? '↑' : '↓'} ${Math.abs(grouthMonthAppPercent)}%
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">${t("pdf.totalClients")}</div>
+            <div class="stat-value">${totalClients}</div>
+            <div class="stat-growth ${grouthMonthClPercent >= 0 ? 'growth-up' : 'growth-down'}">
+              ${grouthMonthClPercent >= 0 ? '↑' : '↓'} ${Math.abs(grouthMonthClPercent)}%
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">${t("pdf.avgOrderValue")}</div>
+            <div class="stat-value">${formatMoney(avgOrderValue, currencySymbol, lang)}</div>
+            <div class="stat-growth ${grouthMonthlyAvg >= 0 ? 'growth-up' : 'growth-down'}">
+              ${grouthMonthlyAvg >= 0 ? '↑' : '↓'} ${Math.abs(grouthMonthlyAvg)}%
+            </div>
+          </div>
+        </div>
+        
+        <div class="section-title">${t("pdf.topServices")}</div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>${t("pdf.serviceName")}</th>
+                <th>${t("pdf.bookings")}</th>
+                <th>${t("pdf.revenue")}</th>
+                <th>${t("services.price")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${services.filter(s => (s.totalBookingCount || 0) > 0).sort((a,b) => b.totalBookingCount - a.totalBookingCount).slice(0, 8).map(s => `
+                <tr>
+                  <td style="font-weight: 700;">${lang?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}</td>
+                  <td>${s.totalBookingCount}</td>
+                  <td style="font-weight: 700; color: #2563eb;">${formatMoney(s.totalBookingPrice || 0, currencySymbol, lang)}</td>
+                  <td>${formatMoney(s.price || 0, currencySymbol, lang)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
 
-  // ── Footer on every page ──
-  const totalPages = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-
-    // Footer line
-    doc.setDrawColor(...borderCol);
-    doc.setLineWidth(0.5);
-    doc.line(margin, pageHeight - 15, pageWidth - margin, pageHeight - 15);
-
-    // Footer text
-    doc.setFontSize(7);
-    doc.setTextColor(...grayColor);
-    doc.setFont("helvetica", "bold");
-    doc.text("NEXUS TECHNOLOGIES", margin, pageHeight - 9);
-    
-    doc.setFont("helvetica", "normal");
-    doc.text(t("pdf.footerText") || "Confidential & Proprietary", margin, pageHeight - 5);
-
-    // Page number
-    doc.text(
-      `${t("pdf.page")} ${i} / ${totalPages}`,
-      pageWidth - margin,
-      pageHeight - 9,
-      { align: "right" }
-    );
-  }
-
-  // Save the PDF
-  const fileName = `Nexus_Executive_Summary_${new Date().toISOString().split("T")[0]}.pdf`;
-  doc.save(fileName);
+        <div class="page-break"></div>
+        <div class="page-padding">
+          <div class="section-title">${t("appointments.title") || "Recent Appointments"}</div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>${t("modal.fullName")}</th>
+                  <th>${t("modal.date")}</th>
+                  <th>${t("modal.serviceType")}</th>
+                  <th>${t("reports.revenue")}</th>
+                  <th>${t("common.status")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${appointments.slice(0, 15).map(app => `
+                  <tr>
+                    <td style="font-weight: 600;">${app.name}</td>
+                    <td>${app.date} <span style="color: #64748b; font-size: 11px;">${app.time}</span></td>
+                    <td>${lang?.startsWith('ar') && app.service_ar ? app.service_ar : app.service}</td>
+                    <td style="font-weight: 700;">${formatMoney(app.price || 0, currencySymbol, lang)}</td>
+                    <td><span class="badge badge-${app.status || 'pending'}">${t(`status.${app.status || 'pending'}`) || (app.status || 'pending')}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <div>NEXUS TECHNOLOGIES | nexustec.xyz | ${t("pdf.footerText") || "Confidential Executive Report"}</div>
+        <div>&copy; ${new Date().getFullYear()}</div>
+      </div>
+      
+      <script>
+        window.onload = () => {
+          setTimeout(() => {
+            window.print();
+            window.close();
+          }, 800);
+        };
+      </script>
+    </body>
+    </html>
+  `;
+  
+  printWindow.document.write(htmlContent);
+  printWindow.document.close();
 };
+
+
+

@@ -4,23 +4,40 @@ import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney } from "../../services/currencyUtils";
 import useAnalyticsStore from "../../store/analyticsStore";
+import useAppointmentsStore from "../../store/appointmentsStore";
 
 const TopServices = () => {
   const { t, i18n } = useTranslation();
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
-  const servicesFiltred = useMemo(() => {
-    return [...services].sort((a, b) => {
-      return Number(b.totalBookingPrice) - Number(a.totalBookingPrice) || 0;
-    });
-  }, [services]);
+  const Appointments = useAppointmentsStore((state) => state.Appointments);
+  
+  const servicesStats = useMemo(() => {
+    if (!services || !Appointments) return [];
+    
+    return services.map(service => {
+      const serviceAppointments = Appointments.filter(app => 
+        (app.serviceId === service.id || (app.service || "").toLowerCase() === (service.name || "").toLowerCase()) &&
+        app.status === "confirmed"
+      );
+      
+      const totalRevenue = serviceAppointments.reduce((sum, app) => sum + (Number(app.price) || 0), 0);
+      const totalCount = serviceAppointments.length;
+      
+      return {
+        ...service,
+        totalBookingPrice: totalRevenue,
+        totalBookingCount: totalCount
+      };
+    }).sort((a, b) => b.totalBookingPrice - a.totalBookingPrice);
+  }, [services, Appointments]);
 
   const maxServiceRevenu = useMemo(() => {
-    if (services?.length === 0) return 0;
-    const max = Math.max(...services.map((s) => Number(s.totalBookingPrice)));
-    return max === 0 ? 1 : max;
-  }, [services]);
+    if (servicesStats.length === 0) return 1;
+    const max = Math.max(0, ...servicesStats.map((s) => s.totalBookingPrice));
+    return max <= 0 ? 1 : max;
+  }, [servicesStats]);
 
   useEffect(() => {
     fetchService();
@@ -33,9 +50,9 @@ const TopServices = () => {
         <p>{t('reports.topServicesSubtitle', 'Performance of each service')}</p>
       </div>
       <div className="ts-list">
-        {servicesFiltred.map((item, index) => {
-          const percent =
-            (Number(item.totalBookingPrice) / maxServiceRevenu) * 100;
+        {servicesStats.map((item, index) => {
+          const percent = (item.totalBookingPrice / maxServiceRevenu) * 100;
+          
           return (
             <div className="ts-row" key={item.id}>
               <div className="ts-row-head">
@@ -44,9 +61,9 @@ const TopServices = () => {
                   <span className="ts-name">{item.name}</span>
                 </div>
                 <div className="ts-right">
-                   <div className="ts-amount">{formatMoney(item.totalBookingPrice || 0, userData?.currency, i18n.language)}</div>
+                   <div className="ts-amount">{formatMoney(item.totalBookingPrice, userData?.currency, i18n.language)}</div>
                   <div className="ts-book">
-                    {item.totalBookingCount || 0} {t('reports.bookings', 'bookings')}
+                    {item.totalBookingCount} {t('reports.bookings', 'bookings')}
                   </div>
                 </div>
               </div>

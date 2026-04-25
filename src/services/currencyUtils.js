@@ -16,13 +16,13 @@ export const getCurrencySymbol = (currencyCode) => {
     rub: "₽",
     try: "₺",
     krw: "₩",
-    dzd: "DZD",
-    da: "DZD",
-    "د.ج": "DZD",
+    dzd: "DA",
+    da: "DA",
+    "د.ج": "DA",
     sar: "﷼",
-    "ر.س": "SAR",
-    aed: "AED",
-    "د.إ": "AED",
+    "ر.س": "﷼",
+    aed: "د.إ",
+    "د.إ": "د.إ",
   };
 
   if (map[normalized]) return map[normalized];
@@ -35,11 +35,8 @@ export const formatMoney = (value, currencyCode, lang = 'en') => {
   // Always use 'en-US' for the numeric part to keep standard digits (1, 2, 3...)
   const numeric = Number(value || 0).toLocaleString('en-US');
   
-  if (lang?.startsWith('ar')) {
-    // In Arabic, user requested currency on the left: "$ 100"
-    return `${symbol} ${numeric}`;
-  } else {
-    // In English, user requested currency on the right: "100 $"
-    return `${numeric} ${symbol}`;
-  }
+  // Returning `${numeric} ${symbol}` results in:
+  // - English (LTR): "100 $" -> Symbol on the right
+  // - Arabic (RTL): "$ 100" -> Symbol on the left
+  return `${numeric} ${symbol}`;
 };

@@ -156,6 +156,22 @@ const Reports = () => {
   const handleExportPdf = async () => {
     setIsGeneratingPdf(true);
     try {
+      // ✅ تم الإصلاح: حساب إحصائيات الخدمات برمجياً قبل التصدير لضمان ظهورها في الـ PDF
+      const servicesWithStats = services.map(service => {
+        const serviceAppointments = Appointments.filter(app => 
+          app.serviceId === service.id || 
+          app.service?.toLowerCase() === service.name?.toLowerCase()
+        );
+        
+        const confirmedApps = serviceAppointments.filter(app => app.status === 'confirmed');
+        
+        return {
+          ...service,
+          totalBookingCount: serviceAppointments.length,
+          totalBookingPrice: confirmedApps.reduce((sum, app) => sum + Number(app.price || 0), 0)
+        };
+      });
+
       await generateBusinessReport({
         totalRevenue: total || 0,
         totalAppointments: Appointments?.length || 0,
@@ -166,10 +182,11 @@ const Reports = () => {
         grouthMonthClPercent,
         grouthMonthlyAvg,
         currencySymbol,
-        services: services || [],
+        services: servicesWithStats || [],
         appointments: Appointments || [],
         userName: user?.displayName || "User",
         t,
+        lang: i18n.language,
       });
     } catch (err) {
       console.error("PDF generation error:", err);
@@ -282,13 +299,13 @@ const Reports = () => {
 
       <div className="Service-reports" data-aos="fade-up">
         <div
-          className="service-report breakdown w-[34%] "
+          className="service-report breakdown w-[40%] "
           data-aos="fade-right"
         >
           <ServiceBreakdown />
         </div>
         <div
-          className="service-report top-services w-[64%] "
+          className="service-report top-services w-[58%] "
           data-aos="fade-left"
         >
           <TopServices />

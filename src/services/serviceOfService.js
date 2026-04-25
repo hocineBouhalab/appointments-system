@@ -9,6 +9,7 @@ import {
   query,
   updateDoc,
   where,
+  deleteDoc,
 } from "firebase/firestore";
 import useNotificationsStore from "../store/notificationsStore";
 import useAuthStore from "../store/useAuthStore";
@@ -23,6 +24,8 @@ export const serviceOfService = {
         ...service,
         createdAt: date,
         uid: user.uid,
+        totalBookingCount: 0,
+        totalBookingPrice: 0,
       });
       await useNotificationsStore.getState().addNotification(notification);
       console.log("add service succsesful");
@@ -44,6 +47,8 @@ export const serviceOfService = {
           ...app.data(),
         }));
         Data(data);
+      }, (error) => {
+        console.error("Firestore error in fetchService:", error);
       });
       console.log("fetch service succsesful");
 
@@ -94,6 +99,8 @@ export const serviceOfService = {
           ...app.data(),
         }));
         onData(data);
+      }, (error) => {
+        console.error("Firestore error in fetchCategory:", error);
       });
       return unsub;
     } catch (err) {
@@ -125,6 +132,8 @@ export const serviceOfService = {
 
         onData(total);
         console.log(total);
+      }, (error) => {
+        console.error("Firestore error in totalServicesActive:", error);
       });
       console.log("succes fetch data revenu");
       return unsub;
@@ -157,6 +166,28 @@ export const serviceOfService = {
       console.log("succesful update", serviceId);
     } catch (err) {
       console.log("failed to edite booking service count", err);
+    }
+  },
+
+  updateService: async (id, updatedData) => {
+    try {
+      const docRef = doc(db, "services", id);
+      await updateDoc(docRef, updatedData);
+      console.log("Service updated successfully");
+    } catch (err) {
+      console.error("Failed to update service:", err);
+      throw err;
+    }
+  },
+
+  deleteService: async (id) => {
+    try {
+      const docRef = doc(db, "services", id);
+      await deleteDoc(docRef);
+      console.log("Service deleted successfully");
+    } catch (err) {
+      console.error("Failed to delete service:", err);
+      throw err;
     }
   },
 };

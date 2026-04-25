@@ -10,14 +10,17 @@ import { getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const ServiceModal = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ToggleService = useServiceStore((state) => state.ToggleService);
   const addService = useServiceStore((state) => state.addService);
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currencySymbol = getCurrencySymbol(userData?.currency);
-  const fetchCategory = useServiceStore((state) => state.fetchCategory);
   const category = useServiceStore((state) => state.category);
+  const fetchCategory = useServiceStore((state) => state.fetchCategory);
+  const editingService = useServiceStore((state) => state.editingService);
+  const setEditingService = useServiceStore((state) => state.setEditingService);
+  const updateService = useServiceStore((state) => state.updateService);
   const date = new Date().toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
@@ -25,9 +28,11 @@ const ServiceModal = () => {
 
   const [service, setService] = useState({
     name: "",
+    name_ar: "",
     category: "",
     price: "",
     description: "",
+    description_ar: "",
     isActive: false,
     lastUse: "",
     totalBookingCount: 0,
@@ -52,32 +57,51 @@ const ServiceModal = () => {
     setCategoryModul(false);
   };
 
-  const handelSubmit = async (e) => {
-    e.preventDefault();
-    if (service) {
-      console.log(service);
-
-      await addService(service, {
-        title: t('notifications.newService'),
-        clientName: service.name,
-        amount: service.price,
-        time: date,
-        icon: "👤",
-        uid: user?.uid,
-        type: "service",
+  useEffect(() => {
+    if (editingService) {
+      setService({
+        ...editingService
       });
-
+    } else {
       setService({
         name: "",
+        name_ar: "",
         category: "",
         price: "",
         description: "",
+        description_ar: "",
         isActive: false,
         lastUse: "",
         totalBookingCount: 0,
         totalBookingPrice: 0,
+        color: "#3b82f6",
       });
-      ToggleService();
+    }
+  }, [editingService]);
+
+  const handleClose = () => {
+    setEditingService(null);
+    ToggleService();
+  };
+
+  const handelSubmit = async (e) => {
+    e.preventDefault();
+    if (service) {
+      if (editingService) {
+        await updateService(editingService.id, service);
+      } else {
+        await addService(service, {
+          title: t('notifications.newService'),
+          clientName: service.name,
+          amount: service.price,
+          time: date,
+          icon: "👤",
+          uid: user?.uid,
+          type: "service",
+        });
+      }
+
+      handleClose();
     }
   };
 
@@ -88,7 +112,7 @@ const ServiceModal = () => {
   return ReactDOM.createPortal(
     <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
       {/* Container */}
-      <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-100 animate-in fade-in zoom-in duration-200">
+      <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-200 custom-scrollbar">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-slate-50">
           <div className="flex items-center gap-3">
@@ -96,11 +120,11 @@ const ServiceModal = () => {
               <LayoutGrid size={20} className="text-blue-600" />
             </div>
             <h2 className="text-xl font-bold text-slate-800">
-              {t('services.addNewService')}
+              {editingService ? t('common.edit') + " " + (i18n.language?.startsWith('ar') && editingService.name_ar ? editingService.name_ar : editingService.name) : t('services.addNewService')}
             </h2>
           </div>
           <button
-            onClick={ToggleService}
+            onClick={handleClose}
             className="p-2 hover:bg-slate-50 rounded-full transition-colors group"
           >
             <X
@@ -112,23 +136,44 @@ const ServiceModal = () => {
 
         {/* Body */}
         <form className="p-6 space-y-5" onSubmit={handelSubmit}>
-          {/* Service Title */}
-          <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">
-              {t('services.serviceName')}
-            </label>
-            <input
-              required
-              type="text"
-              placeholder={t('services.serviceNamePlaceholder')}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all placeholder:text-slate-400 text-slate-800"
-              onChange={(e) =>
-                setService({
-                  ...service,
-                  name: e.target.value.toLowerCase().trim(),
-                })
-              }
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-2">
+                {t('services.serviceName')} (English)
+              </label>
+              <input
+                required
+                type="text"
+                placeholder="Example: UI/UX Design"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                value={service.name}
+                onChange={(e) =>
+                  setService({
+                    ...service,
+                    name: e.target.value,
+                  })
+                }
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-2">
+                {t('services.serviceName')} (العربية)
+              </label>
+              <input
+                required
+                type="text"
+                dir="rtl"
+                placeholder="مثال: تصميم واجهة المستخدم"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                value={service.name_ar}
+                onChange={(e) =>
+                  setService({
+                    ...service,
+                    name_ar: e.target.value,
+                  })
+                }
+              />
+            </div>
           </div>
 
           {/* Row: Category & Price */}
@@ -191,6 +236,7 @@ const ServiceModal = () => {
                 type="number"
                 placeholder="0.00"
                 className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                value={service.price}
                 onChange={(e) =>
                   setService({ ...service, price: e.target.value })
                 }
@@ -198,27 +244,46 @@ const ServiceModal = () => {
             </div>
           </div>
 
-          {/* Description */}
-          <div>
-            <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-              <FileText size={16} className="text-blue-600" /> {t('services.serviceDescription')}
-            </label>
-            <textarea
-              required
-              rows="4"
-              placeholder={t('services.serviceDescPlaceholder')}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none resize-none text-slate-800"
-              onChange={(e) =>
-                setService({ ...service, description: e.target.value })
-              }
-            ></textarea>
+          {/* Descriptions */}
+          <div className="grid grid-cols-1 gap-4">
+            <div>
+              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                <FileText size={16} className="text-blue-600" /> {t('services.serviceDescription')} (English)
+              </label>
+              <textarea
+                required
+                rows="2"
+                placeholder="Description in English..."
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none resize-none text-slate-800"
+                value={service.description}
+                onChange={(e) =>
+                  setService({ ...service, description: e.target.value })
+                }
+              ></textarea>
+            </div>
+            <div>
+              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                <FileText size={16} className="text-blue-600" /> {t('services.serviceDescription')} (العربية)
+              </label>
+              <textarea
+                required
+                rows="2"
+                dir="rtl"
+                placeholder="الوصف باللغة العربية..."
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none resize-none text-slate-800"
+                value={service.description_ar}
+                onChange={(e) =>
+                  setService({ ...service, description_ar: e.target.value })
+                }
+              ></textarea>
+            </div>
           </div>
 
           {/* Footer Actions */}
           <div className="flex items-center gap-3 pt-4">
             <button
               type="button"
-              onClick={ToggleService}
+              onClick={handleClose}
               className="flex-1 py-3 px-4 border border-slate-200 text-slate-600 font-bold rounded-xl cursor-pointer hover:bg-slate-50 transition-all"
             >
               {t('common.cancel')}

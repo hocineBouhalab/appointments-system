@@ -8,14 +8,25 @@ const useAppointmentsStore = create((set, get) => ({
   Appointments: [],
   filteredData: [],
   AllAppointmentsCount: 0,
+  lastDoc: null, // ✅ تم الإصلاح: حالة لحفظ آخر مستند للـ Pagination
+  hasMore: true, // ✅ تم الإصلاح: حالة لمعرفة وجود المزيد من البيانات
   Modul: false,
 
   togglemodul: () => set((state) => ({ Modul: !state.Modul })),
 
   fetchAppoint: (uid) => {
     if (!uid) return;
-    const unsub = appointmentsService.fetchAppointments(uid, (data) => {
-      set({ Appointments: data, filteredData: data });
+    const unsub = appointmentsService.fetchAppointments(uid, (data, snapshot) => {
+      // ✅ تم الإصلاح: ترتيب البيانات برمجياً (Client-side) لتجنب الحاجة لـ Index في Firestore
+      const sortedData = [...data].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      
+      const lastVisible = snapshot.docs[snapshot.docs.length - 1];
+      set({ 
+        Appointments: sortedData, 
+        filteredData: sortedData,
+        lastDoc: lastVisible,
+        hasMore: data.length === 50
+      });
     });
     return unsub;
   },
@@ -42,9 +53,10 @@ const useAppointmentsStore = create((set, get) => ({
     if (!query.trim()) {
       set({ filteredData: all });
     } else {
-      const filtered = all.filter((data) =>
-        data.name.toLowerCase().includes(query.toLowerCase()),
-      );
+      const filtered = all.filter((data) => {
+        const targetName = (data.name || data.clientName || "").toLowerCase();
+        return targetName.includes(query.toLowerCase());
+      });
       set({ filteredData: filtered });
     }
   },
@@ -118,6 +130,39 @@ const useAppointmentsStore = create((set, get) => ({
       console.log("succesful send docId to delete in service");
     } catch (err) {
       console.log("failed to send docId to delete in service", err);
+    }
+  },
+
+  fetchMore: async (uid) => {
+    const lastDoc = get().lastDoc;
+    if (!lastDoc || !uid) return;
+
+    try {
+      const snapshot = await appointmentsService.fetchMoreAppointments(uid, lastDoc);
+      if (snapshot.empty) {
+        set({ hasMore: false });
+        return;
+      }
+
+      const newData = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }));
+
+      const lastVisible = snapshot.docs[snapshot.docs.length - 1];
+      const allData = [...get().Appointments, ...newData];
+      
+      // ترتيب الكل لضمان الاتساق
+      const sortedData = allData.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      set({
+        Appointments: sortedData,
+        filteredData: sortedData,
+        lastDoc: lastVisible,
+        hasMore: newData.length === 50
+      });
+    } catch (error) {
+      console.error("Error fetching more appointments:", error);
     }
   },
 }));

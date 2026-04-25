@@ -86,7 +86,9 @@ const useServiceStore = create((set, get) => ({
       if (status === "Active") matchStatus = app.isActive === true;
       if (status === "InActive") matchStatus = app.isActive === false;
 
-      const bySearch = !query || app.name.includes(query.toLowerCase());
+      const bySearch = !query || 
+        (app.name || "").toLowerCase().includes(query.toLowerCase()) ||
+        (app.name_ar || "").toLowerCase().includes(query.toLowerCase());
 
       return byCategory && matchStatus && bySearch;
     });
@@ -137,7 +139,24 @@ const useServiceStore = create((set, get) => ({
     }
   },
 
+  editingService: null,
+  setEditingService: (service) => set({ editingService: service }),
 
+  updateService: async (id, updatedData) => {
+    try {
+      await serviceOfService.updateService(id, updatedData);
+    } catch (err) {
+      console.error("Store: failed to update service", err);
+    }
+  },
+
+  deleteService: async (id) => {
+    try {
+      await serviceOfService.deleteService(id);
+    } catch (err) {
+      console.error("Store: failed to delete service", err);
+    }
+  },
 }));
 
 export default useServiceStore;

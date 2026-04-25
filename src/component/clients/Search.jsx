@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
 import useClientsStore from "../../store/clientsStore";
 import ProSelect from "../ui/ProSelect";
+import { useTranslation } from "react-i18next";
 
 export default function ClientFilterBar() {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState(
     () => localStorage.getItem("clients-sort-option") || "Last Visit",
   );
@@ -15,7 +17,12 @@ export default function ClientFilterBar() {
     (state) => state.sortFilteredClients,
   );
 
-  const options = ["Last Visit", "Name", "Total Spent", "Appointments"];
+  const options = [
+    { label: t('clients.sortOptions.lastVisit'), value: "Last Visit" },
+    { label: t('clients.sortOptions.name'), value: "Name" },
+    { label: t('clients.sortOptions.totalSpent'), value: "Total Spent" },
+    { label: t('clients.sortOptions.appointments'), value: "Appointments" }
+  ];
 
   useEffect(() => {
     localStorage.setItem("clients-sort-option", selected);
@@ -40,7 +47,7 @@ export default function ClientFilterBar() {
         />
         <input
           type="text"
-          placeholder="Search clients..."
+          placeholder={t('clients.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-11 pr-4 text-sm shadow-sm transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
@@ -59,10 +66,10 @@ export default function ClientFilterBar() {
 
       <div className="relative w-32 md:w-36 lg:w-40 shrink-0">
         <ProSelect
-          options={options.map((option) => ({ label: option, value: option }))}
+          options={options}
           value={selected}
           onChange={setSelected}
-          placeholder="Sort by"
+          placeholder={t('clients.sortBy')}
         />
       </div>
     </div>

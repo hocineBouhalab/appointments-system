@@ -6,6 +6,7 @@ import useUiStore from "../../store/uiStore";
 import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages } from "react-icons/lu";
 import "./booking.css";
+import { getAvailableSlots } from "../../services/timeUtils";
 
 const BookingPage = () => {
   const { uid } = useParams();
@@ -20,18 +21,7 @@ const BookingPage = () => {
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
 
-  const slotIntervalMinutes = providerInfo?.slotDuration || 30;
-
-  const toMinutes = (timeValue) => {
-    const [h, m] = String(timeValue || "00:00").split(":").map(Number);
-    return h * 60 + m;
-  };
-
-  const toTimeLabel = (minutes) => {
-    const hours = Math.floor(minutes / 60).toString().padStart(2, "0");
-    const mins = (minutes % 60).toString().padStart(2, "0");
-    return `${hours}:${mins}`;
-  };
+  const slotIntervalMinutes = providerInfo?.slotInterval || 30;
 
   useEffect(() => {
     if (uid) {
@@ -83,39 +73,15 @@ const BookingPage = () => {
     setStep(step + 1);
   };
 
-  const generateAvailableSlots = () => {
-    if (!selectedDate || !providerInfo) return [];
-
-    const dateObj = new Date(selectedDate);
-    const dayOfWeek = dateObj.toLocaleDateString("en-US", { weekday: "long" });
-
-    if (providerInfo.holidays?.includes(selectedDate)) return [];
-
-    const businessHours = providerInfo.workingHours?.[dayOfWeek];
-    if (!businessHours || businessHours.isClosed) return [];
-
-    const start = toMinutes(businessHours.start);
-    const end = toMinutes(businessHours.end);
-    if (start >= end) return [];
-
-    const now = new Date();
-    const isToday = selectedDate === now.toISOString().split('T')[0];
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-    const slots = [];
-    // Changed condition from "minute + slotIntervalMinutes <= end" to "minute <= end"
-    for (let minute = start; minute <= end; minute += slotIntervalMinutes) {
-      if (isToday && minute <= currentMinutes) continue; // Skip past slots today
-
-      const slotLabel = toTimeLabel(minute);
-      if (!bookedSlots.includes(slotLabel)) {
-        slots.push(slotLabel);
-      }
-    }
-    return slots;
-  };
-
-  const availableSlots = generateAvailableSlots();
+  const availableSlots = selectedDate && providerInfo?.workingHours
+    ? getAvailableSlots(
+        new Date(`${selectedDate}T00:00:00`),
+        providerInfo.workingHours,
+        providerInfo.holidays || [],
+        bookedSlots.map(time => ({ time })), // Map string to object as expected by utility
+        slotIntervalMinutes
+      )
+    : [];
 
   const handleBackStep = () => {
     setStep(step - 1);
@@ -132,6 +98,7 @@ const BookingPage = () => {
       time: selectedTime,
       serviceId: selectedService.id,
       service: selectedService.name,
+      service_ar: selectedService.name_ar || selectedService.name,
       price: selectedService.price,
       status: "pending", // Default status for online bookings
       notes: t('appointments.publicBookingNote', 'Booked via Public Link')
@@ -150,7 +117,7 @@ const BookingPage = () => {
           <h2>{t('appointments.bookingSuccess', 'Booking Successful!')}</h2>
           <p>{t('appointments.bookingSuccessDesc', 'Your appointment has been sent to the provider and is pending confirmation.')}</p>
           <div className="success-details">
-            <p><strong>{t('services.serviceName', 'Service')}:</strong> {selectedService?.name}</p>
+            <p><strong>{t('services.serviceName', 'Service')}:</strong> {i18n.language?.startsWith('ar') && selectedService?.name_ar ? selectedService?.name_ar : selectedService?.name}</p>
             <p><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate).toLocaleDateString()} {selectedTime}</p>
           </div>
         </div>
@@ -211,8 +178,8 @@ const BookingPage = () => {
                       className={`service-card p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${selectedService?.id === srv.id ? 'border-blue-600 bg-blue-50' : 'border-slate-100 hover:border-slate-300'}`}
                     >
                       <div>
-                        <h3 className="font-semibold text-slate-800">{srv.name}</h3>
-                        <p className="text-sm text-slate-500 line-clamp-1">{srv.description}</p>
+                        <h3 className="font-semibold text-slate-800">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</h3>
+                        <p className="text-sm text-slate-500 line-clamp-1">{i18n.language?.startsWith('ar') && srv.description_ar ? srv.description_ar : srv.description}</p>
                       </div>
                       <div className="font-bold text-blue-600 shrink-0">
                         {formatPrice(srv.price)}
@@ -336,7 +303,7 @@ const BookingPage = () => {
                 <div className="summary-card bg-slate-50 p-4 rounded-xl border border-slate-100 mb-6">
                   <p className="text-sm text-slate-500 flex justify-between mb-1">
                     <span>{t('services.serviceName', 'Service')}:</span>
-                    <span className="font-semibold text-slate-800">{selectedService?.name}</span>
+                    <span className="font-semibold text-slate-800">{i18n.language?.startsWith('ar') && selectedService?.name_ar ? selectedService?.name_ar : selectedService?.name}</span>
                   </p>
                   <p className="text-sm text-slate-500 flex justify-between">
                     <span>{t('services.price', 'Price')}:</span>

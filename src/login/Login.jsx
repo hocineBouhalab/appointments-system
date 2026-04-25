@@ -3,14 +3,16 @@ import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase";
 import { Link, useNavigate } from "react-router-dom";
 import { FiNavigation2 } from "react-icons/fi";
-import { HiArrowRight, HiOutlineMail, HiEye } from "react-icons/hi";
+import { HiArrowRight, HiOutlineMail, HiEye, HiEyeOff } from "react-icons/hi";
 import { FaGoogle, FaGithub } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
+import { MdOutlineDashboard } from "react-icons/md";
 
 const LoginUI = () => {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
@@ -42,12 +44,12 @@ const LoginUI = () => {
         <div className="absolute bottom-[-5%] right-[-5%] w-[50%] h-[50%] bg-cyan-500/10 blur-[80px] rounded-full"></div>
 
         {/* Logo */}
-        <div className="relative z-10 flex items-center gap-2">
-          <div className="w-10 h-10 bg-[#0081ff] rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-200/50">
-            <FiNavigation2 className="w-5 h-5 fill-white transition-transform" />
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-xl shadow-blue-500/30">
+            <MdOutlineDashboard className="w-7 h-7" />
           </div>
-          <span className="text-xl font-black text-white tracking-tight">
-            Nexus
+          <span className="text-2xl font-black text-white tracking-tight">
+            Nexus <span className="text-blue-400">Tech</span>
           </span>
         </div>
 
@@ -120,24 +122,22 @@ const LoginUI = () => {
                 <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider">
                   {t('auth.password')}
                 </label>
-                <span className="text-[10px] font-black text-blue-600 hover:underline cursor-pointer">
-                  {t('auth.forgot')}
-                </span>
               </div>
               <div className="relative group">
                 <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 group-focus-within:text-blue-600 transition-colors">
                 </span>
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
                   className="w-full pl-10 pr-10 py-3.5 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-blue-50/50 focus:border-blue-200 outline-none transition-all"
                   onChange={(e) => setPassword(e.target.value)}
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600 transition-colors cursor-pointer"
+                  onClick={() => setShowPassword(!showPassword)}
                 >
-                  <HiEye size={18} />
+                  {showPassword ? <HiEyeOff size={18} /> : <HiEye size={18} />}
                 </button>
               </div>
             </div>
@@ -174,34 +174,16 @@ const LoginUI = () => {
             </div>
           )}
 
-          {/* Social Divider */}
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-100"></div>
-            </div>
-            <div className="relative flex justify-center text-[10px] font-black uppercase tracking-widest text-slate-400">
-              <span className="bg-white px-3">{t('auth.secureConnect')}</span>
-            </div>
-          </div>
 
-          {/* Social Logins */}
-          <div className="grid grid-cols-2 gap-3">
-            <button className="flex items-center justify-center cursor-pointer gap-2 py-2.5 bg-white border border-slate-100 rounded-xl text-[12px] font-black text-slate-700 hover:bg-slate-50 transition-all shadow-sm">
-              <FaGoogle className="text-red-500 " /> <span>Google</span>
-            </button>
-            <button className="flex items-center justify-center cursor-pointer gap-2 py-2.5 bg-white border border-slate-100 rounded-xl text-[12px] font-black text-slate-700 hover:bg-slate-50 transition-all shadow-sm">
-              <FaGithub className="text-slate-900 " /> <span>GitHub</span>
-            </button>
-          </div>
 
           <p className="mt-10 text-center text-[13px] font-bold text-slate-500">
             {t('auth.noAccount')}{" "}
-            <Link
-              to={"/signup"}
-              className="text-blue-600 hover:underline cursor-pointer"
+            <span
+              className="text-slate-400 cursor-not-allowed"
+              title="Coming Soon / قريباً"
             >
               {t('auth.createFree')}
-            </Link>
+            </span>
           </p>
         </div>
       </div>

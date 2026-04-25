@@ -122,20 +122,6 @@
 .cart-client-form {
   transition: all 0.3s var(--nx-ease);
   position: relative;
-  overflow: hidden;
-}
-
-.cart-client-form::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--nx-gradient-primary);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.35s var(--nx-ease);
 }
 
 .cart-client-form:hover {
@@ -145,9 +131,7 @@
   cursor: pointer;
 }
 
-.cart-client-form:hover::before {
-  transform: scaleX(1);
-}
+
 
 /* ── Responsive ── */
 @media (max-width: 1024px) {

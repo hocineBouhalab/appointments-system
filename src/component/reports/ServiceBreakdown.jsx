@@ -1,12 +1,30 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 import "./servicebreakdown.css";
 import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
+import useAppointmentsStore from "../../store/appointmentsStore";
 
 const ServiceBreakdown = () => {
   const { t } = useTranslation();
   const services = useServiceStore((state) => state.services);
+  const Appointments = useAppointmentsStore((state) => state.Appointments);
+
+  const breakdownData = useMemo(() => {
+    if (!services || !Appointments) return [];
+    
+    return services.map(service => {
+      const count = Appointments.filter(app => 
+        (app.serviceId === service.id || (app.service || "").toLowerCase() === (service.name || "").toLowerCase()) &&
+        app.status === "confirmed"
+      ).length;
+      
+      return {
+        ...service,
+        totalBookingCount: count
+      };
+    }).filter(s => s.totalBookingCount > 0);
+  }, [services, Appointments]);
 
   return (
     <div className="service-breakdown w-full h-full">
@@ -18,7 +36,7 @@ const ServiceBreakdown = () => {
         <ResponsiveContainer width="100%" height="100%" debounce={150} >
           <PieChart>
             <Pie
-              data={services}
+              data={breakdownData}
               dataKey="totalBookingCount"
               nameKey="name"
               innerRadius="55%"
@@ -26,7 +44,7 @@ const ServiceBreakdown = () => {
               paddingAngle={2}
               blendStroke
             >
-              {services.map((entry, i) => {
+              {breakdownData.map((entry, i) => {
                 return (
                   <Cell
                     key={`cell-${entry.name}`}
@@ -47,7 +65,7 @@ const ServiceBreakdown = () => {
         </ResponsiveContainer>
       </div>
       <div className="sb-legend">
-        {services.map((entry, i) => {
+        {breakdownData.map((entry, i) => {
           return (
             <div className="sb-legend-item" key={`legend-${entry.name}`}>
               <span

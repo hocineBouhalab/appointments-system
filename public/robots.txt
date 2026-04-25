@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /book/
+Disallow: /dashboard
+Disallow: /appointments
+Disallow: /clients
+Disallow: /client/
+Disallow: /reports
+Disallow: /services
+Disallow: /settings
+Disallow: /login
+
+Sitemap: https://nexustec.xyz/sitemap.xml

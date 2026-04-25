@@ -37,7 +37,7 @@ export const publicBookingService = {
         currency: userData.currency || "USD",
         workingHours: userData.workingHours || {},
         holidays: userData.holidays || [],
-        slotDuration: userData.slotDuration || 30,
+        slotInterval: userData.slotInterval || 30,
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);
@@ -105,18 +105,50 @@ export const publicBookingService = {
         createdAt: new Date().toISOString()
       });
 
-      // 2. We can optionally add the client to the "clients" collection right here 
-      // if we want them registered.
-      const clientCollection = collection(db, "clients");
-      await addDoc(clientCollection, {
-        name: appointmentData.name || "",
-        number: appointmentData.number || "",
-        email: "",
-        address: "Booked via Link",
-        points: "0",
-        joinedAt: new Date().toISOString(),
-        uid: uid
-      });
+      // 2. Link appointment to client (Search by number + uid)
+      // Wrap in try-catch so permission errors here don't block the appointment creation
+      try {
+        const { query, where, getDocs, updateDoc, doc, arrayUnion, increment, limit } = await import("firebase/firestore");
+        const clientCollection = collection(db, "clients");
+        const q = query(
+          clientCollection,
+          where("uid", "==", uid),
+          where("number", "==", appointmentData.number),
+          limit(1)
+        );
+        
+        const querySnapshot = await getDocs(q);
+        const now = new Date().toISOString();
+
+        if (!querySnapshot.empty) {
+          // Update existing client
+          const clientDoc = querySnapshot.docs[0];
+          const clientRef = doc(db, "clients", clientDoc.id);
+          await updateDoc(clientRef, {
+            appointments: arrayUnion({
+              ...appointmentData,
+              createdAt: now,
+            }),
+            totalSpent: increment(Number(appointmentData.price || 0)),
+            lastVisit: now,
+          });
+        } else {
+          // Create new client with full structure
+          await addDoc(clientCollection, {
+            name: appointmentData.name || "Unknown",
+            number: appointmentData.number || "",
+            email: appointmentData.email || "",
+            uid: uid,
+            joinedAt: now,
+            lastVisit: now,
+            totalSpent: Number(appointmentData.price || 0),
+            appointments: [{ ...appointmentData, createdAt: now }],
+            adedBy: "Public Link",
+          });
+        }
+      } catch (clientErr) {
+        console.warn("Client linking failed (likely permissions), but appointment was created:", clientErr);
+      }
 
       return true;
     } catch (err) {

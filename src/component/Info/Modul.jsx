@@ -5,11 +5,12 @@ import useServiceStore from "../../store/serviceStore";
 import useUiStore from "../../store/uiStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
-import { getCurrencySymbol } from "../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
+import { getAvailableSlots } from "../../services/timeUtils";
 
 const Modul = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showToast } = useUiStore();
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
@@ -36,28 +37,14 @@ const Modul = () => {
     price: "",
     time: "",
     serviceId: "",
+    service_ar: "",
     status: "pending",
   });
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currencySymbol = getCurrencySymbol(userData?.currency);
-  const slotIntervalMinutes = 30;
-
-  const toMinutes = (timeValue) => {
-    const [h, m] = String(timeValue || "00:00")
-      .split(":")
-      .map(Number);
-    return h * 60 + m;
-  };
-
-  const toTimeLabel = (minutes) => {
-    const hours = Math.floor(minutes / 60)
-      .toString()
-      .padStart(2, "0");
-    const mins = (minutes % 60).toString().padStart(2, "0");
-    return `${hours}:${mins}`;
-  };
+  const slotIntervalMinutes = userData?.slotInterval || 30;
 
   const getHijriDate = (dateString) => {
     if (!dateString) return "";
@@ -97,42 +84,16 @@ const Modul = () => {
       : false;
 
   const availableSlots = useMemo(() => {
-    if (!selectedDate || !selectedBusinessHours || isSelectedDateHoliday) {
-      return [];
-    }
-    if (selectedBusinessHours.isClosed) return [];
-
-    const start = toMinutes(selectedBusinessHours.start);
-    const end = toMinutes(selectedBusinessHours.end);
-    if (start >= end) return [];
-
-    const now = new Date();
-    const takenSlots = new Set(
-      (data || [])
-        .filter(
-          (app) =>
-            app.date === selectedDate &&
-            (app.status === "pending" || app.status === "confirmed"),
-        )
-        .map((app) => app.time),
+    if (!selectedDate || !userData?.workingHours) return [];
+    
+    return getAvailableSlots(
+      new Date(`${selectedDate}T00:00:00`),
+      userData.workingHours,
+      userData.holidays || [],
+      data.filter(app => app.date === selectedDate),
+      slotIntervalMinutes
     );
-
-    const slots = [];
-    for (
-      let minute = start;
-      minute <= end;
-      minute += slotIntervalMinutes
-    ) {
-      const slot = toTimeLabel(minute);
-      const slotDate = new Date(`${selectedDate}T${slot}`);
-      const isPastSlot = slotDate <= now;
-      const isTakenSlot = takenSlots.has(slot);
-      if (!isPastSlot && !isTakenSlot) {
-        slots.push(slot);
-      }
-    }
-    return slots;
-  }, [selectedDate, selectedBusinessHours, isSelectedDateHoliday, data]);
+  }, [selectedDate, userData, data, slotIntervalMinutes]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -217,6 +178,7 @@ const Modul = () => {
         price: "",
         time: "",
         serviceId: "",
+        service_ar: "",
         status: "pending",
       });
     }
@@ -301,7 +263,7 @@ const Modul = () => {
               </label>
               <ProSelect
                 options={serviceFiltred.map((service) => ({
-                  label: service.name.charAt(0).toUpperCase() + service.name.slice(1),
+                  label: i18n.language?.startsWith('ar') && service.name_ar ? service.name_ar : (service.name.charAt(0).toUpperCase() + service.name.slice(1)),
                   value: service.id,
                 }))}
                 value={value.serviceId}
@@ -312,6 +274,7 @@ const Modul = () => {
                     ...value,
                     serviceId,
                     service: serviceName?.name,
+                    service_ar: serviceName?.name_ar || serviceName?.name,
                     price: serviceName?.price || "",
                   });
                 }}
@@ -412,7 +375,7 @@ const Modul = () => {
             {value.serviceId && (
               <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex justify-between items-center">
                 <span className="text-sm font-semibold text-blue-900">{t('modal.servicePrice')}</span>
-                <span className="text-lg font-bold text-blue-600">{currencySymbol}{value.price || 0}</span>
+                <span className="text-lg font-bold text-blue-600">{formatMoney(value.price || 0, userData?.currency, i18n.language)}</span>
               </div>
             )}
           </div>

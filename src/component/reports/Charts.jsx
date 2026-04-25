@@ -11,9 +11,10 @@ import {
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { useTranslation } from "react-i18next";
+import { formatMoney } from "../../services/currencyUtils";
 
 const Charts = ({ currencySymbol = "$" }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const appointments = useAppointmentsStore((state) => state.Appointments);
   const chartReport = useAnalyticsStore((state) => state.chartReport);
 
@@ -95,14 +96,17 @@ const Charts = ({ currencySymbol = "$" }) => {
             axisLine={false}
             tickLine={false}
             tick={{ fill: "#94a3b8", fontSize: 11 }}
-            tickFormatter={(value) =>
-              `${currencySymbol}${value >= 1000 ? (value / 1000).toFixed(1) + "k" : value}`
-            }
+            tickFormatter={(value) => {
+              const formattedValue = value >= 1000 ? (value / 1000).toFixed(1) + "k" : value;
+              return i18n.language?.startsWith('ar') 
+                ? `${currencySymbol} ${formattedValue}` 
+                : `${formattedValue} ${currencySymbol}`;
+            }}
             domain={[0, maxRevenue]}
           />
 
           <Tooltip
-            content={<CustomTooltip currencySymbol={currencySymbol} />}
+            content={<CustomTooltip currencySymbol={currencySymbol} lang={i18n.language} />}
             cursor={{
               stroke: "#3b82f6",
               strokeWidth: 2,
@@ -127,7 +131,7 @@ const Charts = ({ currencySymbol = "$" }) => {
   );
 };
 
-const CustomTooltip = ({ active, payload, label, currencySymbol = "$" }) => {
+const CustomTooltip = ({ active, payload, label, currencySymbol = "$", lang = 'en' }) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-800">
@@ -135,7 +139,9 @@ const CustomTooltip = ({ active, payload, label, currencySymbol = "$" }) => {
           {label}
         </p>
         <p className="text-sm font-bold">
-          {currencySymbol}{payload[0].value.toLocaleString()}
+          {lang?.startsWith('ar') 
+            ? `${currencySymbol} ${payload[0].value.toLocaleString()}` 
+            : `${payload[0].value.toLocaleString()} ${currencySymbol}`}
         </p>
       </div>
     );

@@ -92,9 +92,7 @@ const Navbar = () => {
             />
           </div>
         </div>
-        <div className="warning">
-          {t('navbar.underDev')}
-        </div>
+
 
         <div className="Add-btn flex items-center gap-2 lg:gap-5 shrink-0">
           <button

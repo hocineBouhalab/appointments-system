@@ -8,11 +8,11 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import useAuthStore from "../../store/useAuthStore";
 import ClientFilterBar from "./Search";
 import useAppointmentsStore from "../../store/appointmentsStore";
-import { getCurrencySymbol } from "../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const Clients = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const clients = useClientsStore((state) => state.clients);
   const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
   const total = useAnalyticsStore((state) => state.total);
@@ -66,7 +66,7 @@ const Clients = () => {
               <p>{t('clients.totalRevenue')}</p>
               <LuTrendingUp className="cart-total-icn cart-icn" />
             </div>
-            <h1 className=" text-blue-600 ">{currencySymbol}{(total || 0).toLocaleString()}</h1>
+            <h1 className=" text-blue-600 ">{formatMoney(total || 0, userData?.currency, i18n.language)}</h1>
           </div>
         </div>
         <div className="Search-Form my-4">

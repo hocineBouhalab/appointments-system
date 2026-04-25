@@ -23,9 +23,10 @@ const useClientsStore = create((set, get) => ({
   searchClients: (clientQuery) => {
     const all = get().clients;
     if (clientQuery.trim()) {
-      const filteredClients = all.filter((client) =>
-        client.name.toLowerCase().includes(clientQuery.toLowerCase()),
-      );
+      const filteredClients = all.filter((client) => {
+        const targetName = (client.name || "").toLowerCase();
+        return targetName.includes(clientQuery.toLowerCase());
+      });
       set({ filteredClients, clientsFiltred: filteredClients });
     } else {
       set({ filteredClients: all, clientsFiltred: all });
@@ -101,7 +102,9 @@ const useClientsStore = create((set, get) => ({
 
   fetchClientByNumber: (number, appointments) => {
     if (!Array.isArray(appointments)) return [];
-    return appointments.filter((appointment) => appointment.number === number);
+    return appointments.filter((appointment) => 
+      String(appointment.number || "").trim() === String(number || "").trim()
+    );
   },
   fetchClientbyNum: (number, appointments) => {
     return get().fetchClientByNumber(number, appointments);

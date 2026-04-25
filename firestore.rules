@@ -38,20 +38,20 @@ service cloud.firestore {
 
     // Clients: المالك يقرأ، ولكن الزوار يمكنهم إنشاء بياناتهم أثناء الحجز
     match /clients/{clientId} {
-      allow read: if resourceOwner();
-      allow create: if request.resource.data.uid != null;
-      allow update: if resourceOwner()
-                    && request.resource.data.uid == resource.data.uid;
+      allow read: if resourceOwner() || (request.auth == null && request.query.limit <= 1);
+      allow create: if (isSignedIn() && request.resource.data.uid == request.auth.uid) || 
+                     (request.auth == null && request.resource.data.uid != null && request.resource.data.number != null);
+      allow update: if resourceOwner() || (request.auth == null && request.resource.data.uid != null);
       allow delete: if resourceOwner();
     }
-
-    // Appointments (appoinetments): المالك يقرأ، الزوار يمكنهم الحجز وايضا قراءة المواعيد بشكل محدود لمعرفة الاوقات المتاحة
+    
+    // Appointments (appoinetments): المالك يقرأ، الزوار يمكنهم الحجز
     match /appoinetments/{appointmentId} {
-      allow read: if resourceOwner() || request.query.limit <= 50;
-      allow create: if request.resource.data.uid != null;
-      allow update: if resourceOwner()
-                    && request.resource.data.uid == resource.data.uid;
-      allow delete: if resourceOwner();
+      allow read: if resourceOwner() || (request.auth == null && request.query.limit <= 50);
+      allow create: if request.resource.data.uid != null && 
+                     request.resource.data.date != null && 
+                     request.resource.data.time != null;
+      allow update, delete: if resourceOwner();
     }
 
     // حظر أي وصول لباقي المسارات

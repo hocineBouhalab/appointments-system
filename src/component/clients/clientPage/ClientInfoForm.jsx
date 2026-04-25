@@ -7,10 +7,12 @@ import { FaRegCheckCircle } from "react-icons/fa";
 import { RiErrorWarningLine } from "react-icons/ri";
 import { MdOutlineClose } from "react-icons/md";
 import useAnalyticsStore from "../../../store/analyticsStore";
-import { getCurrencySymbol } from "../../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
 
 
 const AppointmentHistory = ({ number , appLength }) => {
+  const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currencySymbol = getCurrencySymbol(userData?.currency);
@@ -42,7 +44,7 @@ const AppointmentHistory = ({ number , appLength }) => {
       {/* Header */}
       <div className="mb-6">
         <h2 className="text-lg font-semibold text-gray-800">
-          Appointment History
+          {t('appointments.title', 'Appointment History')}
         </h2>
         <p className="text-sm text-gray-400">
           All appointments for this client
@@ -54,10 +56,10 @@ const AppointmentHistory = ({ number , appLength }) => {
         <div className="min-w-[700px]">
           {/* Table Head */}
           <div className="grid grid-cols-[25%_40%_20%_15%] gap-4 text-sm text-[#747B88] font-medium border-b pb-3 mb-4">
-            <span className="">Service</span>
-            <span className="">Date & Time</span>
-            <span className="">Status</span>
-            <span className="text-right">Amount</span>
+            <span className="">{t('appointments.tableService', 'Service')}</span>
+            <span className="">{t('appointments.tableAppointment', 'Date & Time')}</span>
+            <span className="">{t('appointments.tableStatus', 'Status')}</span>
+            <span className="text-right">{t('appointments.tableAmount', 'Amount')}</span>
           </div>
 
           {/* Rows */}
@@ -74,7 +76,11 @@ const AppointmentHistory = ({ number , appLength }) => {
                 className="grid grid-cols-[25%_40%_20%_15%] gap-4 items-center border-b last:border-none pb-4"
               >
                 {/* Service */}
-            <div className="font-medium text-gray-700">{app.service}</div>
+            <div className="font-medium text-gray-700">
+              {i18n.language?.startsWith('ar') && (app.service_ar || app.serviceName_ar)
+                ? (app.service_ar || app.serviceName_ar)
+                : (app.service || app.serviceName || "Unknown")}
+            </div>
 
             {/* Date & Time */}
             <div className="flex items-center gap-4 text-sm text-gray-500">
@@ -105,7 +111,7 @@ const AppointmentHistory = ({ number , appLength }) => {
 
             {/* Amount */}
             <div className="text-right font-semibold text-gray-800">
-              {currencySymbol}{app.price}
+              {formatMoney(app.price, userData?.currency, i18n.language)}
             </div>
             </div>
           ))}

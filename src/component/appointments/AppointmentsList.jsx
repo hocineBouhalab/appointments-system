@@ -16,11 +16,11 @@ import FiltreService from "./FiltreService";
 import "./appointments.css";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
-import { getCurrencySymbol } from "../../services/currencyUtils";
+import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const AppointmentsList = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { showConfirm, showToast } = useUiStore();
   const [status, setStatus] = useState("All Status");
   const [service, setService] = useState("All Service");
@@ -40,6 +40,15 @@ const AppointmentsList = () => {
   const deletAppointment = useAppointmentsStore(
     (state) => state.deletAppointment,
   );
+  const fetchMore = useAppointmentsStore((state) => state.fetchMore);
+  const hasMore = useAppointmentsStore((state) => state.hasMore);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const handleLoadMore = async () => {
+    setIsLoadingMore(true);
+    await fetchMore(user.uid);
+    setIsLoadingMore(false);
+  };
 
   const editeBookingServiceConfirme = useServiceStore(
     (state) => state.editeBookingServiceConfirme,
@@ -170,7 +179,9 @@ const AppointmentsList = () => {
                   {/* Column 2: Service */}
                   <td className="px-6 py-4">
                     <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100">
-                      {doc.service || doc.serviceName || "Unknown"}
+                      {i18n.language?.startsWith('ar') && (doc.service_ar || doc.serviceName_ar)
+                        ? (doc.service_ar || doc.serviceName_ar)
+                        : (doc.service || doc.serviceName || "Unknown")}
                     </span>
                   </td>
                   {/* Column 3: Date & Time */}
@@ -211,7 +222,7 @@ const AppointmentsList = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 price font-semibold">
-                    <h1>{currencySymbol}{doc.price}</h1>
+                    <h1>{formatMoney(doc.price, userData?.currency, i18n.language)}</h1>
                   </td>
                   {/* Column 5: Action Menu */}
                   <td className="px-6 py-4 text-end overflow-visible">
@@ -299,6 +310,21 @@ const AppointmentsList = () => {
           </tbody>
         </table>
       </div>
+
+      {hasMore && (
+        <div className="flex justify-center mt-8 pb-10" data-aos="fade-up">
+          <button
+            onClick={handleLoadMore}
+            disabled={isLoadingMore}
+            className="flex items-center gap-2 px-8 py-3 bg-white hover:bg-slate-50 text-indigo-600 border border-slate-200 rounded-xl font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isLoadingMore ? (
+              <div className="h-4 w-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            ) : null}
+            {t('common.loadMore', 'Load More')}
+          </button>
+        </div>
+      )}
     </>
   );
 };

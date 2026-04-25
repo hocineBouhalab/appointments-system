@@ -30,10 +30,12 @@ export const clientsService = {
 
   updateClientWithAppointment: async (info, user, now) => {
     const clientCollection = collection(db, "clients");
+    const normalizedNumber = String(info.number || "").trim();
+    
     const q = query(
       clientCollection,
       where("uid", "==", user.uid),
-      where("number", "==", info.number),
+      where("number", "==", normalizedNumber)
     );
     const querySnapshot = await getDocs(q);
 
@@ -52,7 +54,7 @@ export const clientsService = {
     } else {
       const clientsInfo = {
         name: info.name,
-        number: info.number,
+        number: normalizedNumber,
         uid: user.uid,
         joinedAt: now,
         lastVisit: now,

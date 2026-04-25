@@ -17,6 +17,9 @@ import useAppointmentsStore from "./store/appointmentsStore";
 import useServiceStore from "./store/serviceStore";
 import ServiceModal from "./component/servicees/ServiceModul";
 import Setttings from "./component/settings/Setttings";
+import ErrorBoundary from "./component/ErrorBoundary";
+import SuspendedAccount from "./login/SuspendedAccount";
+import useAnalyticsStore from "./store/analyticsStore";
 
 const MainPage = lazy(() => import("./login/MainPage"));
 const LoginUI = lazy(() => import("./login/Login"));
@@ -31,6 +34,8 @@ const ClientPage = lazy(
 const Reports = lazy(() => import("./component/reports/Reports"));
 const Service = lazy(() => import("./component/servicees/Service"));
 const BookingPage = lazy(() => import("./component/booking/BookingPage"));
+const PrivacyPolicy = lazy(() => import("./login/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("./login/TermsOfService"));
 
 const PageFallback = () => (
   <div className="w-full min-h-[calc(100vh-70px)] flex items-center justify-center">
@@ -46,9 +51,20 @@ function App() {
   const loading = useAuthStore((state) => state.loading);
   const initAuth = useAuthStore((state) => state.initAuth);
   const user = useAuthStore((state) => state.user);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const serviceModul = useServiceStore((state) => state.serviceModul);
   const location = useLocation();
   const { i18n } = useTranslation();
+
+  useEffect(() => {
+    if (user?.uid) {
+      const unsub = fetchTotalUser(user.uid);
+      return () => {
+        if (typeof unsub === "function") unsub();
+      };
+    }
+  }, [user?.uid, fetchTotalUser]);
 
   useEffect(() => {
     const dir = i18n.language?.startsWith('ar') ? 'rtl' : 'ltr';
@@ -97,12 +113,21 @@ function App() {
 
   return (
     <>
+    <ErrorBoundary> {/* ✅ تم الإصلاح: تغليف التطبيق بالـ ErrorBoundary */}
       {!user ? (
         <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<MainPage />} />
             <Route path="/login" element={<LoginUI />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsOfService />} />
             <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      ) : userData && userData.isActive === false ? (
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="*" element={<SuspendedAccount />} />
           </Routes>
         </Suspense>
       ) : (
@@ -183,6 +208,7 @@ function App() {
       {/* Global UI Components */}
       <Toaster />
       <ConfirmModal />
+    </ErrorBoundary>
     </>
   );
 }

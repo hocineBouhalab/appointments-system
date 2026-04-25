@@ -11,23 +11,27 @@ import {
 export const analyticsService = {
   fetchTotalRevenue: (uid, onData) => {
     const myCollection = collection(db, "appoinetments");
+    // ✅ تم الإصلاح: إزالة فلترة status من الاستعلام لتجنب خطأ Index المفقود، والفلترة تتم برمجياً
     const q = query(
       myCollection,
       where("uid", "==", uid),
-      where("status", "==", "confirmed"),
     );
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
       }));
-      const total = data.reduce((sum, item) => sum + Number(item.price), 0);
+      // الفلترة هنا
+      const confirmedData = data.filter(item => item.status === "confirmed");
+      const total = confirmedData.reduce((sum, item) => sum + Number(item.price || 0), 0);
       onData(total);
     });
     return unsubscribe;
   },
 
   updateTotal: async (Monthkey, data, id) => {
+    // تم الإيقاف لتقليل تكلفة الفايربيس - يتم الحساب برمجياً في الواجهة
+    /*
     try {
       const myCollection = collection(db, "users");
       const docRef = doc(myCollection, id);
@@ -37,9 +41,12 @@ export const analyticsService = {
     } catch (err) {
       console.log("failed to update total", err);
     }
+    */
   },
 
   updateCurrentAppointmens: async (id, data, key) => {
+    // تم الإيقاف لتقليل تكلفة الفايربيس
+    /*
     try {
       const myCollection = collection(db, "users");
       const docRef = doc(myCollection, id);
@@ -50,9 +57,12 @@ export const analyticsService = {
     } catch (err) {
       console.log("failed to update current appointments");
     }
+    */
   },
 
   updateCurrentClients: async (id, data, key) => {
+    // تم الإيقاف لتقليل تكلفة الفايربيس
+    /*
     try {
       const myCollection = collection(db, "users");
       const docRef = doc(myCollection, id);
@@ -64,9 +74,12 @@ export const analyticsService = {
     } catch (err) {
       console.log("failed to update current Clients");
     }
+    */
   },
 
   updateCurrentAvg: async (id, data, key) => {
+    // تم الإيقاف لتقليل تكلفة الفايربيس
+    /*
     try {
       const myCollection = collection(db, "users");
       const docRef = doc(myCollection, id);
@@ -77,6 +90,7 @@ export const analyticsService = {
     } catch (err) {
       console.log("failed to update current Avg");
     }
+    */
   },
 
   fetchTotalUser: (uid, ondata) => {
@@ -185,6 +199,18 @@ export const analyticsService = {
       console.log("succesful update holidays");
     } catch (err) {
       console.log("failed to update holidays", err);
+    }
+  },
+
+  updateSlotInterval: async (uid, interval) => {
+    try {
+      const docRef = doc(db, "users", uid);
+      await updateDoc(docRef, {
+        slotInterval: Number(interval),
+      });
+      console.log("Successful update slot interval");
+    } catch (err) {
+      console.log("Failed to update slot interval", err);
     }
   },
 };

@@ -114,7 +114,13 @@ const ClientPage = () => {
               <p>{t('clients.totalSpent')}</p>
               <FaDollarSign className="cart-icn text-blue-600" />
             </div>
-            <h1 className="text-blue-600">{formatMoney(clientInfo?.totalSpent || 0, userData?.currency, i18n.language)}</h1>
+            <h1 className="text-blue-600">
+              {formatMoney(
+                (confirme || []).reduce((sum, app) => sum + Number(app.price || 0), 0),
+                userData?.currency,
+                i18n.language
+              )}
+            </h1>
           </div>
 
           <div

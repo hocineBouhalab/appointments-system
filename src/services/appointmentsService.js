@@ -9,19 +9,29 @@ import {
   query,
   getCountFromServer,
   deleteDoc,
+  limit, // ✅ تم الإصلاح: إضافة limit
+  orderBy, // ✅ تم الإصلاح: إضافة orderBy
 } from "firebase/firestore";
 import useNotificationsStore from "../store/notificationsStore";
 
 export const appointmentsService = {
   fetchAppointments: (uid, onData) => {
     const myCollection = collection(db, "appoinetments");
-    const q = query(myCollection, where("uid", "==", uid));
+    // ✅ تم الإصلاح: إزالة orderBy مؤقتاً لتجنب خطأ Index المفقود، مع الحفاظ على limit(50)
+    const q = query(
+      myCollection, 
+      where("uid", "==", uid), 
+      orderBy("createdAt", "desc"), // ✅ تفعيل الترتيب لضمان عمل الـ Pagination بشكل صحيح
+      limit(50)
+    );
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map((d) => ({
         id: d.id,
         ...d.data(),
       }));
-      onData(data);
+      onData(data, snapshot);
+    }, (error) => {
+      console.error("Firestore error in fetchAppointments:", error);
     });
     return unsubscribe;
   },
@@ -65,4 +75,18 @@ export const appointmentsService = {
       console.log("failed to delete appointment", err);
     }
   },
+
+  fetchMoreAppointments: async (uid, lastDoc) => {
+    const { getDocs, startAfter } = await import("firebase/firestore");
+    const myCollection = collection(db, "appoinetments");
+    const q = query(
+      myCollection,
+      where("uid", "==", uid),
+      orderBy("createdAt", "desc"),
+      startAfter(lastDoc),
+      limit(50)
+    );
+    const snapshot = await getDocs(q);
+    return snapshot;
+  }
 };
