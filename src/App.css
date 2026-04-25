@@ -55,6 +55,14 @@
   z-index: 1;
   animation: nx-fade-in 0.4s var(--nx-ease);
   overflow-x: hidden;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 767px) {
+  .section {
+    margin: 12px 8px;
+    will-change: auto; /* Reduce memory usage on very small devices */
+  }
 }
 
 /* ── Page Headers ── */

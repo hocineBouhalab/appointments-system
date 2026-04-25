@@ -187,7 +187,7 @@ const Modul = () => {
 
   return (
     <div
-      className="fixed inset-0 bg-black/40 backdrop-blur-md z-9999 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-black/40 backdrop-blur-sm sm:backdrop-blur-md z-9999 flex items-center justify-center p-4"
       data-aos="fade"
     >
       <div

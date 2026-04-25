@@ -192,7 +192,15 @@
   gap: 13px;
   border: 1px solid rgba(148, 163, 184, 0.08);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   transition: all 0.25s var(--nx-ease);
+}
+
+@media (max-width: 1023px) {
+  .user-profile {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
 }
 
 .user-profile:hover {

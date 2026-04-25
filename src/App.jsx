@@ -81,8 +81,18 @@ function App() {
   }, [initAuth]);
 
   useEffect(() => {
-    AOS.init({ duration: 450, once: true, easing: "ease-out-cubic" });
-    AOS.refresh();
+    AOS.init({
+      duration: 450,
+      once: true,
+      easing: "ease-out-cubic",
+      disableMutationObserver: false,
+      startEvent: 'DOMContentLoaded',
+      offset: window.innerWidth < 768 ? 50 : 120,
+    });
+    const timer = setTimeout(() => {
+      AOS.refresh();
+    }, 150);
+    return () => clearTimeout(timer);
   }, [location]);
 
   useEffect(() => {
