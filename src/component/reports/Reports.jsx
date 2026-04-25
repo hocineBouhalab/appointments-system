@@ -158,13 +158,13 @@ const Reports = () => {
     try {
       // ✅ تم الإصلاح: حساب إحصائيات الخدمات برمجياً قبل التصدير لضمان ظهورها في الـ PDF
       const servicesWithStats = services.map(service => {
-        const serviceAppointments = Appointments.filter(app => 
-          app.serviceId === service.id || 
+        const serviceAppointments = Appointments.filter(app =>
+          app.serviceId === service.id ||
           app.service?.toLowerCase() === service.name?.toLowerCase()
         );
-        
+
         const confirmedApps = serviceAppointments.filter(app => app.status === 'confirmed');
-        
+
         return {
           ...service,
           totalBookingCount: serviceAppointments.length,

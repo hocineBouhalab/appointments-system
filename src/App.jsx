@@ -113,102 +113,102 @@ function App() {
 
   return (
     <>
-    <ErrorBoundary> {/* ✅ تم الإصلاح: تغليف التطبيق بالـ ErrorBoundary */}
-      {!user ? (
-        <Suspense fallback={<PageFallback />}>
-          <Routes>
-            <Route path="/" element={<MainPage />} />
-            <Route path="/login" element={<LoginUI />} />
-            <Route path="/privacy" element={<PrivacyPolicy />} />
-            <Route path="/terms" element={<TermsOfService />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      ) : userData && userData.isActive === false ? (
-        <Suspense fallback={<PageFallback />}>
-          <Routes>
-            <Route path="*" element={<SuspendedAccount />} />
-          </Routes>
-        </Suspense>
-      ) : (
-        <div className="nav-side">
-          <Sidebar />
-          <div className="nav-info">
-            <Navbar />
-            <Suspense fallback={<PageFallback />}>
-              <Routes>
-                <Route
-                  path="/dashboard"
-                  element={
-                    <>
-                      <InfoSection />
-                      {status && <Modul />}
-                    </>
-                  }
-                />
-                <Route
-                  path="/appointments"
-                  element={
-                    <>
-                      <Appointments /> {status && <Modul />}
-                    </>
-                  }
-                />
-                <Route
-                  path="/clients"
-                  element={
-                    <>
-                      <Clients /> {status && <Modul />}
-                    </>
-                  }
-                />
-                <Route
-                  path="/client/:clientId"
-                  element={
-                    <>
-                      <ClientPage /> {status && <Modul />}
-                    </>
-                  }
-                />
-                <Route
-                  path="/reports"
-                  element={
-                    <>
-                      <Reports /> {status && <Modul />}
-                    </>
-                  }
-                />
-                <Route
-                  path="/services"
-                  element={
-                    <>
-                      <Service /> {status && <Modul />}
-                      {serviceModul && <ServiceModal />}
-                    </>
-                  }
-                />
-                <Route
-                  path="/settings"
-                  element={
-                    <>
-                      <Setttings /> {status && <Modul />}
-                      {serviceModul && <ServiceModal />}
-                    </>
-                  }
-                />
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                <Route path="*" element={<Navigate to="/dashboard" replace />} />
-              </Routes>
-            </Suspense>
+      <ErrorBoundary> {/* ✅ تم الإصلاح: تغليف التطبيق بالـ ErrorBoundary */}
+        {!user ? (
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route path="/" element={<MainPage />} />
+              <Route path="/login" element={<LoginUI />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<TermsOfService />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        ) : userData && userData.isActive === false ? (
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
+              <Route path="*" element={<SuspendedAccount />} />
+            </Routes>
+          </Suspense>
+        ) : (
+          <div className="nav-side">
+            <Sidebar />
+            <div className="nav-info">
+              <Navbar />
+              <Suspense fallback={<PageFallback />}>
+                <Routes>
+                  <Route
+                    path="/dashboard"
+                    element={
+                      <>
+                        <InfoSection />
+                        {status && <Modul />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/appointments"
+                    element={
+                      <>
+                        <Appointments /> {status && <Modul />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/clients"
+                    element={
+                      <>
+                        <Clients /> {status && <Modul />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/client/:clientId"
+                    element={
+                      <>
+                        <ClientPage /> {status && <Modul />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/reports"
+                    element={
+                      <>
+                        <Reports /> {status && <Modul />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/services"
+                    element={
+                      <>
+                        <Service /> {status && <Modul />}
+                        {serviceModul && <ServiceModal />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <>
+                        <Setttings /> {status && <Modul />}
+                        {serviceModul && <ServiceModal />}
+                      </>
+                    }
+                  />
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                </Routes>
+              </Suspense>
+            </div>
           </div>
-        </div>
-      )}
-      {notificationModul && <NotificationPanel />}
-      
-      {/* Global UI Components */}
-      <Toaster />
-      <ConfirmModal />
-    </ErrorBoundary>
+        )}
+        {notificationModul && <NotificationPanel />}
+
+        {/* Global UI Components */}
+        <Toaster />
+        <ConfirmModal />
+      </ErrorBoundary>
     </>
   );
 }

@@ -62,11 +62,11 @@
   --nx-gradient-success: linear-gradient(135deg, #10b981, #34d399);
   --nx-gradient-warning: linear-gradient(135deg, #f59e0b, #fbbf24);
   --nx-gradient-danger: linear-gradient(135deg, #f43f5e, #fb7185);
-  --nx-gradient-glass: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(248,250,252,0.7));
+  --nx-gradient-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.7));
   --nx-gradient-card: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  --nx-gradient-mesh: radial-gradient(at 20% 80%, rgba(99,102,241,0.06) 0%, transparent 50%),
-                       radial-gradient(at 80% 20%, rgba(14,165,233,0.06) 0%, transparent 50%),
-                       radial-gradient(at 50% 50%, rgba(16,185,129,0.03) 0%, transparent 50%);
+  --nx-gradient-mesh: radial-gradient(at 20% 80%, rgba(99, 102, 241, 0.06) 0%, transparent 50%),
+    radial-gradient(at 80% 20%, rgba(14, 165, 233, 0.06) 0%, transparent 50%),
+    radial-gradient(at 50% 50%, rgba(16, 185, 129, 0.03) 0%, transparent 50%);
 
   /* ── Radii ── */
   --nx-radius-sm: 8px;
@@ -113,44 +113,99 @@ body {
 
 /* ── Global Animations ── */
 @keyframes nx-fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes nx-slide-up {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes nx-scale-in {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes nx-shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 @keyframes nx-pulse-soft {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
 }
 
 @keyframes nx-float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
 }
 
 @keyframes nx-glow-pulse {
-  0%, 100% { box-shadow: 0 0 5px var(--nx-primary-glow); }
-  50% { box-shadow: 0 0 20px var(--nx-primary-glow); }
+
+  0%,
+  100% {
+    box-shadow: 0 0 5px var(--nx-primary-glow);
+  }
+
+  50% {
+    box-shadow: 0 0 20px var(--nx-primary-glow);
+  }
 }
 
 @keyframes nx-gradient-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 /* ── Warning Badge ── */
@@ -173,18 +228,39 @@ body {
 }
 
 @keyframes warningPulse {
-  0%, 100% { transform: translateX(-50%) scale(0.99); opacity: 0.9; }
-  50% { transform: translateX(-50%) scale(1.04); opacity: 1; }
+
+  0%,
+  100% {
+    transform: translateX(-50%) scale(0.99);
+    opacity: 0.9;
+  }
+
+  50% {
+    transform: translateX(-50%) scale(1.04);
+    opacity: 1;
+  }
 }
 
 /* ── Recharts Overrides ── */
-.recharts-wrapper { outline: none !important; }
-.recharts-surface { outline: none !important; }
+.recharts-wrapper {
+  outline: none !important;
+}
+
+.recharts-surface {
+  outline: none !important;
+}
+
 .recharts-curve,
 .recharts-rectangle,
 .recharts-sector,
-.recharts-pie-sector { outline: none !important; }
-svg { -webkit-tap-highlight-color: transparent; outline: none !important; }
+.recharts-pie-sector {
+  outline: none !important;
+}
+
+svg {
+  -webkit-tap-highlight-color: transparent;
+  outline: none !important;
+}
 
 /* ── Selection Color ── */
 ::selection {
@@ -223,12 +299,12 @@ svg { -webkit-tap-highlight-color: transparent; outline: none !important; }
 }
 
 @media (min-width: 1024px) {
-  [dir="rtl"] .nav-side .sidebar + .nav-info {
+  [dir="rtl"] .nav-side .sidebar+.nav-info {
     margin-left: 0;
     margin-right: 260px;
   }
 
-  [dir="rtl"] .nav-side .sidebar.hid + .nav-info {
+  [dir="rtl"] .nav-side .sidebar.hid+.nav-info {
     margin-left: 0;
     margin-right: 70px;
   }
@@ -236,13 +312,13 @@ svg { -webkit-tap-highlight-color: transparent; outline: none !important; }
 
 /* ── Navbar: flip position from left to right ── */
 /* Must match specificity of navbar.css selectors */
-[dir="rtl"] .nav-side .sidebar + .nav-info .navbar {
+[dir="rtl"] .nav-side .sidebar+.nav-info .navbar {
   left: auto;
   right: 260px;
   width: calc(100% - 260px);
 }
 
-[dir="rtl"] .nav-side .sidebar.hid + .nav-info .navbar {
+[dir="rtl"] .nav-side .sidebar.hid+.nav-info .navbar {
   left: auto;
   right: 70px;
   width: calc(100% - 70px);
@@ -329,14 +405,14 @@ svg { -webkit-tap-highlight-color: transparent; outline: none !important; }
     transform: translateX(100%) !important;
   }
 
-  [dir="rtl"] .nav-side .sidebar + .nav-info,
-  [dir="rtl"] .nav-side .sidebar.hid + .nav-info {
+  [dir="rtl"] .nav-side .sidebar+.nav-info,
+  [dir="rtl"] .nav-side .sidebar.hid+.nav-info {
     margin-right: 0 !important;
     margin-left: 0 !important;
   }
 
-  [dir="rtl"] .nav-side .sidebar + .nav-info .navbar,
-  [dir="rtl"] .nav-side .sidebar.hid + .nav-info .navbar {
+  [dir="rtl"] .nav-side .sidebar+.nav-info .navbar,
+  [dir="rtl"] .nav-side .sidebar.hid+.nav-info .navbar {
     right: 0 !important;
     left: auto !important;
     width: 100% !important;
