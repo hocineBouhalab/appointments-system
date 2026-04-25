@@ -642,7 +642,7 @@ const Settings = () => {
 
             {/* Email Support */}
             <a
-              href="mailto:hocinebouhalab@gmail.com"
+              href="mailto:nexustec.xyz@gmail.com"
               className="flex items-center gap-4 p-4 bg-blue-50/50 hover:bg-blue-50 border border-blue-100 rounded-2xl transition-all group no-underline"
             >
               <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
@@ -650,7 +650,7 @@ const Settings = () => {
               </div>
               <div>
                 <p className="text-xs font-bold text-blue-700 uppercase tracking-wider mb-0.5">{t('settings.emailSupport', 'Email Support')}</p>
-                <p className="text-sm font-semibold text-slate-700">hocinebouhalab@gmail.com</p>
+                <p className="text-sm font-semibold text-slate-700">nexustec.xyz@gmail.com</p>
               </div>
             </a>
           </div>

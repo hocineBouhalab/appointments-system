@@ -10,6 +10,7 @@ import {
   HiOutlineUserCircle,
   HiOutlineRefresh,
 } from "react-icons/hi";
+import { MdOutlineDashboard } from "react-icons/md";
 
 const PrivacyPolicy = () => {
   const { t, i18n } = useTranslation();
@@ -29,7 +30,7 @@ const PrivacyPolicy = () => {
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-10 h-10 bg-[#0081ff] rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-200/50">
-              <FiNavigation2 className="w-5 h-5 fill-white shrink-0" />
+              <MdOutlineDashboard className="w-5 h-5 fill-white shrink-0" />
             </div>
             <span className="text-xl font-extrabold tracking-tight text-[#0081ff]">
               Nexus
@@ -102,7 +103,7 @@ const PrivacyPolicy = () => {
       <footer className="py-12 border-t border-slate-100 px-6 sm:px-12 flex flex-col sm:flex-row justify-between items-center gap-8 text-slate-500 text-sm text-center">
         <div className="flex items-center gap-2">
           <div className="w-10 h-10 bg-[#0081ff] rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-200/50">
-            <FiNavigation2 className="w-5 h-5 fill-white shrink-0" />
+            <MdOutlineDashboard className="w-5 h-5 fill-white shrink-0" />
           </div>
           <span className="text-xl font-bold text-[#0081ff]">Nexus</span>
         </div>

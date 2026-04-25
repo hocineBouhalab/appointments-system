@@ -52,7 +52,7 @@ const MainPage = () => {
           <div className="max-w-7xl mx-auto flex justify-between items-center">
             {/* Logo */}
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+              <div className="w-10 h-10 bg-linear-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
                 <MdOutlineDashboard className="w-6 h-6 shrink-0" />
               </div>
               <span className="text-xl font-extrabold tracking-tight text-[#1a1a1a]">
