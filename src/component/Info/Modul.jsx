@@ -229,7 +229,7 @@ const Modul = () => {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                   {t('modal.phone')}
@@ -243,8 +243,9 @@ const Modul = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  {t('modal.emailOptional')}
+                <label className="flex items-center gap-1 text-sm font-semibold text-gray-700 mb-1.5">
+                  {t('modal.email')}
+                  <span className="text-[10px] font-normal text-gray-400">({t('modal.optional')})</span>
                 </label>
                 <input
                   type="email"
@@ -281,7 +282,7 @@ const Modul = () => {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="relative">
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                   {t('modal.date')}
