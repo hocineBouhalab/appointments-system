@@ -4,7 +4,7 @@ import { GoPeople, GoArrowUpRight } from "react-icons/go";
 import { FaDollarSign } from "react-icons/fa6";
 import { LuCalendar, LuChartColumn, LuDownload } from "react-icons/lu";
 import Charts from "./Charts";
-import Chart2 from "./ِCharts2";
+import Chart2 from "./Charts2";
 import TopServices from "./TopServices";
 import ServiceBreakdown from "./ServiceBreakdown";
 import useAppointmentsStore from "../../store/appointmentsStore";

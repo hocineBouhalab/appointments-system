@@ -143,7 +143,7 @@ export const publicBookingService = {
             lastVisit: now,
             totalSpent: Number(appointmentData.price || 0),
             appointments: [{ ...appointmentData, createdAt: now }],
-            adedBy: "Public Link",
+            addedBy: "Public Link",
           });
         }
       } catch (clientErr) {

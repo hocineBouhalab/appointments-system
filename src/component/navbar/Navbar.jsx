@@ -15,8 +15,8 @@ import { IoMenuOutline } from "react-icons/io5";
 
 const Navbar = () => {
   const toggle = useAppointmentsStore((state) => state.togglemodul)
-  const ToggleNotifcation = useNotificationsStore(
-    (state) => state.ToggleNotifcation,
+  const ToggleNotification = useNotificationsStore(
+    (state) => state.ToggleNotification,
   );
   const notification = useNotificationsStore((state) => state.notification);
   const searchAppointments = useAppointmentsStore(
@@ -111,7 +111,7 @@ const Navbar = () => {
             <span
               onClick={() => {
                 if (notificationsEnabled) {
-                  ToggleNotifcation();
+                  ToggleNotification();
                 }
               }}
               className={`icn-bell ${notificationsEnabled ? "cursor-pointer" : "opacity-45 cursor-not-allowed"} ${notificationsEnabled && notificationFiltred?.length > 0 ? "icn-notification" : ""}`}

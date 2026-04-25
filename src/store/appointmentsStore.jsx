@@ -78,7 +78,7 @@ const useAppointmentsStore = create((set, get) => ({
     }
   },
 
-  confermBtn: async (itemId, item) => {
+  confirmBtn: async (itemId, item) => {
     try {
       await appointmentsService.confirmAppointment(itemId, item);
       return true;
@@ -123,9 +123,9 @@ const useAppointmentsStore = create((set, get) => ({
     });
   },
 
-  deletAppointment: async (docId, serviceid , price) => {
+  deleteAppointment: async (docId, serviceid , price) => {
     try {
-      await appointmentsService.deletAppointment(docId);
+      await appointmentsService.deleteAppointment(docId);
       await serviceOfService.editeBookingServiceCancel(serviceid, price);
       console.log("succesful send docId to delete in service");
     } catch (err) {

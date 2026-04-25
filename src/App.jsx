@@ -16,7 +16,7 @@ import AOS from "aos";
 import useAppointmentsStore from "./store/appointmentsStore";
 import useServiceStore from "./store/serviceStore";
 import ServiceModal from "./component/servicees/ServiceModul";
-import Setttings from "./component/settings/Setttings";
+import Settings from "./component/settings/Settings";
 import ErrorBoundary from "./component/ErrorBoundary";
 import SuspendedAccount from "./login/SuspendedAccount";
 import useAnalyticsStore from "./store/analyticsStore";
@@ -201,7 +201,7 @@ function App() {
                     path="/settings"
                     element={
                       <>
-                        <Setttings /> {status && <Modul />}
+                        <Settings /> {status && <Modul />}
                         {serviceModul && <ServiceModal />}
                       </>
                     }

@@ -31,14 +31,14 @@ const AppointmentsList = () => {
     return new Date(b.date) - new Date(a.date);
   });
   const filterByStatus = useAppointmentsStore((state) => state.filterByStatus);
-  const confermBtn = useAppointmentsStore((state) => state.confermBtn);
+  const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currencySymbol = getCurrencySymbol(userData?.currency);
 
-  const deletAppointment = useAppointmentsStore(
-    (state) => state.deletAppointment,
+  const deleteAppointment = useAppointmentsStore(
+    (state) => state.deleteAppointment,
   );
   const fetchMore = useAppointmentsStore((state) => state.fetchMore);
   const hasMore = useAppointmentsStore((state) => state.hasMore);
@@ -72,7 +72,7 @@ const AppointmentsList = () => {
   };
 
   const handleConfirm = async (id, name, price, serviceId) => {
-    const res = await confermBtn(id, {
+    const res = await confirmBtn(id, {
       id: id,
       type: "confirmed",
       title: t('notifications.newConfirmed'),
@@ -283,7 +283,7 @@ const AppointmentsList = () => {
                                 confirmButtonText: t('dashboard.deleteConfirmYes'),
                                 cancelButtonText: t('dashboard.deleteConfirmNo'),
                                 onConfirm: () => {
-                                  deletAppointment(doc.id);
+                                  deleteAppointment(doc.id);
                                   showToast(t('dashboard.deletedText') || "Appointment deleted", "success");
                                 }
                               });

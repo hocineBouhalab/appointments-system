@@ -190,13 +190,11 @@ const Setttings = () => {
 
   const handleSaveFullName = () => {
     updateUserDataName(uid?.uid, editFullName);
-    console.log("Saving full name:", editFullName);
     setIsEditingFullName(false);
   };
 
   const handleSavePhone = () => {
     updateUserDataPhone(uid?.uid, editPhone);
-    console.log("Saving phone:", editPhone);
     setIsEditingPhone(false);
   };
 

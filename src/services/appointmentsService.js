@@ -9,10 +9,11 @@ import {
   query,
   getCountFromServer,
   deleteDoc,
-  limit, // ✅ تم الإصلاح: إضافة limit
-  orderBy, // ✅ تم الإصلاح: إضافة orderBy
+  limit,
+  orderBy,
 } from "firebase/firestore";
 import useNotificationsStore from "../store/notificationsStore";
+import { validateName, validatePrice, validateDate, validateTime } from "./validationUtils";
 
 export const appointmentsService = {
   fetchAppointments: (uid, onData) => {
@@ -30,8 +31,6 @@ export const appointmentsService = {
         ...d.data(),
       }));
       onData(data, snapshot);
-    }, (error) => {
-      console.error("Firestore error in fetchAppointments:", error);
     });
     return unsubscribe;
   },
@@ -44,10 +43,24 @@ export const appointmentsService = {
   },
 
   addAppointment: async (info, user, now, item) => {
+    // Validation
+    if (!validateName(info.name)) {
+      throw new Error("Invalid appointment name (2-100 characters)");
+    }
+    if (!validatePrice(info.price)) {
+      throw new Error("Invalid price (must be greater than 0)");
+    }
+    if (!validateDate(info.date)) {
+      throw new Error("Invalid date (must be in future)");
+    }
+    if (!validateTime(info.time)) {
+      throw new Error("Invalid time format (use HH:mm)");
+    }
+
     const myCollection = collection(db, "appoinetments");
     const docRef = await addDoc(myCollection, {
       ...info,
-      adedBy: user.displayName,
+      addedBy: user.displayName,
       createdAt: now,
     });
     useNotificationsStore.getState().addNotification(item);
@@ -65,14 +78,13 @@ export const appointmentsService = {
     useNotificationsStore.getState().addNotification(item);
   },
 
-  deletAppointment: async (docId) => {
+  deleteAppointment: async (docId) => {
     try {
       const myCollection = collection(db, "appoinetments");
       const docRef = doc(myCollection, docId);
       await deleteDoc(docRef);
-      console.log("succesful delete appointment", docId);
     } catch (err) {
-      console.log("failed to delete appointment", err);
+      // Delete error handled silently
     }
   },
 

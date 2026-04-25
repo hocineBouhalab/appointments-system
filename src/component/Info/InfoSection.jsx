@@ -27,7 +27,7 @@ const InfoSection = () => {
   const data2 = useAppointmentsStore((state) => state.filteredData);
   const user = useAuthStore((state) => state.user);
 
-  const confermBtn = useAppointmentsStore((state) => state.confermBtn);
+  const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const clients = useClientsStore((state) => state.clients);
   const fetchClient = useClientsStore((state) => state.fetchClient);
@@ -45,8 +45,8 @@ const InfoSection = () => {
   const calcGrouth = useAnalyticsStore((state) => state.calcGrouth);
   const grouthPercent = useAnalyticsStore((state) => state.grouthPercent);
 
-  const deletAppointment = useAppointmentsStore(
-    (state) => state.deletAppointment,
+  const deleteAppointment = useAppointmentsStore(
+    (state) => state.deleteAppointment,
   );
 
   const date = new Date();
@@ -73,7 +73,6 @@ const InfoSection = () => {
   useEffect(() => {
     const sendMonthlyRevenu = async () => {
       const Revenu = monthlyRevenu(month, data);
-      console.log(Revenu);
 
       const monthlyKey = `${year}-${month}`;
       if ((monthlyKey && Revenu) || Revenu === 0) {
@@ -94,19 +93,13 @@ const InfoSection = () => {
   useEffect(() => {
     if (data && user?.uid) {
       calcMonthlyAppointments(data, user?.uid);
-    } else {
-      console.log("data still loading");
     }
   }, [data]);
 
   useEffect(() => {
     if (data && user?.uid && userData) {
       calcGrouth(data);
-      console.log(data);
-
       calcAppointmentsGrouth(data);
-    } else {
-      console.log("data still loading");
     }
   }, [data, user?.uid, userData]);
 
@@ -134,7 +127,7 @@ const InfoSection = () => {
   );
 
   const handleConfirm = async (id, name, price, serviceId) => {
-    const res = await confermBtn(id, {
+    const res = await confirmBtn(id, {
       id: id,
       type: "confirmed",
       title: t('notifications.newConfirmed'),
@@ -397,7 +390,7 @@ const InfoSection = () => {
                               confirmButtonText: t('dashboard.deleteConfirmYes'),
                               cancelButtonText: t('dashboard.deleteConfirmNo'),
                               onConfirm: () => {
-                                deletAppointment(
+                                deleteAppointment(
                                   doc.id,
                                   doc.serviceId,
                                   doc.price,

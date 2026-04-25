@@ -13,6 +13,7 @@ import {
   deleteDoc,
   getDoc,
 } from "firebase/firestore";
+import { validateName, validatePhone, validateEmail } from "./validationUtils";
 
 export const clientsService = {
   fetchClients: (uid, onData) => {
@@ -29,6 +30,17 @@ export const clientsService = {
   },
 
   updateClientWithAppointment: async (info, user, now) => {
+    // Validation
+    if (!validateName(info.name)) {
+      throw new Error("Invalid client name (2-100 characters)");
+    }
+    if (!validatePhone(String(info.number))) {
+      throw new Error("Invalid phone number");
+    }
+    if (info.email && !validateEmail(info.email)) {
+      throw new Error("Invalid email address");
+    }
+
     const clientCollection = collection(db, "clients");
     const normalizedNumber = String(info.number || "").trim();
     
@@ -60,7 +72,7 @@ export const clientsService = {
         lastVisit: now,
         totalSpent: Number(info.price),
         appointments: [{ ...info, createdAt: now }],
-        adedBy: user.displayName,
+        addedBy: user.displayName,
         email: info.email,
       };
       const docRef = await addDoc(clientCollection, clientsInfo);

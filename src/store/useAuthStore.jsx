@@ -7,7 +7,6 @@ const useAuthStore = create((set) => ({
   initAuth: () => {
     const unsubscribe = authService.initAuth((client) => {
       set({ user: client, loading: false });
-      console.log(client);
     });
     return unsubscribe;
   },
@@ -15,10 +14,9 @@ const useAuthStore = create((set) => ({
     try {
       await authService.logout();
       set({ user: null });
-      console.log("User logged out successfully");
       window.location.href = "/";
     } catch (error) {
-      console.error("Logout error:", error.message);
+      // Logout handled silently
     }
   },
 

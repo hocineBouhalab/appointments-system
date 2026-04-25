@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 
 const NotificationPanel = () => {
   const { t } = useTranslation();
-  const ToggleNotifcation = useNotificationsStore((state) => state.ToggleNotifcation);
+  const ToggleNotification = useNotificationsStore((state) => state.ToggleNotification);
   const notification = useNotificationsStore((state) => state.notification);
   const clearNotification = useNotificationsStore((state) => state.clearNotification);
   const user = useAuthStore((state) => state.user);
@@ -35,7 +35,7 @@ const NotificationPanel = () => {
           <button
             className="p-notif-close-circle cursor-pointer"
             onClick={() => {
-              ToggleNotifcation();
+              ToggleNotification();
             }}
           >
             <IoCloseOutline size={24} />

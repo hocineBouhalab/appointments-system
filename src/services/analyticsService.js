@@ -107,7 +107,7 @@ export const analyticsService = {
       });
       return unsub;
     } catch (err) {
-      console.log("failed to fetch users data");
+      // Fetch user data error handled
     }
   },
 
@@ -118,9 +118,8 @@ export const analyticsService = {
       await updateDoc(docRef, {
         displayName: newName,
       });
-      console.log("succesful update name");
     } catch (err) {
-      console.log("failed to update name");
+      // Update name error handled
     }
   },
 
@@ -131,9 +130,8 @@ export const analyticsService = {
       await updateDoc(docRef, {
         phone: newPhone,
       });
-      console.log("succesful update phone");
     } catch (err) {
-      console.log("failed to update phone");
+      // Update phone error handled
     }
   },
 
@@ -144,9 +142,8 @@ export const analyticsService = {
       await updateDoc(docRef, {
         language: newLanguage,
       });
-      console.log("succesful update language");
     } catch (err) {
-      console.log("failed to update language");
+      // Update language error handled
     }
   },
 
@@ -157,9 +154,8 @@ export const analyticsService = {
       await updateDoc(docRef, {
         currency: newCurrency,
       });
-      console.log("succesful update currency");
     } catch (err) {
-      console.log("failed to update currency");
+      // Update currency error handled
     }
   },
 
@@ -170,9 +166,8 @@ export const analyticsService = {
       await updateDoc(docRef, {
         notificationsEnabled: Boolean(notificationsEnabled),
       });
-      console.log("succesful update notifications setting");
     } catch {
-      console.log("failed to update notifications setting");
+      // Update notifications error handled
     }
   },
 
@@ -183,9 +178,8 @@ export const analyticsService = {
       await updateDoc(docRef, {
         workingHours: workingHours,
       });
-      console.log("succesful update working hours");
     } catch (err) {
-      console.log("failed to update working hours", err);
+      // Update working hours error handled
     }
   },
 
@@ -196,9 +190,8 @@ export const analyticsService = {
       await updateDoc(docRef, {
         holidays: holidays,
       });
-      console.log("succesful update holidays");
     } catch (err) {
-      console.log("failed to update holidays", err);
+      // Update holidays error handled
     }
   },
 

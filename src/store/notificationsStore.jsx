@@ -15,7 +15,7 @@ const useNotificationsStore = create((set) => ({
       return { notification: [item, ...state.notification] };
     }),
 
-  ToggleNotifcation: () =>
+  ToggleNotification: () =>
     set((state) => {
       const userData = useAnalyticsStore.getState().userData?.[0];
       const notificationsEnabled = userData?.notificationsEnabled ?? true;

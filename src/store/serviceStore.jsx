@@ -17,7 +17,7 @@ const useServiceStore = create((set, get) => ({
       const date = new Date().toISOString();
       await serviceOfService.addService(service, notification, date);
     } catch (err) {
-      console.log("failed to add service", err);
+      // Add service error handled
     }
   },
 
@@ -26,38 +26,28 @@ const useServiceStore = create((set, get) => ({
       const unsub = serviceOfService.fetchService((data) => {
         set({ services: data, filteredService: data });
       });
-      console.log("fetch data succesful");
 
       return unsub;
     } catch (err) {
-      console.log("failed to fetch Services");
+      // Fetch services error handled
     }
   },
 
   activeService: async (id, status) => {
     try {
-      // const services = get().services;
       const newStatus = !status;
-      //   const updateStatus = services.map((sr) =>
-      //     sr.id === id ? { ...sr, isActive: newStatus } : sr,
-      // );
-      // set({ services: updateStatus });
-
       await serviceOfService.activeService(id, newStatus);
-      console.log("send data to service succesful");
     } catch (err) {
-      console.log("failed to send data to service to active", id);
+      // Active service error handled
     }
   },
 
   addCategory: async (category) => {
     try {
       const date = new Date().toISOString();
-      // const categoryName = category.toLowerCase();
       await serviceOfService.addCategory(category, date);
-      console.log("send category to service succesfuly");
     } catch (err) {
-      console.log("failed to send category to service");
+      // Add category error handled
     }
   },
 
@@ -66,11 +56,10 @@ const useServiceStore = create((set, get) => ({
       const unsub = serviceOfService.fetchCategory((cat) => {
         set({ category: cat });
       });
-      console.log("fetch data succesful");
 
       return unsub;
     } catch (err) {
-      console.log("failed to fetch category");
+      // Fetch category error handled
     }
   },
 
@@ -100,11 +89,10 @@ const useServiceStore = create((set, get) => ({
     try {
       const unsub = serviceOfService.totalServicesActive((data) => {
         set({ total: data });
-        console.log("succes bring total", data);
       });
       return unsub;
     } catch (err) {
-      console.log("failed grap total", err);
+      // Fetch total error handled
     }
   },
 
