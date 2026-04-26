@@ -307,34 +307,71 @@ const Settings = () => {
         serviceIds.push({ id: sDoc.id, ...s });
       }
 
-      // 2. Add 60 Appointments
+      // 2. Add 20 Unique Clients
+      const clientNames = [
+        "Amira Mansour", "Lina Benali", "Sara Ahmed", "Fatima Zohra", "Meriem Kaci", 
+        "Zineb Touati", "Karima Brahimi", "Hiba Nour", "Yasmine Sediki", "Nour El Houda",
+        "Salima Belkacem", "Rania Amara", "Dounia Batma", "Siham Jaber", "Kenza Farah",
+        "Warda Jazairia", "Ines Abdelli", "Malika Oufkir", "Nadia Taleb", "Souad Massi"
+      ];
+      const phones = ["0550123456", "0661987654", "0770456123", "0540112233", "0699887766", "0555998877", "0666112233", "0777445566"];
+      
+      const clientIds = [];
+      const now = new Date();
+      const lastMonthDate = new Date();
+      lastMonthDate.setMonth(now.getMonth() - 1);
+
+      for (let i = 0; i < 20; i++) {
+        // Distribute clients: 10 last month, 10 this month
+        const isLastMonth = i < 10;
+        const joinedDate = isLastMonth ? lastMonthDate : now;
+        const joinedAt = new Date(joinedDate.getTime() - Math.floor(Math.random() * 20) * 24 * 3600000).toISOString();
+
+        const cDoc = await addDoc(collection(db, "clients"), {
+          uid: uid.uid,
+          name: clientNames[i],
+          number: phones[i % phones.length],
+          joinedAt: joinedAt,
+          lastVisit: joinedAt,
+          totalSpent: 0,
+          appointments: [],
+          addedBy: "System Test",
+          email: `${clientNames[i].replace(" ", ".").toLowerCase()}@example.com`,
+          isTestData: true // Marker for cleanup
+        });
+        clientIds.push({ id: cDoc.id, name: clientNames[i], number: phones[i % phones.length] });
+      }
+
+      // 3. Add 60 Appointments (30 last month, 30 this month)
       const statuses = ["confirmed", "pending", "cancelled"];
-      const names = ["Amira Mansour", "Lina Benali", "Sara Ahmed", "Fatima Zohra", "Meriem Kaci", "Zineb Touati", "Karima Brahimi", "Hiba Nour"];
-      const phones = ["0550123456", "0661987654", "0770456123", "0540112233", "0699887766"];
       
       for (let i = 0; i < 60; i++) {
         const service = serviceIds[i % serviceIds.length];
         const randomStatus = statuses[i % 3];
-        const randomName = names[Math.floor(Math.random() * names.length)];
-        const randomPhone = phones[Math.floor(Math.random() * phones.length)];
+        const client = clientIds[i % clientIds.length];
+        
+        const isLastMonth = i < 30;
+        const targetDate = isLastMonth ? lastMonthDate : now;
+        const appointmentDate = new Date(targetDate.getTime() - Math.floor(Math.random() * 25) * 24 * 3600000);
         
         await addDoc(collection(db, "appoinetments"), {
           uid: uid.uid,
-          name: randomName,
-          number: randomPhone,
+          name: client.name,
+          number: client.number,
           service: service.name.toLowerCase(),
           service_ar: service.name_ar,
           serviceId: service.id,
           price: service.price,
           status: randomStatus,
-          date: new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 3600000).toISOString().split('T')[0],
+          date: appointmentDate.toISOString().split('T')[0],
           time: `${Math.floor(Math.random() * 8) + 9}:00`,
-          createdAt: new Date(Date.now() - i * 1000 * 60).toISOString(),
-          wasConfirmed: randomStatus === "confirmed"
+          createdAt: appointmentDate.toISOString(),
+          wasConfirmed: randomStatus === "confirmed",
+          isTestData: true
         });
       }
       
-      showToast("Successfully generated realistic records!", "success");
+      showToast("Generated 20 clients and 60 appointments across 2 months!", "success");
     } catch (err) {
       console.error(err);
       showToast("Generation failed", "error");
@@ -351,21 +388,31 @@ const Settings = () => {
       onConfirm: async () => {
         showToast("Cleaning up data...", "info");
         try {
-          // Delete test appointments
+          // 1. Delete Test Appointments
           const appQuery = query(collection(db, "appoinetments"), where("uid", "==", uid.uid));
           const appSnap = await getDocs(appQuery);
           for (const d of appSnap.docs) {
-            await deleteDoc(doc(db, "appoinetments", d.id));
+            const data = d.data();
+            if (data.isTestData || data.serviceId) {
+              await deleteDoc(doc(db, "appoinetments", d.id));
+            }
           }
 
-          // Delete test services (matching salon names)
-          const salonServiceNames = ["Bridal Makeup", "Classic Haircut & Blowout", "Gel Manicure", "Deep Cleansing Facial", "Balayage Hair Color"];
-          const serQuery = query(collection(db, "services"), where("uid", "==", uid.uid));
-          const serSnap = await getDocs(serQuery);
-          for (const d of serSnap.docs) {
-            if (salonServiceNames.includes(d.data().name)) {
-              await deleteDoc(doc(db, "services", d.id));
+          // 2. Delete Test Clients
+          const clientQuery = query(collection(db, "clients"), where("uid", "==", uid.uid));
+          const clientSnap = await getDocs(clientQuery);
+          for (const d of clientSnap.docs) {
+            const data = d.data();
+            if (data.isTestData || data.addedBy === "System Test") {
+              await deleteDoc(doc(db, "clients", d.id));
             }
+          }
+
+          // 3. Delete Test Services
+          const serviceQuery = query(collection(db, "services"), where("uid", "==", uid.uid));
+          const serviceSnap = await getDocs(serviceQuery);
+          for (const d of serviceSnap.docs) {
+            await deleteDoc(doc(db, "services", d.id));
           }
 
           showToast("Data cleaned successfully!", "success");

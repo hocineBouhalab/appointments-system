@@ -213,7 +213,7 @@ const InfoSection = () => {
       <div className="info" data-aos="fade-up">
         <div className="info-head" data-aos="fade-up">
           <div className="welcome" data-aos="fade-right">
-            <h1>{t('dashboard.welcomeBack', { name: user.displayName })}</h1>
+            <h1>{t('dashboard.welcomeBack', { name: userData?.displayName || user?.displayName })}</h1>
             <p>{t('dashboard.activitySummary')}</p>
           </div>
           <div className="carts">
