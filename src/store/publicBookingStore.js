@@ -23,6 +23,10 @@ const usePublicBookingStore = create((set) => ({
       set({ 
         providerInfo, 
         services,
+        holidays: providerInfo.holidays,
+        slotInterval: providerInfo.slotInterval,
+        capacity: providerInfo.capacity,
+        useFixedInterval: providerInfo.useFixedInterval,
         isLoading: false 
       });
     } catch (err) {

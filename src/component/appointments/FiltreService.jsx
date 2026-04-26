@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import useServiceStore from "../../store/serviceStore";
 import ProSelect from "../ui/ProSelect";
+import { useTranslation } from "react-i18next";
 
 const FiltreService = ({ onSelect }) => {
+  const { t, i18n } = useTranslation();
   const [selectedService, setSelectedService] = useState("All Service");
 
   const services = useServiceStore((state) => state.services);
@@ -13,13 +15,13 @@ const FiltreService = ({ onSelect }) => {
   }, [fetchService]);
 
   const serviceOptions = useMemo(() => {
-    const allOptions = [{ label: "All Service", value: "All Service" }];
+    const allOptions = [{ label: t('appointments.allService'), value: "All Service" }];
     const mappedServices = (services || []).map((service) => ({
-      label: service.name.charAt(0).toUpperCase() + service.name.slice(1),
+      label: i18n.language?.startsWith('ar') && service.name_ar ? service.name_ar : (service.name.charAt(0).toUpperCase() + service.name.slice(1)),
       value: service.name.charAt(0).toUpperCase() + service.name.slice(1),
     }));
     return [...allOptions, ...mappedServices];
-  }, [services]);
+  }, [services, t, i18n.language]);
 
   return (
     <div className="filter-container">

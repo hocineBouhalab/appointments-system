@@ -138,6 +138,22 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
+  updateCapacity: async (uid, capacity) => {
+    try {
+      await analyticsService.updateCapacity(uid, capacity);
+    } catch {
+      console.log("failed to update capacity in store");
+    }
+  },
+
+  updateUseFixedInterval: async (uid, useFixedInterval) => {
+    try {
+      await analyticsService.updateUseFixedInterval(uid, useFixedInterval);
+    } catch {
+      console.log("failed to update useFixedInterval in store");
+    }
+  },
+
   calcMonthlyAppointments: async (appointments, uid) => {
     const date = new Date();
     const month = date.getMonth();

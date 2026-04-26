@@ -188,7 +188,8 @@
     "noServicesFound": "لا توجد خدمات. حاول تعديل فلاتر البحث.",
     "bySchedule": "حسب الجدول",
     "bookings": "حجوزات",
-    "selectService": "اختر خدمة"
+    "selectService": "اختر خدمة",
+    "duration": "مدة الخدمة (دقائق)"
   },
 
   "settings": {
@@ -242,6 +243,10 @@
     "cancelBtn": "إلغاء أو تعليق الاشتراك",
     "bookingInterval": "فرق المواعيد",
     "slotIntervalUpdated": "تم تحديث فرق المواعيد بنجاح",
+    "useFixedInterval": "تفعيل فرق المواعيد الثابت",
+    "intervalModeUpdated": "تم تحديث وضع فرق المواعيد",
+    "capacity": "أقصى عدد للحجوزات المتزامنة (السعة)",
+    "capacityUpdated": "تم تحديث السعة بنجاح",
     "invalidHoursText": "يجب أن يكون لكل يوم عمل وقت بدء صالح قبل وقت النهاية."
   },
 

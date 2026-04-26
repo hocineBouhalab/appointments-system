@@ -111,16 +111,20 @@ const ServiceCard = () => {
             <p className="text-gray-500 text-sm mb-4 overflow-hidden line-clamp-2 break-words leading-relaxed w-full min-h-10">
               {i18n.language?.startsWith('ar') && s.description_ar ? s.description_ar : s.description}
             </p>
-            {/* Price and Time */}
+
+            {/* Price and Duration */}
             <div className="flex items-center gap-4 mb-4">
               <div className="flex items-center text-green-600 font-bold text-base">
                 <span>{formatMoney(s.price, userData?.currency, i18n.language)}</span>
               </div>
-              <div className="flex items-center text-gray-400 text-sm gap-1">
-                <Clock size={16} />
-                <span>{t('services.bySchedule')}</span>
+              <div className="flex items-center text-slate-500 text-sm gap-1 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">
+                <Clock size={14} className="text-blue-500" />
+                <span className="font-semibold">
+                  {s.duration || 30} {t('common.minutes')}
+                </span>
               </div>
             </div>
+
             {/* Footer: Analytics and Toggle */}
             <div className="flex justify-between items-center pt-3 border-t border-gray-100">
               <div className="flex items-center gap-2 text-cyan-500">

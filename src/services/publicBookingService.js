@@ -38,6 +38,8 @@ export const publicBookingService = {
         workingHours: userData.workingHours || {},
         holidays: userData.holidays || [],
         slotInterval: userData.slotInterval || 30,
+        capacity: userData.capacity || 1,
+        useFixedInterval: userData.useFixedInterval ?? true,
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);
@@ -83,10 +85,14 @@ export const publicBookingService = {
       snapshot.forEach((doc) => {
         const data = doc.data();
         if (data.status === "pending" || data.status === "confirmed") {
-          if (data.time) bookedSlots.push(data.time);
+          if (data.time) bookedSlots.push({
+            time: data.time,
+            duration: data.duration || 30, // Fallback if old appointment has no duration
+            serviceId: data.serviceId
+          });
         }
       });
-      
+
       return bookedSlots;
     } catch (err) {
       console.error("Failed to fetch booked slots:", err);

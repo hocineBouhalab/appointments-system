@@ -72,11 +72,14 @@ const BookingPage = () => {
 
   const availableSlots = selectedDate && providerInfo?.workingHours
     ? getAvailableSlots(
-        new Date(`${selectedDate}T00:00:00`),
+        new Date(selectedDate), // Use local date constructor without T00:00:00 to match admin fix
         providerInfo.workingHours,
         providerInfo.holidays || [],
-        bookedSlots.map(time => ({ time })), // Map string to object as expected by utility
-        slotIntervalMinutes
+        bookedSlots,
+        providerInfo.slotInterval || 30,
+        selectedService?.duration || 30,
+        providerInfo.capacity || 1,
+        providerInfo.useFixedInterval ?? true
       )
     : [];
 
@@ -97,6 +100,7 @@ const BookingPage = () => {
       service: selectedService.name,
       service_ar: selectedService.name_ar || selectedService.name,
       price: selectedService.price,
+      duration: selectedService.duration || 30,
       status: "pending", // Default status for online bookings
       notes: t('appointments.publicBookingNote', 'Booked via Public Link')
     };

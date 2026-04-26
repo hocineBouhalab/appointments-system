@@ -38,6 +38,7 @@ const ServiceModal = () => {
     totalBookingCount: 0,
     totalBookingPrice: 0,
     color: "#3b82f6",
+    duration: 30, // Default duration in minutes
   });
 
   const [categoryModul, setCategoryModul] = useState(false);
@@ -76,6 +77,7 @@ const ServiceModal = () => {
         totalBookingCount: 0,
         totalBookingPrice: 0,
         color: "#3b82f6",
+        duration: 30,
       });
     }
   }, [editingService]);
@@ -240,6 +242,23 @@ const ServiceModal = () => {
                 value={service.price}
                 onChange={(e) =>
                   setService({ ...service, price: e.target.value })
+                }
+              />
+            </div>
+
+            {/* Duration */}
+            <div>
+              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                <LayoutGrid size={16} className="text-blue-600" /> {t('services.duration', 'Duration (Minutes)')}
+              </label>
+              <input
+                required
+                type="number"
+                placeholder="30"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                value={service.duration}
+                onChange={(e) =>
+                  setService({ ...service, duration: parseInt(e.target.value) || 0 })
                 }
               />
             </div>

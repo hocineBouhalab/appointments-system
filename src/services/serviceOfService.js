@@ -147,12 +147,12 @@ export const serviceOfService = {
       const myCollection = collection(db, "services");
       const docRef = doc(myCollection, serviceId);
       await updateDoc(docRef, {
-        totalBookingCount: increment(Number(1)),
+        totalBookingCount: increment(1),
         totalBookingPrice: increment(Number(price)),
       });
-      console.log("succesful update", serviceId);
+      console.log("successful update", serviceId);
     } catch (err) {
-      console.log("failed to edite booking service count", err);
+      console.log("failed to edit booking service count", err);
     }
   },
   editeBookingServiceCancel: async (serviceId, price) => {
@@ -160,12 +160,12 @@ export const serviceOfService = {
       const myCollection = collection(db, "services");
       const docRef = doc(myCollection, serviceId);
       await updateDoc(docRef, {
-        totalBookingCount: increment(Number(-1)),
-        totalBookingPrice: increment(Number(-price)),
+        totalBookingCount: increment(-1),
+        totalBookingPrice: increment(-Number(price)),
       });
-      console.log("succesful update", serviceId);
+      console.log("successful decrement", serviceId);
     } catch (err) {
-      console.log("failed to edite booking service count", err);
+      console.log("failed to decrement booking service count", err);
     }
   },
 

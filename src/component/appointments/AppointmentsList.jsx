@@ -70,7 +70,10 @@ const AppointmentsList = () => {
     }
   };
 
-  const handleConfirm = async (id, name, price, serviceId) => {
+  const handleConfirm = async (id, name, price, serviceId, currentStatus) => {
+    // Only increment if it wasn't already confirmed
+    if (currentStatus === "confirmed") return;
+
     await confirmBtn(id, {
       id: id,
       type: "confirmed",
@@ -83,13 +86,14 @@ const AppointmentsList = () => {
       }),
       uid: user.uid,
     });
-    await editeBookingServiceConfirme(
-      serviceId,
-      price,
-    );
+    
+    await editeBookingServiceConfirme(serviceId, price);
   };
 
-  const handleCancel = async (id, name, price, serviceId) => {
+  const handleCancel = async (id, name, price, serviceId, currentStatus) => {
+    // Only decrement if it was confirmed
+    const wasConfirmed = currentStatus === "confirmed";
+
     await cancelBtn(id, {
       id: id,
       type: "cancelled",
@@ -102,10 +106,10 @@ const AppointmentsList = () => {
       }),
       uid: user.uid,
     });
-    await editeBookingServiceCancel(
-      serviceId,
-      price,
-    );
+
+    if (wasConfirmed) {
+      await editeBookingServiceCancel(serviceId, price);
+    }
   };
 
   useEffect(() => {
@@ -252,6 +256,7 @@ const AppointmentsList = () => {
                                 doc.name,
                                 doc.price,
                                 doc.serviceId,
+                                doc.status
                               );
                               setOpenMenuId(null);
                             }}
@@ -266,6 +271,7 @@ const AppointmentsList = () => {
                                 doc.name,
                                 doc.price,
                                 doc.serviceId,
+                                doc.status
                               );
                               setOpenMenuId(null);
                             }}
@@ -282,7 +288,7 @@ const AppointmentsList = () => {
                                 confirmButtonText: t('dashboard.deleteConfirmYes'),
                                 cancelButtonText: t('dashboard.deleteConfirmNo'),
                                 onConfirm: () => {
-                                  deleteAppointment(doc.id);
+                                  deleteAppointment(doc.id, doc.serviceId, doc.price, doc.status);
                                   showToast(t('dashboard.deletedText') || "Appointment deleted", "success");
                                 }
                               });

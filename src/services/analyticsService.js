@@ -206,4 +206,28 @@ export const analyticsService = {
       console.log("Failed to update slot interval", err);
     }
   },
+
+  updateCapacity: async (uid, capacity) => {
+    try {
+      const docRef = doc(db, "users", uid);
+      await updateDoc(docRef, {
+        capacity: Number(capacity),
+      });
+      console.log("Successful update capacity");
+    } catch (err) {
+      console.log("Failed to update capacity", err);
+    }
+  },
+
+  updateUseFixedInterval: async (uid, useFixedInterval) => {
+    try {
+      const docRef = doc(db, "users", uid);
+      await updateDoc(docRef, {
+        useFixedInterval: Boolean(useFixedInterval),
+      });
+      console.log("Successful update useFixedInterval");
+    } catch (err) {
+      console.log("Failed to update useFixedInterval", err);
+    }
+  },
 };

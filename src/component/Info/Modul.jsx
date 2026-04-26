@@ -68,7 +68,7 @@ const Modul = () => {
 
   const selectedDate = value.date || "";
   const selectedDayName = selectedDate
-    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-US", {
+    ? new Date(selectedDate).toLocaleDateString("en-US", {
         weekday: "long",
       })
     : "";
@@ -84,104 +84,112 @@ const Modul = () => {
 
   const availableSlots = useMemo(() => {
     if (!selectedDate || !userData?.workingHours) return [];
-    
+
+    const selectedService = services.find(s => s.id === value.serviceId);
+
+    // Create date with time components set to zero to avoid local day shifting
+    const slotDate = new Date(selectedDate);
+    slotDate.setHours(0, 0, 0, 0);
+
     return getAvailableSlots(
-      new Date(`${selectedDate}T00:00:00`),
+      slotDate,
       userData.workingHours,
       userData.holidays || [],
       data.filter(app => app.date === selectedDate),
-      slotIntervalMinutes
+      userData.slotInterval || 30,
+      selectedService?.duration || 30,
+      userData.capacity || 1,
+      userData.useFixedInterval ?? true
     );
-  }, [selectedDate, userData, data, slotIntervalMinutes]);
+  }, [selectedDate, userData, data, value.serviceId, services]);
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
+    setIsLoading(true);
 
-    const selectedDateTime = new Date(`${value.date}T${value.time}`);
-    const now = new Date();
+    try {
+      const selectedDateTime = new Date(`${value.date}T${value.time}`);
+      const now = new Date();
 
-    if (selectedDateTime < now) {
-      showToast(t('modal.invalidTimeText') || "Cannot pick a past time", "error");
-      return;
+      if (selectedDateTime < now) {
+        showToast(t('modal.invalidTimeText') || "Cannot pick a past time", "error");
+        setIsLoading(false);
+        return;
+      }
+
+      // 1. Basic checks for holiday and closed days
+      if (isSelectedDateHoliday) {
+        showToast(t('modal.holidayText') || "Business is closed on this holiday", "error");
+        setIsLoading(false);
+        return;
+      }
+
+      if (!selectedBusinessHours || selectedBusinessHours.isClosed) {
+        showToast(t('modal.closedText', { day: selectedDayName }) || "Business is closed on this day", "error");
+        setIsLoading(false);
+        return;
+      }
+
+      // 2. Validate time selection
+      if (!value.time) {
+        showToast(t('modal.unavailableSlotText') || "Please select a time slot", "warning");
+        setIsLoading(false);
+        return;
+      }
+
+      if (availableSlots.length > 0 && !availableSlots.includes(value.time)) {
+        showToast(t('modal.unavailableSlotText') || "Please select one of the available time slots", "warning");
+        setIsLoading(false);
+        return;
+      }
+
+      if (value) {
+        const selectedService = services.find(s => s.id === value.serviceId);
+        await addAppointements({
+          ...value,
+          uid: uid?.uid,
+          duration: selectedService?.duration || 30
+        }, uid, {
+          type: "pending",
+          title: t('notifications.newAppointment'),
+          clientName: value.name,
+          amount: value.price,
+          time: new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          icon: "👤",
+          uid: uid?.uid,
+        });
+
+        setIsSuccess(true);
+        showToast(t('appointments.bookingSuccess'), "success");
+        
+        setTimeout(() => {
+          setvalue({
+            date: "",
+            service: "",
+            name: "",
+            email: "",
+            number: "",
+            price: "",
+            time: "",
+            serviceId: "",
+            service_ar: "",
+            status: "pending",
+          });
+          setIsSuccess(false);
+          toggle();
+        }, 2000);
+      }
+    } catch (err) {
+      showToast(t('reports.error') || "Something went wrong", "error");
+    } finally {
+      setIsLoading(false);
     }
-
-    if (userData?.holidays?.includes(value.date)) {
-      showToast(t('modal.holidayText') || "Business is closed on this holiday", "error");
-      return;
-    }
-
-    const dayOfWeek = selectedDateTime.toLocaleDateString("en-US", {
-      weekday: "long",
-    });
-    const businessHours = userData?.workingHours?.[dayOfWeek];
-
-    if (!businessHours || businessHours.isClosed) {
-      showToast(t('modal.closedText', { day: dayOfWeek }) || "Business is closed on this day", "error");
-      return;
-    }
-
-    const [startH, startM] = businessHours.start.split(":").map(Number);
-    const [endH, endM] = businessHours.end.split(":").map(Number);
-    const [selH, selM] = value.time.split(":").map(Number);
-
-    const startTimeInMinutes = startH * 60 + startM;
-    const endTimeInMinutes = endH * 60 + endM;
-    const selectedTimeInMinutes = selH * 60 + selM;
-
-    if (
-      selectedTimeInMinutes < startTimeInMinutes ||
-      selectedTimeInMinutes >= endTimeInMinutes
-    ) {
-      showToast(t('modal.outsideHoursText', { day: dayOfWeek, start: businessHours.start, end: businessHours.end }) || "Time is outside business hours", "error");
-      return;
-    }
-
-    if (availableSlots.length > 0 && !availableSlots.includes(value.time)) {
-      showToast(t('modal.unavailableSlotText') || "This specific slot is not available", "warning");
-      return;
-    }
-
-    const isTimeSlotTaken = data.some((app) => {
-      return (
-        app.date === value.date &&
-        app.time === value.time &&
-        (app.status === "pending" || app.status === "confirmed")
-      );
-    });
-
-    if (isTimeSlotTaken) {
-      showToast(t('modal.conflictText') || "Time slot is already taken", "warning");
-      return;
-    }
-
-    if (value) {
-      await addAppointements({ ...value, uid: uid?.uid }, uid, {
-        type: "pending",
-        title: t('notifications.newAppointment'),
-        clientName: value.name,
-        amount: value.price,
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        icon: "👤",
-        uid: uid?.uid,
-      });
-
-      setvalue({
-        date: "",
-        service: "",
-        name: "",
-        email: "",
-        number: "",
-        price: "",
-        time: "",
-        serviceId: "",
-        service_ar: "",
-        status: "pending",
-      });
-    }
-    toggle();
   };
 
   return (
@@ -195,7 +203,7 @@ const Modul = () => {
         data-aos-delay="80"
       >
         <div className="bg-blue-600 p-6 text-white text-center relative">
-          <button 
+          <button
             onClick={toggle}
             className="absolute right-4 top-4 text-white/80 hover:text-white transition-colors"
           >
@@ -304,7 +312,7 @@ const Modul = () => {
                   </div>
                 )}
               </div>
-              <div>
+              <div className="hidden">
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                   {t('modal.time')}
                 </label>
@@ -312,19 +320,9 @@ const Modul = () => {
                   type="time"
                   className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition text-sm"
                   required
-                  step={slotIntervalMinutes * 60}
+                  value={value.time}
                   onChange={(e) => setvalue({ ...value, time: e.target.value })}
                 />
-                {value.date && (
-                  <p className="mt-1.5 text-[11px] text-slate-500">
-                    {t('modal.agendaFor')} {selectedDayName || "selected day"}{" "}
-                    {selectedBusinessHours?.isClosed
-                      ? `(${t('common.closed')})`
-                      : selectedBusinessHours
-                        ? `(${selectedBusinessHours.start} - ${selectedBusinessHours.end})`
-                        : ""}
-                  </p>
-                )}
               </div>
             </div>
 
@@ -358,11 +356,10 @@ const Modul = () => {
                         key={slot}
                         type="button"
                         onClick={() => setvalue({ ...value, time: slot })}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                          value.time === slot
-                            ? "border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-200"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-700"
-                        }`}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${value.time === slot
+                          ? "border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-200"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-700"
+                          }`}
                       >
                         {slot}
                       </button>
@@ -390,12 +387,36 @@ const Modul = () => {
             </button>
             <button
               type="submit"
-              className="flex-[2] px-4 py-3 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95"
+              disabled={isLoading}
+              className="flex-[2] px-4 py-3 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {t('modal.bookAppointment')}
+              {isLoading ? (
+                <>
+                  <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>{t('common.loading') || "Processing..."}</span>
+                </>
+              ) : t('modal.bookAppointment')}
             </button>
           </div>
         </form>
+
+        {/* Success Overlay */}
+        {isSuccess && (
+          <div className="absolute inset-0 bg-white z-50 flex flex-col items-center justify-center p-6 animate-fade-in text-center">
+            <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-4 animate-bounce">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 className="text-2xl font-bold text-gray-800 mb-2">{t('appointments.bookingSuccess')}</h3>
+            <p className="text-gray-500">
+              {t('appointments.bookingSuccessDesc') || (i18n.language === 'ar' ? "تمت إضافة الموعد بنجاح" : "Appointment added successfully")}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

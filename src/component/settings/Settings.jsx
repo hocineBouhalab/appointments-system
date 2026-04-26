@@ -46,6 +46,8 @@ const Settings = () => {
   const updateWorkingHours = useAnalyticsStore((state) => state.updateWorkingHours);
   const updateHolidays = useAnalyticsStore((state) => state.updateHolidays);
   const updateSlotInterval = useAnalyticsStore((state) => state.updateSlotInterval);
+  const updateCapacity = useAnalyticsStore((state) => state.updateCapacity);
+  const updateUseFixedInterval = useAnalyticsStore((state) => state.updateUseFixedInterval);
 
   const closeNotificationPanel = useNotificationsStore(
     (state) => state.closeNotificationPanel,
@@ -66,12 +68,16 @@ const Settings = () => {
   const [holidays, setHolidays] = useState(user?.holidays || []);
   const [newHoliday, setNewHoliday] = useState("");
   const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
+  const [capacity, setCapacity] = useState(user?.capacity || 1);
+  const [useFixedInterval, setUseFixedInterval] = useState(user?.useFixedInterval ?? true);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (user?.workingHours) setWorkingHours(user.workingHours);
     if (user?.holidays) setHolidays(user.holidays);
     if (user?.slotInterval) setSlotInterval(user.slotInterval);
+    if (user?.capacity) setCapacity(user.capacity);
+    if (user?.useFixedInterval !== undefined) setUseFixedInterval(user.useFixedInterval);
     if (user?.displayName) setEditFullName(user.displayName);
     if (user?.phone) setEditPhone(user.phone);
   }, [user]);
@@ -168,6 +174,24 @@ const Settings = () => {
     if (uid?.uid) {
       await updateSlotInterval(uid.uid, val);
       showToast(t('settings.slotIntervalUpdated') || "Booking interval updated", "success");
+    }
+  };
+
+  const handleCapacityChange = async (value) => {
+    const val = parseInt(value);
+    setCapacity(val);
+    if (uid?.uid) {
+      await updateCapacity(uid.uid, val);
+      showToast(t('settings.capacityUpdated', 'Capacity updated'), "success");
+    }
+  };
+
+  const handleUseFixedIntervalChange = async (value) => {
+    const isFixed = value === "on";
+    setUseFixedInterval(isFixed);
+    if (uid?.uid) {
+      await updateUseFixedInterval(uid.uid, isFixed);
+      showToast(t('settings.intervalModeUpdated', 'Interval mode updated'), "success");
     }
   };
 
@@ -475,23 +499,71 @@ const Settings = () => {
                   <IoTimeOutline />
                 </div>
                 <div className="item-text">
-                  <span className="item-label">{t('settings.bookingInterval', 'Booking Interval')}</span>
+                  <span className="item-label">{t('settings.useFixedInterval', 'Enable Fixed Booking Interval')}</span>
                 </div>
               </div>
               <div className="item-right">
                 <ProSelect
                   options={[
-                    { label: `5 ${t('common.minutes')}`, value: 5 },
-                    { label: `10 ${t('common.minutes')}`, value: 10 },
-                    { label: `15 ${t('common.minutes')}`, value: 15 },
-                    { label: `30 ${t('common.minutes')}`, value: 30 },
-                    { label: `45 ${t('common.minutes')}`, value: 45 },
-                    { label: `60 ${t('common.minutes')}`, value: 60 },
-                    { label: `90 ${t('common.minutes')}`, value: 90 },
-                    { label: `120 ${t('common.minutes')}`, value: 120 },
+                    { label: t('common.on'), value: "on" },
+                    { label: t('common.off'), value: "off" },
                   ]}
-                  value={slotInterval}
-                  onChange={handleSlotIntervalChange}
+                  value={useFixedInterval ? "on" : "off"}
+                  onChange={handleUseFixedIntervalChange}
+                />
+              </div>
+            </div>
+
+            {useFixedInterval && (
+              <div className="profile-card-item">
+                <div className="item-left">
+                  <div className="item-icon">
+                    <IoTimeOutline />
+                  </div>
+                  <div className="item-text">
+                    <span className="item-label">{t('settings.bookingInterval', 'Booking Interval')}</span>
+                  </div>
+                </div>
+                <div className="item-right">
+                  <ProSelect
+                    options={[
+                      { label: `5 ${t('common.minutes')}`, value: 5 },
+                      { label: `10 ${t('common.minutes')}`, value: 10 },
+                      { label: `15 ${t('common.minutes')}`, value: 15 },
+                      { label: `30 ${t('common.minutes')}`, value: 30 },
+                      { label: `45 ${t('common.minutes')}`, value: 45 },
+                      { label: `60 ${t('common.minutes')}`, value: 60 },
+                      { label: `90 ${t('common.minutes')}`, value: 90 },
+                      { label: `120 ${t('common.minutes')}`, value: 120 },
+                    ]}
+                    value={slotInterval}
+                    onChange={handleSlotIntervalChange}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="profile-card-item">
+              <div className="item-left">
+                <div className="item-icon">
+                  <IoBusinessOutline />
+                </div>
+                <div className="item-text">
+                  <span className="item-label">{t('settings.capacity', 'Max Concurrent Bookings (Capacity)')}</span>
+                </div>
+              </div>
+              <div className="item-right">
+                <ProSelect
+                  options={[
+                    { label: "1", value: 1 },
+                    { label: "2", value: 2 },
+                    { label: "3", value: 3 },
+                    { label: "4", value: 4 },
+                    { label: "5", value: 5 },
+                    { label: "10", value: 10 },
+                  ]}
+                  value={capacity}
+                  onChange={handleCapacityChange}
                 />
               </div>
             </div>

@@ -188,7 +188,8 @@
     "noServicesFound": "No services found. Try adjusting your filters.",
     "bySchedule": "By schedule",
     "bookings": "bookings",
-    "selectService": "Select a Service"
+    "selectService": "Select a Service",
+    "duration": "Service Duration (Minutes)"
   },
 
   "settings": {
@@ -238,6 +239,10 @@
     "cancelBtn": "Cancel or Suspend Subscription",
     "bookingInterval": "Booking Interval",
     "slotIntervalUpdated": "Booking interval updated successfully",
+    "useFixedInterval": "Enable Fixed Booking Interval",
+    "intervalModeUpdated": "Interval mode updated successfully",
+    "capacity": "Max Concurrent Bookings (Capacity)",
+    "capacityUpdated": "Capacity updated successfully",
     "supportTitle": "Technical Support",
     "supportDesc": "Have a question or facing an issue? Reach out to our team.",
     "whatsapp": "WhatsApp Support",

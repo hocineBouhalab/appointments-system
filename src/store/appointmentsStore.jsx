@@ -122,13 +122,16 @@ const useAppointmentsStore = create((set, get) => ({
     });
   },
 
-  deleteAppointment: async (docId, serviceid , price) => {
+  deleteAppointment: async (docId, serviceid, price, status) => {
     try {
       await appointmentsService.deleteAppointment(docId);
-      await serviceOfService.editeBookingServiceCancel(serviceid, price);
-      console.log("succesful send docId to delete in service");
+      // Only decrement if the deleted appointment was confirmed
+      if (status === "confirmed") {
+        await serviceOfService.editeBookingServiceCancel(serviceid, price);
+      }
+      console.log("successful delete and conditional counter update");
     } catch (err) {
-      console.log("failed to send docId to delete in service", err);
+      console.log("failed to delete appointment", err);
     }
   },
 

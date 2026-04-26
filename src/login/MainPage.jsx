@@ -209,7 +209,7 @@ const MainPage = () => {
 
         {/* --- 3. Stats Section --- */}
         <section className="max-w-7xl mx-auto px-6 py-10" data-aos="fade-up">
-          <div className="flex flex-wrap justify-center gap-4 sm:gap-8 text-[11px] sm:text-sm font-bold text-emerald-500 mb-10 text-center">
+          <div className="flex flex-wrap justify-center gap-4 sm:gap-8 text-[11px] sm:text-sm font-bold text-emerald-500 text-center">
             <span className="flex items-center gap-1">
               <HiCheckCircle size={18} className="shrink-0" /> {t("landing.badge1")}
             </span>
@@ -221,29 +221,7 @@ const MainPage = () => {
             </span>
           </div>
 
-          <div className="bg-linear-to-r from-slate-400/20 to-slate-400/5 p-4 sm:p-8 rounded-[2.5rem] grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 border border-slate-100 shadow-2xl shadow-slate-200">
-            {[
-              { label: t("landing.stats.revenue"), val: "N/A" },
-              { label: t("landing.stats.clients"), val: "N/A" },
-              { label: t("landing.stats.appointments"), val: "N/A" },
-              { label: t("landing.stats.satisfaction"), val: "N/A%" },
-            ].map((stat, i) => (
-              <div
-                key={i}
-                className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm text-start"
-                data-aos="zoom-in"
-                data-aos-delay={i * 100}
-              >
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
-                  {stat.label}
-                </p>
-                <h3 className="text-xl sm:text-3xl font-black text-slate-800 mb-1">
-                  {stat.val}
-                </h3>
-                <p className="text-[10px] font-bold text-emerald-500">+N/A%</p>
-              </div>
-            ))}
-          </div>
+
         </section>
 
         {/* --- 4. Features Section --- */}

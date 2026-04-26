@@ -1,8 +1,15 @@
 import { useState } from "react";
 import ProSelect from "../ui/ProSelect";
+import { useTranslation } from "react-i18next";
 
 const FiltreStatus = ({ onSelect }) => {
-  const statusOptions = ["All Status", "confirmed", "pending", "cancelled"];
+  const { t } = useTranslation();
+  const statusOptions = [
+    { label: t('appointments.allStatus'), value: "All Status" },
+    { label: t('dashboard.confirmed'), value: "confirmed" },
+    { label: t('dashboard.pending'), value: "pending" },
+    { label: t('dashboard.cancelled'), value: "cancelled" },
+  ];
   const [selectedStatus, setSelectedStatus] = useState("All Status");
 
   return (
