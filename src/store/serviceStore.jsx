@@ -95,13 +95,13 @@ const useServiceStore = create((set, get) => ({
   },
 
   avgPriceServices: (allServices) => {
-    const total = get().total;
-    const servicesFiltred = allServices.filter((ser) => ser.isActive === true);
+    const totalPriceSum = get().total;
+    const servicesCount = allServices.length;
 
     set({
       avrPrice:
-        total > 0 && servicesFiltred?.length > 0
-          ? (total / servicesFiltred.length).toFixed(2)
+        servicesCount > 0
+          ? (totalPriceSum / servicesCount).toFixed(2)
           : 0,
     });
   },

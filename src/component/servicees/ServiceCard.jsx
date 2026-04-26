@@ -5,6 +5,7 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import useUiStore from "../../store/uiStore";
+import useAppointmentsStore from "../../store/appointmentsStore";
 
 const ServiceCard = () => {
   const { t, i18n } = useTranslation();
@@ -19,6 +20,7 @@ const ServiceCard = () => {
   const ToggleService = useServiceStore((state) => state.ToggleService);
 
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const allAppointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ البيانات الكاملة للحسابات
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -130,7 +132,7 @@ const ServiceCard = () => {
               <div className="flex items-center gap-2 text-cyan-500">
                 <TrendingUp size={16} />
                 <span className="text-sm font-medium text-gray-600">
-                  {s.totalBookingCount || 0} {t('services.bookings')}
+                  {allAppointments.filter(app => app.serviceId === s.id || app.service?.toLowerCase() === s.name?.toLowerCase()).length} {t('services.bookings')}
                 </span>
               </div>
 

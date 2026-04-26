@@ -11,20 +11,20 @@ const TopServices = () => {
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
-  const Appointments = useAppointmentsStore((state) => state.Appointments);
-  
+  const Appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
+
   const servicesStats = useMemo(() => {
     if (!services || !Appointments) return [];
-    
+
     return services.map(service => {
-      const serviceAppointments = Appointments.filter(app => 
+      const serviceAppointments = Appointments.filter(app =>
         (app.serviceId === service.id || (app.service || "").toLowerCase() === (service.name || "").toLowerCase()) &&
         app.status === "confirmed"
       );
-      
+
       const totalRevenue = serviceAppointments.reduce((sum, app) => sum + (Number(app.price) || 0), 0);
       const totalCount = serviceAppointments.length;
-      
+
       return {
         ...service,
         totalBookingPrice: totalRevenue,
@@ -52,7 +52,7 @@ const TopServices = () => {
       <div className="ts-list">
         {servicesStats.map((item, index) => {
           const percent = (item.totalBookingPrice / maxServiceRevenu) * 100;
-          
+
           return (
             <div className="ts-row" key={item.id}>
               <div className="ts-row-head">
@@ -61,7 +61,7 @@ const TopServices = () => {
                   <span className="ts-name">{item.name}</span>
                 </div>
                 <div className="ts-right">
-                   <div className="ts-amount">{formatMoney(item.totalBookingPrice, userData?.currency, i18n.language)}</div>
+                  <div className="ts-amount">{formatMoney(item.totalBookingPrice, userData?.currency, i18n.language)}</div>
                   <div className="ts-book">
                     {item.totalBookingCount} {t('reports.bookings', 'bookings')}
                   </div>

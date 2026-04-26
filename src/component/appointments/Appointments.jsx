@@ -9,24 +9,25 @@ import { useTranslation } from "react-i18next";
 
 const Appointments = () => {
   const { t } = useTranslation();
-  const Appointments = useAppointmentsStore((state) => state.Appointments);
+  const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
+  const Appointments = useAppointmentsStore((state) => state.Appointments); // البيانات المرئية للجدول
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const user = useAuthStore((state) => state.user);
-  const confirmed = Appointments.filter((app) => app.status === "confirmed");
-  const pending = Appointments.filter((app) => app.status === "pending");
-  const cancelled = Appointments.filter((app) => app.status === "cancelled");
+  const confirmed = data.filter((app) => app.status === "confirmed");
+  const pending = data.filter((app) => app.status === "pending");
+  const cancelled = data.filter((app) => app.status === "cancelled");
 
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,
   );
 
   useEffect(() => {
-    if (Appointments && user?.uid) {
-      calcMonthlyAppointments(Appointments, user?.uid);
+    if (data && user?.uid) {
+      calcMonthlyAppointments(data, user?.uid);
     } else {
       console.log("data still loading");
     }
-  }, [Appointments]);
+  }, [data]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -45,7 +46,7 @@ const Appointments = () => {
         <div className="carts-appointments ">
           <div className="cart-appointments shadow-lg rounded-xl  ">
             <p>{t('appointments.total')}</p>
-            <h1 className=" text-blue-600 ">{Appointments?.length}</h1>
+            <h1 className=" text-blue-600 ">{data?.length}</h1>
           </div>
           <div className="cart-appointments shadow-lg rounded-xl ">
             <p>{t('appointments.confirmed')}</p>

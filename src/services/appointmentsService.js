@@ -20,8 +20,8 @@ export const appointmentsService = {
     const myCollection = collection(db, "appoinetments");
     // ✅ تم الإصلاح: إزالة orderBy مؤقتاً لتجنب خطأ Index المفقود، مع الحفاظ على limit(50)
     const q = query(
-      myCollection, 
-      where("uid", "==", uid), 
+      myCollection,
+      where("uid", "==", uid),
       orderBy("createdAt", "desc"), // ✅ تفعيل الترتيب لضمان عمل الـ Pagination بشكل صحيح
       limit(50)
     );
@@ -100,5 +100,24 @@ export const appointmentsService = {
     );
     const snapshot = await getDocs(q);
     return snapshot;
+  },
+
+  fetchAllData: (uid, onData) => {
+    const myCollection = collection(db, "appoinetments");
+    // Simplified query to avoid index requirements
+    const q = query(
+      myCollection,
+      where("uid", "==", uid)
+    );
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const data = snapshot.docs
+        .map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }))
+        .filter(d => d.status !== "deleted"); // Client-side filter to avoid composite index
+      onData(data);
+    });
+    return unsubscribe;
   }
 };

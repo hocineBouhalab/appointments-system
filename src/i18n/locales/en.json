@@ -97,7 +97,8 @@
     "selectDate": "Select Date & Time",
     "yourDetails": "Your Details",
     "bookingSuccess": "Booking Successful!",
-    "bookingSuccessDesc": "Your appointment has been sent to the provider and is pending confirmation.",
+    "welcomeWarningTitle": "Important Stability Note",
+    "welcomeWarningDesc": "We have temporarily disabled the delete button to preserve the accuracy of your financial reports and charts. This feature will be available soon with an advanced archiving system.",
     "date": "Date",
     "publicBookingNote": "Booked via Public Link"
   },

@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 
 const Charts = ({ currencySymbol = "$" }) => {
   const { t, i18n } = useTranslation();
-  const appointments = useAppointmentsStore((state) => state.Appointments);
+  const appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات
   const chartReport = useAnalyticsStore((state) => state.chartReport);
 
   const dataForChart = useMemo(() => {
@@ -97,8 +97,8 @@ const Charts = ({ currencySymbol = "$" }) => {
             tick={{ fill: "#94a3b8", fontSize: 11 }}
             tickFormatter={(value) => {
               const formattedValue = value >= 1000 ? (value / 1000).toFixed(1) + "k" : value;
-              return i18n.language?.startsWith('ar') 
-                ? `${currencySymbol} ${formattedValue}` 
+              return i18n.language?.startsWith('ar')
+                ? `${currencySymbol} ${formattedValue}`
                 : `${formattedValue} ${currencySymbol}`;
             }}
             domain={[0, maxRevenue]}
@@ -138,8 +138,8 @@ const CustomTooltip = ({ active, payload, label, currencySymbol = "$", lang = 'e
           {label}
         </p>
         <p className="text-sm font-bold">
-          {lang?.startsWith('ar') 
-            ? `${currencySymbol} ${payload[0].value.toLocaleString()}` 
+          {lang?.startsWith('ar')
+            ? `${currencySymbol} ${payload[0].value.toLocaleString()}`
             : `${payload[0].value.toLocaleString()} ${currencySymbol}`}
         </p>
       </div>

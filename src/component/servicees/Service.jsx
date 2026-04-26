@@ -28,7 +28,7 @@ const Service = () => {
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [categoryFilter, setCategoryFilter] = useState("All Category");
 
-  const appointments = useAppointmentsStore((state) => state.Appointments);
+  const appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
 
   const services = useServiceStore((state) => state.services);

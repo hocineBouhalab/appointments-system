@@ -27,10 +27,12 @@ import useNotificationsStore from "../../store/notificationsStore";
 import useUiStore from "../../store/uiStore";
 import ProSelect from "../ui/ProSelect";
 import { useTranslation } from "react-i18next";
+import { collection, addDoc, getDocs, query, where, deleteDoc, doc } from "firebase/firestore";
+import { db } from "../../firebase";
 
 const Settings = () => {
   const { t, i18n } = useTranslation();
-  const { showToast } = useUiStore();
+  const { showToast, showConfirm } = useUiStore();
   const uid = useAuthStore((state) => state.user);
   const user = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
@@ -229,6 +231,150 @@ const Settings = () => {
 
   const handleCancelPhone = () => {
     setIsEditingPhone(false);
+  };
+
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const generateTestData = async () => {
+    if (!uid?.uid || isGenerating) return;
+    setIsGenerating(true);
+    showToast("Generating Realistic Salon Data...", "info");
+    
+    const salonServices = [
+      { 
+        name: "Bridal Makeup", 
+        name_ar: "مكياج عروس", 
+        price: 15000, 
+        duration: 120, 
+        isActive: true, 
+        category: "Makeup", 
+        description: "Full professional bridal makeup package including lashes and contouring.",
+        description_ar: "باقة مكياج احترافية كاملة للعروس تشمل الرموش والكونتور."
+      },
+      { 
+        name: "Classic Haircut & Blowout", 
+        name_ar: "قص شعر سشوار", 
+        price: 2500, 
+        duration: 45, 
+        isActive: true, 
+        category: "Hair", 
+        description: "Precision haircut followed by a professional blowout for a perfect finish.",
+        description_ar: "قص شعر دقيق متبوع بسشوار احترافي للحصول على لمسة نهائية مثالية."
+      },
+      { 
+        name: "Gel Manicure", 
+        name_ar: "مانيكير جل", 
+        price: 3500, 
+        duration: 60, 
+        isActive: true, 
+        category: "Nails", 
+        description: "Long-lasting gel polish with professional nail shaping and cuticle care.",
+        description_ar: "طلاء جل يدوم طويلاً مع تشكيل احترافي للأظافر وعناية بالبشرة المحيطة."
+      },
+      { 
+        name: "Deep Cleansing Facial", 
+        name_ar: "تنظيف بشرة عميق", 
+        price: 6000, 
+        duration: 90, 
+        isActive: true, 
+        category: "Skincare", 
+        description: "Revitalizing facial treatment including extraction and hydration mask.",
+        description_ar: "علاج منشط للوجه يشمل الاستخراج وقناع الترطيب."
+      },
+      { 
+        name: "Balayage Hair Color", 
+        name_ar: "صبغة بالياج", 
+        price: 12000, 
+        duration: 180, 
+        isActive: true, 
+        category: "Hair", 
+        description: "Hand-painted highlights for a natural, sun-kissed look.",
+        description_ar: "خصلات شعر ملونة يدوياً لمظهر طبيعي جذاب."
+      }
+    ];
+
+    try {
+      // 1. Add Services
+      const serviceIds = [];
+      for (const s of salonServices) {
+        const sDoc = await addDoc(collection(db, "services"), {
+          ...s,
+          uid: uid.uid,
+          createdAt: new Date().toISOString(),
+          totalBookingCount: Math.floor(Math.random() * 30),
+          totalBookingPrice: Math.floor(Math.random() * 100000)
+        });
+        serviceIds.push({ id: sDoc.id, ...s });
+      }
+
+      // 2. Add 60 Appointments
+      const statuses = ["confirmed", "pending", "cancelled"];
+      const names = ["Amira Mansour", "Lina Benali", "Sara Ahmed", "Fatima Zohra", "Meriem Kaci", "Zineb Touati", "Karima Brahimi", "Hiba Nour"];
+      const phones = ["0550123456", "0661987654", "0770456123", "0540112233", "0699887766"];
+      
+      for (let i = 0; i < 60; i++) {
+        const service = serviceIds[i % serviceIds.length];
+        const randomStatus = statuses[i % 3];
+        const randomName = names[Math.floor(Math.random() * names.length)];
+        const randomPhone = phones[Math.floor(Math.random() * phones.length)];
+        
+        await addDoc(collection(db, "appoinetments"), {
+          uid: uid.uid,
+          name: randomName,
+          number: randomPhone,
+          service: service.name.toLowerCase(),
+          service_ar: service.name_ar,
+          serviceId: service.id,
+          price: service.price,
+          status: randomStatus,
+          date: new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 3600000).toISOString().split('T')[0],
+          time: `${Math.floor(Math.random() * 8) + 9}:00`,
+          createdAt: new Date(Date.now() - i * 1000 * 60).toISOString(),
+          wasConfirmed: randomStatus === "confirmed"
+        });
+      }
+      
+      showToast("Successfully generated realistic records!", "success");
+    } catch (err) {
+      console.error(err);
+      showToast("Generation failed", "error");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const clearTestData = async () => {
+    if (!uid?.uid) return;
+    showConfirm({
+      title: i18n.language === 'ar' ? "تنظيف بيانات التجربة" : "Clean Test Data",
+      text: i18n.language === 'ar' ? "هل أنت متأكد من حذف المواعيد والخدمات التي تم توليدها للتجربة؟" : "Are you sure you want to delete the generated test appointments and services?",
+      onConfirm: async () => {
+        showToast("Cleaning up data...", "info");
+        try {
+          // Delete test appointments
+          const appQuery = query(collection(db, "appoinetments"), where("uid", "==", uid.uid));
+          const appSnap = await getDocs(appQuery);
+          for (const d of appSnap.docs) {
+            await deleteDoc(doc(db, "appoinetments", d.id));
+          }
+
+          // Delete test services (matching salon names)
+          const salonServiceNames = ["Bridal Makeup", "Classic Haircut & Blowout", "Gel Manicure", "Deep Cleansing Facial", "Balayage Hair Color"];
+          const serQuery = query(collection(db, "services"), where("uid", "==", uid.uid));
+          const serSnap = await getDocs(serQuery);
+          for (const d of serSnap.docs) {
+            if (salonServiceNames.includes(d.data().name)) {
+              await deleteDoc(doc(db, "services", d.id));
+            }
+          }
+
+          showToast("Data cleaned successfully!", "success");
+        } catch (err) {
+          console.error(err);
+          showToast("Cleanup failed", "error");
+        }
+      }
+    });
   };
 
   useEffect(() => {
@@ -696,7 +842,22 @@ const Settings = () => {
             </div>
           </div>
 
-          <div className="profile-card-list p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="profile-card-list p-4 flex flex-col gap-3">
+            <button 
+              onClick={generateTestData}
+              disabled={isGenerating}
+              className={`w-full p-4 border rounded-2xl transition-all font-bold flex items-center justify-center gap-2 shadow-sm ${isGenerating ? 'bg-slate-50 text-slate-400 border-slate-200' : 'bg-purple-50 hover:bg-purple-100 border-purple-100 text-purple-700'}`}
+            >
+              {isGenerating ? <div className="spinner-small" /> : "🧪"}
+              {i18n.language === 'ar' ? (isGenerating ? "جاري التوليد..." : "توليد بيانات تجربة واقعية (60 موعد)") : (isGenerating ? "Generating..." : "Generate Realistic Test Data (60 Items)")}
+            </button>
+            
+            <button 
+              onClick={clearTestData}
+              className="w-full p-3 bg-rose-50 hover:bg-rose-100 border border-rose-100 rounded-xl transition-all font-bold text-rose-700 flex items-center justify-center gap-2 text-sm"
+            >
+              🗑️ {i18n.language === 'ar' ? "حذف بيانات التجربة وتنظيف الحساب" : "Clean Test Data & Reset Account"}
+            </button>
             {/* WhatsApp Support */}
             <a
               href="https://wa.me/213671704995"

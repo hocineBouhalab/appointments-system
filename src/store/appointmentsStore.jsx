@@ -6,28 +6,38 @@ import { serviceOfService } from "../services/serviceOfService";
 const useAppointmentsStore = create((set, get) => ({
   Appointments: [],
   filteredData: [],
+  allDataForAnalytics: [], // ✅ جديد: لحفظ كل البيانات لغرض الحسابات فقط
   AllAppointmentsCount: 0,
-  lastDoc: null, // ✅ تم الإصلاح: حالة لحفظ آخر مستند للـ Pagination
-  hasMore: true, // ✅ تم الإصلاح: حالة لمعرفة وجود المزيد من البيانات
+  lastDoc: null,
+  hasMore: true,
   Modul: false,
 
   togglemodul: () => set((state) => ({ Modul: !state.Modul })),
 
   fetchAppoint: (uid) => {
     if (!uid) return;
-    const unsub = appointmentsService.fetchAppointments(uid, (data, snapshot) => {
-      // ✅ تم الإصلاح: ترتيب البيانات برمجياً (Client-side) لتجنب الحاجة لـ Index في Firestore
+    
+    // 1. Fetch Paginated UI Data
+    const unsubUI = appointmentsService.fetchAppointments(uid, (data, snapshot) => {
       const sortedData = [...data].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-      
       const lastVisible = snapshot.docs[snapshot.docs.length - 1];
-      set({ 
-        Appointments: sortedData, 
+      set({
+        Appointments: sortedData,
         filteredData: sortedData,
         lastDoc: lastVisible,
         hasMore: data.length === 50
       });
     });
-    return unsub;
+
+    // 2. Fetch ALL Data for Analytics (Counters/Charts)
+    const unsubAnalytics = appointmentsService.fetchAllData(uid, (allData) => {
+      set({ allDataForAnalytics: allData });
+    });
+
+    return () => {
+      unsubUI();
+      unsubAnalytics();
+    };
   },
 
   appointmentsCount: async (uid) => {
@@ -153,7 +163,7 @@ const useAppointmentsStore = create((set, get) => ({
 
       const lastVisible = snapshot.docs[snapshot.docs.length - 1];
       const allData = [...get().Appointments, ...newData];
-      
+
       // ترتيب الكل لضمان الاتساق
       const sortedData = allData.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 

@@ -116,8 +116,7 @@ export const serviceOfService = {
       const myCollection = collection(db, "services");
       const q = query(
         myCollection,
-        where("uid", "==", user.uid),
-        where("isActive", "==", true),
+        where("uid", "==", user.uid)
       );
 
       const unsub = onSnapshot(q, (snapshot) => {
@@ -126,19 +125,17 @@ export const serviceOfService = {
           ...sr.data(),
         }));
 
-        const total = data.reduce((sum, item) => {
-          return sum + Number(item.price);
+        const totalSum = data.reduce((sum, item) => {
+          return sum + Number(item.price || 0);
         }, 0);
 
-        onData(total);
-        console.log(total);
+        onData(totalSum);
       }, (error) => {
         console.error("Firestore error in totalServicesActive:", error);
       });
-      console.log("succes fetch data revenu");
       return unsub;
     } catch (err) {
-      console.log("failed to calc revenu", err);
+      console.log("failed to calc total services price", err);
     }
   },
 

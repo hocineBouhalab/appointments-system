@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 const Chart2 = () => {
   const { t } = useTranslation();
   const chartLines = useAppointmentsStore((state) => state.chartLines);
-  const Appointments = useAppointmentsStore((state) => state.Appointments);
+  const Appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات
 
   const data = useMemo(() => {
     return chartLines().map(d => ({

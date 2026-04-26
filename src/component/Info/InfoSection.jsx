@@ -23,8 +23,8 @@ const InfoSection = () => {
   const toggle = useAppointmentsStore((state) => state.togglemodul);
 
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
-  const data = useAppointmentsStore((state) => state.Appointments);
-  const data2 = useAppointmentsStore((state) => state.filteredData);
+  const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
+  const data2 = useAppointmentsStore((state) => state.filteredData); // القائمة المرئية (المفلترة والمجزأة)
   const user = useAuthStore((state) => state.user);
 
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
@@ -107,16 +107,41 @@ const InfoSection = () => {
       const unsubTrigger = trigger(user.uid);
       const unsubfetchClient = fetchClient(user.uid);
       const unsubTotalRevenu = totalRevenu(user.uid);
+      
+      // Show professional welcome warning immediately once per session
+      const hasSeenWarning = sessionStorage.getItem('nexus_welcome_warning');
+      if (!hasSeenWarning) {
+        showConfirm({
+          title: t('appointments.welcomeWarningTitle'),
+          text: t('appointments.welcomeWarningDesc'),
+          confirmButtonText: t('common.yes'),
+          cancelButtonText: t('common.cancel'),
+          onConfirm: () => {
+            sessionStorage.setItem('nexus_welcome_warning', 'true');
+          },
+        });
+      }
+
       return () => {
         unsubTrigger && unsubTrigger();
         unsubfetchClient && unsubfetchClient();
         unsubTotalRevenu && unsubTotalRevenu();
       };
     }
-  }, [user?.uid]);
+  }, [user?.uid, showConfirm, t]);
 
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const fetchMore = useAppointmentsStore((state) => state.fetchMore);
+  const hasMore = useAppointmentsStore((state) => state.hasMore);
+
+  const handleLoadMore = async () => {
+    setIsLoadingMore(true);
+    await fetchMore(user.uid);
+    setIsLoadingMore(false);
+  };
 
   const editeBookingServiceConfirme = useServiceStore(
     (state) => state.editeBookingServiceConfirme,
@@ -378,34 +403,59 @@ const InfoSection = () => {
                         >
                           {t('common.cancel')}
                         </button>
-                        <button
-                          type="button"
-                          className="edite-item cursor-pointer text-red-600 hover:bg-red-50 transition-all"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            showConfirm({
-                              title: t('dashboard.deleteConfirmTitle'),
-                              text: t('dashboard.deleteConfirmText'),
-                              confirmButtonText: t('dashboard.deleteConfirmYes'),
-                              cancelButtonText: t('dashboard.deleteConfirmNo'),
-                              onConfirm: () => {
-                                deleteAppointment(
-                                  doc.id,
-                                  doc.serviceId,
-                                  doc.price,
-                                );
-                                showToast(t('dashboard.deletedText') || "Deleted", "success");
-                              }
-                            });
-                          }}
-                        >
-                          {t('common.delete')}
-                        </button>
+                        {/* Feature Toggle for Deletion */}
+                        {false ? (
+                          <button
+                            type="button"
+                            className="edite-item cursor-pointer text-red-600 hover:bg-red-50 transition-all"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              showConfirm({
+                                title: t('dashboard.deleteConfirmTitle'),
+                                text: t('dashboard.deleteConfirmText'),
+                                confirmButtonText: t('dashboard.deleteConfirmYes'),
+                                cancelButtonText: t('dashboard.deleteConfirmNo'),
+                                onConfirm: () => {
+                                  deleteAppointment(
+                                    doc.id,
+                                    doc.serviceId,
+                                    doc.price,
+                                  );
+                                  showToast(t('dashboard.deletedText') || "Deleted", "success");
+                                }
+                              });
+                            }}
+                          >
+                            {t('common.delete')}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="edite-item cursor-not-allowed opacity-50 bg-slate-50 text-slate-400"
+                            title="قريباً / Coming Soon"
+                            disabled
+                          >
+                            {t('common.delete')}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
                 </div>
               ))
+            )}
+
+            {hasMore && sortData.length > 0 && (
+              <div className="flex justify-center mt-8 mb-4">
+                <button
+                  onClick={handleLoadMore}
+                  disabled={isLoadingMore}
+                  className="px-8 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all flex items-center gap-2 shadow-sm active:scale-95 disabled:opacity-50"
+                >
+                  {isLoadingMore ? <div className="spinner-small" /> : <BsThreeDots />}
+                  {t('common.loadMore')}
+                </button>
+              </div>
             )}
             {sortData.length === 0 && (
               <div

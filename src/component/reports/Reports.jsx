@@ -26,7 +26,8 @@ const Reports = () => {
   const user = useAuthStore((state) => state.user);
 
   const total = useAnalyticsStore((state) => state.total);
-  const Appointments = useAppointmentsStore((state) => state.Appointments);
+  const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
+  const Appointments = useAppointmentsStore((state) => state.Appointments); // البيانات المرئية للجدول
   const clients = useClientsStore((state) => state.clients);
   const services = useServiceStore((state) => state.services);
 
@@ -74,16 +75,16 @@ const Reports = () => {
 
   useEffect(() => {
     const updateMonthlyAvg = async () => {
-      if (Appointments && user?.uid) {
-        await calcMonthlyAvg(Appointments, user.uid);
+      if (data && user?.uid) {
+        await calcMonthlyAvg(data, user.uid);
       }
     };
     updateMonthlyAvg();
-  }, [Appointments, user]);
+  }, [data, user]);
 
   useEffect(() => {
     const sendMonthlyRevenu = async () => {
-      const Revenu = monthlyRevenu(month, Appointments);
+      const Revenu = monthlyRevenu(month, data);
       console.log(Revenu);
 
       const monthlyKey = `${year}-${month}`;
@@ -93,7 +94,7 @@ const Reports = () => {
       }
     };
     sendMonthlyRevenu();
-  }, [Revenu, total, Appointments]);
+  }, [Revenu, total, data]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -109,10 +110,10 @@ const Reports = () => {
   }, [user, fetchAppoint, fetchClient, totalRevenu]);
 
   useEffect(() => {
-    if (Appointments && total) {
-      getAvgOrderValue(Appointments);
+    if (data && total) {
+      getAvgOrderValue(data);
     }
-  }, [Appointments, total, getAvgOrderValue]);
+  }, [data, total, getAvgOrderValue]);
 
   useEffect(() => {
     if (clients && user?.uid) {
@@ -136,22 +137,22 @@ const Reports = () => {
   }, [clients, userData]);
 
   useEffect(() => {
-    if (Appointments && user?.uid) {
-      calcMonthlyAppointments(Appointments, user?.uid);
+    if (data && user?.uid) {
+      calcMonthlyAppointments(data, user?.uid);
     } else {
       console.log("data still loading");
     }
-  }, [Appointments]);
+  }, [data]);
 
   useEffect(() => {
-    if (Appointments && user?.uid && userData) {
-      calcGrouth(Appointments);
-      calcAppointmentsGrouth(Appointments);
-      calcAvgGrouth(Appointments);
+    if (data && user?.uid && userData) {
+      calcGrouth(data);
+      calcAppointmentsGrouth(data);
+      calcAvgGrouth(data);
     } else {
       console.log("data still loading");
     }
-  }, [Appointments, user?.uid, userData]);
+  }, [data, user?.uid, userData]);
 
   const handleExportPdf = async () => {
     setIsGeneratingPdf(true);
@@ -174,7 +175,7 @@ const Reports = () => {
 
       await generateBusinessReport({
         totalRevenue: total || 0,
-        totalAppointments: Appointments?.length || 0,
+        totalAppointments: data?.length || 0,
         totalClients: clients?.length || 0,
         avgOrderValue: AvgOrderValue || 0,
         grouthPercent,
@@ -183,7 +184,7 @@ const Reports = () => {
         grouthMonthlyAvg,
         currencySymbol,
         services: servicesWithStats || [],
-        appointments: Appointments || [],
+        appointments: data || [],
         userName: user?.displayName || "User",
         t,
         lang: i18n.language,
@@ -240,7 +241,7 @@ const Reports = () => {
             <p>{t('reports.appointments')}</p>
             <LuCalendar className="cart-icn text-blue-600" />
           </div>
-          <h1 className="text-blue-600">{Appointments?.length || 0}</h1>
+          <h1 className="text-blue-600">{data?.length || 0}</h1>
           <h3>
             <span className="text-green-500">
               <GoArrowUpRight className="icn-reports" />

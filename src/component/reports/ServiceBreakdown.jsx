@@ -8,17 +8,17 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 const ServiceBreakdown = () => {
   const { t } = useTranslation();
   const services = useServiceStore((state) => state.services);
-  const Appointments = useAppointmentsStore((state) => state.Appointments);
+  const Appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
 
   const breakdownData = useMemo(() => {
     if (!services || !Appointments) return [];
-    
+
     return services.map(service => {
-      const count = Appointments.filter(app => 
+      const count = Appointments.filter(app =>
         (app.serviceId === service.id || (app.service || "").toLowerCase() === (service.name || "").toLowerCase()) &&
         app.status === "confirmed"
       ).length;
-      
+
       return {
         ...service,
         totalBookingCount: count
@@ -72,7 +72,7 @@ const ServiceBreakdown = () => {
                 className="sb-dot"
                 style={{ backgroundColor: entry.color }}
               />
-              <span className="sb-label">{entry.name.charAt(0).toUpperCase() + entry.name.slice(1) }</span>
+              <span className="sb-label">{entry.name.charAt(0).toUpperCase() + entry.name.slice(1)}</span>
             </div>
           );
         })}
