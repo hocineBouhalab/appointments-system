@@ -20,9 +20,11 @@ import Settings from "./component/settings/Settings";
 import ErrorBoundary from "./component/ErrorBoundary";
 import SuspendedAccount from "./login/SuspendedAccount";
 import useAnalyticsStore from "./store/analyticsStore";
+import { APP_CONFIG } from "./config"; // ✅ استيراد الإعدادات
 
 const MainPage = lazy(() => import("./login/MainPage"));
 const LoginUI = lazy(() => import("./login/Login"));
+const SignUp = lazy(() => import("./login/SignUp")); // ✅ إضافة SignUp
 const InfoSection = lazy(() => import("./component/Info/InfoSection"));
 const Appointments = lazy(
   () => import("./component/appointments/Appointments"),
@@ -129,6 +131,7 @@ function App() {
             <Routes>
               <Route path="/" element={<MainPage />} />
               <Route path="/login" element={<LoginUI />} />
+              {APP_CONFIG.ALLOW_SIGNUP && <Route path="/signup" element={<SignUp />} />} 
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="*" element={<Navigate to="/" replace />} />

@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import useAppointmentsStore from "../store/appointmentsStore";
 import { useTranslation } from "react-i18next";
 import { MdOutlineDashboard } from "react-icons/md";
+import { APP_CONFIG } from "../config"; // ✅ استيراد الإعدادات
 
 const WHATSAPP_NUMBER = "213671704995";
 const WHATSAPP_TRIAL_MSG = (lang) =>
@@ -89,18 +90,26 @@ const MainPage = () => {
                 >
                   {t("landing.signIn")}
                 </Link>
-                <span
-                  className="relative bg-slate-200 text-slate-400 px-6 py-2.5 rounded-full text-sm font-bold flex items-center gap-2 cursor-not-allowed select-none"
-                  title={t("landing.comingSoon")}
-                >
-                  {t("landing.getStarted")}{" "}
-                  <HiArrowRight
-                    className={i18n.language === "ar" ? "rotate-180" : ""}
-                  />
-                  <span className="absolute -top-2 -right-2 bg-amber-400 text-[9px] text-white font-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
-                    {t("landing.comingSoon")}
+                {APP_CONFIG.ALLOW_SIGNUP ? (
+                  <Link
+                    to="/signup"
+                    className="bg-blue-600 text-white px-6 py-2.5 rounded-full text-sm font-bold flex items-center gap-2 hover:bg-blue-700 transition-all"
+                  >
+                    {t("landing.getStarted")}{" "}
+                    <HiArrowRight className={i18n.language === "ar" ? "rotate-180" : ""} />
+                  </Link>
+                ) : (
+                  <span
+                    className="relative bg-slate-200 text-slate-400 px-6 py-2.5 rounded-full text-sm font-bold flex items-center gap-2 cursor-not-allowed select-none"
+                    title={t("landing.comingSoon")}
+                  >
+                    {t("landing.getStarted")}{" "}
+                    <HiArrowRight className={i18n.language === "ar" ? "rotate-180" : ""} />
+                    <span className="absolute -top-2 -right-2 bg-amber-400 text-[9px] text-white font-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-sm">
+                      {t("landing.comingSoon")}
+                    </span>
                   </span>
-                </span>
+                )}
               </div>
 
               {/* Mobile Button */}
@@ -135,12 +144,22 @@ const MainPage = () => {
                 >
                   {t("landing.signIn")}
                 </Link>
-                <span className="bg-slate-200 text-slate-400 py-4 rounded-xl text-center font-bold cursor-not-allowed select-none relative">
-                  {t("landing.getStarted")}
-                  <span className="absolute -top-2 right-4 bg-amber-400 text-[9px] text-white font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    {t("landing.comingSoon")}
+                {APP_CONFIG.ALLOW_SIGNUP ? (
+                  <Link
+                    to="/signup"
+                    className="bg-blue-600 text-white py-4 rounded-xl text-center font-bold"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    {t("landing.getStarted")}
+                  </Link>
+                ) : (
+                  <span className="bg-slate-200 text-slate-400 py-4 rounded-xl text-center font-bold cursor-not-allowed select-none relative">
+                    {t("landing.getStarted")}
+                    <span className="absolute -top-2 right-4 bg-amber-400 text-[9px] text-white font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+                      {t("landing.comingSoon")}
+                    </span>
                   </span>
-                </span>
+                )}
               </div>
             </div>
           )}
@@ -185,17 +204,25 @@ const MainPage = () => {
             data-aos="fade-up"
             data-aos-delay="200"
           >
-            <a
-              href={whatsappTrialLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-linear-to-r from-blue-600 to-cyan-500 text-white px-8 py-3 sm:px-10 sm:py-4 rounded-xl text-base sm:text-lg font-bold shadow-xl shadow-blue-100 flex items-center justify-center gap-2 transition-transform active:scale-95 hover:scale-[1.02] w-fit no-underline"
-            >
-              {t("landing.startFreeTrial")}{" "}
-              <HiArrowRight
-                className={i18n.language === "ar" ? "rotate-180" : ""}
-              />
-            </a>
+            {APP_CONFIG.ALLOW_SIGNUP ? (
+              <Link
+                to="/signup"
+                className="bg-linear-to-r from-blue-600 to-cyan-500 text-white px-8 py-3 sm:px-10 sm:py-4 rounded-xl text-base sm:text-lg font-bold shadow-xl shadow-blue-100 flex items-center justify-center gap-2 transition-transform active:scale-95 hover:scale-[1.02] w-fit no-underline"
+              >
+                {t("landing.startFreeTrial")}{" "}
+                <HiArrowRight className={i18n.language === "ar" ? "rotate-180" : ""} />
+              </Link>
+            ) : (
+              <a
+                href={whatsappTrialLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-linear-to-r from-blue-600 to-cyan-500 text-white px-8 py-3 sm:px-10 sm:py-4 rounded-xl text-base sm:text-lg font-bold shadow-xl shadow-blue-100 flex items-center justify-center gap-2 transition-transform active:scale-95 hover:scale-[1.02] w-fit no-underline"
+              >
+                {t("landing.startFreeTrial")}{" "}
+                <HiArrowRight className={i18n.language === "ar" ? "rotate-180" : ""} />
+              </a>
+            )}
             <a
               href={whatsappContactLink}
               target="_blank"

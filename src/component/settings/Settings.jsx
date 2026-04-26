@@ -242,54 +242,54 @@ const Settings = () => {
     
     const salonServices = [
       { 
-        name: "Bridal Makeup", 
-        name_ar: "مكياج عروس", 
-        price: 15000, 
-        duration: 120, 
+        name: "Classic Beard Trim", 
+        name_ar: "تحديد وقص لحية", 
+        price: 1000, 
+        duration: 30, 
         isActive: true, 
-        category: "Makeup", 
-        description: "Full professional bridal makeup package including lashes and contouring.",
-        description_ar: "باقة مكياج احترافية كاملة للعروس تشمل الرموش والكونتور."
+        category: "Beard", 
+        description: "Professional beard shaping and trimming with straight razor finish.",
+        description_ar: "تشكيل وقص اللحية باحترافية مع لمسة نهائية بالموس."
       },
       { 
-        name: "Classic Haircut & Blowout", 
-        name_ar: "قص شعر سشوار", 
-        price: 2500, 
+        name: "Haircut & Styling", 
+        name_ar: "قص وتصفيف شعر", 
+        price: 1500, 
         duration: 45, 
         isActive: true, 
         category: "Hair", 
-        description: "Precision haircut followed by a professional blowout for a perfect finish.",
-        description_ar: "قص شعر دقيق متبوع بسشوار احترافي للحصول على لمسة نهائية مثالية."
+        description: "Modern or classic haircut followed by professional hair styling.",
+        description_ar: "قصة شعر عصرية أو كلاسيكية متبوعة بتصفيف احترافي."
       },
       { 
-        name: "Gel Manicure", 
-        name_ar: "مانيكير جل", 
-        price: 3500, 
+        name: "Deep Facial Cleanse", 
+        name_ar: "تنظيف بشرة عميق", 
+        price: 3000, 
         duration: 60, 
         isActive: true, 
-        category: "Nails", 
-        description: "Long-lasting gel polish with professional nail shaping and cuticle care.",
-        description_ar: "طلاء جل يدوم طويلاً مع تشكيل احترافي للأظافر وعناية بالبشرة المحيطة."
+        category: "Skincare", 
+        description: "Removing impurities with charcoal mask and steam treatment.",
+        description_ar: "إزالة الشوائب باستخدام قناع الفحم وعلاج بالبخار."
       },
       { 
-        name: "Deep Cleansing Facial", 
-        name_ar: "تنظيف بشرة عميق", 
-        price: 6000, 
+        name: "Traditional Shave", 
+        name_ar: "حلاقة ذقن تقليدية", 
+        price: 1200, 
+        duration: 40, 
+        isActive: true, 
+        category: "Beard", 
+        description: "Hot towel shave with premium shaving cream and aftershave.",
+        description_ar: "حلاقة بالمنشفة الساخنة مع كريم حلاقة فاخر ولوشن ما بعد الحلاقة."
+      },
+      { 
+        name: "Hair Coloring", 
+        name_ar: "صبغة شعر رجالي", 
+        price: 4500, 
         duration: 90, 
         isActive: true, 
-        category: "Skincare", 
-        description: "Revitalizing facial treatment including extraction and hydration mask.",
-        description_ar: "علاج منشط للوجه يشمل الاستخراج وقناع الترطيب."
-      },
-      { 
-        name: "Balayage Hair Color", 
-        name_ar: "صبغة بالياج", 
-        price: 12000, 
-        duration: 180, 
-        isActive: true, 
         category: "Hair", 
-        description: "Hand-painted highlights for a natural, sun-kissed look.",
-        description_ar: "خصلات شعر ملونة يدوياً لمظهر طبيعي جذاب."
+        description: "Full hair coloring or grey blending for a natural look.",
+        description_ar: "صبغ الشعر بالكامل أو إخفاء الشيب لمظهر طبيعي."
       }
     ];
 
@@ -302,17 +302,17 @@ const Settings = () => {
           uid: uid.uid,
           createdAt: new Date().toISOString(),
           totalBookingCount: Math.floor(Math.random() * 30),
-          totalBookingPrice: Math.floor(Math.random() * 100000)
+          totalBookingPrice: Math.floor(Math.random() * 50000)
         });
         serviceIds.push({ id: sDoc.id, ...s });
       }
 
-      // 2. Add 20 Unique Clients
+      // 2. Add 20 Unique Clients (Male Names)
       const clientNames = [
-        "Amira Mansour", "Lina Benali", "Sara Ahmed", "Fatima Zohra", "Meriem Kaci", 
-        "Zineb Touati", "Karima Brahimi", "Hiba Nour", "Yasmine Sediki", "Nour El Houda",
-        "Salima Belkacem", "Rania Amara", "Dounia Batma", "Siham Jaber", "Kenza Farah",
-        "Warda Jazairia", "Ines Abdelli", "Malika Oufkir", "Nadia Taleb", "Souad Massi"
+        "Omar Hamidi", "Yacine Brahimi", "Ahmed Ziane", "Mustafa Bakir", "Karim Benali", 
+        "Mohamed Slimani", "Youcef Belaidi", "Amine Kaci", "Reda Touati", "Sami Mansour",
+        "Walid Guesmi", "Fares Rahmani", "Hichem Abidi", "Sofiane Merbah", "Riad Mahrez",
+        "Abdelkader Taleb", "Nabil Fekir", "Islam Slimani", "Djamel Belmadi", "Zinedine Zidane"
       ];
       const phones = ["0550123456", "0661987654", "0770456123", "0540112233", "0699887766", "0555998877", "0666112233", "0777445566"];
       

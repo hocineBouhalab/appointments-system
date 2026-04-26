@@ -7,6 +7,7 @@ import { HiArrowRight, HiOutlineMail, HiEye, HiEyeOff } from "react-icons/hi";
 import { FaGoogle, FaGithub } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import { MdOutlineDashboard } from "react-icons/md";
+import { APP_CONFIG } from "../config"; // ✅ استيراد الإعدادات
 
 const LoginUI = () => {
   const { t } = useTranslation();
@@ -178,12 +179,21 @@ const LoginUI = () => {
 
           <p className="mt-10 text-center text-[13px] font-bold text-slate-500">
             {t('auth.noAccount')}{" "}
-            <span
-              className="text-slate-400 cursor-not-allowed"
-              title="Coming Soon / قريباً"
-            >
-              {t('auth.createFree')}
-            </span>
+            {APP_CONFIG.ALLOW_SIGNUP ? (
+              <Link
+                to="/signup"
+                className="text-blue-600 hover:underline cursor-pointer"
+              >
+                {t('auth.createFree')}
+              </Link>
+            ) : (
+              <span
+                className="text-slate-400 cursor-not-allowed"
+                title="Coming Soon / قريباً"
+              >
+                {t('auth.createFree')}
+              </span>
+            )}
           </p>
         </div>
       </div>
