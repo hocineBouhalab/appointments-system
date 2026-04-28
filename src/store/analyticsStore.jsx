@@ -250,15 +250,7 @@ const useAnalyticsStore = create((set, get) => ({
   },
 
   calcGrowth: (appointments) => {
-    const rawData = get().userData;
-
-    const userData =
-      Array.isArray(rawData) && rawData.length > 0 ? rawData[0] : null;
-
-    if (!userData || !userData.monthlyRevenu) {
-      console.log("Calculation skipped: monthlyRevenu not found inside Array");
-      return;
-    }
+    if (!appointments) return;
 
     const date = new Date();
     const currentMonth = date.getMonth();
@@ -294,20 +286,17 @@ const useAnalyticsStore = create((set, get) => ({
   },
 
   calcAppointmentsGrowth: (appointments) => {
-    const userData = get().userData;
+    if (!appointments) {
+      console.log("no appointments yet");
+      return;
+    }
 
     const date = new Date();
     const currentYear = date.getFullYear();
     const currentMonth = date.getMonth();
-    console.log(`${currentYear}-${currentMonth}`);
 
     const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
     const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-
-    if (!appointments || userData.length === 0) {
-      console.log("no appointments yet");
-      return;
-    }
 
     const lastMonthAppointments = appointments.filter((app) => {
       return (
@@ -316,22 +305,15 @@ const useAnalyticsStore = create((set, get) => ({
       );
     }).length;
 
-    if (!userData || userData.length === 0) {
-      console.log("no data yet");
-      return;
-    }
-    if (!userData[0]?.monthlyAppointments) {
-      return;
-    }
-    const currentMonthAppointements = get().currentMonthAppointments; // ✅ استخدام الحالة المحلية
+    const currentMonthAppointments = get().currentMonthAppointments; // ✅ استخدام الحالة المحلية
 
     let grouthPercentage = "0.00";
     if (lastMonthAppointments === 0) {
       grouthPercentage =
-        currentMonthAppointements.length > 0 ? "100.00" : "0.00";
+        currentMonthAppointments.length > 0 ? "100.00" : "0.00";
     } else {
       const calcPercentage =
-        ((currentMonthAppointements.length - lastMonthAppointments) /
+        ((currentMonthAppointments.length - lastMonthAppointments) /
           lastMonthAppointments) *
         100;
       grouthPercentage = calcPercentage.toFixed(2);
@@ -341,13 +323,10 @@ const useAnalyticsStore = create((set, get) => ({
   },
 
   calcClientsGrowth: (clients) => {
-    const userData = get().userData;
-
-    if (!userData) {
-      console.log("no data yet");
+    if (!clients) {
+      console.log("no clients yet");
       return;
     }
-    console.log(userData);
 
     const date = new Date();
     const currentYear = date.getFullYear();
@@ -358,19 +337,13 @@ const useAnalyticsStore = create((set, get) => ({
     const lastMonthClients = clients.filter((cl) => {
       return (
         new Date(cl.joinedAt).getMonth() === targetMonth &&
-        new Date(cl.joinedAt).getFullYear === targetYear
+        new Date(cl.joinedAt).getFullYear() === targetYear // ✅ تم الإصلاح: إضافة الأقواس ()
       );
     }).length;
 
-    if (!userData[0]?.monthlyClients) {
-      return;
-    }
-
     const currentMonthlyClients = get().currentMonthClients; // ✅ استخدام الحالة المحلية
-    console.log(currentMonthlyClients);
     
-
-    let grouthPercentage;
+    let grouthPercentage = "0.00";
 
     if (lastMonthClients === 0) {
       grouthPercentage = currentMonthlyClients.length > 0 ? "100.00" : "0.00";
@@ -379,14 +352,13 @@ const useAnalyticsStore = create((set, get) => ({
         ((currentMonthlyClients.length - lastMonthClients) / lastMonthClients) * 100;
       grouthPercentage = calcPercentage.toFixed(2);
     }
+    
     set({ growthMonthClPercent: grouthPercentage });
   },
 
   calcAvgGrowth: (appointments) => {
-    const userData = get().userData;
-
-    if (!userData) {
-      console.log("no data yet");
+    if (!appointments) {
+      console.log("no appointments yet");
       return;
     }
 
@@ -394,30 +366,33 @@ const useAnalyticsStore = create((set, get) => ({
     const month = date.getMonth();
     const year = date.getFullYear();
     const targetMonth = month === 0 ? 11 : month - 1;
-    const targetyear = month === 0 ? year - 1 : year;
+    const targetYear = month === 0 ? year - 1 : year;
 
     const LastfiltredApp = appointments.filter((app) => {
       return (
         new Date(app.date).getMonth() === targetMonth &&
-        new Date(app.date).getFullYear() === targetyear &&
+        new Date(app.date).getFullYear() === targetYear &&
         app.status === "confirmed"
       );
     });
 
-    const finalFiltrage = LastfiltredApp.length === 0 ? [] : LastfiltredApp;
-
-    const LastAvgRevenu = finalFiltrage.reduce((sum, item) => {
+    const LastTotalRevenu = LastfiltredApp.reduce((sum, item) => {
       return sum + Number(item.price);
     }, 0);
 
+    let LastAvg = 0;
+    if (LastfiltredApp.length > 0) {
+      LastAvg = LastTotalRevenu / LastfiltredApp.length; // ✅ تم الإصلاح: حساب المتوسط الحقيقي
+    }
+
     const currentAvg = get().currentMonthAvg; // ✅ استخدام الحالة المحلية
 
-    let avgPersentage;
+    let avgPersentage = "0.00";
 
-    if (LastAvgRevenu === 0) {
+    if (LastAvg === 0) {
       avgPersentage = currentAvg > 0 ? "100.00" : "0.00";
     } else {
-      const calcPersentage = (currentAvg - LastAvgRevenu) / LastAvgRevenu;
+      const calcPersentage = ((currentAvg - LastAvg) / LastAvg) * 100; // ✅ تم الإصلاح: إضافة الضرب في 100
       avgPersentage = calcPersentage.toFixed(2);
     }
 
