@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { appointmentsService } from "../services/appointmentsService";
 import { clientsService } from "../services/clientsService";
 import { serviceOfService } from "../services/serviceOfService";
+import useUiStore from "./uiStore";
 
 const useAppointmentsStore = create((set, get) => ({
   Appointments: [],
@@ -83,6 +84,7 @@ const useAppointmentsStore = create((set, get) => ({
       );
     } catch (error) {
       console.error("Error Adding appointments: ", error);
+      useUiStore.getState().showToast("Failed to add appointment. Please try again.", "error");
       throw error;
     }
   },
@@ -93,6 +95,7 @@ const useAppointmentsStore = create((set, get) => ({
       return true;
     } catch (error) {
       console.log("error faild to update", itemId);
+      useUiStore.getState().showToast("Failed to confirm appointment.", "error");
       throw error;
     }
   },
@@ -103,6 +106,7 @@ const useAppointmentsStore = create((set, get) => ({
       return true;
     } catch (error) {
       console.log("failed to cancel ", itemID);
+      useUiStore.getState().showToast("Failed to cancel appointment.", "error");
       throw error;
     }
   },
@@ -140,8 +144,10 @@ const useAppointmentsStore = create((set, get) => ({
         await serviceOfService.editeBookingServiceCancel(serviceid, price);
       }
       console.log("successful delete and conditional counter update");
+      useUiStore.getState().showToast("Appointment deleted successfully.", "success");
     } catch (err) {
       console.log("failed to delete appointment", err);
+      useUiStore.getState().showToast("Failed to delete appointment.", "error");
     }
   },
 
@@ -175,6 +181,7 @@ const useAppointmentsStore = create((set, get) => ({
       });
     } catch (error) {
       console.error("Error fetching more appointments:", error);
+      useUiStore.getState().showToast("Failed to load more appointments.", "error");
     }
   },
 }));

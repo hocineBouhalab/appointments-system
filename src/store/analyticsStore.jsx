@@ -1,14 +1,15 @@
 import { create } from "zustand";
 import { analyticsService } from "../services/analyticsService";
+import useUiStore from "./uiStore";
 
 const useAnalyticsStore = create((set, get) => ({
   total: 0,
   AvgOrderValue: 0,
   userData: [],
-  grouthPercent: 0,
-  grouthMonthPercent: 0,
-  grouthMonthClPercent: 0,
-  grouthMonthlyAvg: 0,
+  growthPercent: 0,
+  growthMonthPercent: 0,
+  growthMonthClPercent: 0,
+  growthMonthlyAvg: 0,
   currentMonthRevenue: 0, // ✅ جديد: لحفظ الربح المحسوب حالياً
   currentMonthAppointments: [], // ✅ جديد: لحفظ المواعيد المحسوبة حالياً
   currentMonthClients: [], // ✅ جديد: لحفظ العملاء المحسوبين حالياً
@@ -58,6 +59,7 @@ const useAnalyticsStore = create((set, get) => ({
       await analyticsService.updateTotal(key, finalData, uid);
     } catch (err) {
       console.log("failed to send total to service", err);
+      useUiStore.getState().showToast("Failed to update total revenue. Please try again.", "error");
     }
   },
 
@@ -69,88 +71,99 @@ const useAnalyticsStore = create((set, get) => ({
       });
 
       return unsub;
-    } catch {
-      console.log("failed to load total from service");
+    } catch (err) {
+      console.log("failed to load total from service", err);
+      useUiStore.getState().showToast("Failed to load user analytics.", "error");
     }
   },
   
   updateUserDataName : async (uid, newName) => {
     try {
       await analyticsService.updateUserDataName(uid, newName);
-    } catch {
-      console.log("failed to update name in service");
+    } catch (err) {
+      console.log("failed to update name in service", err);
+      useUiStore.getState().showToast("Failed to update name.", "error");
     }
   },
 
   updateUserDataPhone : async (uid, newPhone) => {
     try {
       await analyticsService.updateUserDataPhone(uid, newPhone);
-    } catch {
-      console.log("failed to update phone in service");
+    } catch (err) {
+      console.log("failed to update phone in service", err);
+      useUiStore.getState().showToast("Failed to update phone number.", "error");
     }
   },
 
   updateUserDataLanguage : async (uid, newLanguage) => {
     try {
       await analyticsService.updateUserDataLanguage(uid, newLanguage);
-    } catch {
-      console.log("failed to update language in service");
+    } catch (err) {
+      console.log("failed to update language in service", err);
+      useUiStore.getState().showToast("Failed to update language.", "error");
     }
   },
 
   updateUserDataCurrency : async (uid, newCurrency) => {
     try {
       await analyticsService.updateUserDataCurrency(uid, newCurrency);
-    } catch {
-      console.log("failed to update currency in service");
+    } catch (err) {
+      console.log("failed to update currency in service", err);
+      useUiStore.getState().showToast("Failed to update currency.", "error");
     }
   },
 
   updateUserDataNotifications: async (uid, notificationsEnabled) => {
     try {
       await analyticsService.updateUserDataNotifications(uid, notificationsEnabled);
-    } catch {
-      console.log("failed to update notifications setting in service");
+    } catch (err) {
+      console.log("failed to update notifications setting in service", err);
+      useUiStore.getState().showToast("Failed to update notification settings.", "error");
     }
   },
 
   updateWorkingHours: async (uid, workingHours) => {
     try {
       await analyticsService.updateWorkingHours(uid, workingHours);
-    } catch {
-      console.log("failed to update working hours in store");
+    } catch (err) {
+      console.log("failed to update working hours in store", err);
+      useUiStore.getState().showToast("Failed to update working hours.", "error");
     }
   },
 
   updateHolidays: async (uid, holidays) => {
     try {
       await analyticsService.updateHolidays(uid, holidays);
-    } catch {
-      console.log("failed to update holidays in store");
+    } catch (err) {
+      console.log("failed to update holidays in store", err);
+      useUiStore.getState().showToast("Failed to update holidays.", "error");
     }
   },
 
   updateSlotInterval: async (uid, interval) => {
     try {
       await analyticsService.updateSlotInterval(uid, interval);
-    } catch {
-      console.log("failed to update slot interval in store");
+    } catch (err) {
+      console.log("failed to update slot interval in store", err);
+      useUiStore.getState().showToast("Failed to update slot interval.", "error");
     }
   },
 
   updateCapacity: async (uid, capacity) => {
     try {
       await analyticsService.updateCapacity(uid, capacity);
-    } catch {
-      console.log("failed to update capacity in store");
+    } catch (err) {
+      console.log("failed to update capacity in store", err);
+      useUiStore.getState().showToast("Failed to update capacity.", "error");
     }
   },
 
   updateUseFixedInterval: async (uid, useFixedInterval) => {
     try {
       await analyticsService.updateUseFixedInterval(uid, useFixedInterval);
-    } catch {
-      console.log("failed to update useFixedInterval in store");
+    } catch (err) {
+      console.log("failed to update useFixedInterval in store", err);
+      useUiStore.getState().showToast("Failed to update interval settings.", "error");
     }
   },
 
@@ -169,8 +182,8 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       set({ currentMonthAppointments: filtredData }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentAppointmens(uid, filtredData, key);
-    } catch {
-      console.log("failed to send monthly appointments to service");
+    } catch (err) {
+      console.log("failed to send monthly appointments to service", err);
     }
   },
 
@@ -192,8 +205,8 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       set({ currentMonthClients: filtredClients }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentClients(uid, filtredClients, key);
-    } catch {
-      console.log("failed to send monthly clients to service");
+    } catch (err) {
+      console.log("failed to send monthly clients to service", err);
     }
   },
 
@@ -231,12 +244,12 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       set({ currentMonthAvg: finalAvg }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentAvg(uid, finalAvg, key);
-    } catch {
-      console.log("failed sending avgRevenu to service");
+    } catch (err) {
+      console.log("failed sending avgRevenu to service", err);
     }
   },
 
-  calcGrouth: (appointments) => {
+  calcGrowth: (appointments) => {
     const rawData = get().userData;
 
     const userData =
@@ -277,10 +290,10 @@ const useAnalyticsStore = create((set, get) => ({
       finalPercentage = calcPercentage.toFixed(2);
     }
 
-    set({ grouthPercent: finalPercentage });
+    set({ growthPercent: finalPercentage });
   },
 
-  calcAppointmentsGrouth: (appointments) => {
+  calcAppointmentsGrowth: (appointments) => {
     const userData = get().userData;
 
     const date = new Date();
@@ -324,10 +337,10 @@ const useAnalyticsStore = create((set, get) => ({
       grouthPercentage = calcPercentage.toFixed(2);
     }
 
-    set({ grouthMonthPercent: grouthPercentage });
+    set({ growthMonthPercent: grouthPercentage });
   },
 
-  calcClientsGrouth: (clients) => {
+  calcClientsGrowth: (clients) => {
     const userData = get().userData;
 
     if (!userData) {
@@ -366,10 +379,10 @@ const useAnalyticsStore = create((set, get) => ({
         ((currentMonthlyClients.length - lastMonthClients) / lastMonthClients) * 100;
       grouthPercentage = calcPercentage.toFixed(2);
     }
-    set({ grouthMonthClPercent: grouthPercentage });
+    set({ growthMonthClPercent: grouthPercentage });
   },
 
-  calcAvgGrouth: (appointments) => {
+  calcAvgGrowth: (appointments) => {
     const userData = get().userData;
 
     if (!userData) {
@@ -408,7 +421,7 @@ const useAnalyticsStore = create((set, get) => ({
       avgPersentage = calcPersentage.toFixed(2);
     }
 
-    set({ grouthMonthlyAvg: avgPersentage });
+    set({ growthMonthlyAvg: avgPersentage });
   },
 }));
 

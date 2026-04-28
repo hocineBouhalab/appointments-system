@@ -39,13 +39,13 @@ const Reports = () => {
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
 
-  const calcGrouth = useAnalyticsStore((state) => state.calcGrouth);
-  const grouthPercent = useAnalyticsStore((state) => state.grouthPercent);
-  const calcAppointmentsGrouth = useAnalyticsStore(
-    (state) => state.calcAppointmentsGrouth,
+  const calcGrowth = useAnalyticsStore((state) => state.calcGrowth);
+  const growthPercent = useAnalyticsStore((state) => state.growthPercent);
+  const calcAppointmentsGrowth = useAnalyticsStore(
+    (state) => state.calcAppointmentsGrowth,
   );
-  const grouthMonthAppPercent = useAnalyticsStore(
-    (state) => state.grouthMonthPercent,
+  const growthMonthAppPercent = useAnalyticsStore(
+    (state) => state.growthMonthPercent,
   );
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,
@@ -53,11 +53,11 @@ const Reports = () => {
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currencySymbol = getCurrencySymbol(userData?.currency);
 
-  const grouthMonthClPercent = useAnalyticsStore(
-    (state) => state.grouthMonthClPercent,
+  const growthMonthClPercent = useAnalyticsStore(
+    (state) => state.growthMonthClPercent,
   );
-  const calcClientsGrouth = useAnalyticsStore(
-    (state) => state.calcClientsGrouth,
+  const calcClientsGrowth = useAnalyticsStore(
+    (state) => state.calcClientsGrowth,
   );
 
   const monthlyRevenu = useAnalyticsStore((state) => state.chartReport);
@@ -70,8 +70,8 @@ const Reports = () => {
   let Revenu = monthlyRevenu(month, Appointments);
 
   const calcMonthlyAvg = useAnalyticsStore((state) => state.calcMonthlyAvg);
-  const calcAvgGrouth = useAnalyticsStore((state) => state.calcAvgGrouth);
-  const grouthMonthlyAvg = useAnalyticsStore((state) => state.grouthMonthlyAvg);
+  const calcAvgGrowth = useAnalyticsStore((state) => state.calcAvgGrowth);
+  const growthMonthlyAvg = useAnalyticsStore((state) => state.growthMonthlyAvg);
 
   useEffect(() => {
     const updateMonthlyAvg = async () => {
@@ -132,7 +132,7 @@ const Reports = () => {
 
   useEffect(() => {
     if (clients.length > 0 && userData) {
-      calcClientsGrouth(clients);
+      calcClientsGrowth(clients);
     }
   }, [clients, userData]);
 
@@ -146,9 +146,9 @@ const Reports = () => {
 
   useEffect(() => {
     if (data && user?.uid && userData) {
-      calcGrouth(data);
-      calcAppointmentsGrouth(data);
-      calcAvgGrouth(data);
+      calcGrowth(data);
+      calcAppointmentsGrowth(data);
+      calcAvgGrowth(data);
     } else {
       console.log("data still loading");
     }
@@ -178,10 +178,10 @@ const Reports = () => {
         totalAppointments: data?.length || 0,
         totalClients: clients?.length || 0,
         avgOrderValue: AvgOrderValue || 0,
-        grouthPercent,
-        grouthMonthAppPercent,
-        grouthMonthClPercent,
-        grouthMonthlyAvg,
+        growthPercent,
+        growthMonthAppPercent,
+        growthMonthClPercent,
+        growthMonthlyAvg,
         currencySymbol,
         services: servicesWithStats || [],
         appointments: data || [],
@@ -226,7 +226,7 @@ const Reports = () => {
           <h1 className="text-green-600">{formatMoney(total || 0, userData?.currency, i18n.language)}</h1>
           <h3>
             <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" /> {grouthPercent > 0 && "+"}{grouthPercent}%
+              <GoArrowUpRight className="icn-reports" /> {growthPercent > 0 && "+"}{growthPercent}%
             </span>
             <p>{t('common.vsLastPeriod')}</p>
           </h3>
@@ -245,7 +245,7 @@ const Reports = () => {
           <h3>
             <span className="text-green-500">
               <GoArrowUpRight className="icn-reports" />
-              {grouthMonthAppPercent > 0 && "+"}{grouthMonthAppPercent || 0.00}%
+              {growthMonthAppPercent > 0 && "+"}{growthMonthAppPercent || 0.00}%
             </span>
             <p>{t('common.vsLastPeriod')}</p>
           </h3>
@@ -263,7 +263,7 @@ const Reports = () => {
           <h1 className="text-cyan-400">{clients?.length}</h1>
           <h3>
             <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" />{grouthMonthClPercent > 0 && "+"}{grouthMonthClPercent || 0.00}
+              <GoArrowUpRight className="icn-reports" />{growthMonthClPercent > 0 && "+"}{growthMonthClPercent || 0.00}
               %
             </span>
             <p>{t('common.vsLastPeriod')}</p>
@@ -282,7 +282,7 @@ const Reports = () => {
           <h1 className="text-orange-400">{formatMoney(AvgOrderValue || 0, userData?.currency, i18n.language)}</h1>
           <h3>
             <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" /> {grouthMonthlyAvg > 0 && "+"}{grouthMonthlyAvg || 0.00}%
+              <GoArrowUpRight className="icn-reports" /> {growthMonthlyAvg > 0 && "+"}{growthMonthlyAvg || 0.00}%
             </span>
             <p>{t('common.vsLastPeriod')}</p>
           </h3>

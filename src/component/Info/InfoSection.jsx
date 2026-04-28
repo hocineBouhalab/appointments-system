@@ -42,8 +42,8 @@ const InfoSection = () => {
   const calcNewClients = useClientsStore((state) => state.calcNewClients);
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
-  const calcGrouth = useAnalyticsStore((state) => state.calcGrouth);
-  const grouthPercent = useAnalyticsStore((state) => state.grouthPercent);
+  const calcGrowth = useAnalyticsStore((state) => state.calcGrowth);
+  const growthPercent = useAnalyticsStore((state) => state.growthPercent);
 
   const deleteAppointment = useAppointmentsStore(
     (state) => state.deleteAppointment,
@@ -61,11 +61,11 @@ const InfoSection = () => {
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,
   );
-  const grouthMonthPercent = useAnalyticsStore(
-    (state) => state.grouthMonthPercent,
+  const growthMonthPercent = useAnalyticsStore(
+    (state) => state.growthMonthPercent,
   );
-  const calcAppointmentsGrouth = useAnalyticsStore(
-    (state) => state.calcAppointmentsGrouth,
+  const calcAppointmentsGrowth = useAnalyticsStore(
+    (state) => state.calcAppointmentsGrowth,
   );
   let Revenu = monthlyRevenu(month, data);
 
@@ -97,8 +97,8 @@ const InfoSection = () => {
 
   useEffect(() => {
     if (data && user?.uid && userData) {
-      calcGrouth(data);
-      calcAppointmentsGrouth(data);
+      calcGrowth(data);
+      calcAppointmentsGrowth(data);
     }
   }, [data, user?.uid, userData]);
 
@@ -225,7 +225,7 @@ const InfoSection = () => {
               <div className="card-info">
                 <h4>{t('dashboard.totalAppointments')}</h4>
                 <h1> {data?.length || 0} </h1>
-                <p>{grouthMonthPercent}% {t('common.fromLastMonth')}</p>
+                <p>{growthMonthPercent}% {t('common.fromLastMonth')}</p>
               </div>
               <LuCalendar className="icn-calen" />
             </div>
@@ -267,7 +267,7 @@ const InfoSection = () => {
               <div className="card-info">
                 <h4>{t('dashboard.revenue')}</h4>
                 <h1>{formatMoney(total || 0, userData?.currency, i18n.language)}</h1>
-                <p>{grouthPercent > 0 && "+"}{grouthPercent}% {t('common.growthFromLastMonth')}</p>
+                <p>{growthPercent > 0 && "+"}{growthPercent}% {t('common.growthFromLastMonth')}</p>
               </div>
               <FaDollarSign className="icn-calen" />
             </div>

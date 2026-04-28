@@ -1,5 +1,6 @@
 import { db } from "../firebase";
 import { collection, query, where, getDocs, addDoc, limit } from "firebase/firestore";
+import useUiStore from "../store/uiStore";
 
 export const publicBookingService = {
   // Fetch the business owner's profile info (name, etc.)
@@ -43,6 +44,7 @@ export const publicBookingService = {
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);
+      useUiStore.getState().showToast("Failed to load provider information.", "error");
       throw err; // Throwing so the store can catch the specific message
     }
   },
@@ -64,6 +66,7 @@ export const publicBookingService = {
       }));
     } catch (err) {
       console.error("Failed to fetch public services:", err);
+      useUiStore.getState().showToast("Failed to load services.", "error");
       return [];
     }
   },
@@ -96,6 +99,7 @@ export const publicBookingService = {
       return bookedSlots;
     } catch (err) {
       console.error("Failed to fetch booked slots:", err);
+      useUiStore.getState().showToast("Failed to load available slots.", "error");
       return [];
     }
   },
@@ -159,6 +163,7 @@ export const publicBookingService = {
       return true;
     } catch (err) {
       console.error("Failed to create appointment:", err);
+      useUiStore.getState().showToast("Failed to book appointment. Please try again.", "error");
       return false;
     }
   }
