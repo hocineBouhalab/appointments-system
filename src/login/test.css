@@ -1,10 +1,192 @@
-/* Landing Page Utilities */
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;700;800&display=swap');
 
-/* ── Responsive ── */
-@media (max-width: 768px) {
-  /* Mobile optimizations */
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+  overflow-x: hidden;
 }
 
-@media (max-width: 480px) {
-  /* Small screen optimizations */
+/* Light Mode Mesh Background */
+.mesh-bg-light {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: 
+    radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.08), transparent 60%),
+    radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.05), transparent 50%),
+    radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.03), transparent 50%);
+  animation: aurora-rotate 30s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@keyframes aurora-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Glassmorphism Cards Light */
+.glass-panel-light {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+  transition: all 0.3s ease;
+}
+
+.glass-panel-light:hover {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(37, 99, 235, 0.3);
+  box-shadow: 0 10px 40px rgba(37, 99, 235, 0.1);
+  transform: translateY(-5px);
+}
+
+/* Glow Effects */
+.glow-text-light {
+  text-shadow: 0 0 20px rgba(37, 99, 235, 0.3);
+}
+
+.glow-box-light {
+  box-shadow: 0 0 30px rgba(37, 99, 235, 0.2);
+}
+
+/* Shimmer Effect for Buttons */
+.shimmer-effect {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-effect::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  transform: skewX(-20deg);
+  animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+
+/* Floating Animations for UI Cards */
+.float-1 { animation: float-1 6s ease-in-out infinite; }
+.float-2 { animation: float-2 8s ease-in-out infinite alternate; }
+.float-3 { animation: float-3 7s ease-in-out infinite; }
+
+@keyframes float-1 {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-15px) rotate(2deg); }
+}
+
+@keyframes float-2 {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-10px) scale(1.02); }
+}
+
+@keyframes float-3 {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-10px, -10px); }
+}
+
+/* Red to Green Problem Cards */
+.problem-card {
+  transition: all 0.4s ease;
+}
+.problem-card .icon-wrapper {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  transition: all 0.4s ease;
+}
+.problem-card:hover .icon-wrapper {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  transform: scale(1.1) rotate(5deg);
+}
+
+/* Particles Light */
+.particles-light {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.particle-light {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: rgba(37, 99, 235, 0.2);
+  border-radius: 50%;
+  animation: particle-float 15s infinite linear;
+}
+
+@keyframes particle-float {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+}
+
+/* Timeline Connector Light */
+.timeline-connector-light {
+  position: relative;
+}
+.timeline-connector-light::after {
+  content: '';
+  position: absolute;
+  top: 2rem;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.3), transparent);
+  z-index: -1;
+}
+
+@media (max-width: 768px) {
+  .timeline-connector-light::after {
+    display: none;
+  }
+}
+
+/* FAQ Accordion */
+.faq-answer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease-out, opacity 0.3s ease;
+  opacity: 0;
+}
+.faq-answer.faq-open {
+  max-height: 200px;
+  opacity: 1;
+}
+
+/* Text Gradients */
+.text-gradient-blue {
+  background: linear-gradient(to right, #2563eb, #06b6d4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.text-gradient-gold {
+  background: linear-gradient(to right, #d97706, #f59e0b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
