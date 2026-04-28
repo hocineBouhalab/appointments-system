@@ -73,8 +73,6 @@ const CONTENT = {
     feat2Desc: "ينظم المواعيد حسب مدة كل خدمة تلقائياً ويمنع التداخل.",
     feat3Title: "إدارة الموظفين",
     feat3Desc: "إدارة عدد الكراسي أو الموظفين المتاحين في نفس الوقت.",
-    feat4Title: "تنبيهات تلقائية",
-    feat4Desc: "رسائل تذكير للزبائن قبل الموعد لتقليل الـ No-shows.",
     feat5Title: "دعم العملات الخليجية",
     feat5Desc: "يدعم الريال، الدرهم، والدينار بشكل كامل.",
     feat6Title: "تقارير شاملة",
@@ -97,7 +95,6 @@ const CONTENT = {
     priceFeat2: "عدد غير محدود من المواعيد والزبائن",
     priceFeat3: "عدد غير محدود من الموظفين والخدمات",
     priceFeat4: "لوحة تحكم وتقارير مالية",
-    priceFeat5: "تنبيهات تلقائية للزبائن",
     priceFeat6: "دعم فني على مدار الساعة",
     priceBtn: "ابدأ 4 أيام مجاناً",
     priceCancel: "بدون بطاقة ائتمانية • إلغاء في أي وقت",
@@ -112,8 +109,6 @@ const CONTENT = {
     faq4a: "غير محدود! إضافة أي عدد من الخدمات دون رسوم.",
     faq5q: "هل يمكنني إلغاء اشتراكي؟",
     faq5a: "بالتأكيد، يمكنك الإلغاء في أي لحظة.",
-    faq6q: "كيف يصل التذكير للزبون؟",
-    faq6a: "عبر رسائل الواتساب والـ SMS التلقائية.",
     ctaTitle: "جاهز تريح نفسك من لخبطة المواعيد؟",
     ctaBtn: "ابدأ تجربتك المجانية الآن",
     footerRights: "جميع الحقوق محفوظة."
@@ -160,8 +155,6 @@ const CONTENT = {
     feat2Desc: "Automatically organizes appointments based on service duration.",
     feat3Title: "Staff Management",
     feat3Desc: "Manage available chairs and staff members simultaneously.",
-    feat4Title: "Automated Reminders",
-    feat4Desc: "Send automated reminders to clients to reduce no-shows.",
     feat5Title: "Multi-Currency",
     feat5Desc: "Full support for SAR, AED, and KWD.",
     feat6Title: "Comprehensive Reports",
@@ -184,7 +177,6 @@ const CONTENT = {
     priceFeat2: "Unlimited appointments & clients",
     priceFeat3: "Unlimited staff & services",
     priceFeat4: "Dashboard & financial reports",
-    priceFeat5: "Automated client reminders",
     priceFeat6: "24/7 Premium Support",
     priceBtn: `Start ${TRIAL_DAYS} Days Free`,
     priceCancel: "No credit card required • Cancel anytime",
@@ -199,8 +191,6 @@ const CONTENT = {
     faq4a: "Unlimited! Add as many services as you need for free.",
     faq5q: "Can I cancel my subscription?",
     faq5a: "Absolutely, there are no contracts and you can cancel anytime.",
-    faq6q: "How are clients reminded?",
-    faq6a: "Through automated WhatsApp and SMS messages.",
     ctaTitle: "Ready to end the booking chaos?",
     ctaBtn: "Start Your Free Trial Now",
     footerRights: "All rights reserved."
@@ -239,7 +229,6 @@ const MainPage = () => {
     { icon: <HiOutlineCalendar size={28} />, title: t.feat1Title, desc: t.feat1Desc },
     { icon: <HiOutlineClock size={28} />, title: t.feat2Title, desc: t.feat2Desc },
     { icon: <HiOutlineUserGroup size={28} />, title: t.feat3Title, desc: t.feat3Desc },
-    { icon: <HiOutlineBell size={28} />, title: t.feat4Title, desc: t.feat4Desc },
     { icon: <HiOutlineCurrencyDollar size={28} />, title: t.feat5Title, desc: t.feat5Desc },
     { icon: <HiOutlineChartBar size={28} />, title: t.feat6Title, desc: t.feat6Desc }
   ];
@@ -250,7 +239,6 @@ const MainPage = () => {
     { q: t.faq3q, a: t.faq3a },
     { q: t.faq4q, a: t.faq4a },
     { q: t.faq5q, a: t.faq5a },
-    { q: t.faq6q, a: t.faq6a }
   ];
 
   const ArrowIcon = isEn ? HiArrowRight : HiArrowLeft;
@@ -548,7 +536,6 @@ const MainPage = () => {
                     t.priceFeat2,
                     t.priceFeat3,
                     t.priceFeat4,
-                    t.priceFeat5,
                     t.priceFeat6
                   ].map((feat, i) => (
                     <li key={i} className="flex items-center gap-3 text-slate-700 font-bold">
