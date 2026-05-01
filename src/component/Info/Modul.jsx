@@ -49,7 +49,9 @@ const Modul = () => {
     if (!dateString) return "";
     try {
       const date = new Date(dateString);
-      return new Intl.DateTimeFormat('en-u-ca-islamic-uma-nu-latn', {
+      const locale = i18n.language === 'ar' ? 'ar-SA' : 'en-US';
+      return new Intl.DateTimeFormat(locale, {
+        calendar: 'islamic-umalqura',
         day: 'numeric',
         month: 'long',
         year: 'numeric'

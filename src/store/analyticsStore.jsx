@@ -252,151 +252,133 @@ const useAnalyticsStore = create((set, get) => ({
   calcGrowth: (appointments) => {
     if (!appointments) return;
 
-    const date = new Date();
-    const currentMonth = date.getMonth();
-    const currentYear = date.getFullYear();
-    const currentMonthRevenue = get().currentMonthRevenue; // ✅ استخدام الحالة المحلية بدلاً من الداتابيس
+    const now = new Date();
+    const last30Start = new Date(now);
+    last30Start.setDate(last30Start.getDate() - 30);
+    const prev30Start = new Date(now);
+    prev30Start.setDate(prev30Start.getDate() - 60);
 
-    const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-    const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+    // ✅ إيرادات آخر 30 يوم (المواعيد المؤكدة فقط)
+    const currentRevenue = appointments
+      .filter((app) => {
+        const appDate = new Date(app.date);
+        return appDate >= last30Start && appDate <= now && app.status === "confirmed";
+      })
+      .reduce((sum, item) => sum + (Number(item.price) || 0), 0);
 
-    const filterAppointments = appointments.filter((app) => {
-      const appDate = new Date(app.date);
-      return (
-        appDate.getMonth() === targetMonth &&
-        appDate.getFullYear() === targetYear &&
-        app.status === "confirmed"
-      );
-    });
-
-    const totalLastMonth = filterAppointments.reduce((sum, item) => {
-      return sum + (Number(item.price) || 0);
-    }, 0);
+    // إيرادات الـ 30 يوم اللي قبلها
+    const previousRevenue = appointments
+      .filter((app) => {
+        const appDate = new Date(app.date);
+        return appDate >= prev30Start && appDate < last30Start && app.status === "confirmed";
+      })
+      .reduce((sum, item) => sum + (Number(item.price) || 0), 0);
 
     let finalPercentage = "0.00";
-    if (totalLastMonth === 0) {
-      finalPercentage = currentMonthRevenue > 0 ? "100.00" : "0.00";
+    if (previousRevenue === 0) {
+      finalPercentage = currentRevenue > 0 ? "100.00" : "0.00";
     } else {
-      const calcPercentage =
-        ((currentMonthRevenue - totalLastMonth) / totalLastMonth) * 100;
-      finalPercentage = calcPercentage.toFixed(2);
+      finalPercentage = (((currentRevenue - previousRevenue) / previousRevenue) * 100).toFixed(2);
     }
 
     set({ growthPercent: finalPercentage });
   },
 
   calcAppointmentsGrowth: (appointments) => {
-    if (!appointments) {
-      console.log("no appointments yet");
-      return;
-    }
+    if (!appointments) return;
 
-    const date = new Date();
-    const currentYear = date.getFullYear();
-    const currentMonth = date.getMonth();
+    const now = new Date();
+    const last30Start = new Date(now);
+    last30Start.setDate(last30Start.getDate() - 30);
+    const prev30Start = new Date(now);
+    prev30Start.setDate(prev30Start.getDate() - 60);
 
-    const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-    const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-
-    const lastMonthAppointments = appointments.filter((app) => {
-      return (
-        new Date(app.date).getMonth() === targetMonth &&
-        new Date(app.date).getFullYear() === targetYear
-      );
+    // ✅ عدد مواعيد آخر 30 يوم
+    const currentCount = appointments.filter((app) => {
+      const appDate = new Date(app.date);
+      return appDate >= last30Start && appDate <= now;
     }).length;
 
-    const currentMonthAppointments = get().currentMonthAppointments; // ✅ استخدام الحالة المحلية
+    // عدد مواعيد الـ 30 يوم اللي قبلها
+    const previousCount = appointments.filter((app) => {
+      const appDate = new Date(app.date);
+      return appDate >= prev30Start && appDate < last30Start;
+    }).length;
 
-    let grouthPercentage = "0.00";
-    if (lastMonthAppointments === 0) {
-      grouthPercentage =
-        currentMonthAppointments.length > 0 ? "100.00" : "0.00";
+    let growthPercentage = "0.00";
+    if (previousCount === 0) {
+      growthPercentage = currentCount > 0 ? "100.00" : "0.00";
     } else {
-      const calcPercentage =
-        ((currentMonthAppointments.length - lastMonthAppointments) /
-          lastMonthAppointments) *
-        100;
-      grouthPercentage = calcPercentage.toFixed(2);
+      growthPercentage = (((currentCount - previousCount) / previousCount) * 100).toFixed(2);
     }
 
-    set({ growthMonthPercent: grouthPercentage });
+    set({ growthMonthPercent: growthPercentage });
   },
 
   calcClientsGrowth: (clients) => {
-    if (!clients) {
-      console.log("no clients yet");
-      return;
-    }
+    if (!clients) return;
 
-    const date = new Date();
-    const currentYear = date.getFullYear();
-    const currentMonth = date.getMonth();
-    const targetMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-    const targetYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+    const now = new Date();
+    const last30Start = new Date(now);
+    last30Start.setDate(last30Start.getDate() - 30);
+    const prev30Start = new Date(now);
+    prev30Start.setDate(prev30Start.getDate() - 60);
 
-    const lastMonthClients = clients.filter((cl) => {
-      return (
-        new Date(cl.joinedAt).getMonth() === targetMonth &&
-        new Date(cl.joinedAt).getFullYear() === targetYear // ✅ تم الإصلاح: إضافة الأقواس ()
-      );
+    // ✅ عدد عملاء آخر 30 يوم
+    const currentCount = clients.filter((cl) => {
+      const joinDate = new Date(cl.joinedAt);
+      return joinDate >= last30Start && joinDate <= now;
     }).length;
 
-    const currentMonthlyClients = get().currentMonthClients; // ✅ استخدام الحالة المحلية
-    
-    let grouthPercentage = "0.00";
+    // عدد عملاء الـ 30 يوم اللي قبلها
+    const previousCount = clients.filter((cl) => {
+      const joinDate = new Date(cl.joinedAt);
+      return joinDate >= prev30Start && joinDate < last30Start;
+    }).length;
 
-    if (lastMonthClients === 0) {
-      grouthPercentage = currentMonthlyClients.length > 0 ? "100.00" : "0.00";
+    let growthPercentage = "0.00";
+    if (previousCount === 0) {
+      growthPercentage = currentCount > 0 ? "100.00" : "0.00";
     } else {
-      const calcPercentage =
-        ((currentMonthlyClients.length - lastMonthClients) / lastMonthClients) * 100;
-      grouthPercentage = calcPercentage.toFixed(2);
+      growthPercentage = (((currentCount - previousCount) / previousCount) * 100).toFixed(2);
     }
-    
-    set({ growthMonthClPercent: grouthPercentage });
+
+    set({ growthMonthClPercent: growthPercentage });
   },
 
   calcAvgGrowth: (appointments) => {
-    if (!appointments) {
-      console.log("no appointments yet");
-      return;
-    }
+    if (!appointments) return;
 
-    const date = new Date();
-    const month = date.getMonth();
-    const year = date.getFullYear();
-    const targetMonth = month === 0 ? 11 : month - 1;
-    const targetYear = month === 0 ? year - 1 : year;
+    const now = new Date();
+    const last30Start = new Date(now);
+    last30Start.setDate(last30Start.getDate() - 30);
+    const prev30Start = new Date(now);
+    prev30Start.setDate(prev30Start.getDate() - 60);
 
-    const LastfiltredApp = appointments.filter((app) => {
-      return (
-        new Date(app.date).getMonth() === targetMonth &&
-        new Date(app.date).getFullYear() === targetYear &&
-        app.status === "confirmed"
-      );
+    // ✅ متوسط سعر آخر 30 يوم (المؤكدة فقط)
+    const currentConfirmed = appointments.filter((app) => {
+      const appDate = new Date(app.date);
+      return appDate >= last30Start && appDate <= now && app.status === "confirmed";
     });
+    const currentTotal = currentConfirmed.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+    const currentAvg = currentConfirmed.length > 0 ? currentTotal / currentConfirmed.length : 0;
 
-    const LastTotalRevenu = LastfiltredApp.reduce((sum, item) => {
-      return sum + Number(item.price);
-    }, 0);
+    // متوسط سعر الـ 30 يوم اللي قبلها
+    const previousConfirmed = appointments.filter((app) => {
+      const appDate = new Date(app.date);
+      return appDate >= prev30Start && appDate < last30Start && app.status === "confirmed";
+    });
+    const previousTotal = previousConfirmed.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+    const previousAvg = previousConfirmed.length > 0 ? previousTotal / previousConfirmed.length : 0;
 
-    let LastAvg = 0;
-    if (LastfiltredApp.length > 0) {
-      LastAvg = LastTotalRevenu / LastfiltredApp.length; // ✅ تم الإصلاح: حساب المتوسط الحقيقي
-    }
-
-    const currentAvg = get().currentMonthAvg; // ✅ استخدام الحالة المحلية
-
-    let avgPersentage = "0.00";
-
-    if (LastAvg === 0) {
-      avgPersentage = currentAvg > 0 ? "100.00" : "0.00";
+    let avgPercentage = "0.00";
+    if (previousAvg === 0) {
+      avgPercentage = currentAvg > 0 ? "100.00" : "0.00";
     } else {
-      const calcPersentage = ((currentAvg - LastAvg) / LastAvg) * 100; // ✅ تم الإصلاح: إضافة الضرب في 100
-      avgPersentage = calcPersentage.toFixed(2);
+      avgPercentage = (((currentAvg - previousAvg) / previousAvg) * 100).toFixed(2);
     }
 
-    set({ growthMonthlyAvg: avgPersentage });
+    set({ growthMonthlyAvg: avgPercentage });
   },
 }));
 

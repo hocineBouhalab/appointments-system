@@ -1,0 +1,170 @@
+import React, { useEffect } from "react";
+import "./dailyAppointments.css";
+import useAppointmentsStore from "../../store/appointmentsStore";
+import useAuthStore from "../../store/useAuthStore";
+import useAnalyticsStore from "../../store/analyticsStore";
+import { formatMoney } from "../../services/currencyUtils";
+import { useTranslation } from "react-i18next";
+import { HiOutlineCalendar, HiOutlineClock, HiOutlineMail, HiOutlinePhone } from "react-icons/hi";
+import { MdOutlinePersonOutline } from "react-icons/md";
+import { FaTag } from "react-icons/fa";
+import { IoCashOutline } from "react-icons/io5";
+
+const DailyAppointments = () => {
+  const { t, i18n } = useTranslation();
+  const data = useAppointmentsStore((state) => state.allDataForAnalytics);
+  const trigger = useAppointmentsStore((state) => state.fetchAppoint);
+  const user = useAuthStore((state) => state.user);
+  const userData = useAnalyticsStore((state) => state.userData[0]);
+
+  useEffect(() => {
+    if (user?.uid) {
+      const unsub = trigger(user.uid);
+      return () => unsub && unsub();
+    }
+  }, [user?.uid, trigger]);
+
+  const todayDate = new Date();
+  const todayStr = todayDate.toLocaleDateString("en-CA");
+
+  const todaysAppointments = data?.filter((app) => {
+    return (
+      app.date === todayStr &&
+      (app.status === "confirmed" || app.status === "pending")
+    );
+  }) || [];
+
+  todaysAppointments.sort((a, b) => {
+    return a.time.localeCompare(b.time);
+  });
+
+  return (
+    <div className="daily-appointments-page section p-2 sm:p-6">
+      <div className="head mb-4 sm:mb-6 px-2 sm:px-0">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
+          <HiOutlineCalendar className="text-blue-600" />
+          {i18n.language === 'ar' ? 'المواعيد اليومية' : 'Daily Appointments'}
+        </h1>
+        <p className="text-slate-500 text-xs sm:text-sm mt-1">
+          {i18n.language === 'ar' 
+            ? `مواعيد اليوم: ${todayDate.toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}` 
+            : `Today's Schedule: ${todayDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`}
+        </p>
+      </div>
+
+      <div className="timeline-container bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-sm border border-slate-100 min-h-[60vh] max-w-4xl mx-auto">
+        {todaysAppointments.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-[40vh] text-center">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4 border-2 border-dashed border-slate-200">
+              <HiOutlineCalendar className="text-slate-300 w-6 h-6 sm:w-8 sm:h-8" />
+            </div>
+            <h3 className="text-base sm:text-lg font-bold text-slate-700">
+              {i18n.language === 'ar' ? 'لا توجد مواعيد اليوم' : 'No appointments today'}
+            </h3>
+            <p className="text-slate-400 text-xs sm:text-sm mt-1">
+              {i18n.language === 'ar' ? 'يمكنك أخذ قسط من الراحة!' : 'You can take a break!'}
+            </p>
+          </div>
+        ) : (
+          <div className="timeline mt-2">
+            {todaysAppointments.map((app, index) => {
+              const isLast = index === todaysAppointments.length - 1;
+              return (
+              <div key={app.id || index} className="flex relative timeline-item">
+                
+                {/* الوقت */}
+                <div className="w-14 sm:w-20 shrink-0 text-end pt-2 rtl:pl-2 sm:rtl:pl-3 ltr:pr-2 sm:ltr:pr-3">
+                  <span className="text-sm font-bold text-slate-700">{app.time}</span>
+                </div>
+
+                {/* النقطة والخط العمودي */}
+                <div className="relative flex flex-col items-center shrink-0 w-3 sm:w-4">
+                  <div className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full z-10 border-2 sm:border-[3px] border-white shadow-sm mt-3 shrink-0
+                    ${app.status === 'confirmed' ? 'bg-emerald-500' : 'bg-amber-400'}`} 
+                  />
+                  {!isLast && (
+                    <div className="w-[2px] bg-slate-200 grow -mt-1"></div>
+                  )}
+                </div>
+
+                {/* بطاقة الموعد */}
+                <div className="flex-1 pb-3 sm:pb-5 rtl:pr-2 sm:rtl:pr-4 ltr:pl-2 sm:ltr:pl-4">
+                  <div className={`appointment-card p-3 sm:p-4 rounded-2xl border transition-all hover:shadow-md
+                    ${app.status === 'confirmed' 
+                      ? 'bg-emerald-50/30 border-emerald-100 hover:border-emerald-200' 
+                      : 'bg-amber-50/30 border-amber-100 hover:border-amber-200'}`}
+                  >
+                    <div className="flex justify-between items-start mb-2 sm:mb-3">
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold shrink-0
+                          ${app.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
+                        >
+                          <MdOutlinePersonOutline className="text-lg sm:text-xl" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-slate-800 text-sm sm:text-base">{app.name}</h4>
+                          <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mt-0.5
+                            ${app.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
+                          >
+                            {t(`appointments.${app.status}`)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-black/5">
+                      
+                      {/* معلومات التواصل */}
+                      <div className="flex flex-col gap-1.5 sm:gap-2">
+                        {app.number && (
+                          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-500 font-medium">
+                            <HiOutlinePhone className="text-slate-400 shrink-0" size={12} />
+                            <span dir="ltr">{app.number}</span>
+                          </div>
+                        )}
+                        {app.email && (
+                          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-500 font-medium truncate">
+                            <HiOutlineMail className="text-slate-400 shrink-0" size={12} />
+                            <span className="truncate">{app.email}</span>
+                          </div>
+                        )}
+                        {!app.number && !app.email && (
+                          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-400 italic">
+                            <span>{i18n.language === 'ar' ? 'لا توجد معلومات تواصل' : 'No contact info'}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* معلومات الخدمة */}
+                      <div className="flex flex-col gap-1.5 sm:gap-2 sm:items-end">
+                        <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700">
+                          <FaTag className="text-blue-500 shrink-0" size={11} />
+                          <span className="truncate">
+                            {i18n.language === 'ar' && app.service_ar ? app.service_ar : app.service}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 sm:gap-3 mt-0.5">
+                          <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100 shadow-sm">
+                            <IoCashOutline size={12} />
+                            <span>{formatMoney(app.price, userData?.currency, i18n.language)}</span>
+                          </div>
+                          <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 shadow-sm">
+                            <HiOutlineClock size={12} />
+                            <span>{app.duration || 30} {t('common.minutes')}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )})}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default DailyAppointments;

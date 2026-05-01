@@ -1,0 +1,39 @@
+.daily-appointments-page {
+  animation: fade-in 0.4s ease-out;
+}
+
+.timeline {
+  position: relative;
+}
+
+.timeline-item {
+  position: relative;
+}
+
+.appointment-card {
+  transform-origin: top;
+  animation: slide-down 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Animations for timeline items */
+.timeline-item:nth-child(1) .appointment-card { animation-delay: 0.1s; }
+.timeline-item:nth-child(2) .appointment-card { animation-delay: 0.2s; }
+.timeline-item:nth-child(3) .appointment-card { animation-delay: 0.3s; }
+.timeline-item:nth-child(4) .appointment-card { animation-delay: 0.4s; }
+.timeline-item:nth-child(5) .appointment-card { animation-delay: 0.5s; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

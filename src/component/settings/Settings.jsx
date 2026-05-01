@@ -145,7 +145,9 @@ const Settings = () => {
   const getHijriDate = (dateString) => {
     if (!dateString) return "";
     const date = new Date(dateString);
-    return new Intl.DateTimeFormat('en-u-ca-islamic-uma-nu-latn', {
+    const locale = i18n.language === 'ar' ? 'ar-SA' : 'en-US';
+    return new Intl.DateTimeFormat(locale, {
+      calendar: 'islamic-umalqura',
       day: 'numeric',
       month: 'long',
       year: 'numeric'
@@ -239,55 +241,55 @@ const Settings = () => {
     if (!uid?.uid || isGenerating) return;
     setIsGenerating(true);
     showToast("Generating Realistic Salon Data...", "info");
-    
+
     const salonServices = [
-      { 
-        name: "Classic Beard Trim", 
-        name_ar: "تحديد وقص لحية", 
-        price: 1000, 
-        duration: 30, 
-        isActive: true, 
-        category: "Beard", 
+      {
+        name: "Classic Beard Trim",
+        name_ar: "تحديد وقص لحية",
+        price: 1000,
+        duration: 30,
+        isActive: true,
+        category: "Beard",
         description: "Professional beard shaping and trimming with straight razor finish.",
         description_ar: "تشكيل وقص اللحية باحترافية مع لمسة نهائية بالموس."
       },
-      { 
-        name: "Haircut & Styling", 
-        name_ar: "قص وتصفيف شعر", 
-        price: 1500, 
-        duration: 45, 
-        isActive: true, 
-        category: "Hair", 
+      {
+        name: "Haircut & Styling",
+        name_ar: "قص وتصفيف شعر",
+        price: 1500,
+        duration: 45,
+        isActive: true,
+        category: "Hair",
         description: "Modern or classic haircut followed by professional hair styling.",
         description_ar: "قصة شعر عصرية أو كلاسيكية متبوعة بتصفيف احترافي."
       },
-      { 
-        name: "Deep Facial Cleanse", 
-        name_ar: "تنظيف بشرة عميق", 
-        price: 3000, 
-        duration: 60, 
-        isActive: true, 
-        category: "Skincare", 
+      {
+        name: "Deep Facial Cleanse",
+        name_ar: "تنظيف بشرة عميق",
+        price: 3000,
+        duration: 60,
+        isActive: true,
+        category: "Skincare",
         description: "Removing impurities with charcoal mask and steam treatment.",
         description_ar: "إزالة الشوائب باستخدام قناع الفحم وعلاج بالبخار."
       },
-      { 
-        name: "Traditional Shave", 
-        name_ar: "حلاقة ذقن تقليدية", 
-        price: 1200, 
-        duration: 40, 
-        isActive: true, 
-        category: "Beard", 
+      {
+        name: "Traditional Shave",
+        name_ar: "حلاقة ذقن تقليدية",
+        price: 1200,
+        duration: 40,
+        isActive: true,
+        category: "Beard",
         description: "Hot towel shave with premium shaving cream and aftershave.",
         description_ar: "حلاقة بالمنشفة الساخنة مع كريم حلاقة فاخر ولوشن ما بعد الحلاقة."
       },
-      { 
-        name: "Hair Coloring", 
-        name_ar: "صبغة شعر رجالي", 
-        price: 4500, 
-        duration: 90, 
-        isActive: true, 
-        category: "Hair", 
+      {
+        name: "Hair Coloring",
+        name_ar: "صبغة شعر رجالي",
+        price: 4500,
+        duration: 90,
+        isActive: true,
+        category: "Hair",
         description: "Full hair coloring or grey blending for a natural look.",
         description_ar: "صبغ الشعر بالكامل أو إخفاء الشيب لمظهر طبيعي."
       }
@@ -309,13 +311,13 @@ const Settings = () => {
 
       // 2. Add 20 Unique Clients (Male Names)
       const clientNames = [
-        "Omar Hamidi", "Yacine Brahimi", "Ahmed Ziane", "Mustafa Bakir", "Karim Benali", 
+        "Omar Hamidi", "Yacine Brahimi", "Ahmed Ziane", "Mustafa Bakir", "Karim Benali",
         "Mohamed Slimani", "Youcef Belaidi", "Amine Kaci", "Reda Touati", "Sami Mansour",
         "Walid Guesmi", "Fares Rahmani", "Hichem Abidi", "Sofiane Merbah", "Riad Mahrez",
         "Abdelkader Taleb", "Nabil Fekir", "Islam Slimani", "Djamel Belmadi", "Zinedine Zidane"
       ];
       const phones = ["0550123456", "0661987654", "0770456123", "0540112233", "0699887766", "0555998877", "0666112233", "0777445566"];
-      
+
       const clientIds = [];
       const now = new Date();
       const lastMonthDate = new Date();
@@ -344,16 +346,16 @@ const Settings = () => {
 
       // 3. Add 60 Appointments (30 last month, 30 this month)
       const statuses = ["confirmed", "pending", "cancelled"];
-      
+
       for (let i = 0; i < 60; i++) {
         const service = serviceIds[i % serviceIds.length];
         const randomStatus = statuses[i % 3];
         const client = clientIds[i % clientIds.length];
-        
+
         const isLastMonth = i < 30;
         const targetDate = isLastMonth ? lastMonthDate : now;
         const appointmentDate = new Date(targetDate.getTime() - Math.floor(Math.random() * 25) * 24 * 3600000);
-        
+
         await addDoc(collection(db, "appoinetments"), {
           uid: uid.uid,
           name: client.name,
@@ -370,7 +372,7 @@ const Settings = () => {
           isTestData: true
         });
       }
-      
+
       showToast("Generated 20 clients and 60 appointments across 2 months!", "success");
     } catch (err) {
       console.error(err);
@@ -496,7 +498,7 @@ const Settings = () => {
                   </div>
                 </div>
                 <div className="item-right item-value-actions">
-                  <span className="item-value">{user?.displayName}</span>
+                  <span className="item-value"><bdi>{user?.displayName}</bdi></span>
                   <button
                     type="button"
                     className="edit-btn"
@@ -517,7 +519,9 @@ const Settings = () => {
                   <span className="item-label">{t('settings.email')}</span>
                 </div>
               </div>
-              <span className="item-value">{user?.email}</span>
+              <div className="item-right">
+                <span className="item-value"><bdi>{user?.email}</bdi></span>
+              </div>
             </div>
 
             {isEditingPhone ? (
@@ -560,7 +564,7 @@ const Settings = () => {
                   </div>
                 </div>
                 <div className="item-right item-value-actions">
-                  <span className="item-value">{user?.phone || t('settings.notProvided')}</span>
+                  <span className="item-value"><bdi>{user?.phone || t('settings.notProvided')}</bdi></span>
                   <button
                     type="button"
                     className="edit-btn"
@@ -572,18 +576,6 @@ const Settings = () => {
               </div>
             )}
 
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoShieldCheckmarkOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">{t('settings.role')}</span>
-                </div>
-              </div>
-              <span className="item-value">{user?.role}</span>
-            </div>
-
             <div className="profile-card-item last-item">
               <div className="item-left">
                 <div className="item-icon">
@@ -593,7 +585,9 @@ const Settings = () => {
                   <span className="item-label">{t('settings.company')}</span>
                 </div>
               </div>
-              <span className="item-value">Nexus Technologies</span>
+              <div className="item-right">
+                <span className="item-value"><bdi>Nexus Technologies</bdi></span>
+              </div>
             </div>
           </div>
         </div>
@@ -890,7 +884,7 @@ const Settings = () => {
           </div>
 
           <div className="profile-card-list p-4 flex flex-col gap-3">
-            <button 
+            <button
               onClick={generateTestData}
               disabled={isGenerating}
               className={`w-full p-4 border rounded-2xl transition-all font-bold flex items-center justify-center gap-2 shadow-sm ${isGenerating ? 'bg-slate-50 text-slate-400 border-slate-200' : 'bg-purple-50 hover:bg-purple-100 border-purple-100 text-purple-700'}`}
@@ -898,8 +892,8 @@ const Settings = () => {
               {isGenerating ? <div className="spinner-small" /> : "🧪"}
               {i18n.language === 'ar' ? (isGenerating ? "جاري التوليد..." : "توليد بيانات تجربة واقعية (60 موعد)") : (isGenerating ? "Generating..." : "Generate Realistic Test Data (60 Items)")}
             </button>
-            
-            <button 
+
+            <button
               onClick={clearTestData}
               className="w-full p-3 bg-rose-50 hover:bg-rose-100 border border-rose-100 rounded-xl transition-all font-bold text-rose-700 flex items-center justify-center gap-2 text-sm"
             >

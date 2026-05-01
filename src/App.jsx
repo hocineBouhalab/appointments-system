@@ -29,6 +29,9 @@ const InfoSection = lazy(() => import("./component/Info/InfoSection"));
 const Appointments = lazy(
   () => import("./component/appointments/Appointments"),
 );
+const DailyAppointments = lazy(
+  () => import("./component/appointments/DailyAppointments"),
+);
 const Clients = lazy(() => import("./component/clients/Clients"));
 const ClientPage = lazy(
   () => import("./component/clients/clientPage/ClientPage"),
@@ -164,6 +167,14 @@ function App() {
                     element={
                       <>
                         <Appointments /> {status && <Modul />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/daily-appointments"
+                    element={
+                      <>
+                        <DailyAppointments /> {status && <Modul />}
                       </>
                     }
                   />

@@ -496,7 +496,8 @@
 /* ── Custom Select ── */
 .select-wrapper {
   display: inline-flex;
-  width: 100%;
+  width: auto;
+  min-width: 120px;
   position: relative;
 }
 
@@ -542,19 +543,22 @@
     padding: 0.75rem;
   }
 
-  .profile-card-head,
-  .profile-card-item {
+  .profile-card-head {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  .profile-card-head {
-    padding: 1.25rem;
+  .profile-card-item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 1rem 1.25rem;
+    gap: 0.5rem;
   }
 
-  .profile-card-item {
-    padding: 1rem 1.25rem;
-    gap: 0.75rem;
+  .profile-card-head {
+    padding: 1.25rem;
   }
 
   .profile-card-icon {
@@ -562,15 +566,29 @@
     height: 50px;
   }
 
+  .item-icon {
+    display: none;
+  }
+
+  .item-left {
+    flex-shrink: 0;
+  }
+
+  .item-label {
+    font-size: 0.82rem;
+  }
+
   .item-right {
     min-width: unset;
-    width: 100%;
-    justify-content: flex-start;
+    width: auto;
+    justify-content: flex-end;
   }
 
   .item-value {
-    text-align: start;
+    text-align: end;
     white-space: normal;
+    font-size: 0.82rem;
+    word-break: break-all;
   }
 
   /* Working Hours */
@@ -598,7 +616,7 @@
   }
 
   .time-input {
-    width: 90px;
+    width: 110px;
     font-size: 0.85rem;
     padding: 0.4rem 0.6rem;
   }
@@ -716,6 +734,6 @@
   }
 
   .time-input {
-    width: 80px;
+    width: 105px;
   }
 }

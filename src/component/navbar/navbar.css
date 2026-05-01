@@ -366,9 +366,11 @@
   }
 
   .logout-icn {
-    font-size: 17px;
+    font-size: 16px;
     margin-inline-start: 4px;
-    padding: 4px;
+    padding: 6px;
+    width: 32px;
+    height: 32px;
   }
 
   .warning {

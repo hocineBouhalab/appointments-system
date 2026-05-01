@@ -19,7 +19,7 @@ const Sidebar = () => {
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
   const isActive = (path) => location.pathname === path;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const userData = useAnalyticsStore((state) => state.userData);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
@@ -82,6 +82,13 @@ const Sidebar = () => {
                 <Link to="/appointments" className={`a ${sidestatus && "hiddd"} ${isActive('/appointments') ? "active" : ""}`}>
                   <CiCalendar className="icn-link" />
                   <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.appointments')}</span>
+                </Link>
+              </div>
+
+              <div className="link">
+                <Link to="/daily-appointments" className={`a ${sidestatus && "hiddd"} ${isActive('/daily-appointments') ? "active" : ""}`}>
+                  <CiCalendar className="icn-link" />
+                  <span className={`${sidestatus && "hid-link"}`}>{i18n.language === 'ar' ? 'المواعيد اليومية' : 'Daily Schedule'}</span>
                 </Link>
               </div>
 
