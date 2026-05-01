@@ -1,12 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, lazy, Suspense } from "react";
 import "./reports.css";
 import { GoPeople, GoArrowUpRight } from "react-icons/go";
 import { FaDollarSign } from "react-icons/fa6";
 import { LuCalendar, LuChartColumn, LuDownload } from "react-icons/lu";
-import Charts from "./Charts";
-import Chart2 from "./Charts2";
-import TopServices from "./TopServices";
-import ServiceBreakdown from "./ServiceBreakdown";
+const Charts = lazy(() => import("./Charts"));
+const Chart2 = lazy(() => import("./Charts2"));
+const TopServices = lazy(() => import("./TopServices"));
+const ServiceBreakdown = lazy(() => import("./ServiceBreakdown"));
+
+const ChartFallback = () => (
+  <div className="w-full min-h-[300px] h-full bg-slate-50/50 rounded-2xl border border-slate-100 flex items-center justify-center animate-pulse">
+    <div className="w-8 h-8 rounded-full border-2 border-slate-300 border-t-blue-500 animate-spin"></div>
+  </div>
+);
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useClientsStore from "../../store/clientsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
@@ -291,10 +297,14 @@ const Reports = () => {
 
       <div className="charts-reports" data-aos="fade-up">
         <div className="chart-report" data-aos="fade-up" data-aos-delay="100">
-          <Charts currencySymbol={currencySymbol} />
+          <Suspense fallback={<ChartFallback />}>
+            <Charts currencySymbol={currencySymbol} />
+          </Suspense>
         </div>
         <div className="chart-report" data-aos="fade-up" data-aos-delay="200">
-          <Chart2 />
+          <Suspense fallback={<ChartFallback />}>
+            <Chart2 />
+          </Suspense>
         </div>
       </div>
 
@@ -303,13 +313,17 @@ const Reports = () => {
           className="service-report breakdown w-[40%] "
           data-aos="fade-right"
         >
-          <ServiceBreakdown />
+          <Suspense fallback={<ChartFallback />}>
+            <ServiceBreakdown />
+          </Suspense>
         </div>
         <div
           className="service-report top-services w-[58%] "
           data-aos="fade-left"
         >
-          <TopServices />
+          <Suspense fallback={<ChartFallback />}>
+            <TopServices />
+          </Suspense>
         </div>
       </div>
     </div>
