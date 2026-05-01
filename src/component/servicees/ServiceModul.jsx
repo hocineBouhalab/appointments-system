@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
-import { X, DollarSign, Tag, FileText, LayoutGrid } from "lucide-react";
+import { X, Banknote, Tag, FileText, LayoutGrid } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
 import useAuthStore from "../../store/useAuthStore";
 import { IoIosAddCircleOutline } from "react-icons/io";
@@ -15,7 +15,8 @@ const ServiceModal = () => {
   const addService = useServiceStore((state) => state.addService);
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
+  const currency = useAnalyticsStore((state) => state.currency);
+  const currencySymbol = getCurrencySymbol(currency);
   const category = useServiceStore((state) => state.category);
   const fetchCategory = useServiceStore((state) => state.fetchCategory);
   const editingService = useServiceStore((state) => state.editingService);
@@ -232,7 +233,9 @@ const ServiceModal = () => {
             {/* Price */}
             <div>
               <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                <DollarSign size={16} className="text-blue-600" /> {t('services.price')} ({currencySymbol})
+                <span className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-sm border border-blue-100">
+                  {currencySymbol}
+                </span> {t('services.price')} ({currencySymbol})
               </label>
               <input
                 required

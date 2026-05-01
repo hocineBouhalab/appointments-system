@@ -19,9 +19,9 @@ export const generateBusinessReport = async ({
   // ✅ تم الإصلاح: استبدال منطق jsPDF بـ window.print() لدعم الخطوط العربية و RTL بشكل كامل
   const isRtl = lang?.startsWith('ar');
   const dir = isRtl ? 'rtl' : 'ltr';
-  
+
   const printWindow = window.open('', '_blank');
-  
+
   if (!printWindow) {
     alert(t('reports.popupBlocked') || "Please allow popups to export PDF");
     return;
@@ -232,7 +232,7 @@ export const generateBusinessReport = async ({
               </tr>
             </thead>
             <tbody>
-              ${services.filter(s => (s.totalBookingCount || 0) > 0).sort((a,b) => b.totalBookingCount - a.totalBookingCount).slice(0, 8).map(s => `
+              ${services.filter(s => (s.totalBookingCount || 0) > 0).sort((a, b) => b.totalBookingCount - a.totalBookingCount).slice(0, 8).map(s => `
                 <tr>
                   <td style="font-weight: 700;">${lang?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}</td>
                   <td>${s.totalBookingCount}</td>
@@ -290,7 +290,7 @@ export const generateBusinessReport = async ({
     </body>
     </html>
   `;
-  
+
   printWindow.document.write(htmlContent);
   printWindow.document.close();
 };

@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
-import { formatMoney } from "../../services/currencyUtils";
-import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages } from "react-icons/lu";
+import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
+import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote } from "react-icons/lu";
 import "./booking.css";
 import { getAvailableSlots } from "../../services/timeUtils";
 
@@ -182,7 +182,8 @@ const BookingPage = () => {
                         <h3 className="font-semibold text-slate-800">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</h3>
                         <p className="text-sm text-slate-500 line-clamp-1">{i18n.language?.startsWith('ar') && srv.description_ar ? srv.description_ar : srv.description}</p>
                       </div>
-                      <div className="font-bold text-blue-600 shrink-0">
+                      <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}</span>
                         {formatPrice(srv.price)}
                       </div>
                     </div>
@@ -311,7 +312,10 @@ const BookingPage = () => {
                   </p>
                   <p className="text-sm text-slate-500 flex justify-between">
                     <span>{t('services.price', 'Price')}:</span>
-                    <span className="font-semibold text-blue-600">{formatPrice(selectedService?.price)}</span>
+                    <span className="font-semibold text-blue-600 flex items-center gap-1.5">
+                      <span className="text-[10px] px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase">{providerInfo?.currency}</span>
+                      {formatPrice(selectedService?.price)}
+                    </span>
                   </p>
                 </div>
 

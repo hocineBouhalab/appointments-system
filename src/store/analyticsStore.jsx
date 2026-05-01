@@ -13,7 +13,8 @@ const useAnalyticsStore = create((set, get) => ({
   currentMonthRevenue: 0, // ✅ جديد: لحفظ الربح المحسوب حالياً
   currentMonthAppointments: [], // ✅ جديد: لحفظ المواعيد المحسوبة حالياً
   currentMonthClients: [], // ✅ جديد: لحفظ العملاء المحسوبين حالياً
-  currentMonthAvg: 0, // ✅ جديد: لحفظ المتوسط المحسوب حالياً
+  currentMonthAvg: 0,
+  currency: "usd", // ✅ العملة الحالية للحساب
 
 
   totalRevenu: (uid) => {
@@ -66,8 +67,10 @@ const useAnalyticsStore = create((set, get) => ({
   fetchTotalUser: (uid) => {
     try {
       const unsub = analyticsService.fetchTotalUser(uid, (data) => {
-        set({ userData: data });
-        console.log(data);
+        set({ 
+          userData: data,
+          currency: data[0]?.currency || "usd" 
+        });
       });
 
       return unsub;
@@ -76,8 +79,8 @@ const useAnalyticsStore = create((set, get) => ({
       useUiStore.getState().showToast("Failed to load user analytics.", "error");
     }
   },
-  
-  updateUserDataName : async (uid, newName) => {
+
+  updateUserDataName: async (uid, newName) => {
     try {
       await analyticsService.updateUserDataName(uid, newName);
     } catch (err) {
@@ -86,7 +89,7 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
-  updateUserDataPhone : async (uid, newPhone) => {
+  updateUserDataPhone: async (uid, newPhone) => {
     try {
       await analyticsService.updateUserDataPhone(uid, newPhone);
     } catch (err) {
@@ -95,7 +98,7 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
-  updateUserDataLanguage : async (uid, newLanguage) => {
+  updateUserDataLanguage: async (uid, newLanguage) => {
     try {
       await analyticsService.updateUserDataLanguage(uid, newLanguage);
     } catch (err) {
@@ -104,7 +107,7 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
-  updateUserDataCurrency : async (uid, newCurrency) => {
+  updateUserDataCurrency: async (uid, newCurrency) => {
     try {
       await analyticsService.updateUserDataCurrency(uid, newCurrency);
     } catch (err) {

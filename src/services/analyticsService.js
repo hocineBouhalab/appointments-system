@@ -95,19 +95,18 @@ export const analyticsService = {
 
   fetchTotalUser: (uid, ondata) => {
     try {
-      const myCollection = collection(db, "users");
-      const q = query(myCollection, where("uid", "==", uid));
-
-      const unsub = onSnapshot(q, (snapshot) => {
-        const data = snapshot.docs.map((app) => ({
-          id: app.id,
-          ...app.data(),
-        }));
-        ondata(data);
+      const docRef = doc(db, "users", uid);
+      const unsub = onSnapshot(docRef, (docSnap) => {
+        if (docSnap.exists()) {
+          const data = { id: docSnap.id, ...docSnap.data() };
+          ondata([data]);
+        } else {
+          ondata([]);
+        }
       });
       return unsub;
-    } catch {
-      // Fetch user data error handled
+    } catch (err) {
+      console.log("Error in fetchTotalUser service:", err);
     }
   },
 

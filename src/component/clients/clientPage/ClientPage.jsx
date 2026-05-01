@@ -5,7 +5,7 @@ import { HiArrowLeft } from "react-icons/hi2";
 import { MdOutlineMail } from "react-icons/md";
 import { IoCallOutline } from "react-icons/io5";
 import { LuCalendar } from "react-icons/lu";
-import { FaDollarSign } from "react-icons/fa6";
+import { IoCashOutline } from "react-icons/io5";
 import { RiHashtag } from "react-icons/ri";
 import { FaRegCheckCircle } from "react-icons/fa";
 import { RiErrorWarningLine } from "react-icons/ri";
@@ -13,7 +13,7 @@ import AppointmentHistory from "./ClientInfoForm";
 import useClientsStore from "../../../store/clientsStore";
 import useAppointmentsStore from "../../../store/appointmentsStore";
 import useAnalyticsStore from "../../../store/analyticsStore";
-import { formatMoney } from "../../../services/currencyUtils";
+import { formatMoney, getCurrencySymbol } from "../../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const ClientPage = () => {
@@ -28,6 +28,7 @@ const ClientPage = () => {
   const clientInfo = useClientsStore((state) => state.clientInfo);
   const fetchClientInfo = useClientsStore((state) => state.fetchClientInfo);
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currency = useAnalyticsStore((state) => state.currency);
 
   console.log(clientInfo);
 
@@ -60,9 +61,9 @@ const ClientPage = () => {
         </button>
         <div className="client-cart px-7">
           <div className="client">
-            <div className="clientlogo">{clientInfo?.name ? clientInfo?.name.slice(0,2).toUpperCase() : "NU" }</div>
+            <div className="clientlogo">{clientInfo?.name ? clientInfo?.name.slice(0, 2).toUpperCase() : "NU"}</div>
             <div className="client-info">
-              <h1> {clientInfo?.name ? clientInfo?.name?.charAt(0).toUpperCase() + clientInfo?.name?.slice(1).toLowerCase() : "UNDIFIND" }</h1>
+              <h1> {clientInfo?.name ? clientInfo?.name?.charAt(0).toUpperCase() + clientInfo?.name?.slice(1).toLowerCase() : "UNDIFIND"}</h1>
               <div className="infoCl">
                 <span>
                   <span>
@@ -110,12 +111,14 @@ const ClientPage = () => {
           >
             <div className="cart-head-reports">
               <p>{t('clients.totalSpent')}</p>
-              <FaDollarSign className="cart-icn text-blue-600" />
+              <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-black text-lg shadow-sm border border-blue-100">
+                {getCurrencySymbol(currency)}
+              </div>
             </div>
             <h1 className="text-blue-600">
               {formatMoney(
                 (confirme || []).reduce((sum, app) => sum + Number(app.price || 0), 0),
-                userData?.currency,
+                currency,
                 i18n.language
               )}
             </h1>

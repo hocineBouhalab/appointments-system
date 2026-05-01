@@ -20,6 +20,7 @@ const ServiceCard = () => {
   const ToggleService = useServiceStore((state) => state.ToggleService);
 
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currency = useAnalyticsStore((state) => state.currency);
   const allAppointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ البيانات الكاملة للحسابات
 
   useEffect(() => {
@@ -76,9 +77,9 @@ const ServiceCard = () => {
               <h3 className="font-bold text-gray-800 text-base leading-tight">
                 {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : (s.name.charAt(0).toUpperCase() + s.name.slice(1))}
               </h3>
-              
+
               <div className="service-menu-container">
-                <button 
+                <button
                   onClick={() => setOpenMenuId(openMenuId === s.id ? null : s.id)}
                   className="text-gray-400 hover:text-gray-600 cursor-pointer p-1 rounded-full hover:bg-slate-50 transition-colors"
                 >
@@ -87,13 +88,13 @@ const ServiceCard = () => {
 
                 {openMenuId === s.id && (
                   <div className="absolute right-0 top-8 w-36 bg-white border border-slate-100 rounded-xl shadow-xl z-50 py-1 animate-in fade-in zoom-in duration-150">
-                    <button 
+                    <button
                       onClick={() => handleEdit(s)}
                       className="w-full px-4 py-2 text-sm text-slate-600 flex items-center gap-2 hover:bg-slate-50 transition-colors cursor-pointer"
                     >
                       <Edit3 size={16} className="text-blue-500" /> {t('common.edit')}
                     </button>
-                    <button 
+                    <button
                       onClick={() => handleDelete(s.id)}
                       className="w-full px-4 py-2 text-sm text-red-600 flex items-center gap-2 hover:bg-red-50 transition-colors cursor-pointer"
                     >
@@ -116,8 +117,9 @@ const ServiceCard = () => {
 
             {/* Price and Duration */}
             <div className="flex items-center gap-4 mb-4">
-              <div className="flex items-center text-green-600 font-bold text-base">
-                <span>{formatMoney(s.price, userData?.currency, i18n.language)}</span>
+              <div className="flex items-center gap-2 text-green-600 font-bold text-base">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 border border-green-100 uppercase">{currency}</span>
+                <span>{formatMoney(s.price, currency, i18n.language)}</span>
               </div>
               <div className="flex items-center text-slate-500 text-sm gap-1 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">
                 <Clock size={14} className="text-blue-500" />
@@ -142,20 +144,18 @@ const ServiceCard = () => {
                 </span>
                 <button
                   onClick={() => activeService(s.id, s.isActive)}
-                  className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                    s.isActive ? "bg-blue-600" : "bg-gray-200"
-                  }`}
+                  className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${s.isActive ? "bg-blue-600" : "bg-gray-200"
+                    }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      s.isActive
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${s.isActive
                         ? i18n.language?.startsWith('ar')
                           ? "-translate-x-6"
                           : "translate-x-6"
                         : i18n.language?.startsWith('ar')
-                        ? "-translate-x-1"
-                        : "translate-x-1"
-                    }`}
+                          ? "-translate-x-1"
+                          : "translate-x-1"
+                      }`}
                   />
                 </button>
               </div>

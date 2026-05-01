@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./service.css";
 import { IoIosAdd } from "react-icons/io";
-import { FaDollarSign } from "react-icons/fa6";
+import { IoCashOutline } from "react-icons/io5";
 import { LuBriefcase } from "react-icons/lu";
 import { LiaCheckCircle } from "react-icons/lia";
 import { LuTrendingUp } from "react-icons/lu";
@@ -12,7 +12,7 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
-import { formatMoney } from "../../services/currencyUtils";
+import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const Service = () => {
@@ -41,6 +41,7 @@ const Service = () => {
 
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currency = useAnalyticsStore((state) => state.currency);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
 
   const calcMonthlyAppointments = useAnalyticsStore(
@@ -142,9 +143,11 @@ const Service = () => {
           >
             <div className="cart-head-service">
               <p>{t('services.avgPrice')}</p>
-              <FaDollarSign className="cart-icn text-orange-400" />
+              <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-400 font-black text-lg shadow-sm border border-orange-100">
+                {getCurrencySymbol(currency)}
+              </div>
             </div>
-            <h1 className="text-orange-400">{formatMoney(avrPrice || 0, userData?.currency, i18n.language)}</h1>
+            <h1 className="text-orange-400">{formatMoney(avrPrice || 0, currency, i18n.language)}</h1>
           </div>
         </div>
         <div className="service-filter-bar my-5">

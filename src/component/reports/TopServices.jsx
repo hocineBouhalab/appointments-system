@@ -9,6 +9,7 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 const TopServices = () => {
   const { t, i18n } = useTranslation();
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currency = useAnalyticsStore((state) => state.currency);
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
   const Appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
@@ -61,7 +62,10 @@ const TopServices = () => {
                   <span className="ts-name">{item.name}</span>
                 </div>
                 <div className="ts-right">
-                  <div className="ts-amount">{formatMoney(item.totalBookingPrice, userData?.currency, i18n.language)}</div>
+                  <div className="ts-amount flex items-center gap-1.5">
+                    <span className="text-[10px] px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase">{currency}</span>
+                    {formatMoney(item.totalBookingPrice, currency, i18n.language)}
+                  </div>
                   <div className="ts-book">
                     {item.totalBookingCount} {t('reports.bookings', 'bookings')}
                   </div>

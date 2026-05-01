@@ -4,7 +4,7 @@ import useUiStore from "../../store/uiStore";
 import { LuCalendar } from "react-icons/lu";
 import { FaArrowTrendUp } from "react-icons/fa6";
 import { GoPeople } from "react-icons/go";
-import { FaDollarSign } from "react-icons/fa6";
+import { IoCashOutline } from "react-icons/io5";
 import { MdAccessTime } from "react-icons/md";
 import { IoCallOutline } from "react-icons/io5";
 import { BsThreeDots } from "react-icons/bs";
@@ -14,7 +14,7 @@ import useAuthStore from "../../store/useAuthStore";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import AppointmentSkeleton from "./AppointmentSkeleton";
-import { formatMoney } from "../../services/currencyUtils";
+import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
 const InfoSection = () => {
@@ -56,6 +56,7 @@ const InfoSection = () => {
   const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
   const total = useAnalyticsStore((state) => state.total);
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const currency = useAnalyticsStore((state) => state.currency);
   const updateTotal = useAnalyticsStore((state) => state.updateTotal);
   const monthlyRevenu = useAnalyticsStore((state) => state.chartReport);
   const calcMonthlyAppointments = useAnalyticsStore(
@@ -107,7 +108,7 @@ const InfoSection = () => {
       const unsubTrigger = trigger(user.uid);
       const unsubfetchClient = fetchClient(user.uid);
       const unsubTotalRevenu = totalRevenu(user.uid);
-      
+
       // Show professional welcome warning immediately once per session
       const hasSeenWarning = sessionStorage.getItem('nexus_welcome_warning');
       if (!hasSeenWarning) {
@@ -266,10 +267,12 @@ const InfoSection = () => {
             >
               <div className="card-info">
                 <h4>{t('dashboard.revenue')}</h4>
-                <h1>{formatMoney(total || 0, userData?.currency, i18n.language)}</h1>
+                <h1>{formatMoney(total || 0, currency, i18n.language)}</h1>
                 <p>{growthPercent > 0 && "+"}{growthPercent}% {t('common.growthFromLastMonth')}</p>
               </div>
-              <FaDollarSign className="icn-calen" />
+              <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-black text-xl shadow-md border border-blue-100">
+                {getCurrencySymbol(currency)}
+              </div>
             </div>
           </div>
         </div>
@@ -356,7 +359,7 @@ const InfoSection = () => {
                     <h3> {doc.number || doc.phone || "No Number"} </h3>
                   </div>
                   <div className="price font-semibold ">
-                    <h1>{formatMoney(doc.price, userData?.currency, i18n.language)}</h1>
+                    <h1>{formatMoney(doc.price, currency, i18n.language)}</h1>
                   </div>
                   <div className="status ">
                     <span className={`${doc.status}`}>{doc.status}</span>

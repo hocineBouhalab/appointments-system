@@ -1,7 +1,7 @@
 import React, { useEffect, useState, lazy, Suspense } from "react";
 import "./reports.css";
 import { GoPeople, GoArrowUpRight } from "react-icons/go";
-import { FaDollarSign } from "react-icons/fa6";
+import { IoCashOutline } from "react-icons/io5";
 import { LuCalendar, LuChartColumn, LuDownload } from "react-icons/lu";
 const Charts = lazy(() => import("./Charts"));
 const Chart2 = lazy(() => import("./Charts2"));
@@ -57,7 +57,8 @@ const Reports = () => {
     (state) => state.calcMonthlyAppointments,
   );
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const currencySymbol = getCurrencySymbol(userData?.currency);
+  const currency = useAnalyticsStore((state) => state.currency);
+  const currencySymbol = getCurrencySymbol(currency);
 
   const growthMonthClPercent = useAnalyticsStore(
     (state) => state.growthMonthClPercent,
@@ -227,9 +228,11 @@ const Reports = () => {
         >
           <div className="cart-head-reports">
             <p>{t('reports.totalRevenue')}</p>
-            <FaDollarSign className="cart-icn text-green-600" />
+            <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center text-green-600 font-black text-lg shadow-sm border border-green-100">
+              {getCurrencySymbol(currency)}
+            </div>
           </div>
-          <h1 className="text-green-600">{formatMoney(total || 0, userData?.currency, i18n.language)}</h1>
+          <h1 className="text-green-600">{formatMoney(total || 0, currency, i18n.language)}</h1>
           <h3>
             <span className="text-green-500">
               <GoArrowUpRight className="icn-reports" /> {growthPercent > 0 && "+"}{growthPercent}%
@@ -285,7 +288,7 @@ const Reports = () => {
             <p>{t('reports.avgOrderValue')}</p>
             <LuChartColumn className="cart-icn text-orange-400" />
           </div>
-          <h1 className="text-orange-400">{formatMoney(AvgOrderValue || 0, userData?.currency, i18n.language)}</h1>
+          <h1 className="text-orange-400">{formatMoney(AvgOrderValue || 0, currency, i18n.language)}</h1>
           <h3>
             <span className="text-green-500">
               <GoArrowUpRight className="icn-reports" /> {growthMonthlyAvg > 0 && "+"}{growthMonthlyAvg || 0.00}%
