@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from "react";
 import "./test.css";
 import { Link } from "react-router-dom";
-import { 
+import {
   HiArrowLeft,
   HiArrowRight,
-  HiCheckCircle, 
-  HiChevronDown, 
-  HiOutlineCalendar, 
-  HiOutlineUserGroup, 
-  HiOutlineBell, 
+  HiCheckCircle,
+  HiChevronDown,
+  HiOutlineCalendar,
+  HiOutlineUserGroup,
+  HiOutlineBell,
   HiOutlineChartBar,
   HiOutlineClock,
   HiOutlineCurrencyDollar,
@@ -104,7 +104,7 @@ const CONTENT = {
     faq2q: "هل يدعم النظام اللغة العربية؟",
     faq2a: "نعم! النظام يدعم العربية والانجليزية بنسبة 100%.",
     faq3q: "هل يدعم التاريخ الهجري؟",
-    faq3a: "نعم، النظام يوفر دعماً كاملاً للتاريخ الهجري.",
+    faq3a: "نعم، النظام يوفر دعماً للتاريخ الهجري.",
     faq4q: "كم عدد الخدمات المسموح به؟",
     faq4a: "غير محدود! إضافة أي عدد من الخدمات دون رسوم.",
     faq5q: "هل يمكنني إلغاء اشتراكي؟",
@@ -186,7 +186,7 @@ const CONTENT = {
     faq2q: "Does it support both languages?",
     faq2a: "Yes! Full support for English and Arabic (RTL).",
     faq3q: "Is Hijri calendar supported?",
-    faq3a: "Yes, full support for Hijri dates alongside Gregorian.",
+    faq3a: "Yes,full support for Hijri dates alongside Gregorian.",
     faq4q: "How many services can I add?",
     faq4a: "Unlimited! Add as many services as you need for free.",
     faq5q: "Can I cancel my subscription?",
@@ -245,20 +245,20 @@ const MainPage = () => {
 
   return (
     <div className={`min-h-screen bg-[#f8fafc] text-[#0f172a] ${isEn ? "font-['Plus_Jakarta_Sans']" : "font-['Tajawal']"} overflow-x-hidden selection:bg-blue-200 selection:text-blue-900`} dir={isEn ? "ltr" : "rtl"}>
-      
+
       {/* Light Background & Particles */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <div className="mesh-bg-light"></div>
         <div className="particles-light">
           {[...Array(15)].map((_, i) => (
-            <div 
-              key={i} 
-              className="particle-light" 
-              style={{ 
-                left: `${Math.random() * 100}%`, 
+            <div
+              key={i}
+              className="particle-light"
+              style={{
+                left: `${Math.random() * 100}%`,
                 animationDuration: `${15 + Math.random() * 20}s`,
                 animationDelay: `${Math.random() * 5}s`
-              }} 
+              }}
             />
           ))}
         </div>
@@ -274,13 +274,13 @@ const MainPage = () => {
             <span className="text-2xl font-black tracking-tight text-slate-900">Nexus <span className="text-blue-600">Book</span></span>
           </div>
 
-          <div className="hidden md:flex gap-8 font-bold text-slate-500">
+          <div className="hidden lg:flex gap-8 font-bold text-slate-500">
             <a href="#features" className="hover:text-blue-600 transition-colors">{t.navFeatures}</a>
             <a href="#demo" className="hover:text-blue-600 transition-colors">{t.navHow}</a>
             <a href="#pricing" className="hover:text-blue-600 transition-colors">{t.navPricing}</a>
           </div>
 
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-4">
             <button
               onClick={toggleLanguage}
               className="text-sm font-bold text-slate-600 hover:text-blue-600 transition-colors bg-white/50 px-4 py-2 rounded-full border border-slate-200 hover:bg-white shadow-sm"
@@ -301,14 +301,14 @@ const MainPage = () => {
             )}
           </div>
 
-          <button className="md:hidden text-2xl text-slate-700 p-2" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+          <button className="lg:hidden text-2xl text-slate-700 p-2" onClick={() => setIsMenuOpen(!isMenuOpen)}>
             {isMenuOpen ? <HiX /> : <HiMenu />}
           </button>
         </div>
 
         {/* Mobile Menu Overlay */}
         {isMenuOpen && (
-          <div className="absolute top-full left-0 right-0 bg-white/95 backdrop-blur-2xl border-b border-slate-200 p-6 flex flex-col gap-6 md:hidden shadow-xl">
+          <div className="absolute top-full left-0 right-0 bg-white/95 backdrop-blur-2xl border-b border-slate-200 p-6 flex flex-col gap-6 lg:hidden shadow-xl">
             <div className="flex flex-col gap-5 font-bold text-slate-600 text-lg">
               <a href="#features" onClick={() => setIsMenuOpen(false)}>{t.navFeatures}</a>
               <a href="#demo" onClick={() => setIsMenuOpen(false)}>{t.navHow}</a>
@@ -339,7 +339,7 @@ const MainPage = () => {
       {/* --- 1. Hero Section --- */}
       <section className="relative pt-40 pb-20 px-6 min-h-[90vh] flex items-center z-10">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
-          
+
           <div className={`z-10 ${isEn ? "text-left" : "text-right"}`}>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-sm font-bold mb-6">
               <span className="relative flex h-3 w-3">
@@ -348,12 +348,12 @@ const MainPage = () => {
               </span>
               {t.badge}
             </div>
-            
+
             <h1 className="text-5xl sm:text-6xl md:text-7xl font-black leading-[1.2] mb-6 text-slate-900">
               {t.heroTitle1} <br />
               <span className="text-gradient-blue">{t.heroTitle2}</span>
             </h1>
-            
+
             <p className="text-xl text-slate-600 leading-relaxed mb-10 max-w-lg font-medium">
               {t.heroSub}
             </p>
@@ -373,7 +373,7 @@ const MainPage = () => {
 
           <div className="relative h-[500px] w-full hidden lg:block perspective-1000">
             {/* Animated Floating UI Elements */}
-            
+
             {/* Main Calendar Card */}
             <div className="absolute top-10 left-20 w-80 bg-white p-6 rounded-2xl float-1 z-20 border border-slate-200 shadow-2xl">
               <div className="flex justify-between items-center mb-4">
@@ -483,10 +483,10 @@ const MainPage = () => {
             <h2 className="text-3xl md:text-5xl font-black mb-6 text-slate-900">{t.howTitle}</h2>
             <p className="text-slate-600 font-medium text-lg">{t.howSub}</p>
           </div>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10 relative">
             <div className="timeline-connector-light md:col-span-3 absolute inset-0 hidden md:block"></div>
-            
+
             {[
               { num: "1", title: t.how1Title, desc: t.how1Desc },
               { num: "2", title: t.how2Title, desc: t.how2Desc },
@@ -517,10 +517,10 @@ const MainPage = () => {
               <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-cyan-500 text-white text-xs font-bold px-6 py-2 rounded-full uppercase tracking-widest shadow-lg whitespace-nowrap z-20">
                 {t.priceBadge}
               </div>
-              
+
               <div className="bg-white rounded-[2.2rem] p-10 pt-14 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full blur-3xl"></div>
-                
+
                 <div className="text-center border-b border-slate-100 pb-8 mb-8 relative z-10">
                   <h3 className="text-2xl font-bold mb-4 text-slate-900">{t.pricePlan}</h3>
                   <div className={`flex justify-center items-baseline gap-2 mb-2 ${isEn ? 'flex-row-reverse' : ''}`}>
@@ -563,8 +563,8 @@ const MainPage = () => {
           </div>
           <div className="space-y-4">
             {FAQS.map((faq, i) => (
-              <div 
-                key={i} 
+              <div
+                key={i}
                 className={`glass-panel-light bg-white border rounded-xl overflow-hidden cursor-pointer transition-all ${openFaqIndex === i ? 'border-blue-400 shadow-md' : 'border-slate-200'}`}
                 onClick={() => setOpenFaqIndex(openFaqIndex === i ? -1 : i)}
               >
@@ -588,7 +588,7 @@ const MainPage = () => {
         <div className="max-w-5xl mx-auto rounded-[3rem] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl border border-blue-100">
           <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-cyan-500"></div>
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PHBhdGggZD0iTTAgMGg0MHY0MEgwVjB6IiBmaWxsPSJub25lIi8+PHBhdGggZD0iTTAgMTAuNWwxMC41IDEwLjVMMCAzMS41VjQwaDIxdjIuMUgzMS41VjQwSDQwdjIxSDEwLjVWMGgyMXYxMC41SDMxLjVWMGgxMC41IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIi8+PC9zdmc+')] mix-blend-overlay"></div>
-          
+
           <div className="relative z-10">
             <h2 className="text-4xl md:text-6xl font-black mb-8 text-white drop-shadow-md">
               {t.ctaTitle}
