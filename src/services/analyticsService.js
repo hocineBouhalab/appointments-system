@@ -229,4 +229,16 @@ export const analyticsService = {
       console.log("Failed to update useFixedInterval", err);
     }
   },
+
+  updateUserDataPhoto: async (uid, photoURL) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, uid);
+      await updateDoc(docRef, {
+        photoURL: photoURL,
+      });
+    } catch {
+      // Update photo error handled
+    }
+  },
 };

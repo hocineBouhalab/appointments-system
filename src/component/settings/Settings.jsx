@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   IoPersonOutline,
   IoMailOutline,
@@ -19,6 +19,8 @@ import {
   IoLinkOutline,
   IoCopyOutline,
   IoExitOutline,
+  IoCameraOutline,
+  IoImageOutline,
 } from "react-icons/io5";
 import "./settings.css";
 import useAuthStore from "../../store/useAuthStore";
@@ -40,7 +42,11 @@ const Settings = () => {
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [editFullName, setEditFullName] = useState(user?.displayName || "");
   const [editPhone, setEditPhone] = useState(user?.phone || "");
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef(null);
 
+  const updateUserDataPhoto = useAnalyticsStore((state) => state.updateUserDataPhoto);
   const updateUserDataCurrency = useAnalyticsStore((state) => state.updateUserDataCurrency);
   const updateUserDataNotifications = useAnalyticsStore(
     (state) => state.updateUserDataNotifications,
@@ -54,6 +60,77 @@ const Settings = () => {
   const closeNotificationPanel = useNotificationsStore(
     (state) => state.closeNotificationPanel,
   );
+
+  // --- Profile Photo Handlers ---
+  const compressImage = (file, maxWidth = 256, quality = 0.7) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = (height * maxWidth) / width;
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/webp", quality));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handlePhotoUpload = async (file) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showToast(t('settings.invalidImage', 'Please select a valid image file.'), "error");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast(t('settings.imageTooLarge', 'Image must be less than 5MB.'), "error");
+      return;
+    }
+    setIsUploadingPhoto(true);
+    try {
+      const base64 = await compressImage(file);
+      await updateUserDataPhoto(uid?.uid, base64);
+      showToast(t('settings.photoUpdated', 'Profile photo updated!'), "success");
+    } catch {
+      showToast(t('settings.photoError', 'Failed to upload photo.'), "error");
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setIsUploadingPhoto(true);
+    try {
+      await updateUserDataPhoto(uid?.uid, "");
+      showToast(t('settings.photoRemoved', 'Profile photo removed.'), "success");
+    } catch {
+      showToast(t('settings.photoError', 'Failed to remove photo.'), "error");
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
+  const handleDragLeave = () => setIsDragging(false);
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handlePhotoUpload(file);
+  };
 
   const [workingHours, setWorkingHours] = useState(
     user?.workingHours || {
@@ -265,6 +342,69 @@ const Settings = () => {
             <div className="profile-card-text">
               <h1>{t('settings.profileInfo')}</h1>
               <h4>{t('settings.accountDetails')}</h4>
+            </div>
+          </div>
+
+          {/* Profile Photo Upload */}
+          <div className="profile-photo-section">
+            <div className="profile-photo-wrapper">
+              <div
+                className={`profile-photo-dropzone ${isDragging ? 'dragging' : ''} ${user?.photoURL ? 'has-photo' : ''}`}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {user?.photoURL ? (
+                  <img src={user.photoURL} alt="Profile" className="profile-photo-preview" />
+                ) : (
+                  <div className="profile-photo-placeholder">
+                    <IoCameraOutline size={28} />
+                  </div>
+                )}
+                <div className="profile-photo-overlay">
+                  <IoCameraOutline size={20} />
+                  <span>{user?.photoURL ? t('settings.changePhoto', 'Change') : t('settings.uploadPhoto', 'Upload')}</span>
+                </div>
+                {isUploadingPhoto && (
+                  <div className="profile-photo-loading">
+                    <div className="spinner-small"></div>
+                  </div>
+                )}
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handlePhotoUpload(e.target.files?.[0])}
+              />
+            </div>
+            <div className="profile-photo-info">
+              <h3>{user?.displayName || t('settings.profilePhoto', 'Profile Photo')}</h3>
+              <p>{t('settings.photoHint', 'JPG, PNG or WebP. Max 5MB.')}</p>
+              <div className="profile-photo-actions">
+                <button
+                  type="button"
+                  className="photo-action-btn upload-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploadingPhoto}
+                >
+                  <IoImageOutline size={15} />
+                  {t('settings.uploadPhoto', 'Upload')}
+                </button>
+                {user?.photoURL && (
+                  <button
+                    type="button"
+                    className="photo-action-btn remove-btn"
+                    onClick={handleRemovePhoto}
+                    disabled={isUploadingPhoto}
+                  >
+                    <IoTrashOutline size={15} />
+                    {t('common.delete', 'Remove')}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

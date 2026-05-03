@@ -383,6 +383,15 @@ const useAnalyticsStore = create((set, get) => ({
 
     set({ growthMonthlyAvg: avgPercentage });
   },
+
+  updateUserDataPhoto: async (uid, photoURL) => {
+    try {
+      await analyticsService.updateUserDataPhoto(uid, photoURL);
+    } catch (err) {
+      console.log("failed to update photo in service", err);
+      useUiStore.getState().showToast("Failed to update profile photo.", "error");
+    }
+  },
 }));
 
 export default useAnalyticsStore;

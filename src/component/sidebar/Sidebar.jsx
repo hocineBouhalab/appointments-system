@@ -125,9 +125,15 @@ const Sidebar = () => {
         <div className="user">
           <div className={`user-profile ${sidestatus && "hiddd-user"} `}>
             <Link to="/settings" className=" cursor-pointer ">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95">
-                <MdOutlineDashboard className="w-6 h-6" />
-              </div>
+              {userData[0]?.photoURL ? (
+                <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95 ring-2 ring-blue-500/30">
+                  <img src={userData[0].photoURL} alt="Profile" className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95 font-bold text-sm">
+                  {userData[0]?.displayName?.charAt(0)?.toUpperCase() || user?.displayName?.charAt(0)?.toUpperCase() || "U"}
+                </div>
+              )}
             </Link>
             <div className={`user-name ${sidestatus && "hid-link"} `}>
               <h4 className="w-full overflow-hidden">{userData[0]?.displayName ? (userData[0].displayName.charAt(0).toUpperCase() + userData[0].displayName.slice(1)) : (user?.displayName || "User")}</h4>

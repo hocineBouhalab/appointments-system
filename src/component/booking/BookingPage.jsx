@@ -146,9 +146,15 @@ const BookingPage = () => {
             </button>
           </div>
 
-          <div className="provider-logo bg-blue-600 text-white w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold shadow-lg">
-            {providerInfo.displayName?.charAt(0).toUpperCase()}
-          </div>
+          {providerInfo.photoURL ? (
+            <div className="provider-logo overflow-hidden w-20 h-20 rounded-full mx-auto mb-3 shadow-lg ring-4 ring-white/20">
+              <img src={providerInfo.photoURL} alt={providerInfo.displayName} className="w-full h-full object-cover" />
+            </div>
+          ) : (
+            <div className="provider-logo bg-blue-600 text-white w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl font-bold shadow-lg ring-4 ring-white/20">
+              {providerInfo.displayName?.charAt(0).toUpperCase()}
+            </div>
+          )}
           <h1 className="text-2xl font-bold">{providerInfo.displayName}</h1>
           <p className="text-slate-300 text-sm mt-1">{t('appointments.bookAppointment', 'Book an Appointment')}</p>
         </div>

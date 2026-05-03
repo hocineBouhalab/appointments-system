@@ -41,6 +41,7 @@ export const publicBookingService = {
         slotInterval: userData.slotInterval || 30,
         capacity: userData.capacity || 1,
         useFixedInterval: userData.useFixedInterval ?? true,
+        photoURL: userData.photoURL || "",
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);
