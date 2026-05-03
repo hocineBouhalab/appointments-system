@@ -233,9 +233,10 @@ const ServiceModal = () => {
             {/* Price */}
             <div>
               <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                <span className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-sm border border-blue-100">
+                {/* <span className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-sm border border-blue-100">
                   {currencySymbol}
-                </span> {t('services.price')} ({currencySymbol})
+                </span> */}
+                {t('services.price')} ({currencySymbol})
               </label>
               <input
                 required
