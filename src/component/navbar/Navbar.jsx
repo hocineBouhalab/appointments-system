@@ -100,7 +100,7 @@ const Navbar = () => {
             title={t('navbar.lang')}
           >
             <IoLanguageOutline size={16} />
-            <span className="hidden sm:inline">{t('navbar.lang')}</span>
+            <span className="sm:inline hidden whitespace-nowrap">{t('navbar.lang')}</span>
           </button>
 
           <div className="notification relative">

@@ -124,13 +124,13 @@ const Sidebar = () => {
 
         <div className="user">
           <div className={`user-profile ${sidestatus && "hiddd-user"} `}>
-            <Link to="/settings" className=" cursor-pointer ">
+            <Link to="/settings" className={`cursor-pointer ${sidestatus ? "flex items-center justify-center w-full" : ""}`}>
               {userData[0]?.photoURL ? (
-                <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95 ring-2 ring-blue-500/30">
+                <div className={`rounded-xl overflow-hidden shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95 ring-2 ring-blue-500/30 ${sidestatus ? "w-9 h-9" : "w-10 h-10"}`}>
                   <img src={userData[0].photoURL} alt="Profile" className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95 font-bold text-sm">
+                <div className={`bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95 font-bold text-sm ${sidestatus ? "w-9 h-9" : "w-10 h-10"}`}>
                   {userData[0]?.displayName?.charAt(0)?.toUpperCase() || user?.displayName?.charAt(0)?.toUpperCase() || "U"}
                 </div>
               )}
