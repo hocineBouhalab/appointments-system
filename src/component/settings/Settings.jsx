@@ -29,12 +29,11 @@ import useNotificationsStore from "../../store/notificationsStore";
 import useUiStore from "../../store/uiStore";
 import ProSelect from "../ui/ProSelect";
 import { useTranslation } from "react-i18next";
-import { collection, addDoc, getDocs, query, where, deleteDoc, doc } from "firebase/firestore";
-import { db } from "../../firebase";
+
 
 const Settings = () => {
   const { t, i18n } = useTranslation();
-  const { showToast, showConfirm } = useUiStore();
+  const { showToast } = useUiStore();
   const uid = useAuthStore((state) => state.user);
   const user = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);

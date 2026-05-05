@@ -43,7 +43,6 @@ const Modul = () => {
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const slotIntervalMinutes = userData?.slotInterval || 30;
 
   const getHijriDate = (dateString) => {
     if (!dateString) return "";
@@ -187,7 +186,7 @@ const Modul = () => {
           toggle();
         }, 2000);
       }
-    } catch (err) {
+    } catch {
       showToast(t('reports.error') || "Something went wrong", "error");
     } finally {
       setIsLoading(false);

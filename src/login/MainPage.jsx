@@ -203,6 +203,14 @@ const MainPage = () => {
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
   const { i18n } = useTranslation();
 
+  const [particles] = useState(() => {
+    return [...Array(15)].map(() => ({
+      left: `${Math.random() * 100}%`,
+      animationDuration: `${15 + Math.random() * 20}s`,
+      animationDelay: `${Math.random() * 5}s`
+    }));
+  });
+
   const isEn = i18n.language?.startsWith('en');
   const t = CONTENT[isEn ? 'en' : 'ar'];
 
@@ -250,15 +258,11 @@ const MainPage = () => {
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <div className="mesh-bg-light"></div>
         <div className="particles-light">
-          {[...Array(15)].map((_, i) => (
+          {particles.map((style, i) => (
             <div
               key={i}
               className="particle-light"
-              style={{
-                left: `${Math.random() * 100}%`,
-                animationDuration: `${15 + Math.random() * 20}s`,
-                animationDelay: `${Math.random() * 5}s`
-              }}
+              style={style}
             />
           ))}
         </div>

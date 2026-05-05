@@ -8,7 +8,7 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 
 const TopServices = () => {
   const { t, i18n } = useTranslation();
-  const userData = useAnalyticsStore((state) => state.userData[0]);
+
   const currency = useAnalyticsStore((state) => state.currency);
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
@@ -42,7 +42,7 @@ const TopServices = () => {
 
   useEffect(() => {
     fetchService();
-  }, []);
+  }, [fetchService]);
 
   return (
     <div className="topservices w-full h-full">

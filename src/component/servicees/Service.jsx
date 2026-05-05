@@ -40,7 +40,7 @@ const Service = () => {
   const avgPriceServicesFN = useServiceStore((state) => state.avgPriceServices);
 
   const user = useAuthStore((state) => state.user);
-  const userData = useAnalyticsStore((state) => state.userData[0]);
+
   const currency = useAnalyticsStore((state) => state.currency);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
 
@@ -54,7 +54,7 @@ const Service = () => {
     } else {
       console.log("data still loading");
     }
-  }, [appointments]);
+  }, [appointments, calcMonthlyAppointments, user?.uid]);
 
   useEffect(() => {
     if (user) {
@@ -64,17 +64,17 @@ const Service = () => {
     fetchCategory();
     fetchService();
     totalServicesActiveFN();
-  }, []);
+  }, [user, fetchAppoint, fetchTotalUser, fetchCategory, fetchService, totalServicesActiveFN]);
 
   useEffect(() => {
     filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
-  }, [searchFilter, statusFilter, categoryFilter]);
+  }, [searchFilter, statusFilter, categoryFilter, filterServiceByCategoryStatus]);
 
   useEffect(() => {
     if (total > 0 && services?.length > 0) {
       avgPriceServicesFN(services);
     }
-  }, [total, services]);
+  }, [total, services, avgPriceServicesFN]);
 
   const servicesActive = services.filter((sr) => sr.isActive === true);
   const categoryOptions = useMemo(() => {

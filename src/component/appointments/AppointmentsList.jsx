@@ -14,7 +14,7 @@ import useAuthStore from "../../store/useAuthStore";
 import FiltreStatus from "./FiltreStatus";
 import FiltreService from "./FiltreService";
 import "./appointments.css";
-import useServiceStore from "../../store/serviceStore";
+
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
@@ -79,7 +79,7 @@ const AppointmentsList = () => {
       if (success) {
         showToast(t('notifications.confirmedAppointment'), "success");
       }
-    } catch (err) {
+    } catch {
       showToast(t('common.error'), "error");
     }
   };
@@ -98,7 +98,7 @@ const AppointmentsList = () => {
       if (success) {
         showToast(t('notifications.cancelledAppointment'), "warning");
       }
-    } catch (err) {
+    } catch {
       showToast(t('common.error'), "error");
     }
   };
@@ -213,6 +213,7 @@ const AppointmentsList = () => {
                           <MdOutlineClose size={16} /> {t('common.cancel')}
                         </button>
                         {/* Feature Toggle for Deletion */}
+                        {/* eslint-disable-next-line no-constant-condition */}
                         {false ? (
                           <button
                             type="button"

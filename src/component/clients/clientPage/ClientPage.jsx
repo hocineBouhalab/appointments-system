@@ -27,7 +27,7 @@ const ClientPage = () => {
   const fetchClientbyNum = useClientsStore((state) => state.fetchClientbyNum);
   const clientInfo = useClientsStore((state) => state.clientInfo);
   const fetchClientInfo = useClientsStore((state) => state.fetchClientInfo);
-  const userData = useAnalyticsStore((state) => state.userData[0]);
+
   const currency = useAnalyticsStore((state) => state.currency);
 
   console.log(clientInfo);

@@ -19,7 +19,6 @@ const ServiceCard = () => {
   const setEditingService = useServiceStore((state) => state.setEditingService);
   const ToggleService = useServiceStore((state) => state.ToggleService);
 
-  const userData = useAnalyticsStore((state) => state.userData[0]);
   const currency = useAnalyticsStore((state) => state.currency);
   const allAppointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ البيانات الكاملة للحسابات
 
@@ -35,7 +34,7 @@ const ServiceCard = () => {
 
   useEffect(() => {
     fetchService();
-  }, []);
+  }, [fetchService]);
 
   if (!filteredService || filteredService.length === 0) {
     return (

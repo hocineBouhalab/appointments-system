@@ -14,7 +14,6 @@ const ServiceModal = () => {
   const ToggleService = useServiceStore((state) => state.ToggleService);
   const addService = useServiceStore((state) => state.addService);
   const user = useAuthStore((state) => state.user);
-  const userData = useAnalyticsStore((state) => state.userData[0]);
   const currency = useAnalyticsStore((state) => state.currency);
   const currencySymbol = getCurrencySymbol(currency);
   const category = useServiceStore((state) => state.category);
@@ -111,7 +110,7 @@ const ServiceModal = () => {
 
   useEffect(() => {
     fetchCategory();
-  }, []);
+  }, [fetchCategory]);
 
   return ReactDOM.createPortal(
     <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">

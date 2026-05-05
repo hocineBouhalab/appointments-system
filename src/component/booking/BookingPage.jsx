@@ -19,7 +19,7 @@ const BookingPage = () => {
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
 
-  const slotIntervalMinutes = providerInfo?.slotInterval || 30;
+
 
   useEffect(() => {
     if (uid) {
