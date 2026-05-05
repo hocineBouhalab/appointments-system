@@ -190,6 +190,7 @@ const ServiceModal = () => {
                 </label>
                 {category?.length > 0 && (
                   <button
+                    type="button"
                     onClick={() => setCategoryModul(!categoryModul)}
                     className="text-xl text-blue-600 cursor-pointer "
                   >
@@ -341,6 +342,7 @@ const ServiceModal = () => {
 
               <div className="flex gap-2">
                 <button
+                  type="button"
                   className="flex-1 py-2 bg-gray-100 rounded-lg cursor-pointer "
                   onClick={() => setCategoryModul(false)}
                 >
