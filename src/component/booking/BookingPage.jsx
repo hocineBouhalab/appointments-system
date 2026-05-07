@@ -105,7 +105,13 @@ const BookingPage = () => {
       notes: t('appointments.publicBookingNote', 'Booked via Public Link')
     };
 
-    await submitBooking(appointmentData, uid);
+    const success = await submitBooking(appointmentData, uid, providerInfo, selectedService);
+    if (!success) {
+      // If failed due to double booking, take the user back to step 2 and refresh slots
+      setStep(2);
+      setSelectedTime("");
+      fetchBookedSlotsForDate(uid, selectedDate);
+    }
   };
 
   if (isSuccess) {

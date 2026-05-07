@@ -35,17 +35,48 @@ const usePublicBookingStore = create((set) => ({
     }
   },
 
-  submitBooking: async (appointmentData, uid) => {
+  submitBooking: async (appointmentData, uid, providerInfo, selectedService) => {
     set({ isLoading: true, error: null });
     try {
+      // 1. Re-fetch the latest booked slots from the database right before submission
+      const latestBookedSlots = await publicBookingService.fetchBookedSlots(uid, appointmentData.date);
+      const filteredSlots = latestBookedSlots.filter(app => app.serviceId === selectedService?.id);
+
+      // 2. Re-calculate available slots using the latest data
+      const { getAvailableSlots } = await import("../services/timeUtils");
+      const availableSlots = getAvailableSlots(
+        new Date(appointmentData.date),
+        providerInfo.workingHours,
+        providerInfo.holidays || [],
+        filteredSlots,
+        providerInfo.slotInterval || 30,
+        selectedService?.duration || 30,
+        selectedService?.capacity || 1,
+        providerInfo.useFixedInterval ?? true
+      );
+
+      // 3. If the chosen time is no longer available, reject the booking
+      if (!availableSlots.includes(appointmentData.time)) {
+        set({ 
+          error: "عذراً، لقد تم حجز هذا الوقت للتو من قبل شخص آخر. يرجى اختيار وقت آخر.", 
+          isLoading: false 
+        });
+        return false;
+      }
+
+      // 4. Time is still available, proceed to save
       const success = await publicBookingService.createAppointment(appointmentData, uid);
       if (success) {
         set({ isSuccess: true, isLoading: false });
+        return true;
       } else {
         set({ error: "Failed to submit booking", isLoading: false });
+        return false;
       }
-    } catch {
+    } catch (err) {
+      console.error(err);
       set({ error: "An unexpected error occurred", isLoading: false });
+      return false;
     }
   },
 
