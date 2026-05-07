@@ -106,20 +106,27 @@ export const publicBookingService = {
   },
 
   // Submit a new appointment
-  createAppointment: async (appointmentData, uid) => {
+  createAppointment: async (appointmentData, uid, capacity = 1) => {
     try {
       // 1. Add appointment to provider's appointments collection
       const appCollection = collection(db, "appoinetments");
+      const { doc } = await import("firebase/firestore");
+      
+      const now = Date.now();
+      const nowString = new Date(now).toISOString();
+
       await addDoc(appCollection, {
         ...appointmentData,
         uid: uid,
-        createdAt: new Date().toISOString()
+        createdAt: nowString,
+        clientLocalTime: now,
+        status: "pending" // Insert directly as pending
       });
 
       // 2. Link appointment to client (Search by number + uid)
       // Wrap in try-catch so permission errors here don't block the appointment creation
       try {
-        const { query, where, getDocs, updateDoc, doc, arrayUnion, increment, limit } = await import("firebase/firestore");
+        const { query, where, getDocs, updateDoc, arrayUnion, increment, limit } = await import("firebase/firestore");
         const clientCollection = collection(db, "clients");
         const q = query(
           clientCollection,
@@ -129,7 +136,6 @@ export const publicBookingService = {
         );
         
         const querySnapshot = await getDocs(q);
-        const now = new Date().toISOString();
 
         if (!querySnapshot.empty) {
           // Update existing client
@@ -138,10 +144,10 @@ export const publicBookingService = {
           await updateDoc(clientRef, {
             appointments: arrayUnion({
               ...appointmentData,
-              createdAt: now,
+              createdAt: nowString,
             }),
             totalSpent: increment(Number(appointmentData.price || 0)),
-            lastVisit: now,
+            lastVisit: nowString,
           });
         } else {
           // Create new client with full structure
@@ -150,10 +156,10 @@ export const publicBookingService = {
             number: appointmentData.number || "",
             email: appointmentData.email || "",
             uid: uid,
-            joinedAt: now,
-            lastVisit: now,
+            joinedAt: nowString,
+            lastVisit: nowString,
             totalSpent: Number(appointmentData.price || 0),
-            appointments: [{ ...appointmentData, createdAt: now }],
+            appointments: [{ ...appointmentData, createdAt: nowString }],
             addedBy: "Public Link",
           });
         }

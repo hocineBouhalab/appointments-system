@@ -65,7 +65,8 @@ const usePublicBookingStore = create((set) => ({
       }
 
       // 4. Time is still available, proceed to save
-      const success = await publicBookingService.createAppointment(appointmentData, uid);
+      const capacity = selectedService?.capacity || 1;
+      const success = await publicBookingService.createAppointment(appointmentData, uid, capacity);
       if (success) {
         set({ isSuccess: true, isLoading: false });
         return true;
