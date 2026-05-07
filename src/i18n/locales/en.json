@@ -190,7 +190,8 @@
     "bySchedule": "By schedule",
     "bookings": "bookings",
     "selectService": "Select a Service",
-    "duration": "Service Duration (Minutes)"
+    "duration": "Service Duration (Minutes)",
+    "capacity": "Max Bookings (Staff)"
   },
 
   "settings": {

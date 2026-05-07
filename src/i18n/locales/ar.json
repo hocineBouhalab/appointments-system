@@ -181,7 +181,8 @@
     "bySchedule": "حسب الجدول",
     "bookings": "حجوزات",
     "selectService": "اختر خدمة",
-    "duration": "مدة الخدمة (دقائق)"
+    "duration": "مدة الخدمة (دقائق)",
+    "capacity": "أقصى عدد للحجوزات (الموظفين)"
   },
   "settings": {
     "title": "الإعدادات",

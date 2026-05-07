@@ -39,6 +39,7 @@ const ServiceModal = () => {
     totalBookingPrice: 0,
     color: "#3b82f6",
     duration: 30, // Default duration in minutes
+    capacity: 1, // Default capacity
   });
 
   const [categoryModul, setCategoryModul] = useState(false);
@@ -78,6 +79,7 @@ const ServiceModal = () => {
         totalBookingPrice: 0,
         color: "#3b82f6",
         duration: 30,
+        capacity: 1,
       });
     }
   }, [editingService]);
@@ -263,6 +265,24 @@ const ServiceModal = () => {
                 value={service.duration}
                 onChange={(e) =>
                   setService({ ...service, duration: parseInt(e.target.value) || 0 })
+                }
+              />
+            </div>
+
+            {/* Capacity */}
+            <div>
+              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2 whitespace-nowrap">
+                <LayoutGrid size={16} className="text-blue-600 shrink-0" /> {t('services.capacity', 'Max Bookings (Staff)')}
+              </label>
+              <input
+                required
+                type="number"
+                placeholder="1"
+                min="1"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                value={service.capacity}
+                onChange={(e) =>
+                  setService({ ...service, capacity: parseInt(e.target.value) || 1 })
                 }
               />
             </div>

@@ -96,10 +96,10 @@ const Modul = () => {
       slotDate,
       userData.workingHours,
       userData.holidays || [],
-      data.filter(app => app.date === selectedDate),
+      data.filter(app => app.date === selectedDate && app.serviceId === value.serviceId),
       userData.slotInterval || 30,
       selectedService?.duration || 30,
-      userData.capacity || 1,
+      selectedService?.capacity || 1,
       userData.useFixedInterval ?? true
     );
   }, [selectedDate, userData, data, value.serviceId, services]);

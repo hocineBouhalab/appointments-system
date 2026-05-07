@@ -75,10 +75,10 @@ const BookingPage = () => {
         new Date(selectedDate), // Use local date constructor without T00:00:00 to match admin fix
         providerInfo.workingHours,
         providerInfo.holidays || [],
-        bookedSlots,
+        bookedSlots.filter(app => app.serviceId === selectedService?.id),
         providerInfo.slotInterval || 30,
         selectedService?.duration || 30,
-        providerInfo.capacity || 1,
+        selectedService?.capacity || 1,
         providerInfo.useFixedInterval ?? true
       )
     : [];
