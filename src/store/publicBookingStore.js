@@ -66,17 +66,22 @@ const usePublicBookingStore = create((set) => ({
 
       // 4. Time is still available, proceed to save
       const capacity = selectedService?.capacity || 1;
-      const success = await publicBookingService.createAppointment(appointmentData, uid, capacity);
-      if (success) {
+      const result = await publicBookingService.createAppointment(appointmentData, uid, capacity);
+      
+      if (result === true || result?.success === true) {
         set({ isSuccess: true, isLoading: false });
         return true;
       } else {
-        set({ error: "Failed to submit booking", isLoading: false });
+        // Now it sets the explicit Arabic error returned by createAppointment
+        set({ 
+          error: result?.message || "حدث خطأ أثناء تأكيد الحجز، يرجى المحاولة مرة أخرى.", 
+          isLoading: false 
+        });
         return false;
       }
     } catch (err) {
       console.error(err);
-      set({ error: "An unexpected error occurred", isLoading: false });
+      set({ error: "حدث خطأ غير متوقع، يرجى إعادة المحاولة.", isLoading: false });
       return false;
     }
   },

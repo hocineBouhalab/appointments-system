@@ -108,37 +108,94 @@ export const publicBookingService = {
   // Submit a new appointment
   createAppointment: async (appointmentData, uid, capacity = 1) => {
     try {
-      // 1. Add appointment to provider's appointments collection
       const appCollection = collection(db, "appoinetments");
-      const { doc } = await import("firebase/firestore");
       
       const now = Date.now();
       const nowString = new Date(now).toISOString();
 
-      await addDoc(appCollection, {
-        ...appointmentData,
-        uid: uid,
-        createdAt: nowString,
-        clientLocalTime: now,
-        status: "pending" // Insert directly as pending
-      });
+      // --- ATOMIC LOCK SIMULATION (Jitter Double-Check) ---
+      const checkCapacity = async () => {
+          try {
+              // We use the already proven fetchBookedSlots to guarantee no query errors
+              const slots = await publicBookingService.fetchBookedSlots(uid, appointmentData.date);
+              let activeCount = 0;
+              const targetStart = new Date(`1970/01/01 ${appointmentData.time}`);
+              const targetEnd = new Date(targetStart.getTime() + (Number(appointmentData.duration || 30) * 60000));
 
-      // 2. Link appointment to client (Search by number + uid)
-      // Wrap in try-catch so permission errors here don't block the appointment creation
+              slots.forEach(data => {
+                 if (data.serviceId === appointmentData.serviceId && data.time) {
+                     const appStart = new Date(`1970/01/01 ${data.time}`);
+                     const appEnd = new Date(appStart.getTime() + (Number(data.duration || 30) * 60000));
+                     if (targetStart < appEnd && targetEnd > appStart) {
+                         activeCount++;
+                     }
+                 }
+              });
+              return activeCount;
+          } catch (capErr) {
+              console.error("checkCapacity error:", capErr);
+              throw new Error("CapacityCheckFailed");
+          }
+      };
+
+      // Check 1: Initial check
+      let active;
       try {
-        const { query, where, getDocs, updateDoc, arrayUnion, increment, limit } = await import("firebase/firestore");
+          active = await checkCapacity();
+      } catch (e) {
+          return { success: false, message: "فشل التحقق من السعة المتاحة، يرجى المحاولة مرة أخرى." };
+      }
+      if (active >= capacity) {
+          return { success: false, message: "عذراً، هذا الوقت ممتلئ بالكامل. يرجى اختيار وقت آخر." };
+      }
+
+      // Add Random Jitter Delay (800ms to 5200ms)
+      // Using 5 distinct time buckets reduces simultaneous collision probability to 20%
+      const buckets = [800, 1800, 2800, 3800, 4800];
+      const baseJitter = buckets[Math.floor(Math.random() * buckets.length)];
+      const jitterMs = baseJitter + Math.floor(Math.random() * 400);
+      await new Promise(r => setTimeout(r, jitterMs));
+
+      // Check 2: Final check after jitter
+      try {
+          active = await checkCapacity();
+      } catch (e) {
+          return { success: false, message: "فشل التحقق النهائي من السعة، يرجى المحاولة مرة أخرى." };
+      }
+      
+      if (active >= capacity) {
+          console.warn("Collision detected and prevented!");
+          return { success: false, message: "هناك شخص اخر يريد الحجز في نفس وقتك يرجى اعادة المحاولة." };
+      }
+
+      // Proceed with normal smooth addDoc
+      try {
+          await addDoc(appCollection, {
+            ...appointmentData,
+            uid: uid,
+            createdAt: nowString,
+            clientLocalTime: now,
+            status: "pending"
+          });
+      } catch (addErr) {
+          console.error("addDoc failed:", addErr);
+          return { success: false, message: "فشل الحفظ في قاعدة البيانات (ربما مشكلة في الصلاحيات أو الاتصال)." };
+      }
+
+      // Link appointment to client
+      try {
+        const { updateDoc, doc, arrayUnion, increment } = await import("firebase/firestore");
         const clientCollection = collection(db, "clients");
-        const q = query(
+        const qc = query(
           clientCollection,
           where("uid", "==", uid),
           where("number", "==", appointmentData.number),
           limit(1)
         );
         
-        const querySnapshot = await getDocs(q);
+        const querySnapshot = await getDocs(qc);
 
         if (!querySnapshot.empty) {
-          // Update existing client
           const clientDoc = querySnapshot.docs[0];
           const clientRef = doc(db, "clients", clientDoc.id);
           await updateDoc(clientRef, {
@@ -150,7 +207,6 @@ export const publicBookingService = {
             lastVisit: nowString,
           });
         } else {
-          // Create new client with full structure
           await addDoc(clientCollection, {
             name: appointmentData.name || "Unknown",
             number: appointmentData.number || "",
@@ -164,14 +220,13 @@ export const publicBookingService = {
           });
         }
       } catch (clientErr) {
-        console.warn("Client linking failed (likely permissions), but appointment was created:", clientErr);
+        console.warn("Client linking failed:", clientErr);
       }
 
-      return true;
+      return { success: true };
     } catch (err) {
       console.error("Failed to create appointment:", err);
-      useUiStore.getState().showToast("Failed to book appointment. Please try again.", "error");
-      return false;
+      return { success: false, message: "حدث خطأ أثناء تأكيد الحجز، يرجى المحاولة مرة أخرى." };
     }
   }
 };

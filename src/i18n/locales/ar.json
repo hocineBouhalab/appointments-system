@@ -29,7 +29,8 @@
     "continue": "استمرار",
     "submit": "تأكيد الحجز",
     "minutes": "دقائق",
-    "loadMore": "تحميل المزيد"
+    "loadMore": "تحميل المزيد",
+    "actions": "الإجراءات"
   },
   "sidebar": {
     "dashboard": "لوحة التحكم",
@@ -94,7 +95,9 @@
     "welcomeWarningTitle": "تنبيه هام للاستقرار",
     "welcomeWarningDesc": "لقد قمنا بتعطيل زر الحذف مؤقتاً للحفاظ على دقة التقارير المالية والرسوم البيانية الخاصة بك. سيتم فتح هذه الميزة قريباً مع نظام أرشفة متقدم.",
     "date": "التاريخ",
-    "publicBookingNote": "تم الحجز عبر الرابط العام"
+    "publicBookingNote": "تم الحجز عبر الرابط العام",
+    "price": "السعر",
+    "status": "الحالة"
   },
   "clients": {
     "title": "العملاء",
@@ -152,7 +155,8 @@
     "topServicesSubtitle": "أداء كل خدمة",
     "bookings": "حجوزات",
     "serviceBreakdownTitle": "تفصيل الخدمات",
-    "serviceBreakdownSubtitle": "الحجوزات حسب نوع الخدمة"
+    "serviceBreakdownSubtitle": "الحجوزات حسب نوع الخدمة",
+    "error": "تنبيه"
   },
   "services": {
     "title": "الخدمات",
@@ -454,5 +458,12 @@
     "section7Title": "القانون المعمول به",
     "section7Text": "تخضع هذه الشروط للقانون التجاري الدولي المعمول به. يتم حل أي نزاعات من خلال القنوات القانونية المناسبة.",
     "backToHome": "العودة للصفحة الرئيسية"
+  },
+  "notifications": {
+    "confirmedAppointment": "تم تأكيد الموعد بنجاح",
+    "cancelledAppointment": "تم إلغاء الموعد بنجاح"
+  },
+  "error": {
+    "report": "تقرير الخطأ"
   }
 }

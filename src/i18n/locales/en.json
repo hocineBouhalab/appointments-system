@@ -31,7 +31,8 @@
     "minutes": "Minutes",
     "save": "Save",
     "cancel": "Cancel",
-    "loadMore": "Load More"
+    "loadMore": "Load More",
+    "actions": "Actions"
   },
 
   "sidebar": {
@@ -100,7 +101,12 @@
     "welcomeWarningTitle": "Important Stability Note",
     "welcomeWarningDesc": "We have temporarily disabled the delete button to preserve the accuracy of your financial reports and charts. This feature will be available soon with an advanced archiving system.",
     "date": "Date",
-    "publicBookingNote": "Booked via Public Link"
+    "publicBookingNote": "Booked via public link",
+    "price": "Price",
+    "status": "Status",
+    "confirmedAppointment": "Confirmed Appointment",
+    "cancelledAppointment": "Cancelled Appointment",
+    "error": "Error"
   },
 
   "clients": {
@@ -160,7 +166,8 @@
     "topServicesSubtitle": "Performance of each service",
     "bookings": "bookings",
     "serviceBreakdownTitle": "Service Breakdown",
-    "serviceBreakdownSubtitle": "Bookings by service type"
+    "serviceBreakdownSubtitle": "Bookings by service type",
+    "error": "Error"
   },
 
   "services": {
@@ -472,5 +479,12 @@
     "section7Title": "Governing Law",
     "section7Text": "These terms are governed by applicable international commercial law. Any disputes shall be resolved through appropriate legal channels.",
     "backToHome": "Back to Home"
+  },
+  "notifications": {
+    "confirmedAppointment": "Appointment confirmed successfully",
+    "cancelledAppointment": "Appointment cancelled successfully"
+  },
+  "error": {
+    "report": "Error Report"
   }
 }
