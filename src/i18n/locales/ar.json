@@ -315,7 +315,9 @@
     "newConfirmed": "موعد جديد مؤكد",
     "newCancelled": "موعد جديد ملغى",
     "newAppointment": "تم إضافة موعد جديد",
-    "newService": "تم إضافة خدمة جديدة"
+    "newService": "تم إضافة خدمة جديدة",
+    "confirmedAppointment": "تم تأكيد الموعد بنجاح",
+    "cancelledAppointment": "تم إلغاء الموعد بنجاح"
   },
   "auth": {
     "welcomeBack": "مرحباً بعودتك إلى",
@@ -458,10 +460,6 @@
     "section7Title": "القانون المعمول به",
     "section7Text": "تخضع هذه الشروط للقانون التجاري الدولي المعمول به. يتم حل أي نزاعات من خلال القنوات القانونية المناسبة.",
     "backToHome": "العودة للصفحة الرئيسية"
-  },
-  "notifications": {
-    "confirmedAppointment": "تم تأكيد الموعد بنجاح",
-    "cancelledAppointment": "تم إلغاء الموعد بنجاح"
   },
   "error": {
     "report": "تقرير الخطأ"

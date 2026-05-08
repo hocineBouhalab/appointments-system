@@ -167,7 +167,10 @@ const Settings = () => {
   const saveWorkingHours = async () => {
     const invalidDay = Object.entries(workingHours).find(([, config]) => {
       if (config.isClosed) return false;
-      return !config.start || !config.end || config.start >= config.end;
+      if (!config.start || !config.end) return true;
+      // "00:00" means midnight (end of day), so it's always valid as an end time
+      if (config.end === "00:00") return false;
+      return config.start >= config.end;
     });
 
     if (invalidDay) {

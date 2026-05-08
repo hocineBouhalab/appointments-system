@@ -331,7 +331,9 @@
     "newConfirmed": "New Confirmed Appointment",
     "newCancelled": "New Cancelled Appointment",
     "newAppointment": "New Appointment Added",
-    "newService": "New Service Added"
+    "newService": "New Service Added",
+    "confirmedAppointment": "Appointment confirmed successfully",
+    "cancelledAppointment": "Appointment cancelled successfully"
   },
 
   "auth": {
@@ -479,10 +481,6 @@
     "section7Title": "Governing Law",
     "section7Text": "These terms are governed by applicable international commercial law. Any disputes shall be resolved through appropriate legal channels.",
     "backToHome": "Back to Home"
-  },
-  "notifications": {
-    "confirmedAppointment": "Appointment confirmed successfully",
-    "cancelledAppointment": "Appointment cancelled successfully"
   },
   "error": {
     "report": "Error Report"

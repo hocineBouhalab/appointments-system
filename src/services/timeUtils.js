@@ -13,13 +13,13 @@
  * @returns {Array} - List of available time strings (HH:mm).
  */
 export const getAvailableSlots = (
-  date, 
-  workingHours, 
-  holidays, 
-  appointments = [], 
-  fixedInterval = 30, 
-  serviceDuration = 30, 
-  capacity = 1, 
+  date,
+  workingHours,
+  holidays,
+  appointments = [],
+  fixedInterval = 30,
+  serviceDuration = 30,
+  capacity = 1,
   useFixedInterval = true
 ) => {
   if (!date || !workingHours) return [];
@@ -47,6 +47,11 @@ export const getAvailableSlots = (
   const endTime = new Date(d);
   endTime.setHours(endHour, endMin, 0, 0);
 
+  // If end time is "00:00" (midnight), it means end of day — push to next day's midnight
+  if (endHour === 0 && endMin === 0) {
+    endTime.setDate(endTime.getDate() + 1);
+  }
+
   // 3. Helper to count concurrent bookings at a given time
   const countConcurrent = (targetTime) => {
     const target = new Date(d);
@@ -58,7 +63,7 @@ export const getAvailableSlots = (
       const appStart = new Date(d);
       const [ah, am] = app.time.split(':').map(Number);
       appStart.setHours(ah, am, 0, 0);
-      
+
       const appEnd = new Date(appStart);
       appEnd.setMinutes(appEnd.getMinutes() + (app.duration || fixedInterval));
 
@@ -95,7 +100,7 @@ export const getAvailableSlots = (
   while (current < endTime) {
     if (current > now) {
       const timeStr = current.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
-      
+
       if (canFitService(timeStr, serviceDuration)) {
         slots.push(timeStr);
       }
