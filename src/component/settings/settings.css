@@ -665,6 +665,78 @@
   border-color: rgba(244, 63, 94, 0.25);
 }
 
+/* ── Profile Badges (Client Type & Subscription) ── */
+.item-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: all 0.25s var(--nx-ease);
+}
+
+/* Client Type Badges */
+.badge-standard {
+  background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.badge-vip {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #92400e;
+  border: 1px solid #fbbf24;
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.25);
+  animation: vipGlow 2s ease-in-out infinite alternate;
+}
+
+.badge-vip::before {
+  content: "⭐";
+  font-size: 0.7rem;
+  margin-inline-end: 0.15rem;
+}
+
+@keyframes vipGlow {
+  0% { box-shadow: 0 2px 8px rgba(251, 191, 36, 0.2); }
+  100% { box-shadow: 0 3px 14px rgba(251, 191, 36, 0.4); }
+}
+
+.badge-enterprise {
+  background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+  color: #5b21b6;
+  border: 1px solid #a78bfa;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.15);
+}
+
+/* Subscription Type Badges */
+.badge-trial {
+  background: linear-gradient(135deg, #fef2f2, #fecaca);
+  color: #991b1b;
+  border: 1px solid #f87171;
+}
+
+.badge-monthly {
+  background: linear-gradient(135deg, #eff6ff, #bfdbfe);
+  color: #1e40af;
+  border: 1px solid #60a5fa;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.15);
+}
+
+.badge-yearly {
+  background: linear-gradient(135deg, #ecfdf5, #a7f3d0);
+  color: #065f46;
+  border: 1px solid #34d399;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+}
+
+.profile-card-item:hover .item-badge {
+  transform: translateY(-1px);
+}
+
 /* ── Custom Select ── */
 .select-wrapper {
   display: inline-flex;

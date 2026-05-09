@@ -21,6 +21,9 @@ import {
   IoExitOutline,
   IoCameraOutline,
   IoImageOutline,
+  IoRibbonOutline,
+  IoPeopleOutline,
+  IoStarOutline,
 } from "react-icons/io5";
 import "./settings.css";
 import useAuthStore from "../../store/useAuthStore";
@@ -36,6 +39,17 @@ const Settings = () => {
   const { showToast } = useUiStore();
   const uid = useAuthStore((state) => state.user);
   const user = useAnalyticsStore((state) => state.userData[0]);
+
+  // Helper: Firestore fields may have trailing spaces in keys/values
+  const getUserField = (fieldName) => {
+    if (!user) return undefined;
+    const val = user[fieldName] ?? user[fieldName + ' '] ?? user[' ' + fieldName];
+    return typeof val === 'string' ? val.trim() : val;
+  };
+
+  const clientType = getUserField('clientType');
+  const subscriptionPlan = getUserField('subscriptionPlan');
+
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const [isEditingFullName, setIsEditingFullName] = useState(false);
   const [isEditingPhone, setIsEditingPhone] = useState(false);
@@ -518,7 +532,7 @@ const Settings = () => {
               </div>
             )}
 
-            <div className="profile-card-item last-item">
+            <div className="profile-card-item">
               <div className="item-left">
                 <div className="item-icon">
                   <IoBusinessOutline />
@@ -529,6 +543,42 @@ const Settings = () => {
               </div>
               <div className="item-right">
                 <span className="item-value"><bdi>Nexus Technologies</bdi></span>
+              </div>
+            </div>
+
+            <div className="profile-card-item">
+              <div className="item-left">
+                <div className="item-icon">
+                  <IoStarOutline />
+                </div>
+                <div className="item-text">
+                  <span className="item-label">{t('settings.clientType', 'Client Type')}</span>
+                </div>
+              </div>
+              <div className="item-right">
+                <span className={`item-badge ${clientType === 'vip' ? 'badge-vip' : 'badge-standard'}`}>
+                  {clientType === 'vip'
+                    ? t('settings.clientTypes.vip', 'VIP')
+                    : t('settings.clientTypes.standard', 'Standard')}
+                </span>
+              </div>
+            </div>
+
+            <div className="profile-card-item last-item">
+              <div className="item-left">
+                <div className="item-icon">
+                  <IoRibbonOutline />
+                </div>
+                <div className="item-text">
+                  <span className="item-label">{t('settings.subscriptionPlan', 'Subscription Plan')}</span>
+                </div>
+              </div>
+              <div className="item-right">
+                <span className={`item-badge ${subscriptionPlan === 'yearly' ? 'badge-yearly' : subscriptionPlan === 'monthly' ? 'badge-monthly' : 'badge-trial'}`}>
+                  {subscriptionPlan
+                    ? t(`settings.subscriptionTypes.${subscriptionPlan}`, subscriptionPlan)
+                    : t('settings.notProvided')}
+                </span>
               </div>
             </div>
           </div>

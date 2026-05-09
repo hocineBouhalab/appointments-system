@@ -255,7 +255,18 @@
     "supportTitle": "Technical Support",
     "supportDesc": "Have a question or facing an issue? Reach out to our team.",
     "whatsapp": "WhatsApp Support",
-    "emailSupport": "Email Support"
+    "emailSupport": "Email Support",
+    "clientType": "Client Type",
+    "subscriptionPlan": "Subscription Plan",
+    "clientTypes": {
+      "vip": "VIP",
+      "standard": "Standard"
+    },
+    "subscriptionTypes": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "trial": "Free Trial"
+    }
   },
 
   "days": {

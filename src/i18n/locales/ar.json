@@ -243,7 +243,18 @@
     "intervalModeUpdated": "تم تحديث وضع فرق المواعيد",
     "capacity": "أقصى عدد للحجوزات المتزامنة (السعة)",
     "capacityUpdated": "تم تحديث السعة بنجاح",
-    "invalidHoursText": "يجب أن يكون لكل يوم عمل وقت بدء صالح قبل وقت النهاية."
+    "invalidHoursText": "يجب أن يكون لكل يوم عمل وقت بدء صالح قبل وقت النهاية.",
+    "clientType": "نوع العميل",
+    "subscriptionPlan": "نوع الاشتراك",
+    "clientTypes": {
+      "vip": "مميز",
+      "standard": "عادي"
+    },
+    "subscriptionTypes": {
+      "monthly": "شهري",
+      "yearly": "سنوي",
+      "trial": "تجربة مجانية"
+    }
   },
   "days": {
     "Sun": "الأحد",
