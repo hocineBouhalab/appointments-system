@@ -25,7 +25,7 @@ import { APP_CONFIG } from "../config";
 const WHATSAPP_NUMBER = "213671704995";
 const WEBSITE_URL = "https://bookingsystem.nexustec.xyz";
 const PRICE_ORIGINAL = "199";
-const PRICE_CURRENT = "110";
+const PRICE_CURRENT = "99";
 const TRIAL_DAYS = "4";
 const MAX_EARLY_ADOPTERS = "20";
 
