@@ -30,7 +30,8 @@
     "submit": "تأكيد الحجز",
     "minutes": "دقائق",
     "loadMore": "تحميل المزيد",
-    "actions": "الإجراءات"
+    "actions": "الإجراءات",
+    "whatsappReminder": "تذكير عبر واتساب"
   },
   "sidebar": {
     "dashboard": "لوحة التحكم",
@@ -195,8 +196,8 @@
     "accountDetails": "تفاصيل حسابك",
     "fullName": "الاسم الكامل",
     "email": "البريد الإلكتروني",
-    "phone": "الهاتف",
-    "phonePlaceholder": "أدخل رقم الهاتف",
+    "phone": "الهاتف (رمز البلد بدون +)",
+    "phonePlaceholder": "966xxxxxxxxx",
     "namePlaceholder": "أدخل الاسم الكامل",
     "role": "الدور",
     "company": "الشركة",
@@ -284,8 +285,8 @@
     "newAppointmentDesc": "أدخل التفاصيل لجدولة عميل جديد",
     "fullName": "الاسم الكامل",
     "fullNamePlaceholder": "مثال: حسين بوحالب",
-    "phone": "رقم الهاتف",
-    "phonePlaceholder": "0xxxxxxxxx",
+    "phone": "رقم الهاتف (رمز البلد بدون +)",
+    "phonePlaceholder": "966xxxxxxxxx",
     "email": "ايميل",
     "optional": "اختياري",
     "emailPlaceholder": "مثال: contact@gmail.com",
@@ -328,7 +329,13 @@
     "newAppointment": "تم إضافة موعد جديد",
     "newService": "تم إضافة خدمة جديدة",
     "confirmedAppointment": "تم تأكيد الموعد بنجاح",
-    "cancelledAppointment": "تم إلغاء الموعد بنجاح"
+    "confirmedAppointment": "تم تأكيد الموعد بنجاح",
+    "cancelledAppointment": "تم إلغاء الموعد بنجاح",
+    "whatsappMessages": {
+      "confirmed": "مرحباً {{name}}، نؤكد لكم حجز موعدكم لخدمة {{service}} بتاريخ {{date}} الساعة {{time}}. نتطلع لرؤيتكم.",
+      "cancelled": "مرحباً {{name}}، نأسف لإبلاغكم بأنه تم إلغاء موعدكم لخدمة {{service}} بتاريخ {{date}} الساعة {{time}}.",
+      "pending": "مرحباً {{name}}، نود تذكيركم بموعدكم القادم لخدمة {{service}} بتاريخ {{date}} الساعة {{time}}."
+    }
   },
   "auth": {
     "welcomeBack": "مرحباً بعودتك إلى",

@@ -8,6 +8,7 @@ import {
 } from "react-icons/md";
 import { IoTimerOutline } from "react-icons/io5";
 import { BsThreeDots } from "react-icons/bs";
+import { FaWhatsapp } from "react-icons/fa";
 import useUiStore from "../../store/uiStore";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
@@ -101,6 +102,31 @@ const AppointmentsList = () => {
     } catch {
       showToast(t('common.error'), "error");
     }
+  };
+  
+  const handleWhatsApp = (doc) => {
+    const name = doc.name;
+    const service = i18n.language === 'ar' && doc.service_ar ? doc.service_ar : doc.service;
+    const date = doc.date;
+    const time = doc.time;
+    const status = doc.status || 'pending';
+    
+    const message = t(`notifications.whatsappMessages.${status}`, {
+      name,
+      service,
+      date,
+      time
+    });
+    
+    let phone = doc.number ? doc.number.replace(/\D/g, '') : '';
+    
+    // Simple fix for local numbers starting with 0 (Common in GCC)
+    // If it starts with 0 and has 10 digits, it's likely a local Saudi/UAE number.
+    // We'll leave it to the user's input for now to avoid wrong country codes.
+    
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${phone}?text=${encodedMessage}`;
+    window.open(whatsappUrl, '_blank');
   };
 
   useEffect(() => {
@@ -211,6 +237,15 @@ const AppointmentsList = () => {
                           }}
                         >
                           <MdOutlineClose size={16} /> {t('common.cancel')}
+                        </button>
+                        <button
+                          className="w-full px-4 py-2 text-sm text-start flex items-center gap-2 cursor-pointer hover:bg-green-50 hover:text-green-700 border-t border-slate-50"
+                          onClick={() => {
+                            handleWhatsApp(doc);
+                            setOpenMenuId(null);
+                          }}
+                        >
+                          <FaWhatsapp size={16} className="text-green-500" /> {t('common.whatsappReminder')}
                         </button>
                         {/* Feature Toggle for Deletion */}
                         {/* eslint-disable-next-line no-constant-condition */}

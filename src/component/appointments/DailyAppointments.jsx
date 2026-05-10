@@ -7,7 +7,7 @@ import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import { HiOutlineCalendar, HiOutlineClock, HiOutlineMail, HiOutlinePhone } from "react-icons/hi";
 import { MdOutlinePersonOutline } from "react-icons/md";
-import { FaTag } from "react-icons/fa";
+import { FaTag, FaWhatsapp } from "react-icons/fa";
 import { IoCashOutline } from "react-icons/io5";
 
 const DailyAppointments = () => {
@@ -17,6 +17,9 @@ const DailyAppointments = () => {
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
 
+  // Use state for date to allow navigation
+  const [selectedDate, setSelectedDate] = React.useState(new Date());
+
   useEffect(() => {
     if (user?.uid) {
       const unsub = trigger(user.uid);
@@ -24,32 +27,86 @@ const DailyAppointments = () => {
     }
   }, [user?.uid, trigger]);
 
-  const todayDate = new Date();
-  const todayStr = todayDate.toLocaleDateString("en-CA");
+  const dateStr = selectedDate.toLocaleDateString("en-CA");
 
   const todaysAppointments = data?.filter((app) => {
     return (
-      app.date === todayStr &&
+      app.date === dateStr &&
       (app.status === "confirmed" || app.status === "pending")
     );
   }) || [];
 
   todaysAppointments.sort((a, b) => {
-    return a.time.localeCompare(b.time);
+    return (a.time || "").localeCompare(b.time || "");
   });
+
+  const changeDate = (days) => {
+    const newDate = new Date(selectedDate);
+    newDate.setDate(selectedDate.getDate() + days);
+    setSelectedDate(newDate);
+  };
+
+  const goToToday = () => {
+    setSelectedDate(new Date());
+  };
+
+  const handleWhatsApp = (doc) => {
+    const name = doc.name;
+    const service = i18n.language === 'ar' && doc.service_ar ? doc.service_ar : doc.service;
+    const date = doc.date;
+    const time = doc.time;
+    const status = doc.status || 'pending';
+    
+    const message = t(`notifications.whatsappMessages.${status}`, {
+      name,
+      service,
+      date,
+      time
+    });
+    
+    let phone = doc.number ? doc.number.replace(/\D/g, '') : '';
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${phone}?text=${encodedMessage}`;
+    window.open(whatsappUrl, '_blank');
+  };
 
   return (
     <div className="daily-appointments-page section p-2 sm:p-6">
-      <div className="head mb-4 sm:mb-6 px-2 sm:px-0">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
-          <HiOutlineCalendar className="text-blue-600" />
-          {i18n.language === 'ar' ? 'المواعيد اليومية' : 'Daily Appointments'}
-        </h1>
-        <p className="text-slate-500 text-xs sm:text-sm mt-1">
-          {i18n.language === 'ar' 
-            ? `مواعيد اليوم: ${todayDate.toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}` 
-            : `Today's Schedule: ${todayDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`}
-        </p>
+      <div className="head mb-4 sm:mb-6 px-2 sm:px-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
+            <HiOutlineCalendar className="text-blue-600" />
+            {i18n.language === 'ar' ? 'المواعيد اليومية' : 'Daily Appointments'}
+          </h1>
+          <p className="text-slate-500 text-xs sm:text-sm mt-1">
+            {i18n.language === 'ar' 
+              ? `${selectedDate.toLocaleDateString('ar-SA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}` 
+              : `${selectedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}`}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          <div className="flex items-center bg-white rounded-xl shadow-sm border border-slate-200 p-1">
+            <button 
+              onClick={() => changeDate(-1)}
+              className="p-2 hover:bg-slate-50 rounded-lg text-slate-600 transition-colors"
+            >
+              <svg className="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
+            </button>
+            <button 
+              onClick={goToToday}
+              className="px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border-x border-slate-100"
+            >
+              {i18n.language === 'ar' ? 'اليوم' : 'Today'}
+            </button>
+            <button 
+              onClick={() => changeDate(1)}
+              className="p-2 hover:bg-slate-50 rounded-lg text-slate-600 transition-colors"
+            >
+              <svg className="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="timeline-container bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-sm border border-slate-100 min-h-[60vh] max-w-4xl mx-auto">
@@ -110,6 +167,15 @@ const DailyAppointments = () => {
                           </span>
                         </div>
                       </div>
+                      {app.number && (
+                        <button 
+                          onClick={() => handleWhatsApp(app)}
+                          className="p-2 bg-green-50 text-green-600 rounded-xl hover:bg-green-100 transition-all shadow-sm border border-green-100"
+                          title={t('common.whatsappReminder')}
+                        >
+                          <FaWhatsapp size={18} />
+                        </button>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-black/5">

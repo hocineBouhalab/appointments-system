@@ -70,8 +70,8 @@ const Modul = () => {
   const selectedDate = value.date || "";
   const selectedDayName = selectedDate
     ? new Date(selectedDate).toLocaleDateString("en-US", {
-        weekday: "long",
-      })
+      weekday: "long",
+    })
     : "";
 
   const selectedBusinessHours = selectedDayName
@@ -168,7 +168,7 @@ const Modul = () => {
 
         setIsSuccess(true);
         showToast(t('appointments.bookingSuccess'), "success");
-        
+
         setTimeout(() => {
           setvalue({
             date: "",

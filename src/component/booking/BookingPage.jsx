@@ -72,15 +72,15 @@ const BookingPage = () => {
 
   const availableSlots = selectedDate && providerInfo?.workingHours
     ? getAvailableSlots(
-        new Date(selectedDate), // Use local date constructor without T00:00:00 to match admin fix
-        providerInfo.workingHours,
-        providerInfo.holidays || [],
-        bookedSlots.filter(app => app.serviceId === selectedService?.id),
-        providerInfo.slotInterval || 30,
-        selectedService?.duration || 30,
-        selectedService?.capacity || 1,
-        providerInfo.useFixedInterval ?? true
-      )
+      new Date(selectedDate), // Use local date constructor without T00:00:00 to match admin fix
+      providerInfo.workingHours,
+      providerInfo.holidays || [],
+      bookedSlots.filter(app => app.serviceId === selectedService?.id),
+      providerInfo.slotInterval || 30,
+      selectedService?.duration || 30,
+      selectedService?.capacity || 1,
+      providerInfo.useFixedInterval ?? true
+    )
     : [];
 
   const handleBackStep = () => {
@@ -125,7 +125,7 @@ const BookingPage = () => {
           <p>{t('appointments.bookingSuccessDesc', 'Your appointment has been sent to the provider and is pending confirmation.')}</p>
           <div className="success-details">
             <p><strong>{t('services.serviceName', 'Service')}:</strong> {i18n.language?.startsWith('ar') && selectedService?.name_ar ? selectedService?.name_ar : selectedService?.name}</p>
-            <p><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate).toLocaleDateString()} {selectedTime}</p>
+            <p><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} - {selectedTime}</p>
           </div>
         </div>
       </div>
@@ -303,14 +303,14 @@ const BookingPage = () => {
                 </div>
 
                 <div className="mb-6">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">{t('clients.infoPhone', 'Phone Number')}</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">{t('modal.phone')}</label>
                   <div className="relative">
                     <LuPhone className="absolute top-1/2 -translate-y-1/2 start-3 text-slate-400" size={18} />
                     <input
-                      type="tel"
+                      type="number"
                       required
                       className="w-full p-3 ps-10 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
-                      placeholder={t('clients.infoPhone', 'Phone Number')}
+                      placeholder={t('modal.phonePlaceholder', '966xxxxxxxxx')}
                       value={clientPhone}
                       onChange={(e) => setClientPhone(e.target.value)}
                     />
