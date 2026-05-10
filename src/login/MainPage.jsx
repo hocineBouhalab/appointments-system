@@ -26,7 +26,7 @@ const WHATSAPP_NUMBER = "213671704995";
 const WEBSITE_URL = "https://bookingsystem.nexustec.xyz";
 const PRICE_ORIGINAL = "199";
 const PRICE_CURRENT = "99";
-const TRIAL_DAYS = "4";
+const TRIAL_DAYS = "7";
 const MAX_EARLY_ADOPTERS = "20";
 
 // --- Translations ---
@@ -46,7 +46,7 @@ const CONTENT = {
     heroTitle2: "المواعيد",
     heroSub: "نظام حجز مواعيد ذكي يخلي زبائنك يحجزون بأنفسهم خلال ثواني، وجدولك ينظم نفسه تلقائياً. مصمم خصيصاً للصالونات والعيادات في الخليج.",
     seeHow: "شاهد كيف يعمل",
-    trialNote: "*4 أيام مجاناً • بدون بطاقة ائتمانية",
+    trialNote: `*${TRIAL_DAYS} أيام مجاناً • بدون بطاقة ائتمانية`,
     mockToday: "مواعيد اليوم",
     mockActive: "نشط",
     mockAppt1: "قص شعر + سيشوار",
@@ -96,7 +96,7 @@ const CONTENT = {
     priceFeat3: "عدد غير محدود من الموظفين والخدمات",
     priceFeat4: "لوحة تحكم وتقارير مالية",
     priceFeat6: "دعم فني على مدار الساعة",
-    priceBtn: "ابدأ 4 أيام مجاناً",
+    priceBtn: `ابدأ ${TRIAL_DAYS} أيام مجاناً`,
     priceCancel: "بدون بطاقة ائتمانية • إلغاء في أي وقت",
     faqTitle: "الأسئلة الشائعة",
     faq1q: "هل أحتاج بطاقة ائتمانية للتجربة؟",
