@@ -1,21 +1,24 @@
-import { React, useEffect } from "react";
+import { React, useEffect, useState } from "react";
 import "./appointments.css";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import AppointmentsList from "./AppointmentsList";
+import AppointmentCalendar from "./AppointmentCalendar";
 
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { useTranslation } from "react-i18next";
+import { HiOutlineCalendar, HiOutlineListBullet } from "react-icons/hi2";
 
 const Appointments = () => {
   const { t } = useTranslation();
-  const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
-  const Appointments = useAppointmentsStore((state) => state.Appointments); // البيانات المرئية للجدول
+  const data = useAppointmentsStore((state) => state.allDataForAnalytics);
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const user = useAuthStore((state) => state.user);
   const confirmed = data.filter((app) => app.status === "confirmed");
   const pending = data.filter((app) => app.status === "pending");
   const cancelled = data.filter((app) => app.status === "cancelled");
+
+  const [viewMode, setViewMode] = useState("calendar"); // 'calendar' or 'list'
 
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,
@@ -24,47 +27,77 @@ const Appointments = () => {
   useEffect(() => {
     if (data && user?.uid) {
       calcMonthlyAppointments(data, user?.uid);
-    } else {
-      console.log("data still loading");
     }
-  }, [data]);
+  }, [data, user?.uid, calcMonthlyAppointments]);
 
   useEffect(() => {
     if (user?.uid) {
       const unsub = trigger(user.uid);
       return () => unsub && unsub();
     }
-  }, [user?.uid]);
+  }, [user?.uid, trigger]);
 
   return (
     <>
       <div className="appointments section">
-        <div className="appointments-head head">
-          <h1>{t('appointments.title')}</h1>
-          <p>{t('appointments.subtitle')}</p>
-        </div>
-        <div className="carts-appointments ">
-          <div className="cart-appointments shadow-lg rounded-xl  ">
-            <p>{t('appointments.total')}</p>
-            <h1 className=" text-blue-600 ">{data?.length}</h1>
+        <div className="appointments-head head flex justify-between items-center">
+          <div>
+            <h1>{t('appointments.title')}</h1>
+            <p>{t('appointments.subtitle')}</p>
           </div>
-          <div className="cart-appointments shadow-lg rounded-xl ">
+          
+          <div className="flex items-center bg-white border border-slate-200 rounded-2xl p-1 shadow-sm">
+            <button 
+              onClick={() => setViewMode("calendar")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+                viewMode === "calendar" 
+                ? "bg-blue-600 text-white shadow-md shadow-blue-100" 
+                : "text-slate-500 hover:bg-slate-50"
+              }`}
+            >
+              <HiOutlineCalendar size={18} />
+              <span className="hidden sm:inline">{t('common.calendar') || 'Calendar'}</span>
+            </button>
+            <button 
+              onClick={() => setViewMode("list")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+                viewMode === "list" 
+                ? "bg-blue-600 text-white shadow-md shadow-blue-100" 
+                : "text-slate-500 hover:bg-slate-50"
+              }`}
+            >
+              <HiOutlineListBullet size={18} />
+              <span className="hidden sm:inline">{t('common.list') || 'List'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="carts-appointments">
+          <div className="cart-appointments shadow-lg rounded-xl">
+            <p>{t('appointments.total')}</p>
+            <h1 className="text-blue-600">{data?.length}</h1>
+          </div>
+          <div className="cart-appointments shadow-lg rounded-xl">
             <p>{t('appointments.confirmed')}</p>
-            <h1 className=" text-green-600 ">{confirmed?.length}</h1>
+            <h1 className="text-green-600">{confirmed?.length}</h1>
           </div>
           <div className="cart-appointments shadow-lg rounded-xl">
             <p>{t('appointments.pending')}</p>
-            <h1 className=" text-orange-400 ">{pending?.length}</h1>
+            <h1 className="text-orange-400">{pending?.length}</h1>
           </div>
-          <div className="cart-appointments shadow-lg rounded-xl  ">
+          <div className="cart-appointments shadow-lg rounded-xl">
             <p>{t('appointments.cancelled')}</p>
-            <h1 className=" text-red-500 ">{cancelled?.length}</h1>
+            <h1 className="text-red-500">{cancelled?.length}</h1>
           </div>
         </div>
-        <AppointmentsList />
+
+        <div className="mt-8">
+          {viewMode === "calendar" ? <AppointmentCalendar /> : <AppointmentsList />}
+        </div>
       </div>
     </>
   );
 };
 
 export default Appointments;
+

@@ -34,7 +34,16 @@
     "loadMore": "Load More",
     "actions": "Actions",
     "whatsappReminder": "WhatsApp Reminder",
-    "copy": "Copy Link"
+    "copy": "Copy Link",
+    "calendar": "Calendar",
+    "list": "List",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "today": "Today",
+    "previous": "Previous",
+    "next": "Next",
+    "more": "More"
   },
   "sidebar": {
     "dashboard": "Dashboard",

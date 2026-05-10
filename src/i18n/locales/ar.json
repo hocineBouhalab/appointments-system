@@ -32,7 +32,16 @@
     "loadMore": "تحميل المزيد",
     "actions": "الإجراءات",
     "whatsappReminder": "تذكير عبر واتساب",
-    "copy": "نسخ الرابط"
+    "copy": "نسخ الرابط",
+    "calendar": "التقويم",
+    "list": "القائمة",
+    "day": "يوم",
+    "week": "أسبوع",
+    "month": "شهر",
+    "today": "اليوم",
+    "previous": "السابق",
+    "next": "التالي",
+    "more": "المزيد"
   },
   "sidebar": {
     "dashboard": "لوحة التحكم",

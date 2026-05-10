@@ -40,6 +40,17 @@ const DailyAppointments = () => {
     return (a.time || "").localeCompare(b.time || "");
   });
 
+  const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
+  const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
+
+  const handleStatusUpdate = async (app, action) => {
+    if (action === 'confirm') {
+      await confirmBtn(app.id, app);
+    } else {
+      await cancelBtn(app.id, app);
+    }
+  };
+
   const changeDate = (days) => {
     const newDate = new Date(selectedDate);
     newDate.setDate(selectedDate.getDate() + days);
@@ -126,6 +137,9 @@ const DailyAppointments = () => {
           <div className="timeline mt-2">
             {todaysAppointments.map((app, index) => {
               const isLast = index === todaysAppointments.length - 1;
+              const isConfirmed = app.status === 'confirmed';
+              const isPending = app.status === 'pending';
+              
               return (
               <div key={app.id || index} className="flex relative timeline-item">
                 
@@ -137,7 +151,7 @@ const DailyAppointments = () => {
                 {/* النقطة والخط العمودي */}
                 <div className="relative flex flex-col items-center shrink-0 w-3 sm:w-4">
                   <div className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full z-10 border-2 sm:border-[3px] border-white shadow-sm mt-3 shrink-0
-                    ${app.status === 'confirmed' ? 'bg-emerald-500' : 'bg-amber-400'}`} 
+                    ${isConfirmed ? 'bg-emerald-500' : isPending ? 'bg-amber-400' : 'bg-rose-500'}`} 
                   />
                   {!isLast && (
                     <div className="w-[2px] bg-slate-200 grow -mt-1"></div>
@@ -147,35 +161,57 @@ const DailyAppointments = () => {
                 {/* بطاقة الموعد */}
                 <div className="flex-1 pb-3 sm:pb-5 rtl:pr-2 sm:rtl:pr-4 ltr:pl-2 sm:ltr:pl-4">
                   <div className={`appointment-card p-3 sm:p-4 rounded-2xl border transition-all hover:shadow-md
-                    ${app.status === 'confirmed' 
+                    ${isConfirmed 
                       ? 'bg-emerald-50/30 border-emerald-100 hover:border-emerald-200' 
-                      : 'bg-amber-50/30 border-amber-100 hover:border-amber-200'}`}
+                      : isPending 
+                        ? 'bg-amber-50/30 border-amber-100 hover:border-amber-200'
+                        : 'bg-rose-50/30 border-rose-100 hover:border-rose-200'}`}
                   >
                     <div className="flex justify-between items-start mb-2 sm:mb-3">
                       <div className="flex items-center gap-2 sm:gap-3">
                         <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold shrink-0
-                          ${app.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
+                          ${isConfirmed ? 'bg-emerald-100 text-emerald-700' : isPending ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}`}
                         >
                           <MdOutlinePersonOutline className="text-lg sm:text-xl" />
                         </div>
                         <div>
                           <h4 className="font-bold text-slate-800 text-sm sm:text-base">{app.name}</h4>
                           <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mt-0.5
-                            ${app.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}
+                            ${isConfirmed ? 'bg-emerald-100 text-emerald-700' : isPending ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}`}
                           >
-                            {t(`appointments.${app.status}`)}
+                            {t(`common.${app.status}`) !== `common.${app.status}` ? t(`common.${app.status}`) : app.status}
                           </span>
                         </div>
                       </div>
-                      {app.number && (
-                        <button 
-                          onClick={() => handleWhatsApp(app)}
-                          className="p-2 bg-green-50 text-green-600 rounded-xl hover:bg-green-100 transition-all shadow-sm border border-green-100"
-                          title={t('common.whatsappReminder')}
-                        >
-                          <FaWhatsapp size={18} />
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {app.number && (
+                          <button 
+                            onClick={() => handleWhatsApp(app)}
+                            className="p-2 bg-green-50 text-green-600 rounded-xl hover:bg-green-100 transition-all shadow-sm border border-green-100"
+                            title={t('common.whatsappReminder')}
+                          >
+                            <FaWhatsapp size={18} />
+                          </button>
+                        )}
+                        <div className="flex items-center gap-1.5 ml-2 border-l border-black/5 pl-2">
+                          {isPending && (
+                            <>
+                              <button 
+                                onClick={() => handleStatusUpdate(app, 'confirm')}
+                                className="px-3 py-1.5 bg-emerald-100 text-emerald-700 text-[10px] font-black rounded-lg hover:bg-emerald-200 transition-all"
+                              >
+                                {t('common.confirm') || 'Confirm'}
+                              </button>
+                              <button 
+                                onClick={() => handleStatusUpdate(app, 'cancel')}
+                                className="px-3 py-1.5 bg-rose-100 text-rose-700 text-[10px] font-black rounded-lg hover:bg-rose-200 transition-all"
+                              >
+                                {t('common.cancel') || 'Cancel'}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-black/5">
