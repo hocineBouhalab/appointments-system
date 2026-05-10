@@ -33,7 +33,8 @@
     "cancel": "Cancel",
     "loadMore": "Load More",
     "actions": "Actions",
-    "whatsappReminder": "WhatsApp Reminder"
+    "whatsappReminder": "WhatsApp Reminder",
+    "copy": "Copy Link"
   },
   "sidebar": {
     "dashboard": "Dashboard",
@@ -259,7 +260,19 @@
       "monthly": "Monthly",
       "yearly": "Yearly",
       "trial": "Free Trial"
-    }
+    },
+    "publicBooking": "External Booking Link",
+    "publicBookingDesc": "Share this link with clients to let them book appointments.",
+    "linkCopied": "Booking link copied to clipboard.",
+    "invalidImage": "Please select a valid image file.",
+    "imageTooLarge": "Image must be less than 5MB.",
+    "photoUpdated": "Profile photo updated!",
+    "photoError": "Failed to process photo.",
+    "photoRemoved": "Profile photo removed.",
+    "changePhoto": "Change",
+    "uploadPhoto": "Upload",
+    "profilePhoto": "Profile Photo",
+    "photoHint": "JPG, PNG or WebP. Max 5MB."
   },
   "days": {
     "Sun": "Sun",

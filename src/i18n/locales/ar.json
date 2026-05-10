@@ -31,7 +31,8 @@
     "minutes": "دقائق",
     "loadMore": "تحميل المزيد",
     "actions": "الإجراءات",
-    "whatsappReminder": "تذكير عبر واتساب"
+    "whatsappReminder": "تذكير عبر واتساب",
+    "copy": "نسخ الرابط"
   },
   "sidebar": {
     "dashboard": "لوحة التحكم",
@@ -255,7 +256,19 @@
       "monthly": "شهري",
       "yearly": "سنوي",
       "trial": "تجربة مجانية"
-    }
+    },
+    "publicBooking": "رابط الحجز الخارجي",
+    "publicBookingDesc": "شارك هذا الرابط مع عملائك للسماح لهم بحجز المواعيد.",
+    "linkCopied": "تم نسخ رابط الحجز إلى الحافظة.",
+    "invalidImage": "يرجى اختيار ملف صورة صالح.",
+    "imageTooLarge": "يجب أن يكون حجم الصورة أقل من 5 ميجابايت.",
+    "photoUpdated": "تم تحديث صورة الملف الشخصي!",
+    "photoError": "فشل في معالجة الصورة.",
+    "photoRemoved": "تم حذف صورة الملف الشخصي.",
+    "changePhoto": "تغيير",
+    "uploadPhoto": "تحميل",
+    "profilePhoto": "صورة الملف الشخصي",
+    "photoHint": "JPG أو PNG أو WebP. الحد الأقصى 5 ميجابايت."
   },
   "days": {
     "Sun": "الأحد",
