@@ -3,7 +3,7 @@ import useServiceStore from "../../store/serviceStore";
 import ProSelect from "../ui/ProSelect";
 import { useTranslation } from "react-i18next";
 
-const FiltreService = ({ onSelect }) => {
+const FiltreService = ({ onSelect, setService }) => {
   const { t, i18n } = useTranslation();
   const [selectedService, setSelectedService] = useState("All Service");
 
@@ -31,7 +31,8 @@ const FiltreService = ({ onSelect }) => {
           value={selectedService}
           onChange={(value) => {
             setSelectedService(value);
-            onSelect(value);
+            if (onSelect) onSelect(value);
+            if (setService) setService(value);
           }}
           className="w-46"
         />

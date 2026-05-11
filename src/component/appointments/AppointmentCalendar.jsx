@@ -24,8 +24,10 @@ const AppointmentCalendar = () => {
     moment.locale(currentLang);
   }, [currentLang]);
 
-  // Use formatted string as dependency for reactive stability
-  const currentDateStr = currentDate.format('YYYY-MM-DD');
+  // Use formatted string as dependency for reactive stability (Force English for DB matching)
+  const currentDateStr = useMemo(() => {
+    return currentDate.clone().locale('en').format('YYYY-MM-DD');
+  }, [currentDate]);
 
   // Unify start of week calculation to be consistent across views (Force Sunday as start)
   const startOfWeek = useMemo(() => {
@@ -47,11 +49,7 @@ const AppointmentCalendar = () => {
   // Filter appointments for the current date (Strict comparison to match DailyAppointments)
   const dailyAppointments = useMemo(() => {
     const safeApps = appointments || [];
-    return safeApps.filter(app => {
-      const matchDate = app.date === currentDateStr;
-      const matchStatus = app.status === "confirmed" || app.status === "pending";
-      return matchDate && matchStatus;
-    });
+    return safeApps.filter(app => app.date === currentDateStr);
   }, [appointments, currentDateStr]);
 
   // Group appointments by hour
@@ -82,7 +80,7 @@ const AppointmentCalendar = () => {
     const safeApps = appointments || [];
     for (let i = 0; i < 7; i++) {
       const date = moment(startOfWeek).clone().add(i, 'days');
-      const dateStr = date.format('YYYY-MM-DD');
+      const dateStr = date.clone().locale('en').format('YYYY-MM-DD');
       
       const count = safeApps.filter(app => {
         if (!app.date) return false;

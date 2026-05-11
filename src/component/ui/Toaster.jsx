@@ -14,7 +14,8 @@ const Toaster = () => {
         <div key={toast.id} className={`toast-item toast-${toast.type}`}>
           <div className="toast-icon">
             {toast.type === "success" && <IoCheckmarkCircle size={20} />}
-            {toast.type === "error" && <IoWarning size={20} />}
+            {toast.type === "warning" && <IoWarning size={20} className="text-amber-500" />}
+            {toast.type === "error" && <IoWarning size={20} className="text-rose-500" />}
             {toast.type === "info" && <IoInformationCircle size={20} />}
           </div>
           <div className="toast-message" dir="auto">{toast.message}</div>

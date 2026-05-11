@@ -7,11 +7,13 @@ import useUiStore from "./uiStore";
 const useAppointmentsStore = create((set, get) => ({
   Appointments: [],
   filteredData: [],
-  allDataForAnalytics: [], // ✅ جديد: لحفظ كل البيانات لغرض الحسابات فقط
+  allDataForAnalytics: [],
   AllAppointmentsCount: 0,
   lastDoc: null,
   hasMore: true,
   Modul: false,
+  currentStatusFilter: "All Status",
+  currentServiceFilter: "All Service",
 
   togglemodul: () => set((state) => ({ Modul: !state.Modul })),
 
@@ -22,9 +24,21 @@ const useAppointmentsStore = create((set, get) => ({
     const unsubUI = appointmentsService.fetchAppointments(uid, (data, snapshot) => {
       const sortedData = [...data].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
       const lastVisible = snapshot.docs[snapshot.docs.length - 1];
+      
+      const { currentStatusFilter, currentServiceFilter } = get();
+      
+      // Apply existing filters to new data
+      const filtered = sortedData.filter((app) => {
+        const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
+        const matchService =
+          currentServiceFilter === "All Service" || 
+          (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
+        return matchStatus && matchService;
+      });
+
       set({
         Appointments: sortedData,
-        filteredData: sortedData,
+        filteredData: filtered,
         lastDoc: lastVisible,
         hasMore: data.length === 50
       });
@@ -47,28 +61,46 @@ const useAppointmentsStore = create((set, get) => ({
     set({ AllAppointmentsCount: count });
   },
 
-  filterByStatus: (status, service = "All Service") => {
+  filterByStatus: (status, service) => {
+    const s = status !== undefined ? status : get().currentStatusFilter;
+    const ser = service !== undefined ? service : get().currentServiceFilter;
+    
     const all = get().Appointments;
     const result = all.filter((app) => {
-      const matchStatus = status === "All Status" || app.status === status;
+      const matchStatus = s === "All Status" || app.status === s;
       const matchService =
-        service === "All Service" || app.service === service.toLowerCase();
+        ser === "All Service" || (app.service || "").toLowerCase() === ser.toLowerCase();
       return matchStatus && matchService;
     });
-    set({ filteredData: result });
+    set({ 
+      filteredData: result,
+      currentStatusFilter: s,
+      currentServiceFilter: ser
+    });
   },
 
   searchAppointments: (query) => {
-    const all = get().Appointments;
-    if (!query.trim()) {
-      set({ filteredData: all });
-    } else {
-      const filtered = all.filter((data) => {
+    const { Appointments, currentStatusFilter, currentServiceFilter } = get();
+    
+    let result = Appointments;
+
+    // Apply Status/Service Filters first
+    result = result.filter((app) => {
+      const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
+      const matchService =
+        currentServiceFilter === "All Service" || (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
+      return matchStatus && matchService;
+    });
+
+    // Then Apply Search
+    if (query.trim()) {
+      result = result.filter((data) => {
         const targetName = (data.name || data.clientName || "").toLowerCase();
         return targetName.includes(query.toLowerCase());
       });
-      set({ filteredData: filtered });
     }
+
+    set({ filteredData: result });
   },
 
   addAPpointements: async (info, user, item) => {
@@ -90,24 +122,70 @@ const useAppointmentsStore = create((set, get) => ({
   },
 
   confirmBtn: async (itemId, item) => {
+    // Optimistic Update
+    const { Appointments, filteredData, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
+    
+    const updateStatus = (list) => list.map(app => 
+      app.id === itemId ? { ...app, status: "confirmed" } : app
+    );
+
+    const updatedAppointments = updateStatus(Appointments);
+    const updatedAllData = updateStatus(allDataForAnalytics);
+    
+    const filtered = updatedAppointments.filter((app) => {
+      const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
+      const matchService =
+        currentServiceFilter === "All Service" || (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
+      return matchStatus && matchService;
+    });
+
+    set({ 
+      Appointments: updatedAppointments,
+      filteredData: filtered,
+      allDataForAnalytics: updatedAllData
+    });
+
     try {
       await appointmentsService.confirmAppointment(itemId, item);
       return true;
     } catch (error) {
       console.log("error faild to update", itemId);
       useUiStore.getState().showToast("Failed to confirm appointment.", "error");
-      throw error;
+      return false;
     }
   },
 
   cancelBtn: async (itemID, item) => {
+    // Optimistic Update
+    const { Appointments, filteredData, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
+    
+    const updateStatus = (list) => list.map(app => 
+      app.id === itemID ? { ...app, status: "cancelled" } : app
+    );
+
+    const updatedAppointments = updateStatus(Appointments);
+    const updatedAllData = updateStatus(allDataForAnalytics);
+    
+    const filtered = updatedAppointments.filter((app) => {
+      const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
+      const matchService =
+        currentServiceFilter === "All Service" || (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
+      return matchStatus && matchService;
+    });
+
+    set({ 
+      Appointments: updatedAppointments,
+      filteredData: filtered,
+      allDataForAnalytics: updatedAllData
+    });
+
     try {
       await appointmentsService.cancelAppointment(itemID, item);
       return true;
     } catch (error) {
       console.log("failed to cancel ", itemID);
       useUiStore.getState().showToast("Failed to cancel appointment.", "error");
-      throw error;
+      return false;
     }
   },
 

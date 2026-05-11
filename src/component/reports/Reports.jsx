@@ -164,9 +164,19 @@ const Reports = () => {
   const handleExportPdf = async () => {
     setIsGeneratingPdf(true);
     try {
-      // ✅ تم الإصلاح: حساب إحصائيات الخدمات برمجياً قبل التصدير لضمان ظهورها في الـ PDF
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+
+      // 1. Filter data for the current month only
+      const currentMonthData = data.filter(app => {
+        const d = new Date(app.date);
+        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+      });
+
+      // 2. Calculate services stats for the current month
       const servicesWithStats = services.map(service => {
-        const serviceAppointments = Appointments.filter(app =>
+        const serviceAppointments = currentMonthData.filter(app =>
           app.serviceId === service.id ||
           app.service?.toLowerCase() === service.name?.toLowerCase()
         );
@@ -180,19 +190,62 @@ const Reports = () => {
         };
       });
 
+      // 3. Calculate Appointment Stats for the current month
+      const appointmentsStats = {
+        total: currentMonthData.length,
+        confirmed: currentMonthData.filter(app => app.status === 'confirmed').length,
+        pending: currentMonthData.filter(app => app.status === 'pending').length,
+        cancelled: currentMonthData.filter(app => app.status === 'cancelled').length,
+      };
+
+      // 4. Calculate Revenue Evolution for the current month (Daily)
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const monthDays = [...Array(daysInMonth)].map((_, i) => {
+        const d = new Date(currentYear, currentMonth, i + 1);
+        return d.toISOString().split('T')[0];
+      });
+
+      const revenueHistory = monthDays.map(dateStr => {
+        const dayRevenue = currentMonthData
+          .filter(app => {
+             // Handle both full ISO strings and YYYY-MM-DD
+             const d = new Date(app.date);
+             const appDateStr = d.toISOString().split('T')[0];
+             return appDateStr === dateStr && app.status === 'confirmed';
+          })
+          .reduce((sum, app) => sum + Number(app.price || 0), 0);
+        return { date: dateStr, revenue: dayRevenue };
+      });
+
+      // 5. Set Date Range Display
+      const startDate = new Date(currentYear, currentMonth, 1).toLocaleDateString(i18n.language, { dateStyle: 'medium' });
+      const endDate = new Date(currentYear, currentMonth, daysInMonth).toLocaleDateString(i18n.language, { dateStyle: 'medium' });
+
+      // 6. Calculate Current Month Total Revenue (Confirm Only)
+      const currentMonthTotalRevenue = currentMonthData
+        .filter(app => app.status === 'confirmed')
+        .reduce((sum, app) => sum + Number(app.price || 0), 0);
+
       await generateBusinessReport({
-        totalRevenue: total || 0,
-        totalAppointments: data?.length || 0,
-        totalClients: clients?.length || 0,
-        avgOrderValue: AvgOrderValue || 0,
+        totalRevenue: currentMonthTotalRevenue,
+        totalAppointments: currentMonthData.length,
+        totalClients: [...new Set(currentMonthData.map(app => app.clientId))].length,
+        avgOrderValue: currentMonthData.filter(app => app.status === 'confirmed').length > 0 
+          ? (currentMonthTotalRevenue / currentMonthData.filter(app => app.status === 'confirmed').length).toFixed(2) 
+          : 0,
         growthPercent,
         growthMonthAppPercent,
         growthMonthClPercent,
         growthMonthlyAvg,
         currencySymbol,
         services: servicesWithStats || [],
-        appointments: data || [],
         userName: user?.displayName || "User",
+        businessName: userData?.businessName || userData?.displayName || user?.displayName || "Salon",
+        photoURL: userData?.photoURL || null,
+        startDate,
+        endDate,
+        appointmentsStats,
+        revenueHistory,
         t,
         lang: i18n.language,
       });

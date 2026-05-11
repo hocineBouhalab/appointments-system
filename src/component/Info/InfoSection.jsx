@@ -152,41 +152,53 @@ const InfoSection = () => {
   );
 
   const handleConfirm = async (id, name, price, serviceId) => {
-    await confirmBtn(id, {
-      id: id,
-      type: "confirmed",
-      title: t('notifications.newConfirmed'),
-      clientName: name,
-      amount: price,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      uid: user.uid,
-    });
-    await editeBookingServiceConfirme(
-      serviceId,
-      price,
-    );
+    try {
+      await confirmBtn(id, {
+        id: id,
+        type: "confirmed",
+        title: t('notifications.newConfirmed'),
+        clientName: name,
+        amount: price,
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        uid: user.uid,
+      });
+      await editeBookingServiceConfirme(
+        serviceId,
+        price,
+      );
+      showToast(t('notifications.confirmedAppointment'), "success");
+    } catch (err) {
+      console.error("Confirm error:", err);
+      showToast(t('common.error'), "error");
+    }
   };
 
   const handleCancel = async (id, name, price, serviceId) => {
-    await cancelBtn(id, {
-      id: id,
-      type: "cancelled",
-      title: t('notifications.newCancelled'),
-      clientName: name,
-      amount: price,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      uid: user.uid,
-    });
-    await editeBookingServiceCancel(
-      serviceId,
-      price,
-    );
+    try {
+      await cancelBtn(id, {
+        id: id,
+        type: "cancelled",
+        title: t('notifications.newCancelled'),
+        clientName: name,
+        amount: price,
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        uid: user.uid,
+      });
+      await editeBookingServiceCancel(
+        serviceId,
+        price,
+      );
+      showToast(t('notifications.cancelledAppointment'), "warning");
+    } catch (err) {
+      console.error("Cancel error:", err);
+      showToast(t('common.error'), "error");
+    }
   };
 
   const isInitialLoading = !user || !data || !clients;
@@ -283,7 +295,7 @@ const InfoSection = () => {
               <button
                 onClick={() => {
                   setcolor("all");
-                  trigger(user.uid);
+                  filterByStatus("All Status");
                 }}
                 className={`${color === "all" && "all"}`}
               >

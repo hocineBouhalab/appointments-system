@@ -22,7 +22,6 @@ export const appointmentsService = {
     const q = query(
       myCollection,
       where("uid", "==", uid),
-      orderBy("createdAt", "desc"), // ✅ تفعيل الترتيب لضمان عمل الـ Pagination بشكل صحيح
       limit(50)
     );
     const unsubscribe = onSnapshot(q, (snapshot) => {
