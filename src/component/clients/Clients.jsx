@@ -17,7 +17,7 @@ const Clients = () => {
   const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
   const total = useAnalyticsStore((state) => state.total);
   const user = useAuthStore((state) => state.user);
-  const appointments = useAppointmentsStore((state) => state.Appointments);
+  const appointments = useAppointmentsStore((state) => state.allDataForAnalytics);
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
 

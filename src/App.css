@@ -61,7 +61,8 @@
 @media (max-width: 767px) {
   .section {
     margin: 12px 8px;
-    will-change: auto; /* Reduce memory usage on very small devices */
+    will-change: auto;
+    /* Reduce memory usage on very small devices */
   }
 }
 

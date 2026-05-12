@@ -62,13 +62,12 @@ const Sidebar = () => {
             </div>
             <button onClick={toggle}>
               <GoChevronLeft
-                className={`icn-side text-xl w-9 h-9 p-2 rounded-xl ${
-                  sidestatus && "hid-link"
-                } `}
+                className={`icn-side text-xl w-9 h-9 p-2 rounded-xl ${sidestatus && "hid-link"
+                  } `}
               />
             </button>
           </div>
-          
+
           <div className="sid-links">
             <div className="sidebar-links-container">
               <div className="link">
@@ -107,13 +106,13 @@ const Sidebar = () => {
               </div>
 
               <div className="link">
-                <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('/services')  ? "active" : ""}`}>
+                <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('/services') ? "active" : ""}`}>
                   <FaRegFolder className="icn-link" />
                   <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.services')}</span>
                 </Link>
               </div>
               <div className="link">
-                <Link to="/settings" className={`a ${sidestatus && "hiddd"} ${isActive('/settings')  ? "active" : ""}`}>
+                <Link to="/settings" className={`a ${sidestatus && "hiddd"} ${isActive('/settings') ? "active" : ""}`}>
                   <IoSettingsOutline className="icn-link" />
                   <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.settings')}</span>
                 </Link>

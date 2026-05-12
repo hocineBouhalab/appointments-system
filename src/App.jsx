@@ -134,7 +134,7 @@ function App() {
             <Routes>
               <Route path="/" element={<MainPage />} />
               <Route path="/login" element={<LoginUI />} />
-              {APP_CONFIG.ALLOW_SIGNUP && <Route path="/signup" element={<SignUp />} />} 
+              {APP_CONFIG.ALLOW_SIGNUP && <Route path="/signup" element={<SignUp />} />}
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="*" element={<Navigate to="/" replace />} />

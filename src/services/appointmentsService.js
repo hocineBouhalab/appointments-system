@@ -22,6 +22,7 @@ export const appointmentsService = {
     const q = query(
       myCollection,
       where("uid", "==", uid),
+      orderBy("createdAt", "desc"),
       limit(50)
     );
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -106,7 +107,8 @@ export const appointmentsService = {
     // Simplified query to avoid index requirements
     const q = query(
       myCollection,
-      where("uid", "==", uid)
+      where("uid", "==", uid),
+      orderBy("createdAt", "desc")
     );
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs

@@ -22,7 +22,7 @@ const useAppointmentsStore = create((set, get) => ({
     
     // 1. Fetch Paginated UI Data
     const unsubUI = appointmentsService.fetchAppointments(uid, (data, snapshot) => {
-      const sortedData = [...data].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      const sortedData = data; // Already sorted by Firestore
       const lastVisible = snapshot.docs[snapshot.docs.length - 1];
       
       const { currentStatusFilter, currentServiceFilter } = get();
@@ -190,7 +190,7 @@ const useAppointmentsStore = create((set, get) => ({
   },
 
   chartLines: () => {
-    const all = get().Appointments;
+    const all = get().allDataForAnalytics;
     const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const today = new Date();
     const StartOfW = new Date(today);
@@ -215,6 +215,17 @@ const useAppointmentsStore = create((set, get) => ({
   },
 
   deleteAppointment: async (docId, serviceid, price, status) => {
+    // Optimistic Update
+    const { Appointments, filteredData, allDataForAnalytics } = get();
+    
+    const removeFromList = (list) => list.filter(app => app.id !== docId);
+    
+    set({
+      Appointments: removeFromList(Appointments),
+      filteredData: removeFromList(filteredData),
+      allDataForAnalytics: removeFromList(allDataForAnalytics)
+    });
+
     try {
       await appointmentsService.deleteAppointment(docId);
       // Only decrement if the deleted appointment was confirmed
@@ -248,12 +259,18 @@ const useAppointmentsStore = create((set, get) => ({
       const lastVisible = snapshot.docs[snapshot.docs.length - 1];
       const allData = [...get().Appointments, ...newData];
 
-      // ترتيب الكل لضمان الاتساق
-      const sortedData = allData.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      // Keep current filters applied
+      const { currentStatusFilter, currentServiceFilter } = get();
+      const filtered = allData.filter((app) => {
+        const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
+        const matchService =
+          currentServiceFilter === "All Service" || (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
+        return matchStatus && matchService;
+      });
 
       set({
-        Appointments: sortedData,
-        filteredData: sortedData,
+        Appointments: allData,
+        filteredData: filtered,
         lastDoc: lastVisible,
         hasMore: newData.length === 50
       });
