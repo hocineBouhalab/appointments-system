@@ -32,7 +32,7 @@ const AppointmentCalendar = () => {
   // Unify start of week calculation to be consistent across views (Force Sunday as start)
   const startOfWeek = useMemo(() => {
     return moment(currentDate).clone().locale('en').startOf('week');
-  }, [currentDateStr]);
+  }, [currentDate]);
 
   // Working Hours & Holidays logic
   const { workingHours, isHoliday, isDayOff } = useMemo(() => {
@@ -44,7 +44,7 @@ const AppointmentCalendar = () => {
     const isDayOff = dayConfig.isClosed;
 
     return { workingHours: dayConfig, isHoliday, isDayOff };
-  }, [user, currentDateStr]);
+  }, [user, currentDate, currentDateStr]);
 
   // Filter appointments for the current date (Strict comparison to match DailyAppointments)
   const dailyAppointments = useMemo(() => {
@@ -80,7 +80,7 @@ const AppointmentCalendar = () => {
     const safeApps = appointments || [];
     for (let i = 0; i < 7; i++) {
       const date = moment(startOfWeek).clone().add(i, 'days');
-      const dateStr = date.clone().locale('en').format('YYYY-MM-DD');
+
       
       const count = safeApps.filter(app => {
         if (!app.date) return false;
@@ -115,7 +115,7 @@ const AppointmentCalendar = () => {
       current.add(1, 'week');
     }
     return weeks;
-  }, [appointments, currentDateStr]);
+  }, [appointments, currentDate]);
 
   // Smooth scroll to top on view or date change
   useEffect(() => {

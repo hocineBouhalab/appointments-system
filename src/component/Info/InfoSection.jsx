@@ -419,6 +419,7 @@ const InfoSection = () => {
                           {t('common.cancel')}
                         </button>
                         {/* Feature Toggle for Deletion */}
+                        {/* eslint-disable-next-line no-constant-condition */}
                         {false ? (
                           <button
                             type="button"
