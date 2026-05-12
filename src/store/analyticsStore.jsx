@@ -59,7 +59,7 @@ const useAnalyticsStore = create((set, get) => ({
       set({ currentMonthRevenue: finalData }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateTotal(key, finalData, uid);
     } catch (err) {
-      console.log("failed to send total to service", err);
+      console.error("failed to send total to service", err);
       useUiStore.getState().showToast("Failed to update total revenue. Please try again.", "error");
     }
   },
@@ -75,7 +75,7 @@ const useAnalyticsStore = create((set, get) => ({
 
       return unsub;
     } catch (err) {
-      console.log("failed to load total from service", err);
+      console.error("failed to load total from service", err);
       useUiStore.getState().showToast("Failed to load user analytics.", "error");
     }
   },
@@ -84,7 +84,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserDataName(uid, newName);
     } catch (err) {
-      console.log("failed to update name in service", err);
+      console.error("failed to update name in service", err);
       useUiStore.getState().showToast("Failed to update name.", "error");
     }
   },
@@ -93,7 +93,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserDataPhone(uid, newPhone);
     } catch (err) {
-      console.log("failed to update phone in service", err);
+      console.error("failed to update phone in service", err);
       useUiStore.getState().showToast("Failed to update phone number.", "error");
     }
   },
@@ -102,7 +102,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserDataLanguage(uid, newLanguage);
     } catch (err) {
-      console.log("failed to update language in service", err);
+      console.error("failed to update language in service", err);
       useUiStore.getState().showToast("Failed to update language.", "error");
     }
   },
@@ -111,7 +111,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserDataCurrency(uid, newCurrency);
     } catch (err) {
-      console.log("failed to update currency in service", err);
+      console.error("failed to update currency in service", err);
       useUiStore.getState().showToast("Failed to update currency.", "error");
     }
   },
@@ -120,7 +120,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserDataNotifications(uid, notificationsEnabled);
     } catch (err) {
-      console.log("failed to update notifications setting in service", err);
+      console.error("failed to update notifications setting in service", err);
       useUiStore.getState().showToast("Failed to update notification settings.", "error");
     }
   },
@@ -129,7 +129,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateWorkingHours(uid, workingHours);
     } catch (err) {
-      console.log("failed to update working hours in store", err);
+      console.error("failed to update working hours in store", err);
       useUiStore.getState().showToast("Failed to update working hours.", "error");
     }
   },
@@ -138,7 +138,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateHolidays(uid, holidays);
     } catch (err) {
-      console.log("failed to update holidays in store", err);
+      console.error("failed to update holidays in store", err);
       useUiStore.getState().showToast("Failed to update holidays.", "error");
     }
   },
@@ -147,7 +147,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateSlotInterval(uid, interval);
     } catch (err) {
-      console.log("failed to update slot interval in store", err);
+      console.error("failed to update slot interval in store", err);
       useUiStore.getState().showToast("Failed to update slot interval.", "error");
     }
   },
@@ -156,7 +156,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateCapacity(uid, capacity);
     } catch (err) {
-      console.log("failed to update capacity in store", err);
+      console.error("failed to update capacity in store", err);
       useUiStore.getState().showToast("Failed to update capacity.", "error");
     }
   },
@@ -165,7 +165,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUseFixedInterval(uid, useFixedInterval);
     } catch (err) {
-      console.log("failed to update useFixedInterval in store", err);
+      console.error("failed to update useFixedInterval in store", err);
       useUiStore.getState().showToast("Failed to update interval settings.", "error");
     }
   },
@@ -186,12 +186,12 @@ const useAnalyticsStore = create((set, get) => ({
       set({ currentMonthAppointments: filtredData }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentAppointmens(uid, filtredData, key);
     } catch (err) {
-      console.log("failed to send monthly appointments to service", err);
+      console.error("failed to send monthly appointments to service", err);
     }
   },
 
   calcMonthlyClients: async (clients, uid) => {
-    console.log(clients);
+    console.info(clients);
 
     const date = new Date();
     const month = date.getMonth();
@@ -209,7 +209,7 @@ const useAnalyticsStore = create((set, get) => ({
       set({ currentMonthClients: filtredClients }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentClients(uid, filtredClients, key);
     } catch (err) {
-      console.log("failed to send monthly clients to service", err);
+      console.error("failed to send monthly clients to service", err);
     }
   },
 
@@ -242,13 +242,13 @@ const useAnalyticsStore = create((set, get) => ({
     }
 
     const finalAvg = avg === 0 ? 0 : avg;
-    console.log(finalAvg);
+    console.info(finalAvg);
 
     try {
       set({ currentMonthAvg: finalAvg }); // ✅ تحديث الحالة محلياً
       await analyticsService.updateCurrentAvg(uid, finalAvg, key);
     } catch (err) {
-      console.log("failed sending avgRevenu to service", err);
+      console.error("failed sending avgRevenu to service", err);
     }
   },
 
@@ -404,7 +404,7 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserDataPhoto(uid, photoURL);
     } catch (err) {
-      console.log("failed to update photo in service", err);
+      console.error("failed to update photo in service", err);
       useUiStore.getState().showToast("Failed to update profile photo.", "error");
     }
   },

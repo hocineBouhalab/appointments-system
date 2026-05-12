@@ -19,11 +19,11 @@ const LoginUI = () => {
 
   const handelLogin = async (e) => {
     e.preventDefault();
-    console.log("Attempting login with:", email);
+    console.info("Attempting login with:", email);
     setError("");
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
-      console.log("SUCCESS:", result.user.uid);
+      console.info("SUCCESS:", result.user.uid);
       navigate("/dashboard");
     } catch (err) {
       if (err.code === "auth/invalid-credential") {
@@ -34,7 +34,7 @@ const LoginUI = () => {
         setError(t('auth.noPassword'));
       } else {
         setError(t('auth.internalError'));
-        console.log("THE REAL ERROR CODE IS:", err.code);
+        console.error("THE REAL ERROR CODE IS:", err.code);
       }
     }
   };

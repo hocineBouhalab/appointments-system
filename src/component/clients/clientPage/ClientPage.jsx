@@ -21,7 +21,7 @@ const ClientPage = () => {
   const param = useParams();
   const clientId = param.clientId;
   const navigate = useNavigate();
-  console.log(clientId);
+  console.info(clientId);
 
   const appointemnts = useAppointmentsStore((state) => state.Appointments);
   const fetchClientbyNum = useClientsStore((state) => state.fetchClientbyNum);
@@ -30,7 +30,7 @@ const ClientPage = () => {
 
   const currency = useAnalyticsStore((state) => state.currency);
 
-  console.log(clientInfo);
+  console.info(clientInfo);
 
   useEffect(() => {
     const fetchData = async () => {

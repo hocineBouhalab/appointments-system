@@ -7,6 +7,7 @@ import NotificationPanel from "./component/Info/Notification";
 import useAuthStore from "./store/useAuthStore";
 import Toaster from "./component/ui/Toaster";
 import ConfirmModal from "./component/ui/ConfirmModal";
+import OfflineWarning from "./component/ui/OfflineWarning";
 import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -232,6 +233,7 @@ function App() {
         {/* Global UI Components */}
         <Toaster />
         <ConfirmModal />
+        <OfflineWarning />
       </ErrorBoundary>
     </>
   );

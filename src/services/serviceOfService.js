@@ -28,9 +28,9 @@ export const serviceOfService = {
         totalBookingPrice: 0,
       });
       await useNotificationsStore.getState().addNotification(notification);
-      console.log("add service succsesful");
+      console.info("add service succsesful");
     } catch (err) {
-      console.log("failed to add service", err);
+      console.error("failed to add service", err);
     }
   },
 
@@ -50,11 +50,11 @@ export const serviceOfService = {
       }, (error) => {
         console.error("Firestore error in fetchService:", error);
       });
-      console.log("fetch service succsesful");
+      console.info("fetch service succsesful");
 
       return unsub;
     } catch (err) {
-      console.log("failed to load Services", err);
+      console.error("failed to load Services", err);
     }
   },
 
@@ -65,9 +65,9 @@ export const serviceOfService = {
       await updateDoc(docref, {
         isActive: active,
       });
-      console.log("succes to active ", id);
+      console.info("succes to active ", id);
     } catch (err) {
-      console.log("failed to active", err, id);
+      console.error("failed to active", err, id);
     }
   },
 
@@ -81,9 +81,9 @@ export const serviceOfService = {
         createdAt: date,
         uid: user.uid,
       });
-      console.log("add category done");
+      console.info("add category done");
     } catch {
-      console.log("failed to add category");
+      console.error("failed to add category");
     }
   },
 
@@ -104,7 +104,7 @@ export const serviceOfService = {
       });
       return unsub;
     } catch (err) {
-      console.log("failed to fetch category", err);
+      console.error("failed to fetch category", err);
     }
   },
 
@@ -135,7 +135,7 @@ export const serviceOfService = {
       });
       return unsub;
     } catch (err) {
-      console.log("failed to calc total services price", err);
+      console.error("failed to calc total services price", err);
     }
   },
 
@@ -147,9 +147,9 @@ export const serviceOfService = {
         totalBookingCount: increment(1),
         totalBookingPrice: increment(Number(price)),
       });
-      console.log("successful update", serviceId);
+      console.info("successful update", serviceId);
     } catch (err) {
-      console.log("failed to edit booking service count", err);
+      console.error("failed to edit booking service count", err);
     }
   },
   editeBookingServiceCancel: async (serviceId, price) => {
@@ -160,9 +160,9 @@ export const serviceOfService = {
         totalBookingCount: increment(-1),
         totalBookingPrice: increment(-Number(price)),
       });
-      console.log("successful decrement", serviceId);
+      console.info("successful decrement", serviceId);
     } catch (err) {
-      console.log("failed to decrement booking service count", err);
+      console.error("failed to decrement booking service count", err);
     }
   },
 
@@ -170,7 +170,7 @@ export const serviceOfService = {
     try {
       const docRef = doc(db, "services", id);
       await updateDoc(docRef, updatedData);
-      console.log("Service updated successfully");
+      console.info("Service updated successfully");
     } catch (err) {
       console.error("Failed to update service:", err);
       throw err;
@@ -181,7 +181,7 @@ export const serviceOfService = {
     try {
       const docRef = doc(db, "services", id);
       await deleteDoc(docRef);
-      console.log("Service deleted successfully");
+      console.info("Service deleted successfully");
     } catch (err) {
       console.error("Failed to delete service:", err);
       throw err;

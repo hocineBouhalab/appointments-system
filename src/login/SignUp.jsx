@@ -30,8 +30,8 @@ const SignUp = () => {
         email,
         password,
       );
-      console.log(userCredential);
-      console.log(error);
+      console.info(userCredential);
+      console.error(error);
       
 
       const user = userCredential.user;
@@ -50,7 +50,7 @@ const SignUp = () => {
         language : "english",
         notificationsEnabled: true,
       });
-      console.log("Success! Account created and saved to DB.");
+      console.info("Success! Account created and saved to DB.");
       navigate("/dashboard");
     } catch (err) {
       setError(err.message, "faild to sign up");

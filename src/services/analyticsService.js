@@ -39,7 +39,7 @@ export const analyticsService = {
         [`monthlyRevenu.${Monthkey}`]: Number(data),
       });
     } catch (err) {
-      console.log("failed to update total", err);
+      console.error("failed to update total", err);
     }
     */
   },
@@ -55,7 +55,7 @@ export const analyticsService = {
         [`monthlyAppointments.${key}`]: finalData,
       });
     } catch (err) {
-      console.log("failed to update current appointments");
+      console.error("failed to update current appointments");
     }
     */
   },
@@ -70,9 +70,9 @@ export const analyticsService = {
       await updateDoc(docRef, {
         [`monthlyClients.${key}`]: finalData,
       });
-      console.log("succesful update montly Clients");
+      console.info("succesful update montly Clients");
     } catch (err) {
-      console.log("failed to update current Clients");
+      console.error("failed to update current Clients");
     }
     */
   },
@@ -86,9 +86,9 @@ export const analyticsService = {
       await updateDoc(docRef, {
         [`monthlyAvg.${key}`]: Number(data),
       });
-      console.log("succesful update montly Avg");
+      console.info("succesful update montly Avg");
     } catch {
-      console.log("failed to update current Avg");
+      console.error("failed to update current Avg");
     }
     */
   },
@@ -106,7 +106,7 @@ export const analyticsService = {
       });
       return unsub;
     } catch (err) {
-      console.log("Error in fetchTotalUser service:", err);
+      console.error("Error in fetchTotalUser service:", err);
     }
   },
 
@@ -200,9 +200,9 @@ export const analyticsService = {
       await updateDoc(docRef, {
         slotInterval: Number(interval),
       });
-      console.log("Successful update slot interval");
+      console.info("Successful update slot interval");
     } catch (err) {
-      console.log("Failed to update slot interval", err);
+      console.error("Failed to update slot interval", err);
     }
   },
 
@@ -212,9 +212,9 @@ export const analyticsService = {
       await updateDoc(docRef, {
         capacity: Number(capacity),
       });
-      console.log("Successful update capacity");
+      console.info("Successful update capacity");
     } catch (err) {
-      console.log("Failed to update capacity", err);
+      console.error("Failed to update capacity", err);
     }
   },
 
@@ -224,9 +224,9 @@ export const analyticsService = {
       await updateDoc(docRef, {
         useFixedInterval: Boolean(useFixedInterval),
       });
-      console.log("Successful update useFixedInterval");
+      console.info("Successful update useFixedInterval");
     } catch (err) {
-      console.log("Failed to update useFixedInterval", err);
+      console.error("Failed to update useFixedInterval", err);
     }
   },
 

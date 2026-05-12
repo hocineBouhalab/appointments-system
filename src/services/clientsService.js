@@ -85,9 +85,9 @@ export const clientsService = {
       const myCollection = collection(db, "clients");
       const docRef = doc(myCollection, clientId);
       await deleteDoc(docRef);
-      console.log("succes delete", clientId);
+      console.info("succes delete", clientId);
     } catch (err) {
-      console.log("failed to delete client", err);
+      console.error("failed to delete client", err);
     }
   },
 

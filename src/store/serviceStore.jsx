@@ -109,19 +109,19 @@ const useServiceStore = create((set, get) => ({
   editeBookingServiceConfirme: async (serviceId, price) => {
     try {
       await serviceOfService.editeBookingServiceConfirme(serviceId, price);
-      console.log("succesful sending data to bookingFN in Service");
+      console.info("succesful sending data to bookingFN in Service");
       
     } catch {
-      console.log("failed to send data to bookingFN in Service");
+      console.error("failed to send data to bookingFN in Service");
     }
   },
   editeBookingServiceCancel: async (serviceId, price) => {
     try {
       await serviceOfService.editeBookingServiceCancel(serviceId, price);
-      console.log("succesful sending data to bookingFN in Service");
+      console.info("succesful sending data to bookingFN in Service");
       
     } catch {
-      console.log("failed to send data to bookingFN in Service");
+      console.error("failed to send data to bookingFN in Service");
     }
   },
 

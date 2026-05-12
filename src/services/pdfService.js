@@ -11,7 +11,6 @@ export const generateBusinessReport = async ({
   growthMonthlyAvg,
   currencySymbol,
   services,
-  userName,
   photoURL,
   businessName,
   startDate,
@@ -57,7 +56,7 @@ export const generateBusinessReport = async ({
         </defs>
         <polyline fill="url(#grad)" points="${areaPoints}" />
         <polyline fill="none" stroke="#3b82f6" stroke-width="3" points="${points}" />
-        ${data.filter((_, i) => i % 5 === 0 || i === data.length - 1).map((d, i, arr) => {
+        ${data.filter((_, i) => i % 5 === 0 || i === data.length - 1).map((d) => {
           const x = padding + (data.indexOf(d) * (width - 2 * padding) / (data.length - 1));
           return `<text x="${x}" y="${height - 5}" font-size="10" fill="#64748b" text-anchor="middle">${d.date.split('-').slice(1).join('/')}</text>`;
         }).join('')}

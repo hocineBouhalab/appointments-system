@@ -52,7 +52,7 @@ const Service = () => {
     if (appointments && user?.uid) {
       calcMonthlyAppointments(appointments, user?.uid);
     } else {
-      console.log("data still loading");
+      console.info("data still loading");
     }
   }, [appointments, calcMonthlyAppointments, user?.uid]);
 

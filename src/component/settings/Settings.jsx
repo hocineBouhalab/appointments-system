@@ -162,7 +162,6 @@ const Settings = () => {
   const [useFixedInterval, setUseFixedInterval] = useState(user?.useFixedInterval ?? true);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (user?.workingHours) setWorkingHours(user.workingHours);
     if (user?.holidays) setHolidays(user.holidays);
     if (user?.slotInterval) setSlotInterval(user.slotInterval);

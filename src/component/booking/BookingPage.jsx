@@ -142,7 +142,7 @@ const BookingPage = () => {
             <button
               onClick={() => {
                 const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
-                console.log("Changing language to:", newLang);
+                console.info("Changing language to:", newLang);
                 i18n.changeLanguage(newLang);
               }}
               className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border border-white/10"

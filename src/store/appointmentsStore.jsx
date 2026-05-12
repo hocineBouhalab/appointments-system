@@ -123,7 +123,7 @@ const useAppointmentsStore = create((set, get) => ({
 
   confirmBtn: async (itemId, item) => {
     // Optimistic Update
-    const { Appointments, filteredData, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
+    const { Appointments, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
     
     const updateStatus = (list) => list.map(app => 
       app.id === itemId ? { ...app, status: "confirmed" } : app
@@ -149,7 +149,7 @@ const useAppointmentsStore = create((set, get) => ({
       await appointmentsService.confirmAppointment(itemId, item);
       return true;
     } catch (error) {
-      console.log("error faild to update", itemId);
+      console.error("error failed to update", itemId, error);
       useUiStore.getState().showToast("Failed to confirm appointment.", "error");
       return false;
     }
@@ -157,7 +157,7 @@ const useAppointmentsStore = create((set, get) => ({
 
   cancelBtn: async (itemID, item) => {
     // Optimistic Update
-    const { Appointments, filteredData, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
+    const { Appointments, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
     
     const updateStatus = (list) => list.map(app => 
       app.id === itemID ? { ...app, status: "cancelled" } : app
@@ -183,7 +183,7 @@ const useAppointmentsStore = create((set, get) => ({
       await appointmentsService.cancelAppointment(itemID, item);
       return true;
     } catch (error) {
-      console.log("failed to cancel ", itemID);
+      console.error("failed to cancel ", itemID, error);
       useUiStore.getState().showToast("Failed to cancel appointment.", "error");
       return false;
     }
@@ -232,10 +232,10 @@ const useAppointmentsStore = create((set, get) => ({
       if (status === "confirmed") {
         await serviceOfService.editeBookingServiceCancel(serviceid, price);
       }
-      console.log("successful delete and conditional counter update");
+      console.info("successful delete and conditional counter update");
       useUiStore.getState().showToast("Appointment deleted successfully.", "success");
     } catch (err) {
-      console.log("failed to delete appointment", err);
+      console.error("failed to delete appointment", err);
       useUiStore.getState().showToast("Failed to delete appointment.", "error");
     }
   },

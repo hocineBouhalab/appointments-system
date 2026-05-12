@@ -92,7 +92,7 @@ const Reports = () => {
   useEffect(() => {
     const sendMonthlyRevenu = async () => {
       const Revenu = monthlyRevenu(month, data);
-      console.log(Revenu);
+      console.info(Revenu);
 
       const monthlyKey = `${year}-${month}`;
       if ((monthlyKey && Revenu) || Revenu === 0) {
@@ -126,7 +126,7 @@ const Reports = () => {
     if (clients && user?.uid) {
       calcMonthlyClients(clients, user.uid);
     } else {
-      console.log("there is no clients");
+      console.info("there is no clients");
     }
   }, [clients, user]);
 
@@ -147,7 +147,7 @@ const Reports = () => {
     if (data && user?.uid) {
       calcMonthlyAppointments(data, user?.uid);
     } else {
-      console.log("data still loading");
+      console.info("data still loading");
     }
   }, [data]);
 
@@ -157,7 +157,7 @@ const Reports = () => {
       calcAppointmentsGrowth(data);
       calcAvgGrowth(data);
     } else {
-      console.log("data still loading");
+      console.info("data still loading");
     }
   }, [data, user?.uid, userData]);
 

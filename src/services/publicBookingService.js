@@ -6,7 +6,6 @@ export const publicBookingService = {
   // Fetch the business owner's profile info (name, etc.)
   fetchProviderInfo: async (uid) => {
     try {
-      console.log("Fetching provider info for UID:", uid);
       if (!uid) throw new Error("No UID provided in URL");
 
       // 1. Try direct document fetch (preferred)
@@ -20,7 +19,6 @@ export const publicBookingService = {
         userData = userDoc.data();
       } else {
         // 2. Fallback to query if doc ID is not UID
-        console.log("Doc not found by ID, trying query...");
         const q = query(collection(db, "users"), where("uid", "==", uid));
         const snapshot = await getDocs(q);
         if (!snapshot.empty) {
@@ -142,7 +140,7 @@ export const publicBookingService = {
       let active;
       try {
           active = await checkCapacity();
-      } catch (e) {
+      } catch {
           return { success: false, message: "فشل التحقق من السعة المتاحة، يرجى المحاولة مرة أخرى." };
       }
       if (active >= capacity) {
@@ -159,7 +157,7 @@ export const publicBookingService = {
       // Check 2: Final check after jitter
       try {
           active = await checkCapacity();
-      } catch (e) {
+      } catch {
           return { success: false, message: "فشل التحقق النهائي من السعة، يرجى المحاولة مرة أخرى." };
       }
       
