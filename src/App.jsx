@@ -11,7 +11,7 @@ import OfflineWarning from "./component/ui/OfflineWarning";
 import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { browserSessionPersistence, setPersistence } from "firebase/auth";
+import { browserLocalPersistence, setPersistence } from "firebase/auth";
 import { auth } from "./firebase";
 import AOS from "aos";
 import useAppointmentsStore from "./store/appointmentsStore";
@@ -102,7 +102,7 @@ function App() {
   }, [location]);
 
   useEffect(() => {
-    setPersistence(auth, browserSessionPersistence).catch((e) =>
+    setPersistence(auth, browserLocalPersistence).catch((e) =>
       console.error("Persistence error", e),
     );
   }, []);
