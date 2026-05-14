@@ -42,20 +42,29 @@ const usePublicBookingStore = create((set) => ({
       const latestBookedSlots = await publicBookingService.fetchBookedSlots(uid, appointmentData.date);
       const filteredSlots = latestBookedSlots.filter(app => app.serviceId === selectedService?.id);
 
-      // 2. Re-calculate available slots using the latest data
+      // 2. Calculate dynamic capacity based on day of week
+      const [year, month, day] = appointmentData.date.split('-');
+      const safeLocalDate = new Date(year, month - 1, day);
+      const dayName = safeLocalDate.toLocaleDateString('en-US', { weekday: 'long' });
+      let capacity = selectedService?.capacity || 1;
+      if (selectedService?.capacityByDay && selectedService.capacityByDay[dayName] !== undefined) {
+        capacity = selectedService.capacityByDay[dayName];
+      }
+
+      // 3. Re-calculate available slots using the latest data
       const { getAvailableSlots } = await import("../services/timeUtils");
       const availableSlots = getAvailableSlots(
-        new Date(appointmentData.date),
+        safeLocalDate,
         providerInfo.workingHours,
         providerInfo.holidays || [],
         filteredSlots,
         providerInfo.slotInterval || 30,
         selectedService?.duration || 30,
-        selectedService?.capacity || 1,
+        capacity,
         providerInfo.useFixedInterval ?? true
       );
 
-      // 3. If the chosen time is no longer available, reject the booking
+      // 4. If the chosen time is no longer available, reject the booking
       if (!availableSlots.includes(appointmentData.time)) {
         set({ 
           error: "عذراً، لقد تم حجز هذا الوقت للتو من قبل شخص آخر. يرجى اختيار وقت آخر.", 
@@ -64,8 +73,7 @@ const usePublicBookingStore = create((set) => ({
         return false;
       }
 
-      // 4. Time is still available, proceed to save
-      const capacity = selectedService?.capacity || 1;
+      // 5. Time is still available, proceed to save
       const result = await publicBookingService.createAppointment(appointmentData, uid, capacity);
       
       if (result === true || result?.success === true) {

@@ -197,7 +197,8 @@
     "bookings": "حجوزات",
     "selectService": "اختر خدمة",
     "duration": "مدة الخدمة (دقائق)",
-    "capacity": "أقصى عدد للحجوزات (الموظفين)"
+    "capacity": "أقصى عدد للحجوزات (الموظفين)",
+    "advancedPerDay": "لكل يوم"
   },
   "settings": {
     "title": "الإعدادات",

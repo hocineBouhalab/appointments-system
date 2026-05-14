@@ -41,7 +41,10 @@ const ServiceModal = () => {
     color: "#3b82f6",
     duration: 30, // Default duration in minutes
     capacity: 1, // Default capacity
+    capacityByDay: null,
   });
+
+  const [advancedCapacity, setAdvancedCapacity] = useState(false);
 
   const [categoryModul, setCategoryModul] = useState(false);
   const [addCategory, setAddCategory] = useState({
@@ -66,6 +69,11 @@ const ServiceModal = () => {
       setService({
         ...editingService
       });
+      if (editingService.capacityByDay) {
+        setAdvancedCapacity(true);
+      } else {
+        setAdvancedCapacity(false);
+      }
     } else {
       setService({
         name: "",
@@ -81,7 +89,9 @@ const ServiceModal = () => {
         color: "#3b82f6",
         duration: 30,
         capacity: 1,
+        capacityByDay: null,
       });
+      setAdvancedCapacity(false);
     }
   }, [editingService]);
 
@@ -271,21 +281,78 @@ const ServiceModal = () => {
             </div>
 
             {/* Capacity */}
-            <div>
-              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2 whitespace-nowrap">
+            <div className={`${advancedCapacity ? 'md:col-span-2' : ''} flex flex-col`}>
+              <label className="text-sm font-bold text-slate-700 flex items-center gap-2 whitespace-nowrap mb-2">
                 <LayoutGrid size={16} className="text-blue-600 shrink-0" /> {t('services.capacity', 'Max Bookings (Staff)')}
               </label>
-              <input
-                required
-                type="number"
-                placeholder="1"
-                min="1"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
-                value={service.capacity}
-                onChange={(e) =>
-                  setService({ ...service, capacity: parseInt(e.target.value) || 1 })
-                }
-              />
+              
+              {!advancedCapacity ? (
+                <input
+                  required
+                  type="number"
+                  placeholder="1"
+                  min="1"
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                  value={service.capacity}
+                  onChange={(e) =>
+                    setService({ ...service, capacity: parseInt(e.target.value) || 1 })
+                  }
+                />
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
+                    <div key={day} className="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200">
+                      <span className="text-xs font-medium text-slate-600 w-16 truncate" title={t(`settings.days.${day}`, day)}>{t(`settings.days.${day}`, day)}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        className="w-full px-2 py-1 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-blue-600 outline-none text-slate-800 text-sm"
+                        value={service.capacityByDay?.[day] ?? service.capacity}
+                        onChange={(e) => setService({
+                          ...service,
+                          capacityByDay: {
+                            ...service.capacityByDay,
+                            [day]: parseInt(e.target.value) || 0
+                          }
+                        })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex justify-end mt-2">
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${advancedCapacity ? 'bg-blue-50 text-blue-700 border-blue-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                  <input
+                    type="checkbox"
+                    checked={advancedCapacity}
+                    onChange={(e) => {
+                      setAdvancedCapacity(e.target.checked);
+                      if (e.target.checked && !service.capacityByDay) {
+                        setService({
+                          ...service,
+                          capacityByDay: {
+                            Monday: service.capacity,
+                            Tuesday: service.capacity,
+                            Wednesday: service.capacity,
+                            Thursday: service.capacity,
+                            Friday: service.capacity,
+                            Saturday: service.capacity,
+                            Sunday: service.capacity
+                          }
+                        });
+                      } else if (!e.target.checked) {
+                         setService({
+                          ...service,
+                          capacityByDay: null
+                        });
+                      }
+                    }}
+                    className="rounded text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="font-medium">{t('services.advancedPerDay', 'Per Day')}</span>
+                </label>
+              </div>
             </div>
           </div>
 

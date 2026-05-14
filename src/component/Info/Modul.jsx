@@ -88,9 +88,20 @@ const Modul = () => {
 
     const selectedService = services.find(s => s.id === value.serviceId);
 
+    const [year, month, day] = selectedDate.split('-');
+    const safeLocalDate = new Date(year, month - 1, day);
+    
     // Create date with time components set to zero to avoid local day shifting
-    const slotDate = new Date(selectedDate);
+    const slotDate = new Date(safeLocalDate);
     slotDate.setHours(0, 0, 0, 0);
+
+    let capacity = selectedService?.capacity || 1;
+    if (selectedService?.capacityByDay) {
+      const dayName = safeLocalDate.toLocaleDateString('en-US', { weekday: 'long' });
+      if (selectedService.capacityByDay[dayName] !== undefined) {
+        capacity = selectedService.capacityByDay[dayName];
+      }
+    }
 
     return getAvailableSlots(
       slotDate,
@@ -99,7 +110,7 @@ const Modul = () => {
       data.filter(app => app.date === selectedDate && app.serviceId === value.serviceId),
       userData.slotInterval || 30,
       selectedService?.duration || 30,
-      selectedService?.capacity || 1,
+      capacity,
       userData.useFixedInterval ?? true
     );
   }, [selectedDate, userData, data, value.serviceId, services]);

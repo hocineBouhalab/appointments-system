@@ -78,15 +78,32 @@ const BookingPage = () => {
     setStep(step + 1);
   };
 
+  const getDayCapacity = () => {
+    if (!selectedDate || !selectedService) return 1;
+    const [year, month, day] = selectedDate.split('-');
+    const localDate = new Date(year, month - 1, day);
+    const dayName = localDate.toLocaleDateString('en-US', { weekday: 'long' });
+    if (selectedService.capacityByDay && selectedService.capacityByDay[dayName] !== undefined) {
+      return selectedService.capacityByDay[dayName];
+    }
+    return selectedService.capacity || 1;
+  };
+
+  const getSafeLocalDate = (dateStr) => {
+    if (!dateStr) return new Date();
+    const [year, month, day] = dateStr.split('-');
+    return new Date(year, month - 1, day);
+  };
+
   const availableSlots = selectedDate && providerInfo?.workingHours
     ? getAvailableSlots(
-      new Date(selectedDate), // Use local date constructor without T00:00:00 to match admin fix
+      getSafeLocalDate(selectedDate),
       providerInfo.workingHours,
       providerInfo.holidays || [],
       bookedSlots.filter(app => app.serviceId === selectedService?.id),
       providerInfo.slotInterval || 30,
       selectedService?.duration || 30,
-      selectedService?.capacity || 1,
+      getDayCapacity(),
       providerInfo.useFixedInterval ?? true
     )
     : [];
