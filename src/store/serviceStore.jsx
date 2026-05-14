@@ -61,6 +61,14 @@ const useServiceStore = create((set, get) => ({
     }
   },
 
+  deleteCategory: async (id) => {
+    try {
+      await serviceOfService.deleteCategory(id);
+    } catch (err) {
+      console.error("Store: failed to delete category", err);
+    }
+  },
+
   filterServiceByCategoryStatus: (categoryName, status, query) => {
     const all = get().services;
 

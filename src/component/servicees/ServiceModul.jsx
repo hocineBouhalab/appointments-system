@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
-import { X, Banknote, Tag, FileText, LayoutGrid } from "lucide-react";
+import { X, Banknote, Tag, FileText, LayoutGrid, Trash2 } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
 import useAuthStore from "../../store/useAuthStore";
 import { IoIosAddCircleOutline } from "react-icons/io";
@@ -18,6 +18,7 @@ const ServiceModal = () => {
   const currencySymbol = getCurrencySymbol(currency);
   const category = useServiceStore((state) => state.category);
   const fetchCategory = useServiceStore((state) => state.fetchCategory);
+  const deleteCategory = useServiceStore((state) => state.deleteCategory);
   const editingService = useServiceStore((state) => state.editingService);
   const setEditingService = useServiceStore((state) => state.setEditingService);
   const updateService = useServiceStore((state) => state.updateService);
@@ -344,9 +345,35 @@ const ServiceModal = () => {
 
       {categoryModul && (
         <div className="fixed inset-0 z-10000 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl relative">
+          <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl relative max-h-[80vh] flex flex-col">
             <h3 className="text-lg font-bold mb-4">{t('services.addCategory')}</h3>
-            <form onSubmit={handelAddCategoryName}>
+            
+            <div className="mb-4 overflow-y-auto custom-scrollbar flex-shrink max-h-48 border border-slate-100 rounded-lg p-2">
+              {category?.length === 0 ? (
+                <p className="text-sm text-slate-400 text-center py-4">{t('common.noData', 'No data available')}</p>
+              ) : (
+                <ul className="space-y-2">
+                  {category.map((cat) => (
+                    <li key={cat.id} className="flex justify-between items-center bg-slate-50 p-2 rounded-md">
+                      <span className="text-sm font-medium capitalize text-slate-700">{cat.categoryName}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(i18n.language?.startsWith('ar') ? 'هل أنت متأكد من حذف هذا التصنيف؟' : 'Are you sure you want to delete this category?')) {
+                            deleteCategory(cat.id);
+                          }
+                        }}
+                        className="text-red-500 hover:bg-red-50 p-1.5 rounded-md transition-colors"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <form onSubmit={handelAddCategoryName} className="mt-auto">
               <input
                 type="text"
                 className="w-full border border-gray-300 p-3 rounded-lg mb-4 outline-none focus:border-indigo-600"
@@ -356,6 +383,7 @@ const ServiceModal = () => {
                     categoryName: e.target.value.toLowerCase().trim(),
                   })
                 }
+                value={addCategory.categoryName}
                 required
               />
 
@@ -370,6 +398,7 @@ const ServiceModal = () => {
                 <button
                   type="submit"
                   className="flex-1 py-2 bg-indigo-600 text-white rounded-lg disabled:bg-gray-400 cursor-pointer"
+                  disabled={!addCategory.categoryName.trim()}
                 >
                   {t('common.save')}
                 </button>

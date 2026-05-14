@@ -108,6 +108,17 @@ export const serviceOfService = {
     }
   },
 
+  deleteCategory: async (id) => {
+    try {
+      const docRef = doc(db, "category", id);
+      await deleteDoc(docRef);
+      console.info("Category deleted successfully");
+    } catch (err) {
+      console.error("Failed to delete category:", err);
+      throw err;
+    }
+  },
+
   totalServicesActive: (onData) => {
     try {
       const user = useAuthStore.getState().user;
