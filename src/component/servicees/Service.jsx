@@ -68,7 +68,7 @@ const Service = () => {
 
   useEffect(() => {
     filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
-  }, [searchFilter, statusFilter, categoryFilter, filterServiceByCategoryStatus]);
+  }, [searchFilter, statusFilter, categoryFilter, filterServiceByCategoryStatus, services]);
 
   useEffect(() => {
     if (total > 0 && services?.length > 0) {

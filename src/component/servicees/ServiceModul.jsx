@@ -55,7 +55,9 @@ const ServiceModal = () => {
 
   const handelAddCategoryName = async (e) => {
     e.preventDefault();
-    if (addCategory.categoryName.trim()) await addCategoryNameFn(addCategory);
+    if (addCategory.categoryName.trim()) {
+      await addCategoryNameFn({ categoryName: addCategory.categoryName.trim() });
+    }
     setAddCategory({
       categoryName: "",
     });
@@ -447,7 +449,7 @@ const ServiceModal = () => {
                 placeholder={t('services.categoryNamePlaceholder')}
                 onChange={(e) =>
                   setAddCategory({
-                    categoryName: e.target.value.toLowerCase().trim(),
+                    categoryName: e.target.value.toLowerCase(),
                   })
                 }
                 value={addCategory.categoryName}

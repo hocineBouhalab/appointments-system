@@ -22,7 +22,7 @@ const useServiceStore = create((set, get) => ({
   fetchService: () => {
     try {
       const unsub = serviceOfService.fetchService((data) => {
-        set({ services: data, filteredService: data });
+        set({ services: data });
       });
 
       return unsub;
