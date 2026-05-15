@@ -7,7 +7,7 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
 import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
-import { getAvailableSlots } from "../../services/timeUtils";
+import { getAvailableSlotsForMultiService } from "../../services/timeUtils";
 
 const Modul = () => {
   const { t, i18n } = useTranslation();
@@ -25,9 +25,9 @@ const Modul = () => {
   );
   useEffect(() => {
     fetchService();
-  }, []);
+  }, [fetchService]);
 
-  const uid = useAuthStore((state) => state.user);
+  const userUid = useAuthStore((state) => state.user?.uid);
   const [value, setvalue] = useState({
     date: "",
     service: "",
@@ -61,11 +61,11 @@ const Modul = () => {
   };
 
   useEffect(() => {
-    if (user) {
-      const unsubscribe = fetchTotalUser(uid.uid);
+    if (userUid) {
+      const unsubscribe = fetchTotalUser(userUid);
       return unsubscribe;
     }
-  }, [user]);
+  }, [userUid, fetchTotalUser]);
 
   const selectedDate = value.date || "";
   const selectedDayName = selectedDate
@@ -84,33 +84,35 @@ const Modul = () => {
       : false;
 
   const availableSlots = useMemo(() => {
-    if (!selectedDate || !userData?.workingHours) return [];
+    if (!selectedDate || !userData?.workingHours || !value.serviceId) return [];
 
     const selectedService = services.find(s => s.id === value.serviceId);
+    if (!selectedService) return [];
 
     const [year, month, day] = selectedDate.split('-');
     const safeLocalDate = new Date(year, month - 1, day);
-    
-    // Create date with time components set to zero to avoid local day shifting
+    const dayName = safeLocalDate.toLocaleDateString('en-US', { weekday: 'long' });
+
     const slotDate = new Date(safeLocalDate);
     slotDate.setHours(0, 0, 0, 0);
 
-    let capacity = selectedService?.capacity || 1;
-    if (selectedService?.capacityByDay) {
-      const dayName = safeLocalDate.toLocaleDateString('en-US', { weekday: 'long' });
-      if (selectedService.capacityByDay[dayName] !== undefined) {
-        capacity = selectedService.capacityByDay[dayName];
+    const dayCapacities = {};
+    services.forEach(s => {
+      if (s.capacityByDay && s.capacityByDay[dayName] !== undefined) {
+        dayCapacities[s.id] = s.capacityByDay[dayName];
+      } else {
+        dayCapacities[s.id] = s.capacity || 1;
       }
-    }
+    });
 
-    return getAvailableSlots(
+    return getAvailableSlotsForMultiService(
       slotDate,
       userData.workingHours,
       userData.holidays || [],
-      data.filter(app => app.date === selectedDate && app.serviceId === value.serviceId),
+      data.filter(app => app.date === selectedDate),
+      [selectedService],
+      dayCapacities,
       userData.slotInterval || 30,
-      selectedService?.duration || 30,
-      capacity,
       userData.useFixedInterval ?? true
     );
   }, [selectedDate, userData, data, value.serviceId, services]);

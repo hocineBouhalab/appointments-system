@@ -184,9 +184,19 @@ const AppointmentsList = () => {
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">
-                    {i18n.language === 'ar' && doc.service_ar ? doc.service_ar : doc.service}
-                  </span>
+                  <div className="flex flex-wrap gap-1.5 items-center max-w-[200px]">
+                    {doc.services && doc.services.length > 0 ? (
+                      doc.services.map((s, i) => (
+                        <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100 whitespace-nowrap">
+                          {i18n.language === 'ar' && s.name_ar ? s.name_ar : (s.name || s.service)}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100">
+                        {i18n.language === 'ar' && doc.service_ar ? doc.service_ar : doc.service}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td className="px-6 py-4">
                   <div className="text-sm font-bold text-slate-700 flex items-center gap-2">

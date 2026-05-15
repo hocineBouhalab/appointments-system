@@ -78,7 +78,7 @@ export const publicBookingService = {
         appCollection,
         where("uid", "==", uid),
         where("date", "==", date),
-        limit(50)
+        limit(100)
       );
       
       const snapshot = await getDocs(q);
@@ -88,9 +88,11 @@ export const publicBookingService = {
         const data = doc.data();
         if (data.status === "pending" || data.status === "confirmed") {
           if (data.time) bookedSlots.push({
+            id: doc.id,
             time: data.time,
-            duration: data.duration || 30, // Fallback if old appointment has no duration
-            serviceId: data.serviceId
+            duration: data.duration || 30,
+            serviceId: data.serviceId,
+            services: data.services || [] // IMPORTANT: Include services array for multi-service logic
           });
         }
       });
@@ -104,32 +106,76 @@ export const publicBookingService = {
   },
 
   // Submit a new appointment
-  createAppointment: async (appointmentData, uid, capacity = 1) => {
+  createAppointment: async (appointmentData, uid, dayCapacities = {}) => {
     try {
       const appCollection = collection(db, "appoinetments");
       
       const now = Date.now();
       const nowString = new Date(now).toISOString();
 
-      // --- ATOMIC LOCK SIMULATION (Jitter Double-Check) ---
+      // --- ATOMIC LOCK SIMULATION ---
       const checkCapacity = async () => {
           try {
-              // We use the already proven fetchBookedSlots to guarantee no query errors
               const slots = await publicBookingService.fetchBookedSlots(uid, appointmentData.date);
-              let activeCount = 0;
-              const targetStart = new Date(`1970/01/01 ${appointmentData.time}`);
-              const targetEnd = new Date(targetStart.getTime() + (Number(appointmentData.duration || 30) * 60000));
+              const { getServiceTimeline, calculateTotalDuration, padTime } = await import("./timeUtils");
+              const baseDateStr = "1970-01-01";
+              
+              // 1. Pre-calculate busy windows for ALL existing appointments
+              const serviceBusyWindows = {}; // serviceId -> Array of {start, end}
+              slots.forEach(booked => {
+                  if (booked.status === 'cancelled') return;
 
-              slots.forEach(data => {
-                 if (data.serviceId === appointmentData.serviceId && data.time) {
-                     const appStart = new Date(`1970/01/01 ${data.time}`);
-                     const appEnd = new Date(appStart.getTime() + (Number(data.duration || 30) * 60000));
-                     if (targetStart < appEnd && targetEnd > appStart) {
-                         activeCount++;
-                     }
-                 }
+                  const appStart = new Date(`${baseDateStr}T${padTime(booked.time)}:00`);
+                  let timelines = [];
+                  if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
+                      timelines = getServiceTimeline(appStart, booked.services);
+                  } else {
+                      const duration = Number(booked.duration || 30);
+                      timelines = [{ 
+                          id: booked.serviceId, 
+                          start: new Date(appStart), 
+                          end: new Date(appStart.getTime() + (duration * 60000)) 
+                      }];
+                  }
+
+                  timelines.forEach(slot => {
+                      if (!slot.id) return;
+                      if (!serviceBusyWindows[slot.id]) serviceBusyWindows[slot.id] = [];
+                      serviceBusyWindows[slot.id].push({ start: slot.start, end: slot.end });
+                  });
               });
-              return activeCount;
+
+              // 2. Validate the NEW appointment
+              if (appointmentData.services && appointmentData.services.length > 0) {
+                  const sequenceStart = new Date(`${baseDateStr}T${padTime(appointmentData.time)}:00`);
+                  const serviceTimeline = getServiceTimeline(sequenceStart, appointmentData.services);
+                  const totalDuration = calculateTotalDuration(appointmentData.services);
+                  const totalEnd = new Date(sequenceStart.getTime() + (totalDuration * 60000));
+
+                  for (let t = new Date(sequenceStart); t < totalEnd; t.setMinutes(t.getMinutes() + 5)) {
+                      const currentTime = new Date(t);
+                      const activeInNew = serviceTimeline.filter(s => currentTime >= s.start && currentTime < s.end);
+
+                      for (const srv of activeInNew) {
+                          const busy = serviceBusyWindows[srv.id] || [];
+                          const activeCount = busy.filter(b => currentTime >= b.start && currentTime < b.end).length;
+                          const capacity = dayCapacities[srv.id] || 1;
+                          if (activeCount >= capacity) return true; // Blocked
+                      }
+                  }
+              } else {
+                  // Legacy single-service NEW appointment
+                  const targetStart = new Date(`${baseDateStr}T${appointmentData.time}:00`);
+                  const duration = Number(appointmentData.duration || 30);
+                  const targetEnd = new Date(targetStart.getTime() + (duration * 60000));
+                  
+                  const busy = serviceBusyWindows[appointmentData.serviceId] || [];
+                  const activeCount = busy.filter(b => targetStart < b.end && targetEnd > b.start).length;
+                  const capacity = dayCapacities[appointmentData.serviceId] || 1;
+                  if (activeCount >= capacity) return true; // Blocked
+              }
+
+              return false; // Not blocked
           } catch (capErr) {
               console.error("checkCapacity error:", capErr);
               throw new Error("CapacityCheckFailed");
@@ -137,44 +183,46 @@ export const publicBookingService = {
       };
 
       // Check 1: Initial check
-      let active;
+      let isAtCapacity;
       try {
-          active = await checkCapacity();
+          isAtCapacity = await checkCapacity();
       } catch {
           return { success: false, message: "فشل التحقق من السعة المتاحة، يرجى المحاولة مرة أخرى." };
       }
-      if (active >= capacity) {
+      if (isAtCapacity) {
           return { success: false, message: "عذراً، هذا الوقت ممتلئ بالكامل. يرجى اختيار وقت آخر." };
       }
 
-      // Add Random Jitter Delay (800ms to 5200ms)
-      // Using 5 distinct time buckets reduces simultaneous collision probability to 20%
+      // Add Random Jitter Delay
       const buckets = [800, 1800, 2800, 3800, 4800];
-      const baseJitter = buckets[Math.floor(Math.random() * buckets.length)];
-      const jitterMs = baseJitter + Math.floor(Math.random() * 400);
+      const jitterMs = buckets[Math.floor(Math.random() * buckets.length)] + Math.floor(Math.random() * 400);
       await new Promise(r => setTimeout(r, jitterMs));
 
       // Check 2: Final check after jitter
       try {
-          active = await checkCapacity();
+          isAtCapacity = await checkCapacity();
       } catch {
           return { success: false, message: "فشل التحقق النهائي من السعة، يرجى المحاولة مرة أخرى." };
       }
       
-      if (active >= capacity) {
+      if (isAtCapacity) {
           console.warn("Collision detected and prevented!");
           return { success: false, message: "هناك شخص اخر يريد الحجز في نفس وقتك يرجى اعادة المحاولة." };
       }
+      
+      // --- SANITIZE DATA ---
+      // Firestore does not allow undefined values. We strip them out.
+      const sanitizedData = JSON.parse(JSON.stringify({
+        ...appointmentData,
+        uid: uid,
+        createdAt: nowString,
+        clientLocalTime: now,
+        status: "pending"
+      }, (key, value) => value === undefined ? null : value));
 
       // Proceed with normal smooth addDoc
       try {
-          await addDoc(appCollection, {
-            ...appointmentData,
-            uid: uid,
-            createdAt: nowString,
-            clientLocalTime: now,
-            status: "pending"
-          });
+          await addDoc(appCollection, sanitizedData);
       } catch (addErr) {
           console.error("addDoc failed:", addErr);
           return { success: false, message: "فشل الحفظ في قاعدة البيانات (ربما مشكلة في الصلاحيات أو الاتصال)." };

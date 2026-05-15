@@ -241,9 +241,19 @@ const DailyAppointments = () => {
                       <div className="flex flex-col gap-1.5 sm:gap-2 sm:items-end">
                         <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700">
                           <FaTag className="text-blue-500 shrink-0" size={11} />
-                          <span className="truncate">
-                            {i18n.language === 'ar' && app.service_ar ? app.service_ar : app.service}
-                          </span>
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {app.services && app.services.length > 0 ? (
+                              app.services.map((s, i) => (
+                                <span key={i} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap">
+                                  {i18n.language === 'ar' && s.name_ar ? s.name_ar : (s.name || s.service)}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100">
+                                {i18n.language === 'ar' && app.service_ar ? app.service_ar : app.service}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <div className="flex items-center gap-2 sm:gap-3 mt-0.5">
                           <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100 shadow-sm">

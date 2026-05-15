@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote } from "react-icons/lu";
 import "./booking.css";
-import { getAvailableSlots } from "../../services/timeUtils";
+import { getAvailableSlotsForMultiService, calculateTotalDuration } from "../../services/timeUtils";
 
 const BookingPage = () => {
   const { uid } = useParams();
@@ -13,11 +13,21 @@ const BookingPage = () => {
   const { providerInfo, services, bookedSlots, isLoading, error, isSuccess, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
   const [step, setStep] = useState(1);
-  const [selectedService, setSelectedService] = useState(null);
+  const [selectedServices, setSelectedServices] = useState([]);
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
+
+  const toggleService = (srv) => {
+    setSelectedServices(prev => {
+      const exists = prev.find(s => s.id === srv.id);
+      if (exists) {
+        return prev.filter(s => s.id !== srv.id);
+      }
+      return [...prev, srv];
+    });
+  };
 
   const groupedServices = useMemo(() => {
     if (!services || services.length === 0) return {};
@@ -73,20 +83,26 @@ const BookingPage = () => {
   const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
 
   const handleNextStep = () => {
-    if (step === 1 && !selectedService) return;
+    if (step === 1 && selectedServices.length === 0) return;
     if (step === 2 && (!selectedDate || !selectedTime)) return;
     setStep(step + 1);
   };
 
-  const getDayCapacity = () => {
-    if (!selectedDate || !selectedService) return 1;
+  const getDayCapacities = () => {
+    if (!selectedDate || selectedServices.length === 0) return {};
     const [year, month, day] = selectedDate.split('-');
     const localDate = new Date(year, month - 1, day);
     const dayName = localDate.toLocaleDateString('en-US', { weekday: 'long' });
-    if (selectedService.capacityByDay && selectedService.capacityByDay[dayName] !== undefined) {
-      return selectedService.capacityByDay[dayName];
-    }
-    return selectedService.capacity || 1;
+    
+    const capacities = {};
+    selectedServices.forEach(srv => {
+      if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
+        capacities[srv.id] = srv.capacityByDay[dayName];
+      } else {
+        capacities[srv.id] = srv.capacity || 1;
+      }
+    });
+    return capacities;
   };
 
   const getSafeLocalDate = (dateStr) => {
@@ -95,15 +111,15 @@ const BookingPage = () => {
     return new Date(year, month - 1, day);
   };
 
-  const availableSlots = selectedDate && providerInfo?.workingHours
-    ? getAvailableSlots(
+  const availableSlots = selectedDate && providerInfo?.workingHours && selectedServices.length > 0
+    ? getAvailableSlotsForMultiService(
       getSafeLocalDate(selectedDate),
       providerInfo.workingHours,
       providerInfo.holidays || [],
-      bookedSlots.filter(app => app.serviceId === selectedService?.id),
+      bookedSlots, // Pass ALL booked slots for capacity checking
+      selectedServices,
+      getDayCapacities(),
       providerInfo.slotInterval || 30,
-      selectedService?.duration || 30,
-      getDayCapacity(),
       providerInfo.useFixedInterval ?? true
     )
     : [];
@@ -114,25 +130,37 @@ const BookingPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!clientName || !clientPhone || !selectedDate || !selectedTime || !selectedService) return;
+    if (!clientName || !clientPhone || !selectedDate || !selectedTime || selectedServices.length === 0) return;
 
+    const totalPrice = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
+    const totalDuration = calculateTotalDuration(selectedServices); // Simplified total for record
+    
+    // We will store the services as a list in the appointment
     const appointmentData = {
       name: clientName,
       number: clientPhone,
       date: selectedDate,
       time: selectedTime,
-      serviceId: selectedService.id,
-      service: selectedService.name,
-      service_ar: selectedService.name_ar || selectedService.name,
-      price: selectedService.price,
-      duration: selectedService.duration || 30,
-      status: "pending", // Default status for online bookings
+      services: selectedServices.map(s => ({
+        id: s.id || "",
+        name: s.name || "",
+        name_ar: s.name_ar || s.name || "",
+        price: s.price || 0,
+        duration: s.duration || 30,
+        allowParallel: !!s.allowParallel
+      })),
+      // For backward compatibility and easy list viewing
+      serviceId: selectedServices[0].id, 
+      service: selectedServices.length > 1 ? `${selectedServices[0].name} +${selectedServices.length - 1}` : selectedServices[0].name,
+      service_ar: selectedServices.length > 1 ? `${selectedServices[0].name_ar || selectedServices[0].name} +${selectedServices.length - 1}` : (selectedServices[0].name_ar || selectedServices[0].name),
+      price: totalPrice,
+      duration: totalDuration,
+      status: "pending",
       notes: t('appointments.publicBookingNote', 'Booked via Public Link')
     };
 
-    const success = await submitBooking(appointmentData, uid, providerInfo, selectedService);
+    const success = await submitBooking(appointmentData, uid, providerInfo, selectedServices);
     if (!success) {
-      // If failed due to double booking, take the user back to step 2 and refresh slots
       setStep(2);
       setSelectedTime("");
       fetchBookedSlotsForDate(uid, selectedDate);
@@ -149,7 +177,16 @@ const BookingPage = () => {
           <h2>{t('appointments.bookingSuccess', 'Booking Successful!')}</h2>
           <p>{t('appointments.bookingSuccessDesc', 'Your appointment has been sent to the provider and is pending confirmation.')}</p>
           <div className="success-details">
-            <p><strong>{t('services.serviceName', 'Service')}:</strong> {i18n.language?.startsWith('ar') && selectedService?.name_ar ? selectedService?.name_ar : selectedService?.name}</p>
+            <div className="mb-2">
+              <strong className="block text-slate-400 text-xs uppercase mb-1">{t('services.serviceName', 'Services')}:</strong>
+              <div className="flex flex-wrap gap-2">
+                {selectedServices.map((s, idx) => (
+                  <span key={idx} className="bg-slate-100 px-3 py-1 rounded-lg text-sm font-bold text-slate-700 border border-slate-200">
+                    {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                  </span>
+                ))}
+              </div>
+            </div>
             <p><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} - {selectedTime}</p>
           </div>
         </div>
@@ -208,7 +245,7 @@ const BookingPage = () => {
                   {t('services.noServices', 'No active services available.')}
                 </div>
               ) : (
-                <div className="services-grid gap-6 flex flex-col">
+                <div className="services-grid gap-6 flex flex-col pb-24">
                   {Object.entries(groupedServices).map(([category, categoryServices]) => (
                     <div key={category} className="category-group animate-fade-in">
                       <h3 className="text-sm font-bold text-slate-500 mb-3 capitalize flex items-center gap-2">
@@ -216,35 +253,65 @@ const BookingPage = () => {
                         {category}
                       </h3>
                       <div className="gap-3 flex flex-col">
-                        {categoryServices.map((srv) => (
-                          <div
-                            key={srv.id}
-                            onClick={() => setSelectedService(srv)}
-                            className={`service-card p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${selectedService?.id === srv.id ? 'border-blue-600 bg-blue-50' : 'border-slate-100 hover:border-slate-300'}`}
-                          >
-                            <div className="flex-1 me-3">
-                              <h3 className="font-semibold text-slate-800 mb-1">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</h3>
-                              <p className="text-sm text-slate-500 line-clamp-1">{i18n.language?.startsWith('ar') && srv.description_ar ? srv.description_ar : srv.description}</p>
+                        {categoryServices.map((srv) => {
+                          const isSelected = selectedServices.some(s => s.id === srv.id);
+                          const selectedIndex = selectedServices.findIndex(s => s.id === srv.id);
+                          return (
+                            <div
+                              key={srv.id}
+                              onClick={() => toggleService(srv)}
+                              className={`service-card p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-100 hover:border-slate-300'}`}
+                            >
+                              <div className="flex items-center gap-3 flex-1 me-3">
+                                <div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200'}`}>
+                                  {isSelected && (
+                                    selectedServices.length > 1 ? (selectedIndex + 1) : <LuCheck size={14} />
+                                  )}
+                                </div>
+                                <div>
+                                  <h3 className="font-semibold text-slate-800">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</h3>
+                                  <p className="text-sm text-slate-500 line-clamp-1">{i18n.language?.startsWith('ar') && srv.description_ar ? srv.description_ar : srv.description}</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
+                                <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}</span>
+                                {formatPrice(srv.price)}
+                              </div>
                             </div>
-                            <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
-                              <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}</span>
-                              {formatPrice(srv.price)}
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   ))}
                 </div>
               )}
 
-              <button
-                onClick={handleNextStep}
-                disabled={!selectedService}
-                className="w-full mt-6 py-3 bg-blue-600 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-              >
-                {t('common.continue', 'Continue')}
-              </button>
+              {/* Cart Summary Sticky Footer */}
+              {selectedServices.length > 0 && (
+                <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] z-50 animate-in slide-in-from-bottom duration-300">
+                  <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="text-xs text-slate-400 font-bold uppercase mb-1">
+                        {selectedServices.length} {t('services.servicesSelected', 'Services Selected')}
+                      </div>
+                      <div className="flex items-center gap-3">
+                         <div className="text-xl font-black text-slate-900">
+                            {formatPrice(selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0))}
+                         </div>
+                         <div className="text-xs text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100 font-medium">
+                            {calculateTotalDuration(selectedServices)} {t('common.minutes', 'min')}
+                         </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleNextStep}
+                      className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 active:scale-95 transition-all shadow-lg shadow-blue-100"
+                    >
+                      {t('common.continue', 'Continue')}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -353,21 +420,21 @@ const BookingPage = () => {
                 </div>
 
                 <div className="summary-card bg-slate-50 p-4 rounded-xl border border-slate-100 mb-6">
-                  <p className="text-sm text-slate-500 flex justify-between mb-2">
-                    <span>{t('services.serviceName', 'Service')}:</span>
-                    <span className="font-semibold text-slate-800">{i18n.language?.startsWith('ar') && selectedService?.name_ar ? selectedService?.name_ar : selectedService?.name}</span>
-                  </p>
-                  {selectedService?.category && (
-                    <p className="text-sm text-slate-500 flex justify-between mb-2">
-                      <span>{t('services.category', 'Category')}:</span>
-                      <span className="font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-xs capitalize">{selectedService.category}</span>
-                    </p>
-                  )}
+                  <div className="mb-3">
+                    <span className="text-xs text-slate-400 font-bold uppercase mb-2 block">{t('services.serviceName', 'Services')}:</span>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedServices.map((s, idx) => (
+                        <span key={idx} className="bg-white px-2 py-1 rounded border border-slate-200 text-xs font-bold text-slate-700">
+                           {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                   <p className="text-sm text-slate-500 flex justify-between pt-2 border-t border-slate-200">
-                    <span>{t('services.price', 'Price')}:</span>
+                    <span>{t('services.price', 'Total Price')}:</span>
                     <span className="font-semibold text-blue-600 flex items-center gap-1.5">
                       <span className="text-[10px] px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase">{providerInfo?.currency}</span>
-                      {formatPrice(selectedService?.price)}
+                      {formatPrice(selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0))}
                     </span>
                   </p>
                 </div>

@@ -198,7 +198,10 @@
     "selectService": "اختر خدمة",
     "duration": "مدة الخدمة (دقائق)",
     "capacity": "أقصى عدد للحجوزات (الموظفين)",
-    "advancedPerDay": "لكل يوم"
+    "advancedPerDay": "لكل يوم",
+    "allowParallel": "توازي الخدمة",
+    "servicesSelected": "الخدمات المختارة",
+    "arrangeOrder": "ترتيب الخدمات (من الأولى إلى الأخيرة)"
   },
   "settings": {
     "title": "الإعدادات",
@@ -398,7 +401,6 @@
     "monthlyRevenue": "الإيرادات الشهرية",
     "month": "الشهر",
     "revenue": "الإيرادات",
-    "topServices": "أفضل الخدمات",
     "serviceName": "اسم الخدمة",
     "bookings": "الحجوزات",
     "footerText": "تم الإنشاء بواسطة Nexus — نظام إدارة المواعيد",

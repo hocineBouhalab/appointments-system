@@ -35,32 +35,36 @@ const usePublicBookingStore = create((set) => ({
     }
   },
 
-  submitBooking: async (appointmentData, uid, providerInfo, selectedService) => {
+  submitBooking: async (appointmentData, uid, providerInfo, selectedServices) => {
     set({ isLoading: true, error: null });
     try {
       // 1. Re-fetch the latest booked slots from the database right before submission
       const latestBookedSlots = await publicBookingService.fetchBookedSlots(uid, appointmentData.date);
-      const filteredSlots = latestBookedSlots.filter(app => app.serviceId === selectedService?.id);
 
-      // 2. Calculate dynamic capacity based on day of week
+      // 2. Calculate dynamic capacities for all selected services for this day
       const [year, month, day] = appointmentData.date.split('-');
       const safeLocalDate = new Date(year, month - 1, day);
       const dayName = safeLocalDate.toLocaleDateString('en-US', { weekday: 'long' });
-      let capacity = selectedService?.capacity || 1;
-      if (selectedService?.capacityByDay && selectedService.capacityByDay[dayName] !== undefined) {
-        capacity = selectedService.capacityByDay[dayName];
-      }
+      
+      const dayCapacities = {};
+      selectedServices.forEach(srv => {
+        if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
+          dayCapacities[srv.id] = srv.capacityByDay[dayName];
+        } else {
+          dayCapacities[srv.id] = srv.capacity || 1;
+        }
+      });
 
-      // 3. Re-calculate available slots using the latest data
-      const { getAvailableSlots } = await import("../services/timeUtils");
-      const availableSlots = getAvailableSlots(
+      // 3. Re-calculate available slots using the latest data and multi-service logic
+      const { getAvailableSlotsForMultiService } = await import("../services/timeUtils");
+      const availableSlots = getAvailableSlotsForMultiService(
         safeLocalDate,
         providerInfo.workingHours,
         providerInfo.holidays || [],
-        filteredSlots,
+        latestBookedSlots,
+        selectedServices,
+        dayCapacities,
         providerInfo.slotInterval || 30,
-        selectedService?.duration || 30,
-        capacity,
         providerInfo.useFixedInterval ?? true
       );
 
@@ -74,13 +78,12 @@ const usePublicBookingStore = create((set) => ({
       }
 
       // 5. Time is still available, proceed to save
-      const result = await publicBookingService.createAppointment(appointmentData, uid, capacity);
+      const result = await publicBookingService.createAppointment(appointmentData, uid, dayCapacities);
       
       if (result === true || result?.success === true) {
         set({ isSuccess: true, isLoading: false });
         return true;
       } else {
-        // Now it sets the explicit Arabic error returned by createAppointment
         set({ 
           error: result?.message || "حدث خطأ أثناء تأكيد الحجز، يرجى المحاولة مرة أخرى.", 
           isLoading: false 

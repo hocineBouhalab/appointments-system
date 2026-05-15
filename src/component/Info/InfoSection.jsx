@@ -71,37 +71,39 @@ const InfoSection = () => {
   let Revenu = monthlyRevenu(month, data);
 
   useEffect(() => {
-    const sendMonthlyRevenu = async () => {
-      const Revenu = monthlyRevenu(month, data);
+    if (!user?.uid) return;
 
+    const sendMonthlyRevenu = async () => {
+      const revenue = monthlyRevenu(month, data);
       const monthlyKey = `${year}-${month}`;
-      if ((monthlyKey && Revenu) || Revenu === 0) {
-        await updateTotal(monthlyKey, Revenu, user.uid);
-        return;
+
+      if ((monthlyKey && revenue) || revenue === 0) {
+        await updateTotal(monthlyKey, revenue, user.uid);
       }
     };
+
     sendMonthlyRevenu();
-  }, [Revenu, total, data]);
+  }, [month, year, data, monthlyRevenu, updateTotal, user?.uid]);
 
   useEffect(() => {
     if (user?.uid && total !== undefined) {
       const unsub = fetchTotalUser(user.uid);
       return () => unsub && unsub();
     }
-  }, [user?.uid, total, data, clients]);
+  }, [user?.uid, total, fetchTotalUser]);
 
   useEffect(() => {
     if (data && user?.uid) {
       calcMonthlyAppointments(data, user?.uid);
     }
-  }, [data]);
+  }, [data, user?.uid, calcMonthlyAppointments]);
 
   useEffect(() => {
     if (data && user?.uid && userData) {
       calcGrowth(data);
       calcAppointmentsGrowth(data);
     }
-  }, [data, user?.uid, userData]);
+  }, [data, user?.uid, userData, calcGrowth, calcAppointmentsGrowth]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -349,15 +351,21 @@ const InfoSection = () => {
                     </div>
                     <div className="name">
                       <h2> {doc.name || doc.clientName || "??"} </h2>
-                      <h3>
-                        {i18n.language?.startsWith('ar') && (doc.service_ar || doc.serviceName_ar)
-                          ? (doc.service_ar || doc.serviceName_ar)
-                          : (doc.service
-                            ? doc.service.charAt(0).toUpperCase() + doc.service.slice(1)
-                            : doc.serviceName
-                              ? doc.serviceName.charAt(0).toUpperCase() + doc.serviceName.slice(1)
-                              : "Unknown Service")}
-                      </h3>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {doc.services && doc.services.length > 0 ? (
+                          doc.services.map((s, i) => (
+                            <span key={i} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap">
+                              {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : (s.name || s.service || s.serviceName)}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100">
+                            {i18n.language?.startsWith('ar') && (doc.service_ar || doc.serviceName_ar)
+                              ? (doc.service_ar || doc.serviceName_ar)
+                              : (doc.service || doc.serviceName || "Unknown")}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <div className="time-date min-w-36 info-appionetment">

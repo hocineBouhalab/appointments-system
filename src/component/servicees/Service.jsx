@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import "./service.css";
 import { IoIosAdd } from "react-icons/io";
 import { IoCashOutline } from "react-icons/io5";
@@ -24,9 +24,10 @@ const Service = () => {
   const filterServiceByCategoryStatus = useServiceStore(
     (state) => state.filterServiceByCategoryStatus,
   );
-  const [searchFilter, setSearchFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All Status");
-  const [categoryFilter, setCategoryFilter] = useState("All Category");
+  const categoryFilter = useServiceStore((state) => state.categoryFilter);
+  const statusFilter = useServiceStore((state) => state.statusFilter);
+  const searchFilter = useServiceStore((state) => state.searchFilter);
+  const setFilters = useServiceStore((state) => state.setFilters);
 
   const appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
@@ -160,7 +161,8 @@ const Service = () => {
             <input
               type="text"
               placeholder={t('services.searchServices')}
-              onChange={(e) => setSearchFilter(e.target.value)}
+              value={searchFilter}
+              onChange={(e) => setFilters({ searchFilter: e.target.value })}
               className={`service-search-input w-full ${i18n.language?.startsWith('ar') ? "pr-10 pl-4" : "pl-10 pr-4"
                 }`}
             />
@@ -169,7 +171,7 @@ const Service = () => {
             <ProSelect
               options={categoryOptions}
               value={categoryFilter}
-              onChange={setCategoryFilter}
+              onChange={(val) => setFilters({ categoryFilter: val })}
             />
             <ProSelect
               options={[
@@ -178,7 +180,7 @@ const Service = () => {
                 { label: t('services.inactive'), value: "InActive" },
               ]}
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(val) => setFilters({ statusFilter: val })}
             />
           </div>
         </div>

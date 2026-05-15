@@ -39,7 +39,7 @@ const ClientPage = () => {
       }
     };
     fetchData();
-  }, [clientId, appointemnts]);
+  }, [clientId, appointemnts, fetchClientInfo]);
 
   const fetch = !clientInfo || !appointemnts
     ? []

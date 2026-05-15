@@ -202,7 +202,10 @@
     "bookings": "bookings",
     "selectService": "Select a Service",
     "duration": "Service Duration (Minutes)",
-    "capacity": "Max Bookings (Staff)"
+    "capacity": "Max Bookings (Staff)",
+    "allowParallel": "Allow Parallel",
+    "servicesSelected": "Services Selected",
+    "arrangeOrder": "Arrange service order (First to Last)"
   },
   "settings": {
     "title": "Settings",

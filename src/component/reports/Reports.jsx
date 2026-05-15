@@ -87,21 +87,20 @@ const Reports = () => {
       }
     };
     updateMonthlyAvg();
-  }, [data, user]);
+  }, [data, user, calcMonthlyAvg]);
 
   useEffect(() => {
     const sendMonthlyRevenu = async () => {
-      const Revenu = monthlyRevenu(month, data);
-      console.info(Revenu);
+      const revenue = monthlyRevenu(month, data);
+      console.info(revenue);
 
       const monthlyKey = `${year}-${month}`;
-      if ((monthlyKey && Revenu) || Revenu === 0) {
-        await updateTotal(monthlyKey, Revenu, user.uid);
-        return;
+      if ((monthlyKey && revenue) || revenue === 0) {
+        await updateTotal(monthlyKey, revenue, user?.uid);
       }
     };
     sendMonthlyRevenu();
-  }, [Revenu, total, data]);
+  }, [month, year, data, monthlyRevenu, updateTotal, user?.uid]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -128,20 +127,20 @@ const Reports = () => {
     } else {
       console.info("there is no clients");
     }
-  }, [clients, user]);
+  }, [clients, user?.uid, calcMonthlyClients]);
 
   useEffect(() => {
     if (user?.uid && total !== undefined) {
       const unsub = fetchTotalUser(user.uid);
       return () => unsub && unsub();
     }
-  }, [user?.uid, total]);
+  }, [user?.uid, total, fetchTotalUser]);
 
   useEffect(() => {
     if (clients.length > 0 && userData) {
       calcClientsGrowth(clients);
     }
-  }, [clients, userData]);
+  }, [clients, userData, calcClientsGrowth]);
 
   useEffect(() => {
     if (data && user?.uid) {
@@ -149,7 +148,7 @@ const Reports = () => {
     } else {
       console.info("data still loading");
     }
-  }, [data]);
+  }, [data, user?.uid, calcMonthlyAppointments]);
 
   useEffect(() => {
     if (data && user?.uid && userData) {
@@ -159,7 +158,7 @@ const Reports = () => {
     } else {
       console.info("data still loading");
     }
-  }, [data, user?.uid, userData]);
+  }, [data, user?.uid, userData, calcGrowth, calcAppointmentsGrowth, calcAvgGrowth]);
 
   const handleExportPdf = async () => {
     setIsGeneratingPdf(true);

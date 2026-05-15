@@ -24,7 +24,7 @@ const AppointmentHistory = ({ number , appLength }) => {
     if (user) {
       fetchAppoint(user.uid);
     }
-  }, [user]);
+  }, [user, fetchAppoint]);
   
   const fetch = !number || !appointemnts
     ? []

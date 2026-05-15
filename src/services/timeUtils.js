@@ -110,3 +110,242 @@ export const getAvailableSlots = (
 
   return slots;
 };
+/**
+ * Calculates the total actual duration of a visit with multiple services.
+ */
+/**
+ * Calculates the total duration of a visit, respecting the sequence and parallel rules.
+ * Consecutive parallel services overlap; sequential ones add up.
+ */
+export const calculateTotalDuration = (services = []) => {
+  if (!services || services.length === 0) return 0;
+  
+  const isParallel = (s) => s.allowParallel === true || String(s.allowParallel) === 'true';
+  let total = 0;
+  let i = 0;
+  
+  while (i < services.length) {
+    if (isParallel(services[i])) {
+      // Find consecutive parallel group
+      let maxGroupDuration = 0;
+      let count = 0;
+      while (i < services.length && isParallel(services[i])) {
+        maxGroupDuration = Math.max(maxGroupDuration, parseInt(services[i].duration) || 30);
+        i++;
+        count++;
+      }
+      // If the group only has one service, it's treated as sequential (adds up)
+      // Actually, the user rule said "if both have parallel, take larger... if only one, we add"
+      if (count === 1) {
+        total += maxGroupDuration;
+      } else {
+        total += maxGroupDuration;
+      }
+    } else {
+      total += parseInt(services[i].duration) || 30;
+      i++;
+    }
+  }
+  return total;
+};
+
+/**
+ * Generates a detailed timeline for each service in a visit, respecting sequence.
+ */
+export const getServiceTimeline = (startTime, services = []) => {
+  if (!startTime || !services || services.length === 0) return [];
+  
+  const isParallel = (s) => s.allowParallel === true || String(s.allowParallel) === 'true';
+  const timeline = [];
+  let currentTime = new Date(startTime);
+  let i = 0;
+  
+  while (i < services.length) {
+    if (isParallel(services[i])) {
+      // Look ahead to see if there's a parallel group (more than one consecutive parallel)
+      let next = i + 1;
+      while (next < services.length && isParallel(services[next])) {
+        next++;
+      }
+      
+      const groupSize = next - i;
+      if (groupSize > 1) {
+        // Parallel Group: All start at same currentTime
+        let maxDuration = 0;
+        for (let j = i; j < next; j++) {
+          const dur = parseInt(services[j].duration) || 30;
+          maxDuration = Math.max(maxDuration, dur);
+          timeline.push({
+            ...services[j],
+            start: new Date(currentTime),
+            end: new Date(currentTime.getTime() + dur * 60000)
+          });
+        }
+        currentTime = new Date(currentTime.getTime() + maxDuration * 60000);
+        i = next;
+      } else {
+        // Single Parallel: Treat as sequential
+        const dur = parseInt(services[i].duration) || 30;
+        timeline.push({
+          ...services[i],
+          start: new Date(currentTime),
+          end: new Date(currentTime.getTime() + dur * 60000)
+        });
+        currentTime = new Date(currentTime.getTime() + dur * 60000);
+        i++;
+      }
+    } else {
+      // Sequential Service
+      const dur = parseInt(services[i].duration) || 30;
+      timeline.push({
+        ...services[i],
+        start: new Date(currentTime),
+        end: new Date(currentTime.getTime() + dur * 60000)
+      });
+      currentTime = new Date(currentTime.getTime() + dur * 60000);
+      i++;
+    }
+  }
+  
+  return timeline;
+};
+
+/**
+ * Advanced availability generator for multiple services.
+ * 
+ * @param {Date} date - Selected date.
+ * @param {Object} workingHours - Working hours.
+ * @param {Array} holidays - Holidays.
+ * @param {Array} allAppointments - All appointments for this provider on this date.
+ * @param {Array} selectedServices - Array of selected service objects.
+ * @param {Object} dayCapacities - Map of { serviceId: capacity } for the specific day.
+ * @param {number} fixedInterval - Interval between slots.
+ * @param {boolean} useFixedInterval - Use fixed interval?
+ * @returns {Array} - Available slots.
+ */
+// Helper to ensure HH:mm format
+export const padTime = (timeStr) => {
+  if (!timeStr) return "00:00";
+  const [h, m] = timeStr.split(':');
+  return `${h.padStart(2, '0')}:${m.padStart(2, '0')}`;
+};
+
+export const getAvailableSlotsForMultiService = (
+  date,
+  workingHours,
+  holidays,
+  allAppointments = [],
+  selectedServices = [],
+  dayCapacities = {},
+  fixedInterval = 30,
+  useFixedInterval = true
+) => {
+  if (!date || !workingHours || selectedServices.length === 0) return [];
+
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+
+  const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
+  const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  if (holidays?.includes(dateStr)) return [];
+
+  const dayConfig = workingHours[dayName];
+  if (!dayConfig || dayConfig.isClosed) return [];
+
+  // Use a fixed base date for all time calculations to avoid timezone/DST issues
+  const baseDateStr = "1970-01-01";
+  
+  const startTime = new Date(`${baseDateStr}T${padTime(dayConfig.start)}:00`);
+  const endTime = new Date(`${baseDateStr}T${padTime(dayConfig.end)}:00`);
+
+  if (endTime <= startTime) {
+    endTime.setDate(endTime.getDate() + 1);
+  }
+
+  // Group busy windows by service ID
+  const serviceBusyWindows = {};
+  allAppointments.forEach(app => {
+    if (app.status === 'cancelled') return;
+    
+    const appStart = new Date(`${baseDateStr}T${padTime(app.time)}:00`);
+    let timelines = [];
+
+    if (app.services && Array.isArray(app.services) && app.services.length > 0) {
+      timelines = getServiceTimeline(appStart, app.services);
+    } else {
+      const duration = Number(app.duration || 30);
+      timelines = [{ 
+        id: app.serviceId, 
+        start: new Date(appStart), 
+        end: new Date(appStart.getTime() + (duration * 60000)) 
+      }];
+    }
+
+    timelines.forEach(slot => {
+      if (!slot.id) return;
+      if (!serviceBusyWindows[slot.id]) serviceBusyWindows[slot.id] = [];
+      serviceBusyWindows[slot.id].push({ start: slot.start, end: slot.end });
+    });
+  });
+
+  // Check if the entire sequence fits starting at slotTime
+  const canFitSequence = (slotStartTimeStr) => {
+    // IMPORTANT: Use the SAME base date for the sequence as we did for busy windows
+    const sequenceStart = new Date(`${baseDateStr}T${padTime(slotStartTimeStr)}:00`);
+    const sequenceTimeline = getServiceTimeline(sequenceStart, selectedServices);
+    const totalDuration = calculateTotalDuration(selectedServices);
+    const totalEnd = new Date(sequenceStart.getTime() + totalDuration * 60000);
+
+    // Cannot exceed business hours
+    if (totalEnd > endTime) return false;
+
+    // Check capacity for every 5-minute interval in the total duration
+    for (let t = new Date(sequenceStart); t < totalEnd; t.setMinutes(t.getMinutes() + 5)) {
+      const currentTime = new Date(t);
+      
+      // Find which services are active in the NEW booking at this specific minute
+      const activeInNew = sequenceTimeline.filter(s => currentTime >= s.start && currentTime < s.end);
+      
+      // For each active service, check if there's enough staff
+      for (const srv of activeInNew) {
+        const busy = serviceBusyWindows[srv.id] || [];
+        const currentCount = busy.filter(b => currentTime >= b.start && currentTime < b.end).length;
+        
+        const capacity = dayCapacities[srv.id] || 1;
+        if (currentCount >= capacity) return false;
+      }
+    }
+
+    return true;
+  };
+
+  const slots = [];
+  let current = new Date(startTime);
+  
+  // To check if a slot is in the past, we only care if date is TODAY
+  const todayStr = new Date().toISOString().split('T')[0];
+  const isToday = dateStr === todayStr;
+  
+  let nowInBase = null;
+  if (isToday) {
+    const now = new Date();
+    const nowTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    nowInBase = new Date(`${baseDateStr}T${nowTimeStr}:00`);
+  }
+
+  const step = useFixedInterval ? fixedInterval : 5;
+
+  while (current < endTime) {
+    // If it's today, skip past slots
+    if (!isToday || current > nowInBase) {
+      const timeStr = current.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+      if (canFitSequence(timeStr)) {
+        slots.push(timeStr);
+      }
+    }
+    current.setMinutes(current.getMinutes() + step);
+  }
+
+  return slots;
+};

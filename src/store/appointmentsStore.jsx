@@ -32,7 +32,8 @@ const useAppointmentsStore = create((set, get) => ({
         const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
         const matchService =
           currentServiceFilter === "All Service" || 
-          (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
+          (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase() ||
+          (app.services && app.services.some(s => (s.name || "").toLowerCase() === currentServiceFilter.toLowerCase()));
         return matchStatus && matchService;
       });
 
@@ -69,7 +70,9 @@ const useAppointmentsStore = create((set, get) => ({
     const result = all.filter((app) => {
       const matchStatus = s === "All Status" || app.status === s;
       const matchService =
-        ser === "All Service" || (app.service || "").toLowerCase() === ser.toLowerCase();
+        ser === "All Service" || 
+        (app.service || "").toLowerCase() === ser.toLowerCase() ||
+        (app.services && app.services.some(s => (s.name || "").toLowerCase() === ser.toLowerCase()));
       return matchStatus && matchService;
     });
     set({ 

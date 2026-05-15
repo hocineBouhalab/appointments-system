@@ -8,6 +8,11 @@ const useServiceStore = create((set, get) => ({
   category: [],
   total: 0,
   avrPrice: 0,
+  categoryFilter: "All Category",
+  statusFilter: "All Status",
+  searchFilter: "",
+
+  setFilters: (filters) => set((state) => ({ ...state, ...filters })),
 
   ToggleService: () => set((state) => ({ serviceModul: !state.serviceModul })),
   addService: async (service, notification) => {

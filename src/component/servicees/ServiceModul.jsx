@@ -42,6 +42,7 @@ const ServiceModal = () => {
     duration: 30, // Default duration in minutes
     capacity: 1, // Default capacity
     capacityByDay: null,
+    allowParallel: false,
   });
 
   const [advancedCapacity, setAdvancedCapacity] = useState(false);
@@ -92,6 +93,7 @@ const ServiceModal = () => {
         duration: 30,
         capacity: 1,
         capacityByDay: null,
+        allowParallel: false,
       });
       setAdvancedCapacity(false);
     }
@@ -323,7 +325,8 @@ const ServiceModal = () => {
                 </div>
               )}
 
-              <div className="flex justify-end mt-2">
+              <div className="flex justify-end mt-2 gap-2">
+                {/* Advanced Capacity Toggle */}
                 <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${advancedCapacity ? 'bg-blue-50 text-blue-700 border-blue-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
                   <input
                     type="checkbox"
@@ -353,6 +356,17 @@ const ServiceModal = () => {
                     className="rounded text-blue-600 focus:ring-blue-500"
                   />
                   <span className="font-medium">{t('services.advancedPerDay', 'Per Day')}</span>
+                </label>
+
+                {/* Allow Parallel Toggle */}
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.allowParallel ? 'bg-green-50 text-green-700 border-green-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                  <input
+                    type="checkbox"
+                    checked={service.allowParallel || false}
+                    onChange={(e) => setService({ ...service, allowParallel: e.target.checked })}
+                    className="rounded text-green-600 focus:ring-green-500"
+                  />
+                  <span className="font-medium">{t('services.allowParallel', 'Allow Parallel')}</span>
                 </label>
               </div>
             </div>
@@ -449,7 +463,7 @@ const ServiceModal = () => {
                 placeholder={t('services.categoryNamePlaceholder')}
                 onChange={(e) =>
                   setAddCategory({
-                    categoryName: e.target.value.toLowerCase(),
+                    categoryName: e.target.value,
                   })
                 }
                 value={addCategory.categoryName}

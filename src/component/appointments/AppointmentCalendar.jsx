@@ -193,8 +193,18 @@ const AppointmentCalendar = () => {
           )}
         </div>
 
-        <div className="text-[11px] font-bold opacity-60 mb-4 line-clamp-1">
-          {i18n.language.startsWith('ar') && app.service_ar ? app.service_ar : app.service}
+        <div className="flex flex-wrap gap-1 mb-4">
+          {app.services && app.services.length > 0 ? (
+            app.services.map((s, i) => (
+              <span key={i} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap">
+                {i18n.language.startsWith('ar') && s.name_ar ? s.name_ar : (s.name || s.service)}
+              </span>
+            ))
+          ) : (
+            <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100">
+              {i18n.language.startsWith('ar') && app.service_ar ? app.service_ar : app.service}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/5">

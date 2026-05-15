@@ -21,7 +21,7 @@ const Chart2 = () => {
       ...d,
       name: t(`days.${d.name}`, d.name)
     }));
-  }, [chartLines, Appointments, t]);
+  }, [chartLines, t]);
 
   return (
     <div className="w-full h-87.5 md:h-100 bg-white rounded-2xl p-4 md:p-6 border border-slate-100 shadow-sm flex flex-col">
