@@ -212,7 +212,10 @@
     "addNote": "Add Service Note",
     "serviceNote": "Service Note (Shown to Client)",
     "notePlaceholder": "Example: Please arrive 10 minutes before your appointment...",
-    "noteHint": "This note will appear to clients as a mandatory popup when they select this service."
+    "noteHint": "This note will appear to clients as a mandatory popup when they select this service.",
+    "fixedSlots": "Fixed Slots",
+    "fixedSlotsTitle": "Specific Daily Slots",
+    "noFixedSlots": "No specific slots"
   },
   "workers": {
     "title": "Staff",
@@ -288,6 +291,9 @@
     "intervalModeUpdated": "Interval mode updated successfully",
     "capacity": "Max Concurrent Bookings (Capacity)",
     "capacityUpdated": "Capacity updated successfully",
+    "addBreak": "Add Break",
+    "removeBreak": "Remove Break",
+    "breakTime": "Break Time",
     "supportTitle": "Technical Support",
     "supportDesc": "Have a question or facing an issue? Reach out to our team.",
     "whatsapp": "WhatsApp Support",

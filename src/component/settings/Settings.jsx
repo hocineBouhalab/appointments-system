@@ -147,13 +147,13 @@ const Settings = () => {
 
   const [workingHours, setWorkingHours] = useState(
     user?.workingHours || {
-      Monday: { start: "09:00", end: "17:00", isClosed: false },
-      Tuesday: { start: "09:00", end: "17:00", isClosed: false },
-      Wednesday: { start: "09:00", end: "17:00", isClosed: false },
-      Thursday: { start: "09:00", end: "17:00", isClosed: false },
-      Friday: { start: "09:00", end: "17:00", isClosed: false },
-      Saturday: { start: "09:00", end: "17:00", isClosed: true },
-      Sunday: { start: "09:00", end: "17:00", isClosed: true },
+      Monday: { start: "09:00", end: "17:00", isClosed: false, hasBreak: false, breakStart: "12:00", breakEnd: "13:00" },
+      Tuesday: { start: "09:00", end: "17:00", isClosed: false, hasBreak: false, breakStart: "12:00", breakEnd: "13:00" },
+      Wednesday: { start: "09:00", end: "17:00", isClosed: false, hasBreak: false, breakStart: "12:00", breakEnd: "13:00" },
+      Thursday: { start: "09:00", end: "17:00", isClosed: false, hasBreak: false, breakStart: "12:00", breakEnd: "13:00" },
+      Friday: { start: "09:00", end: "17:00", isClosed: false, hasBreak: false, breakStart: "12:00", breakEnd: "13:00" },
+      Saturday: { start: "09:00", end: "17:00", isClosed: true, hasBreak: false, breakStart: "12:00", breakEnd: "13:00" },
+      Sunday: { start: "09:00", end: "17:00", isClosed: true, hasBreak: false, breakStart: "12:00", breakEnd: "13:00" },
     }
   );
 
@@ -183,9 +183,20 @@ const Settings = () => {
     const invalidDay = Object.entries(workingHours).find(([, config]) => {
       if (config.isClosed) return false;
       if (!config.start || !config.end) return true;
-      // "00:00" means midnight (end of day), so it's always valid as an end time
-      if (config.end === "00:00") return false;
-      return config.start >= config.end;
+      
+      // Basic overlap check
+      if (config.end !== "00:00" && config.start >= config.end) return true;
+
+      // Break validation
+      if (config.hasBreak) {
+        if (!config.breakStart || !config.breakEnd) return true;
+        if (config.breakStart >= config.breakEnd) return true;
+        // Break must be within working hours
+        if (config.breakStart < config.start) return true;
+        if (config.end !== "00:00" && config.breakEnd > config.end) return true;
+      }
+
+      return false;
     });
 
     if (invalidDay) {
@@ -749,33 +760,84 @@ const Settings = () => {
                 <div className="item-left">
                   <span className="day-name">{t(`settings.days.${day}`)}</span>
                 </div>
-                <div className="item-right working-hours-controls">
-                  {!workingHours[day].isClosed ? (
-                    <div className="time-inputs">
-                      <input
-                        type="time"
-                        value={workingHours[day].start}
-                        onChange={(e) => handleWorkingHoursChange(day, "start", e.target.value)}
-                        className="time-input"
-                      />
-                      <span className="time-separator">{t('common.to')}</span>
-                      <input
-                        type="time"
-                        value={workingHours[day].end}
-                        onChange={(e) => handleWorkingHoursChange(day, "end", e.target.value)}
-                        className="time-input"
-                      />
-                    </div>
-                  ) : (
-                    <span className="closed-label">{t('common.closed')}</span>
-                  )}
-                  <button
-                    className={`toggle-closed-btn ${workingHours[day].isClosed ? 'is-closed' : ''}`}
-                    onClick={() => handleWorkingHoursChange(day, "isClosed", !workingHours[day].isClosed)}
-                  >
-                    {workingHours[day].isClosed ? t('common.open') : t('common.close')}
-                  </button>
-                </div>
+                  <div className={`working-hours-controls ${workingHours[day].isClosed ? 'is-day-closed' : ''}`}>
+                    {!workingHours[day].isClosed && (
+                      <div className="flex flex-col gap-3 w-full">
+                        {/* Main Hours */}
+                        <div className="time-inputs-row flex items-center justify-between w-full">
+                          <div className="time-inputs">
+                            <input
+                              type="time"
+                              value={workingHours[day].start}
+                              onChange={(e) => handleWorkingHoursChange(day, "start", e.target.value)}
+                              className="time-input"
+                            />
+                            <span className="time-separator text-xs opacity-50 px-1">{t('common.to')}</span>
+                            <input
+                              type="time"
+                              value={workingHours[day].end}
+                              onChange={(e) => handleWorkingHoursChange(day, "end", e.target.value)}
+                              className="time-input"
+                            />
+                          </div>
+                          
+                          <div className="flex items-center gap-2">
+                            <button
+                              className={`break-toggle-btn flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${workingHours[day].hasBreak ? 'bg-orange-50 text-orange-600 ring-1 ring-orange-200' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
+                              onClick={() => handleWorkingHoursChange(day, "hasBreak", !workingHours[day].hasBreak)}
+                            >
+                              <IoExitOutline size={14} className={workingHours[day].hasBreak ? 'rotate-180' : ''} />
+                              {workingHours[day].hasBreak ? t('settings.removeBreak', 'Remove Break') : t('settings.addBreak', 'Add Break')}
+                            </button>
+                            
+                            <button
+                              className={`toggle-closed-btn ${workingHours[day].isClosed ? 'is-closed' : ''}`}
+                              onClick={() => handleWorkingHoursChange(day, "isClosed", !workingHours[day].isClosed)}
+                            >
+                              {workingHours[day].isClosed ? t('common.open') : t('common.close')}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Break Hours */}
+                        {workingHours[day].hasBreak && (
+                          <div className="break-inputs-row flex items-center gap-4 pl-4 border-l-2 border-orange-200 animate-in fade-in slide-in-from-left-2 duration-200">
+                            <div className="flex items-center gap-2 text-orange-600">
+                              <IoExitOutline size={14} className="rotate-180" />
+                              <span className="text-[10px] font-bold uppercase tracking-wider">{t('settings.breakTime', 'Break Time')}:</span>
+                            </div>
+                            <div className="time-inputs break-time-inputs">
+                              <input
+                                type="time"
+                                value={workingHours[day].breakStart}
+                                onChange={(e) => handleWorkingHoursChange(day, "breakStart", e.target.value)}
+                                className="time-input break-input"
+                              />
+                              <span className="time-separator text-xs opacity-50 px-1">{t('common.to')}</span>
+                              <input
+                                type="time"
+                                value={workingHours[day].breakEnd}
+                                onChange={(e) => handleWorkingHoursChange(day, "breakEnd", e.target.value)}
+                                className="time-input break-input"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {workingHours[day].isClosed && (
+                      <div className="flex items-center justify-between w-full">
+                        <span className="closed-label text-slate-400 italic text-sm">{t('common.closed')}</span>
+                        <button
+                          className={`toggle-closed-btn ${workingHours[day].isClosed ? 'is-closed' : ''}`}
+                          onClick={() => handleWorkingHoursChange(day, "isClosed", !workingHours[day].isClosed)}
+                        >
+                          {workingHours[day].isClosed ? t('common.open') : t('common.close')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
               </div>
             ))}
             <div className="profile-card-item save-section">

@@ -340,6 +340,35 @@ export const getAvailableSlotsForMultiService = (
     const totalEndWithRest = new Date(totalEnd.getTime() + maxRest * 60000);
 
     if (totalEnd > endTime) return false;
+ 
+    // Daily Break Check (Global Break for the whole shop)
+    if (dayConfig.hasBreak && dayConfig.breakStart && dayConfig.breakEnd) {
+      const bStart = new Date(`${baseDateStr}T${padTime(dayConfig.breakStart)}:00`);
+      const bEnd = new Date(`${baseDateStr}T${padTime(dayConfig.breakEnd)}:00`);
+      
+      const overlapsBreak = sequenceTimeline.some(s => {
+        const currentService = allServicesMap?.[s.id];
+        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+        const effectiveEnd = new Date(s.end.getTime() + rest * 60000);
+        return s.start < bEnd && effectiveEnd > bStart;
+      });
+      
+      if (overlapsBreak) return false;
+    }
+
+    // Fixed Slots Check
+    const violatesFixedSlots = sequenceTimeline.some(s => {
+      const currentService = allServicesMap?.[s.id];
+      if (!currentService?.hasFixedSlots || !currentService.fixedSlots?.[dayName]) return false;
+      
+      const allowedSlots = currentService.fixedSlots[dayName];
+      if (!allowedSlots || allowedSlots.length === 0) return false; 
+      
+      const startTimeStr = s.start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+      return !allowedSlots.includes(startTimeStr);
+    });
+
+    if (violatesFixedSlots) return false;
 
     // Check every 5 mins of the proposed visit (including rest)
     for (let t = new Date(sequenceStart); t < totalEndWithRest; t.setMinutes(t.getMinutes() + 5)) {

@@ -45,6 +45,8 @@ const ServiceModal = () => {
     allowParallel: false,
     hasRest: false,
     restDuration: 0,
+    hasFixedSlots: false,
+    fixedSlots: null,
     note: "",
   });
 
@@ -102,6 +104,8 @@ const ServiceModal = () => {
         allowParallel: false,
         hasRest: false,
         restDuration: 0,
+        hasFixedSlots: false,
+        fixedSlots: null,
         note: "",
       });
       setAdvancedCapacity(false);
@@ -389,7 +393,96 @@ const ServiceModal = () => {
                   />
                   <span className="font-medium">{t('services.hasRest', 'Rest Period')}</span>
                 </label>
+
+                {/* Fixed Slots Toggle */}
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.hasFixedSlots ? 'bg-orange-50 text-orange-700 border-orange-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                  <input
+                    type="checkbox"
+                    checked={service.hasFixedSlots || false}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      setService({ 
+                        ...service, 
+                        hasFixedSlots: enabled,
+                        fixedSlots: enabled && !service.fixedSlots ? {
+                          Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: [], Sunday: []
+                        } : service.fixedSlots
+                      });
+                    }}
+                    className="rounded text-orange-600 focus:ring-orange-500"
+                  />
+                  <span className="font-medium">{t('services.fixedSlots', 'Fixed Slots')}</span>
+                </label>
               </div>
+
+              {/* Fixed Slots Settings */}
+              {service.hasFixedSlots && service.fixedSlots && (
+                <div className="mt-3 p-3 bg-orange-50/30 border border-orange-100 rounded-xl space-y-3 animate-in slide-in-from-top-1 duration-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <LayoutGrid size={14} className="text-orange-600" />
+                    <span className="text-[10px] font-bold text-orange-600 uppercase tracking-widest">{t('services.fixedSlotsTitle', 'Specific Daily Slots')}</span>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
+                      <div key={day} className="flex flex-col gap-1.5 bg-white/50 p-2 rounded-lg border border-orange-100/50">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-600">{t(`settings.days.${day}`, day)}</span>
+                          <button 
+                            type="button"
+                            onClick={() => {
+                              const newSlots = [...(service.fixedSlots[day] || []), "12:00"];
+                              setService({
+                                ...service,
+                                fixedSlots: { ...service.fixedSlots, [day]: newSlots }
+                              });
+                            }}
+                            className="text-[10px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1"
+                          >
+                            <IoIosAddCircleOutline size={14} /> {t('common.add')}
+                          </button>
+                        </div>
+                        
+                        <div className="flex flex-wrap gap-2">
+                          {(service.fixedSlots[day] || []).length === 0 && (
+                            <span className="text-[10px] text-slate-400 italic">{t('services.noFixedSlots', 'No specific slots')}</span>
+                          )}
+                          {(service.fixedSlots[day] || []).map((time, idx) => (
+                            <div key={idx} className="flex items-center gap-1 bg-white border border-orange-200 rounded-md p-1 shadow-sm">
+                              <input
+                                type="time"
+                                className="bg-transparent text-[10px] font-bold outline-none border-none p-0 w-16"
+                                value={time}
+                                onChange={(e) => {
+                                  const newSlots = [...service.fixedSlots[day]];
+                                  newSlots[idx] = e.target.value;
+                                  setService({
+                                    ...service,
+                                    fixedSlots: { ...service.fixedSlots, [day]: newSlots }
+                                  });
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newSlots = service.fixedSlots[day].filter((_, i) => i !== idx);
+                                  setService({
+                                    ...service,
+                                    fixedSlots: { ...service.fixedSlots, [day]: newSlots }
+                                  });
+                                }}
+                                className="text-red-400 hover:text-red-600"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {service.hasRest && (
                 <div className="mt-2 animate-in slide-in-from-top-1 duration-200">

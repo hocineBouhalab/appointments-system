@@ -145,9 +145,48 @@ export const appointmentsService = {
           }
         });
 
+        const providerRef = doc(db, "users", uid);
+        const providerSnap = await transaction.get(providerRef);
+        const workingHours = providerSnap.data()?.workingHours || {};
+        const dayName = new Date(appointmentDate).toLocaleDateString('en-US', { weekday: 'long' });
+        const dayConfig = workingHours[dayName];
+
         const sequenceTimeline = appointmentData.services && appointmentData.services.length > 0
           ? getServiceTimeline(sequenceStart, appointmentData.services)
           : [{ id: appointmentData.serviceId, start: sequenceStart, end: new Date(sequenceStart.getTime() + (Number(appointmentData.duration || 30) * 60000)) }];
+
+        // BREAK CHECK
+        if (dayConfig?.hasBreak && dayConfig.breakStart && dayConfig.breakEnd) {
+          const bStart = new Date(`1970-01-01T${padTime(dayConfig.breakStart)}:00`);
+          const bEnd = new Date(`1970-01-01T${padTime(dayConfig.breakEnd)}:00`);
+          
+          const overlapsBreak = sequenceTimeline.some(s => {
+            const currentService = allServicesMap?.[s.id];
+            const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+            const effectiveEnd = new Date(s.end.getTime() + rest * 60000);
+            return s.start < bEnd && effectiveEnd > bStart;
+          });
+          
+          if (overlapsBreak) {
+            throw new Error("BREAK_TIME_CONFLICT");
+          }
+        }
+
+        // FIXED SERVICE SLOTS CHECK
+        const violatesFixedSlots = sequenceTimeline.some(s => {
+          const currentService = allServicesMap?.[s.id];
+          if (!currentService?.hasFixedSlots || !currentService.fixedSlots?.[dayName]) return false;
+          
+          const allowedSlots = currentService.fixedSlots[dayName];
+          if (!allowedSlots || allowedSlots.length === 0) return false;
+          
+          const startTimeStr = s.start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+          return !allowedSlots.includes(startTimeStr);
+        });
+
+        if (violatesFixedSlots) {
+          throw new Error("SERVICE_HOURS_CONFLICT");
+        }
 
         const totalDuration = appointmentData.services && appointmentData.services.length > 0
           ? calculateTotalDuration(appointmentData.services)
@@ -158,7 +197,6 @@ export const appointmentsService = {
         const servicesCollection = collection(db, "services");
         const servicesSnapshot = await getDocs(query(servicesCollection, where("uid", "==", uid)));
         const allServices = servicesSnapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        const dayName = new Date(appointmentDate).toLocaleDateString('en-US', { weekday: 'long' });
         
         const dayCapacities = {};
         allServices.forEach(srv => {

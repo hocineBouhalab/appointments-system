@@ -237,11 +237,54 @@ export const publicBookingService = {
         const appointmentSnapshot = await getDocs(appointmentQuery);
         const latestSlots = appointmentSnapshot.docs.map((docItem) => ({ id: docItem.id, ...docItem.data() }));
 
+        const providerRef = doc(db, "users", uid);
+        const providerSnap = await transaction.get(providerRef);
+        const workingHours = providerSnap.data()?.workingHours || {};
+        const dayName = new Date(appointmentDate).toLocaleDateString('en-US', { weekday: 'long' });
+        const dayConfig = workingHours[dayName];
+
         const serviceBusyWindows = {};
         const workerBusyWindows = {};
         if (workers.length > 0) workers.forEach((w) => { workerBusyWindows[w.id] = []; });
         
         const allServicesMap = Object.fromEntries(allServices.map(s => [s.id, s]));
+
+        const sequenceTimeline = appointmentData.services && appointmentData.services.length > 0
+          ? getServiceTimeline(sequenceStart, appointmentData.services)
+          : [{ id: appointmentData.serviceId, start: sequenceStart, end: new Date(sequenceStart.getTime() + (Number(appointmentData.duration || 30) * 60000)) }];
+
+        // BREAK CHECK
+        if (dayConfig?.hasBreak && dayConfig.breakStart && dayConfig.breakEnd) {
+          const bStart = new Date(`1970-01-01T${padTime(dayConfig.breakStart)}:00`);
+          const bEnd = new Date(`1970-01-01T${padTime(dayConfig.breakEnd)}:00`);
+          
+          const overlapsBreak = sequenceTimeline.some(s => {
+            const currentService = allServicesMap?.[s.id];
+            const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+            const effectiveEnd = new Date(s.end.getTime() + rest * 60000);
+            return s.start < bEnd && effectiveEnd > bStart;
+          });
+          
+          if (overlapsBreak) {
+            throw new Error("BREAK_TIME_CONFLICT");
+          }
+        }
+
+        // FIXED SERVICE SLOTS CHECK
+        const violatesFixedSlots = sequenceTimeline.some(s => {
+          const currentService = allServicesMap?.[s.id];
+          if (!currentService?.hasFixedSlots || !currentService.fixedSlots?.[dayName]) return false;
+          
+          const allowedSlots = currentService.fixedSlots[dayName];
+          if (!allowedSlots || allowedSlots.length === 0) return false;
+          
+          const startTimeStr = s.start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+          return !allowedSlots.includes(startTimeStr);
+        });
+
+        if (violatesFixedSlots) {
+          throw new Error("SERVICE_HOURS_CONFLICT");
+        }
 
 
         latestSlots.forEach((booked) => {
@@ -294,10 +337,6 @@ export const publicBookingService = {
           dayCapacities,
           appointmentData: { date: appointmentData.date, time: appointmentData.time, serviceId: appointmentData.serviceId, services: appointmentData.services?.map(s => ({ id: s.id, name: s.name })) }
         });
-
-        const sequenceTimeline = appointmentData.services && appointmentData.services.length > 0
-          ? getServiceTimeline(sequenceStart, appointmentData.services)
-          : [{ id: appointmentData.serviceId, start: sequenceStart, end: new Date(sequenceStart.getTime() + (Number(appointmentData.duration || 30) * 60000)) }];
 
         console.log("🟠 sequenceTimeline:", sequenceTimeline.map(t => ({ id: t.id, start: t.start.toLocaleTimeString(), end: t.end.toLocaleTimeString() })));
         console.log("🟠 serviceBusyWindows keys:", Object.keys(serviceBusyWindows));
