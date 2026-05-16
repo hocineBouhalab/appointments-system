@@ -197,7 +197,10 @@ const AppointmentCalendar = () => {
           {app.services && app.services.length > 0 ? (
             app.services.map((s, i) => (
               <span key={i} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap">
+                <span className="opacity-60 me-1">{i + 1}.</span>
                 {i18n.language.startsWith('ar') && s.name_ar ? s.name_ar : (s.name || s.service)}
+                {s.workerName && <span className="text-violet-500 ms-1">• {s.workerName}</span>}
+                {s.allowParallel && <span className="ms-1.5 text-amber-600">({t('services.parallel')})</span>}
               </span>
             ))
           ) : (

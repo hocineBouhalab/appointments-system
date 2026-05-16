@@ -34,6 +34,7 @@ import ProSelect from "../ui/ProSelect";
 import { useTranslation } from "react-i18next";
 
 
+
 const Settings = () => {
   const { t, i18n } = useTranslation();
   const { showToast } = useUiStore();
@@ -160,6 +161,7 @@ const Settings = () => {
   const [newHoliday, setNewHoliday] = useState("");
   const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
   const [useFixedInterval, setUseFixedInterval] = useState(user?.useFixedInterval ?? true);
+
 
   useEffect(() => {
     if (user?.workingHours) setWorkingHours(user.workingHours);
@@ -289,6 +291,8 @@ const Settings = () => {
     navigator.clipboard.writeText(bookingUrl);
     showToast(t('settings.linkCopied', 'Booking link copied to clipboard.'), "success");
   };
+
+
 
   const handleFullNameEdit = () => {
     setIsEditingFullName(true);
@@ -610,6 +614,8 @@ const Settings = () => {
               </button>
             </div>
           </div>
+
+
         </div>
 
         <div className="profile-card preference-card">

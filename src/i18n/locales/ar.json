@@ -49,6 +49,7 @@
     "clients": "العملاء",
     "reports": "التقارير",
     "services": "الخدمات",
+    "workers": "العاملات",
     "settings": "الإعدادات",
     "admin": "مدير"
   },
@@ -201,7 +202,36 @@
     "advancedPerDay": "لكل يوم",
     "allowParallel": "توازي الخدمة",
     "servicesSelected": "الخدمات المختارة",
-    "arrangeOrder": "ترتيب الخدمات (من الأولى إلى الأخيرة)"
+    "arrangeOrder": "ترتيب الخدمات (من الأولى إلى الأخيرة)",
+    "parallel": "توازي",
+    "editNote": "تعديل ملاحظة الخدمة",
+    "addNote": "إضافة ملاحظة للخدمة",
+    "serviceNote": "ملاحظة الخدمة (تظهر للعميل)",
+    "notePlaceholder": "مثال: يرجى الحضور قبل الموعد بـ 10 دقائق...",
+    "noteHint": "ستظهر هذه الملاحظة للعملاء كنافذة منبثقة إجبارية عند اختيار هذه الخدمة."
+  },
+  "workers": {
+    "title": "العاملات",
+    "subtitle": "إدارة فريق العمل والتخصصات",
+    "addWorker": "إضافة عاملة",
+    "totalWorkers": "إجمالي العاملات",
+    "totalSpecializations": "إجمالي التخصصات",
+    "searchWorkers": "البحث عن عاملة...",
+    "workerName": "اسم العاملة",
+    "specializations": "التخصصات",
+    "specializationsHint": "اختاري الخدمات التي تقدمها هذه العاملة",
+    "noSpecializations": "لم يتم تحديد تخصصات",
+    "workingDays": "أيام العمل",
+    "saveWorker": "حفظ العاملة",
+    "noWorkers": "لا توجد عاملات",
+    "noWorkersDesc": "ابدأ بإضافة عاملة جديدة لفريقك.",
+    "deleteConfirmText": "هل أنت متأكد من حذف هذه العاملة؟ لن تتمكن من التراجع.",
+    "selectWorker": "اختر العاملة",
+    "anyAvailable": "أي عاملة متاحة",
+    "noAvailableWorkersToday": "لا توجد عاملات متوفرة لهذه الخدمة في التاريخ المختار.",
+    "selectedWorker": "العاملة المختارة",
+    "workerUnavailable": "العاملة غير متاحة في هذا الوقت",
+    "chooseWorkerFor": "اختر العاملة لخدمة"
   },
   "settings": {
     "title": "الإعدادات",
@@ -339,7 +369,9 @@
     "unavailableSlotTitle": "فترة غير متاحة",
     "unavailableSlotText": "يرجى اختيار إحدى الفترات الزمنية المتاحة.",
     "conflictTitle": "تعارض في الموعد",
-    "conflictText": "هذه الفترة الزمنية محجوزة بالفعل."
+    "conflictText": "هذه الفترة الزمنية محجوزة بالفعل.",
+    "noteTitle": "ملاحظة الخدمة",
+    "understood": "فهمت"
   },
   "notifications": {
     "activityLog": "سجل النشاط",

@@ -1,6 +1,7 @@
 import React from "react";
 import "./sidebar.css";
 import { GoChevronLeft, GoChevronRight, GoPeople } from "react-icons/go";
+import { HiOutlineUsers } from "react-icons/hi2";
 import { MdOutlineDashboard } from "react-icons/md";
 import { CiCalendar } from "react-icons/ci";
 import { FaRegChartBar, FaRegFolder } from "react-icons/fa";
@@ -109,6 +110,12 @@ const Sidebar = () => {
                 <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('/services') ? "active" : ""}`}>
                   <FaRegFolder className="icn-link" />
                   <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.services')}</span>
+                </Link>
+              </div>
+              <div className="link">
+                <Link to="/workers" className={`a ${sidestatus && "hiddd"} ${isActive('/workers') ? "active" : ""}`}>
+                  <HiOutlineUsers className="icn-link" />
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.workers')}</span>
                 </Link>
               </div>
               <div className="link">

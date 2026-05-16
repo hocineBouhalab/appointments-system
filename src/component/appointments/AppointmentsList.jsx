@@ -188,7 +188,10 @@ const AppointmentsList = () => {
                     {doc.services && doc.services.length > 0 ? (
                       doc.services.map((s, i) => (
                         <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100 whitespace-nowrap">
+                          <span className="opacity-60 me-1">{i + 1}.</span>
                           {i18n.language === 'ar' && s.name_ar ? s.name_ar : (s.name || s.service)}
+                          {s.workerName && <span className="text-violet-500 ms-1">• {s.workerName}</span>}
+                          {s.allowParallel && <span className="ms-1.5 text-amber-600 font-black">({t('services.parallel')})</span>}
                         </span>
                       ))
                     ) : (

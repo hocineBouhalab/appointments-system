@@ -16,7 +16,9 @@ import { auth } from "./firebase";
 import AOS from "aos";
 import useAppointmentsStore from "./store/appointmentsStore";
 import useServiceStore from "./store/serviceStore";
+import useWorkersStore from "./store/workersStore";
 import ServiceModal from "./component/servicees/ServiceModul";
+import WorkerModal from "./component/workers/WorkerModal";
 import Settings from "./component/settings/Settings";
 import ErrorBoundary from "./component/ErrorBoundary";
 import SuspendedAccount from "./login/SuspendedAccount";
@@ -39,6 +41,7 @@ const ClientPage = lazy(
 );
 const Reports = lazy(() => import("./component/reports/Reports"));
 const Service = lazy(() => import("./component/servicees/Service"));
+const Workers = lazy(() => import("./component/workers/Workers"));
 const BookingPage = lazy(() => import("./component/booking/BookingPage"));
 const PrivacyPolicy = lazy(() => import("./login/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./login/TermsOfService"));
@@ -60,6 +63,7 @@ function App() {
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const serviceModul = useServiceStore((state) => state.serviceModul);
+  const workerModul = useWorkersStore((state) => state.workerModul);
   const location = useLocation();
   const { i18n } = useTranslation();
 
@@ -209,6 +213,15 @@ function App() {
                       <>
                         <Service /> {status && <Modul />}
                         {serviceModul && <ServiceModal />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/workers"
+                    element={
+                      <>
+                        <Workers /> {status && <Modul />}
+                        {workerModul && <WorkerModal />}
                       </>
                     }
                   />

@@ -27,7 +27,11 @@ export const validatePrice = (price) => {
 export const validateDate = (date) => {
   if (!date) return false;
   const dateObj = new Date(date);
-  return dateObj instanceof Date && !isNaN(dateObj) && dateObj > new Date();
+  if (!(dateObj instanceof Date) || isNaN(dateObj)) return false;
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  dateObj.setHours(0, 0, 0, 0);
+  return dateObj >= now;
 };
 
 export const validateTime = (time) => {

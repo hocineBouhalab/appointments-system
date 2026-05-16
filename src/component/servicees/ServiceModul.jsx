@@ -43,8 +43,10 @@ const ServiceModal = () => {
     capacity: 1, // Default capacity
     capacityByDay: null,
     allowParallel: false,
+    note: "",
   });
 
+  const [showNoteInput, setShowNoteInput] = useState(false);
   const [advancedCapacity, setAdvancedCapacity] = useState(false);
 
   const [categoryModul, setCategoryModul] = useState(false);
@@ -77,6 +79,8 @@ const ServiceModal = () => {
       } else {
         setAdvancedCapacity(false);
       }
+      // Show note input if editing a service that already has a note
+      setShowNoteInput(!!editingService.note);
     } else {
       setService({
         name: "",
@@ -94,8 +98,10 @@ const ServiceModal = () => {
         capacity: 1,
         capacityByDay: null,
         allowParallel: false,
+        note: "",
       });
       setAdvancedCapacity(false);
+      setShowNoteInput(false);
     }
   }, [editingService]);
 
@@ -405,6 +411,39 @@ const ServiceModal = () => {
                 }
               ></textarea>
             </div>
+          </div>
+
+          {/* Service Note Toggle and Input */}
+          <div className="space-y-3">
+            <div className="flex justify-end">
+              <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${showNoteInput ? 'bg-amber-50 text-amber-700 border-amber-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                <input
+                  type="checkbox"
+                  checked={showNoteInput}
+                  onChange={(e) => setShowNoteInput(e.target.checked)}
+                  className="rounded text-amber-600 focus:ring-amber-500"
+                />
+                <span className="font-medium">{t('services.addNote', 'Add Service Note')}</span>
+              </label>
+            </div>
+            
+            {showNoteInput && (
+              <div className="animate-in slide-in-from-top-2 duration-200">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
+                  {t('services.serviceNote', 'Service Note (Shown to Client)')}
+                </label>
+                <textarea
+                  rows="3"
+                  placeholder={t('services.notePlaceholder', 'Example: Please arrive 10 minutes before your appointment...')}
+                  className="w-full px-4 py-3 bg-amber-50/50 border border-amber-100 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none resize-none text-sm text-slate-700"
+                  value={service.note || ""}
+                  onChange={(e) => setService({ ...service, note: e.target.value })}
+                ></textarea>
+                <p className="text-[10px] text-amber-600 font-medium mt-1">
+                  {t('services.noteHint', 'This note will appear to clients as a mandatory popup when they select this service.')}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Footer Actions */}

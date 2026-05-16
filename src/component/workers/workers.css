@@ -1,0 +1,165 @@
+/* Workers Page Styles */
+.workers-page .workers-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.workers-page .worker-stat-card {
+  background: white;
+  border: 1px solid #f1f5f9;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.workers-page .worker-stat-card .stat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.workers-page .worker-stat-card .stat-head p {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.workers-page .worker-stat-card h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.workers-page .workers-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  align-items: center;
+}
+
+.workers-page .workers-filter-bar .search-wrap {
+  flex: 1;
+  min-width: 200px;
+}
+
+.workers-page .workers-filter-bar .search-wrap input {
+  width: 100%;
+  padding: 0.65rem 1rem;
+  padding-inline-start: 2.75rem;
+  padding-inline-end: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  outline: none;
+  font-size: 0.875rem;
+  background: white;
+  transition: all 0.2s;
+}
+
+.workers-page .workers-filter-bar .search-wrap input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Worker Card Grid */
+.workers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+/* Worker specialization tags */
+.spec-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Modal multi-select checkboxes */
+.service-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.5rem;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+}
+
+.service-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: white;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.service-checkbox-item:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.service-checkbox-item.selected {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.service-checkbox-item input[type="checkbox"] {
+  accent-color: #3b82f6;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Working days checkboxes */
+.working-days-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.day-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
+  background: white;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  user-select: none;
+}
+
+.day-chip:hover {
+  border-color: #93c5fd;
+}
+
+.day-chip.active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.day-chip input[type="checkbox"] {
+  accent-color: #3b82f6;
+}

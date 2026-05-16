@@ -14,6 +14,52 @@ service cloud.firestore {
       return isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
+    function isValidPublicAppointment() {
+      return request.auth == null
+        && request.resource.data.keys().hasAll(["uid", "date", "time", "name", "number", "status", "source", "createdAt", "createdAtNum", "price"])
+        && request.resource.data.uid is string
+        && request.resource.data.date is string
+        && request.resource.data.time is string
+        && request.resource.data.name is string
+        && request.resource.data.number is string
+        && request.resource.data.status == "pending"
+        && request.resource.data.source == "public_booking"
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAtNum is int
+        && request.resource.data.price is number;
+    }
+
+    function isValidPublicClientCreate() {
+      return request.auth == null
+        && request.resource.data.keys().hasAll(["addedBy", "uid", "number", "name", "joinedAt"])
+        && request.resource.data.addedBy == "Public Link"
+        && request.resource.data.uid is string
+        && request.resource.data.number is string
+        && request.resource.data.name is string
+        && request.resource.data.joinedAt is string;
+    }
+
+    function isValidPublicClientUpdate() {
+      return request.auth == null
+        && resource.data.uid == request.resource.data.uid
+        && resource.data.number == request.resource.data.number
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["appointments", "totalSpent", "lastVisit"]);
+    }
+
+    function isValidPublicBookedSlotCreate() {
+      return request.auth == null
+        && request.resource.data.keys().hasAll(["uid", "date", "time", "duration", "serviceId", "services", "workerIds", "status", "source", "appointmentId"])
+        && request.resource.data.uid is string
+        && request.resource.data.date is string
+        && request.resource.data.time is string
+        && request.resource.data.duration is number
+        && request.resource.data.serviceId is string
+        && request.resource.data.services is list
+        && request.resource.data.workerIds is list
+        && request.resource.data.status in ["pending", "confirmed", "cancelled"]
+        && request.resource.data.appointmentId is string;
+    }
+
     // Users: الزوار المجهولون يمكنهم القراءة (لرؤية اسم المتجر وساعات العمل)
     match /users/{userId} {
       allow read: if true;
@@ -36,22 +82,42 @@ service cloud.firestore {
       allow update, delete: if resourceOwner();
     }
 
-    // Clients: المالك يقرأ، ولكن الزوار يمكنهم إنشاء بياناتهم أثناء الحجز
+    // Clients: بيانات العميل الكاملة خاصة بالمالك، مع سماح مقيد للحجز العام لإنشاء/تحديث السجل المرتبط بالحجز فقط
     match /clients/{clientId} {
-      allow read: if resourceOwner() || (request.auth == null && request.query.limit <= 1);
-      allow create: if (isSignedIn() && request.resource.data.uid == request.auth.uid) || 
-                     (request.auth == null && request.resource.data.uid != null && request.resource.data.number != null);
-      allow update: if resourceOwner() || (request.auth == null && request.resource.data.uid != null);
-      allow delete: if resourceOwner();
+      allow read, delete: if resourceOwner();
+      allow create: if isOwnerByField() || isValidPublicClientCreate();
+      allow update: if resourceOwner() || isValidPublicClientUpdate();
     }
     
-    // Appointments (appoinetments): المالك يقرأ، الزوار يمكنهم الحجز
+    // Appointments (appoinetments): تفاصيل الموعد الكاملة خاصة بالمالك فقط
     match /appoinetments/{appointmentId} {
-      allow read: if resourceOwner() || (request.auth == null && request.query.limit <= 50);
-      allow create: if request.resource.data.uid != null && 
-                     request.resource.data.date != null && 
-                     request.resource.data.time != null;
+      allow read, update, delete: if resourceOwner();
+      allow create: if isOwnerByField() || isValidPublicAppointment();
+    }
+
+    // Public Booked Slots: بيانات مختصرة وآمنة لاحتساب الإتاحة في صفحة الحجز العامة
+    match /publicBookedSlots/{appointmentId} {
+      allow read: if true;
+      allow create: if isOwnerByField() || isValidPublicBookedSlotCreate();
       allow update, delete: if resourceOwner();
+    }
+
+    // Locks: السماح بالقراءة العامة فقط، والكتابة المقيدة بشكل الوثيقة لتنسيق الحجز
+    match /locks/{lockId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.providerId is string
+        && request.resource.data.date is string
+        && request.resource.data.version is int
+        && lockId == request.resource.data.providerId + "_" + request.resource.data.date;
+      allow delete: if false;
+    }
+
+    // Workers: الزوار يمكنهم رؤية العاملات للحجز، المالك يدير
+    match /workers/{workerId} {
+      allow read: if true;
+      allow create: if isOwnerByField();
+      allow update: if resourceOwner() && request.resource.data.uid == resource.data.uid;
+      allow delete: if resourceOwner();
     }
 
     // حظر أي وصول لباقي المسارات

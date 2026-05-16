@@ -1,8 +1,67 @@
 import { db } from "../firebase";
-import { collection, query, where, getDocs, addDoc, limit } from "firebase/firestore";
+import { collection, query, where, getDocs, limit, doc, runTransaction, increment } from "firebase/firestore";
 import useUiStore from "../store/uiStore";
+import { buildPublicSlotData, publicSlotsService } from "./publicSlotsService";
 
 export const publicBookingService = {
+  getWorkerBusyWindows: (booked, padTime, getServiceTimeline) => {
+    if (!booked?.time) return {};
+
+    const workerBusyWindows = {};
+    const bookedStart = new Date(`1970-01-01T${padTime(booked.time)}:00`);
+
+    if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
+      const timelines = getServiceTimeline(bookedStart, booked.services);
+      let hasPerServiceWorker = false;
+
+      timelines.forEach((slot) => {
+        if (!slot.workerId) return;
+        hasPerServiceWorker = true;
+        if (!workerBusyWindows[slot.workerId]) workerBusyWindows[slot.workerId] = [];
+        workerBusyWindows[slot.workerId].push({
+          start: slot.start,
+          end: slot.end,
+          serviceId: slot.id,
+        });
+      });
+
+      if (hasPerServiceWorker) {
+        return workerBusyWindows;
+      }
+
+      const appointmentEnd = timelines.reduce(
+        (maxEnd, slot) => (slot.end > maxEnd ? slot.end : maxEnd),
+        timelines[0]?.end || bookedStart
+      );
+      const fallbackWorkerIds = Array.from(new Set(booked.workerIds || [])).filter(Boolean);
+      fallbackWorkerIds.forEach((workerId) => {
+        if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
+        workerBusyWindows[workerId].push({
+          start: bookedStart,
+          end: appointmentEnd,
+          serviceId: booked.serviceId || null,
+        });
+      });
+
+      return workerBusyWindows;
+    }
+
+    const appointmentEnd = new Date(bookedStart.getTime() + (Number(booked.duration || 30) * 60000));
+    const fallbackWorkerIds = Array.from(
+      new Set([...(booked.workerIds || []), booked.workerId].filter(Boolean))
+    );
+    fallbackWorkerIds.forEach((workerId) => {
+      if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
+      workerBusyWindows[workerId].push({
+        start: bookedStart,
+        end: appointmentEnd,
+        serviceId: booked.serviceId || null,
+      });
+    });
+
+    return workerBusyWindows;
+  },
+
   // Fetch the business owner's profile info (name, etc.)
   fetchProviderInfo: async (uid) => {
     try {
@@ -12,9 +71,9 @@ export const publicBookingService = {
       const { doc, getDoc } = await import("firebase/firestore");
       const userDocRef = doc(db, "users", uid);
       const userDoc = await getDoc(userDocRef);
-      
+
       let userData = null;
-      
+
       if (userDoc.exists()) {
         userData = userDoc.data();
       } else {
@@ -30,14 +89,14 @@ export const publicBookingService = {
         console.error("Provider not found in Firestore for UID:", uid);
         return null;
       }
-      
+
       return {
         displayName: userData.displayName || "Business Name",
         currency: userData.currency || "USD",
         workingHours: userData.workingHours || {},
         holidays: userData.holidays || [],
         slotInterval: userData.slotInterval || 30,
-        capacity: userData.capacity || 1,
+        capacity: userData.capacity ?? 1,
         useFixedInterval: userData.useFixedInterval ?? true,
         photoURL: userData.photoURL || "",
       };
@@ -57,12 +116,14 @@ export const publicBookingService = {
         where("uid", "==", uid),
         where("isActive", "==", true)
       );
-      
+
       const snapshot = await getDocs(q);
-      return snapshot.docs.map((doc) => ({
+      const services = snapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
       }));
+      console.log("🟢 FETCHED SERVICES:", services.map(s => ({ id: s.id, name: s.name, capacity: s.capacity, capacityByDay: s.capacityByDay })));
+      return services;
     } catch (err) {
       console.error("Failed to fetch public services:", err);
       useUiStore.getState().showToast("Failed to load services.", "error");
@@ -72,18 +133,17 @@ export const publicBookingService = {
 
   fetchBookedSlots: async (uid, date) => {
     try {
-      const appCollection = collection(db, "appoinetments");
-      // Use query limiting to avoid large reads and enforce our security rule
+      const appCollection = collection(db, "publicBookedSlots");
       const q = query(
         appCollection,
         where("uid", "==", uid),
         where("date", "==", date),
         limit(100)
       );
-      
+
       const snapshot = await getDocs(q);
       const bookedSlots = [];
-      
+
       snapshot.forEach((doc) => {
         const data = doc.data();
         if (data.status === "pending" || data.status === "confirmed") {
@@ -92,7 +152,8 @@ export const publicBookingService = {
             time: data.time,
             duration: data.duration || 30,
             serviceId: data.serviceId,
-            services: data.services || [] // IMPORTANT: Include services array for multi-service logic
+            services: data.services || [], // IMPORTANT: Include services array for multi-service logic
+            workerIds: data.workerIds || [] // Workers assigned to this appointment
           });
         }
       });
@@ -105,174 +166,208 @@ export const publicBookingService = {
     }
   },
 
-  // Submit a new appointment
-  createAppointment: async (appointmentData, uid, dayCapacities = {}) => {
+  // Fetch active workers for a specific provider (public booking page)
+  fetchPublicWorkers: async (uid) => {
     try {
+      const myCollection = collection(db, "workers");
+      const q = query(
+        myCollection,
+        where("uid", "==", uid),
+        where("isActive", "==", true)
+      );
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+    } catch (err) {
+      console.error("Failed to fetch public workers:", err);
+      return [];
+    }
+  },
+
+  // Submit a new appointment with Write-then-Verify strategy to prevent race conditions
+  createAppointment: async (appointmentData, uid, dayCapacities = {}, workers = []) => {
+    try {
+      if (!appointmentData || !appointmentData.date || !appointmentData.time || !appointmentData.name || !appointmentData.number) {
+        return { success: false, message: "تفاصيل الحجز غير كاملة. الرجاء إعادة المحاولة." };
+      }
+
       const appCollection = collection(db, "appoinetments");
-      
-      const now = Date.now();
-      const nowString = new Date(now).toISOString();
+      const publicSlotsCollection = collection(db, "publicBookedSlots");
+      const now = new Date();
+      const nowString = now.toISOString();
 
-      // --- ATOMIC LOCK SIMULATION ---
-      const checkCapacity = async () => {
-          try {
-              const slots = await publicBookingService.fetchBookedSlots(uid, appointmentData.date);
-              const { getServiceTimeline, calculateTotalDuration, padTime } = await import("./timeUtils");
-              const baseDateStr = "1970-01-01";
-              
-              // 1. Pre-calculate busy windows for ALL existing appointments
-              const serviceBusyWindows = {}; // serviceId -> Array of {start, end}
-              slots.forEach(booked => {
-                  if (booked.status === 'cancelled') return;
+      const { getServiceTimeline, calculateTotalDuration, padTime } = await import("./timeUtils");
+      const appointmentTime = padTime(appointmentData.time);
+      const appointmentDate = appointmentData.date;
+      const sequenceStart = new Date(`1970-01-01T${appointmentTime}:00`);
 
-                  const appStart = new Date(`${baseDateStr}T${padTime(booked.time)}:00`);
-                  let timelines = [];
-                  if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
-                      timelines = getServiceTimeline(appStart, booked.services);
-                  } else {
-                      const duration = Number(booked.duration || 30);
-                      timelines = [{ 
-                          id: booked.serviceId, 
-                          start: new Date(appStart), 
-                          end: new Date(appStart.getTime() + (duration * 60000)) 
-                      }];
-                  }
-
-                  timelines.forEach(slot => {
-                      if (!slot.id) return;
-                      if (!serviceBusyWindows[slot.id]) serviceBusyWindows[slot.id] = [];
-                      serviceBusyWindows[slot.id].push({ start: slot.start, end: slot.end });
-                  });
-              });
-
-              // 2. Validate the NEW appointment
-              if (appointmentData.services && appointmentData.services.length > 0) {
-                  const sequenceStart = new Date(`${baseDateStr}T${padTime(appointmentData.time)}:00`);
-                  const serviceTimeline = getServiceTimeline(sequenceStart, appointmentData.services);
-                  const totalDuration = calculateTotalDuration(appointmentData.services);
-                  const totalEnd = new Date(sequenceStart.getTime() + (totalDuration * 60000));
-
-                  for (let t = new Date(sequenceStart); t < totalEnd; t.setMinutes(t.getMinutes() + 5)) {
-                      const currentTime = new Date(t);
-                      const activeInNew = serviceTimeline.filter(s => currentTime >= s.start && currentTime < s.end);
-
-                      for (const srv of activeInNew) {
-                          const busy = serviceBusyWindows[srv.id] || [];
-                          const activeCount = busy.filter(b => currentTime >= b.start && currentTime < b.end).length;
-                          const capacity = dayCapacities[srv.id] || 1;
-                          if (activeCount >= capacity) return true; // Blocked
-                      }
-                  }
-              } else {
-                  // Legacy single-service NEW appointment
-                  const targetStart = new Date(`${baseDateStr}T${appointmentData.time}:00`);
-                  const duration = Number(appointmentData.duration || 30);
-                  const targetEnd = new Date(targetStart.getTime() + (duration * 60000));
-                  
-                  const busy = serviceBusyWindows[appointmentData.serviceId] || [];
-                  const activeCount = busy.filter(b => targetStart < b.end && targetEnd > b.start).length;
-                  const capacity = dayCapacities[appointmentData.serviceId] || 1;
-                  if (activeCount >= capacity) return true; // Blocked
-              }
-
-              return false; // Not blocked
-          } catch (capErr) {
-              console.error("checkCapacity error:", capErr);
-              throw new Error("CapacityCheckFailed");
-          }
-      };
-
-      // Check 1: Initial check
-      let isAtCapacity;
-      try {
-          isAtCapacity = await checkCapacity();
-      } catch {
-          return { success: false, message: "فشل التحقق من السعة المتاحة، يرجى المحاولة مرة أخرى." };
-      }
-      if (isAtCapacity) {
-          return { success: false, message: "عذراً، هذا الوقت ممتلئ بالكامل. يرجى اختيار وقت آخر." };
-      }
-
-      // Add Random Jitter Delay
-      const buckets = [800, 1800, 2800, 3800, 4800];
-      const jitterMs = buckets[Math.floor(Math.random() * buckets.length)] + Math.floor(Math.random() * 400);
-      await new Promise(r => setTimeout(r, jitterMs));
-
-      // Check 2: Final check after jitter
-      try {
-          isAtCapacity = await checkCapacity();
-      } catch {
-          return { success: false, message: "فشل التحقق النهائي من السعة، يرجى المحاولة مرة أخرى." };
-      }
-      
-      if (isAtCapacity) {
-          console.warn("Collision detected and prevented!");
-          return { success: false, message: "هناك شخص اخر يريد الحجز في نفس وقتك يرجى اعادة المحاولة." };
-      }
-      
-      // --- SANITIZE DATA ---
-      // Firestore does not allow undefined values. We strip them out.
-      const sanitizedData = JSON.parse(JSON.stringify({
+      const finalData = JSON.parse(JSON.stringify({
         ...appointmentData,
-        uid: uid,
+        uid,
+        status: "pending",
+        source: "public_booking",
+        time: appointmentTime,
         createdAt: nowString,
-        clientLocalTime: now,
-        status: "pending"
+        createdAtNum: Date.now(),
       }, (key, value) => value === undefined ? null : value));
 
-      // Proceed with normal smooth addDoc
-      try {
-          await addDoc(appCollection, sanitizedData);
-      } catch (addErr) {
-          console.error("addDoc failed:", addErr);
-          return { success: false, message: "فشل الحفظ في قاعدة البيانات (ربما مشكلة في الصلاحيات أو الاتصال)." };
-      }
+      const appointmentQuery = query(
+        publicSlotsCollection,
+        where("uid", "==", uid),
+        where("date", "==", appointmentDate),
+        limit(100)
+      );
 
-      // Link appointment to client
-      try {
-        const { updateDoc, doc, arrayUnion, increment } = await import("firebase/firestore");
-        const clientCollection = collection(db, "clients");
-        const qc = query(
-          clientCollection,
-          where("uid", "==", uid),
-          where("number", "==", appointmentData.number),
-          limit(1)
-        );
-        
-        const querySnapshot = await getDocs(qc);
+      const lockId = `${uid}_${appointmentDate}`;
+      const lockRef = doc(db, "locks", lockId);
 
-        if (!querySnapshot.empty) {
-          const clientDoc = querySnapshot.docs[0];
-          const clientRef = doc(db, "clients", clientDoc.id);
-          await updateDoc(clientRef, {
-            appointments: arrayUnion({
-              ...appointmentData,
-              createdAt: nowString,
-            }),
-            totalSpent: increment(Number(appointmentData.price || 0)),
-            lastVisit: nowString,
+      const result = await runTransaction(db, async (transaction) => {
+        // ✅ CRITICAL: Lock this provider and date to serialize bookings
+        await transaction.get(lockRef);
+
+        // ✅ READ FRESH DATA INSIDE TRANSACTION
+        const appointmentSnapshot = await getDocs(appointmentQuery);
+        const latestSlots = appointmentSnapshot.docs.map((docItem) => ({ id: docItem.id, ...docItem.data() }));
+
+        const serviceBusyWindows = {};
+        const workerBusyWindows = {};
+        if (workers.length > 0) workers.forEach((w) => { workerBusyWindows[w.id] = []; });
+
+
+        latestSlots.forEach((booked) => {
+          if (booked.status === "cancelled") return;
+          const appStart = new Date(`1970-01-01T${padTime(booked.time)}:00`);
+          let timelines = [];
+
+          if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
+            timelines = getServiceTimeline(appStart, booked.services);
+          } else {
+            timelines = [{
+              id: booked.serviceId,
+              workerId: booked.workerId,
+              start: new Date(appStart),
+              end: new Date(appStart.getTime() + (Number(booked.duration || 30) * 60000)),
+            }];
+          }
+
+          timelines.forEach((slot) => {
+            if (!slot.id) return;
+            if (!serviceBusyWindows[slot.id]) serviceBusyWindows[slot.id] = [];
+            serviceBusyWindows[slot.id].push({ start: slot.start, end: slot.end });
           });
-        } else {
-          await addDoc(clientCollection, {
-            name: appointmentData.name || "Unknown",
-            number: appointmentData.number || "",
-            email: appointmentData.email || "",
-            uid: uid,
-            joinedAt: nowString,
-            lastVisit: nowString,
-            totalSpent: Number(appointmentData.price || 0),
-            appointments: [{ ...appointmentData, createdAt: nowString }],
-            addedBy: "Public Link",
+
+          const bookedWorkerWindows = publicBookingService.getWorkerBusyWindows(
+            booked,
+            padTime,
+            getServiceTimeline
+          );
+          Object.entries(bookedWorkerWindows).forEach(([workerId, windows]) => {
+            if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
+            workerBusyWindows[workerId].push(...windows);
           });
+        });
+
+        console.log("🔵 DEBUG createAppointment:", {
+          dayCapacities,
+          appointmentData: { date: appointmentData.date, time: appointmentData.time, serviceId: appointmentData.serviceId, services: appointmentData.services?.map(s => ({ id: s.id, name: s.name })) }
+        });
+
+        const sequenceTimeline = appointmentData.services && appointmentData.services.length > 0
+          ? getServiceTimeline(sequenceStart, appointmentData.services)
+          : [{ id: appointmentData.serviceId, start: sequenceStart, end: new Date(sequenceStart.getTime() + (Number(appointmentData.duration || 30) * 60000)) }];
+
+        console.log("🟠 sequenceTimeline:", sequenceTimeline.map(t => ({ id: t.id, start: t.start.toLocaleTimeString(), end: t.end.toLocaleTimeString() })));
+        console.log("🟠 serviceBusyWindows keys:", Object.keys(serviceBusyWindows));
+        console.log("🟠 dayCapacities keys:", Object.keys(dayCapacities));
+
+        const totalDuration = appointmentData.services && appointmentData.services.length > 0
+          ? calculateTotalDuration(appointmentData.services)
+          : Number(appointmentData.duration || 30);
+        const totalEnd = new Date(sequenceStart.getTime() + (totalDuration * 60000));
+
+        for (let t = new Date(sequenceStart); t < totalEnd; t.setMinutes(t.getMinutes() + 5)) {
+          const currentTime = new Date(t);
+          const activeInNew = sequenceTimeline.filter((s) => currentTime >= s.start && currentTime < s.end);
+
+          const newCounts = {};
+          activeInNew.forEach((s) => { newCounts[s.id] = (newCounts[s.id] || 0) + 1; });
+
+          for (const [srvId, required] of Object.entries(newCounts)) {
+            const busy = serviceBusyWindows[srvId] || [];
+            const existingCount = busy.filter((b) => currentTime >= b.start && currentTime < b.end).length;
+            const cap = Number(dayCapacities[srvId]);
+            console.log("🔴 CAPACITY CHECK:", {
+              time: currentTime.toLocaleTimeString(),
+              serviceId: srvId,
+              existingCount,
+              required,
+              capacityLimit: cap,
+              capacityLimitType: typeof cap,
+              dayCapacitiesForThisId: dayCapacities[srvId],
+              threshold: existingCount + required,
+              willBlock: existingCount + required > cap
+            });
+            if (existingCount + required > cap) {
+              throw new Error("CAPACITY_CONFLICT");
+            }
+          }
+
         }
-      } catch (clientErr) {
-        console.warn("Client linking failed:", clientErr);
+
+        const intraBookingWorkerSlots = {};
+        sequenceTimeline.forEach((slot) => {
+          if (!slot.workerId) return;
+          
+          // 1. Check against other bookings in DB
+          const busy = workerBusyWindows[slot.workerId] || [];
+          const hasConflict = busy.some((window) => slot.start < window.end && slot.end > window.start);
+          if (hasConflict) {
+            throw new Error("WORKER_CONFLICT");
+          }
+
+          // 2. Check against other services in THIS booking (Parallel conflict)
+          if (!intraBookingWorkerSlots[slot.workerId]) intraBookingWorkerSlots[slot.workerId] = [];
+          const localConflict = intraBookingWorkerSlots[slot.workerId].some(prevSlot => {
+            return slot.start < prevSlot.end && slot.end > prevSlot.start;
+          });
+          if (localConflict) {
+            throw new Error("WORKER_CONFLICT");
+          }
+          intraBookingWorkerSlots[slot.workerId].push(slot);
+        });
+
+        const appointmentRef = doc(appCollection);
+        const publicSlotRef = publicSlotsService.getRef(appointmentRef.id);
+        transaction.set(appointmentRef, finalData);
+        transaction.set(publicSlotRef, buildPublicSlotData(finalData, {
+          appointmentId: appointmentRef.id,
+        }));
+
+        // ✅ Update lock to trigger conflict for concurrent transactions
+        transaction.set(lockRef, { 
+          lastBookingAt: nowString, 
+          providerId: uid, 
+          date: appointmentDate,
+          version: increment(1) 
+        }, { merge: true });
+
+        return { success: true, id: appointmentRef.id };
+      });
+
+      return result;
+    } catch (err) {
+      console.error("Booking error:", err);
+
+      if (err.message === "CAPACITY_CONFLICT") {
+        return { success: false, message: "عذراً، هذا الوقت تم حجزه للتو. يرجى اختيار وقت آخر." };
+      }
+      if (err.message === "WORKER_CONFLICT") {
+        return { success: false, message: "عذراً، الموظفة المختارة تم حجزها للتو من قبل شخص آخر. يرجى اختيار موظفة أخرى أو وقت آخر." };
       }
 
-      return { success: true };
-    } catch (err) {
-      console.error("Failed to create appointment:", err);
-      return { success: false, message: "حدث خطأ أثناء تأكيد الحجز، يرجى المحاولة مرة أخرى." };
+      return { success: false, message: "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى." };
     }
   }
 };

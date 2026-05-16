@@ -4,6 +4,7 @@ import { publicBookingService } from "../services/publicBookingService";
 const usePublicBookingStore = create((set) => ({
   providerInfo: null,
   services: [],
+  workers: [],
   bookedSlots: [],
   isLoading: false,
   error: null,
@@ -19,10 +20,12 @@ const usePublicBookingStore = create((set) => ({
       }
       
       const services = await publicBookingService.fetchProviderServices(uid);
+      const workers = await publicBookingService.fetchPublicWorkers(uid);
       
       set({ 
         providerInfo, 
         services,
+        workers,
         holidays: providerInfo.holidays,
         slotInterval: providerInfo.slotInterval,
         capacity: providerInfo.capacity,
@@ -37,6 +40,8 @@ const usePublicBookingStore = create((set) => ({
 
   submitBooking: async (appointmentData, uid, providerInfo, selectedServices) => {
     set({ isLoading: true, error: null });
+    const currentWorkers = usePublicBookingStore.getState().workers || []; // Fix ReferenceError
+    
     try {
       // 1. Re-fetch the latest booked slots from the database right before submission
       const latestBookedSlots = await publicBookingService.fetchBookedSlots(uid, appointmentData.date);
@@ -48,12 +53,18 @@ const usePublicBookingStore = create((set) => ({
       
       const dayCapacities = {};
       selectedServices.forEach(srv => {
+        console.log(`📦 Processing service: ${srv.id} (${srv.name}) - capacity: ${srv.capacity}, capacityByDay:`, srv.capacityByDay);
         if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
           dayCapacities[srv.id] = srv.capacityByDay[dayName];
+          console.log(`  ✅ Using capacityByDay[${dayName}] = ${dayCapacities[srv.id]}`);
         } else {
-          dayCapacities[srv.id] = srv.capacity || 1;
+          dayCapacities[srv.id] = srv.capacity ?? 1;
+          console.log(`  ✅ Using default capacity = ${dayCapacities[srv.id]}`);
         }
       });
+
+      console.log("📦 FINAL dayCapacities:", dayCapacities);
+      console.log("📦 FINAL selectedServices:", selectedServices.map(s => ({ id: s.id, name: s.name })));
 
       // 3. Re-calculate available slots using the latest data and multi-service logic
       const { getAvailableSlotsForMultiService } = await import("../services/timeUtils");
@@ -65,7 +76,9 @@ const usePublicBookingStore = create((set) => ({
         selectedServices,
         dayCapacities,
         providerInfo.slotInterval || 30,
-        providerInfo.useFixedInterval ?? true
+        providerInfo.useFixedInterval ?? true,
+        providerInfo.capacity ?? 1,
+        currentWorkers
       );
 
       // 4. If the chosen time is no longer available, reject the booking
@@ -78,7 +91,7 @@ const usePublicBookingStore = create((set) => ({
       }
 
       // 5. Time is still available, proceed to save
-      const result = await publicBookingService.createAppointment(appointmentData, uid, dayCapacities);
+      const result = await publicBookingService.createAppointment(appointmentData, uid, dayCapacities, currentWorkers);
       
       if (result === true || result?.success === true) {
         set({ isSuccess: true, isLoading: false });

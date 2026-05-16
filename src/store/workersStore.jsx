@@ -1,0 +1,91 @@
+import { create } from "zustand";
+import { workersService } from "../services/workersService";
+import useUiStore from "./uiStore";
+
+const useWorkersStore = create((set, get) => ({
+  workers: [],
+  filteredWorkers: [],
+  workerModul: false,
+  editingWorker: null,
+  searchFilter: "",
+  statusFilter: "All Status",
+
+  toggleWorkerModul: () => set((state) => ({ workerModul: !state.workerModul })),
+
+  setEditingWorker: (worker) => set({ editingWorker: worker }),
+
+  setFilters: (filters) => set((state) => ({ ...state, ...filters })),
+
+  fetchWorkers: () => {
+    try {
+      const unsub = workersService.fetchWorkers((data) => {
+        set({ workers: data });
+        // Re-apply filters when data changes
+        const { searchFilter, statusFilter } = get();
+        get().filterWorkers(searchFilter, statusFilter);
+      });
+      return unsub;
+    } catch {
+      console.error("Failed to fetch workers in store");
+    }
+  },
+
+  addWorker: async (worker) => {
+    try {
+      const date = new Date().toISOString();
+      await workersService.addWorker(worker, date);
+      useUiStore.getState().showToast("تمت إضافة العاملة بنجاح", "success");
+    } catch {
+      useUiStore.getState().showToast("فشل في إضافة العاملة", "error");
+    }
+  },
+
+  updateWorker: async (id, updatedData) => {
+    try {
+      await workersService.updateWorker(id, updatedData);
+      useUiStore.getState().showToast("تم تحديث بيانات العاملة", "success");
+    } catch {
+      useUiStore.getState().showToast("فشل في تحديث بيانات العاملة", "error");
+    }
+  },
+
+  deleteWorker: async (id) => {
+    try {
+      await workersService.deleteWorker(id);
+      useUiStore.getState().showToast("تم حذف العاملة", "success");
+    } catch {
+      useUiStore.getState().showToast("فشل في حذف العاملة", "error");
+    }
+  },
+
+  activeWorker: async (id, currentStatus) => {
+    try {
+      const newStatus = !currentStatus;
+      await workersService.activeWorker(id, newStatus);
+    } catch {
+      console.error("Failed to toggle worker status");
+    }
+  },
+
+  filterWorkers: (query, status) => {
+    const all = get().workers;
+    const q = query !== undefined ? query : get().searchFilter;
+    const s = status !== undefined ? status : get().statusFilter;
+
+    const filtered = all.filter((w) => {
+      const matchSearch = !q ||
+        (w.name || "").toLowerCase().includes(q.toLowerCase()) ||
+        (w.name_en || "").toLowerCase().includes(q.toLowerCase());
+
+      let matchStatus = true;
+      if (s === "Active") matchStatus = w.isActive === true;
+      if (s === "InActive") matchStatus = w.isActive === false;
+
+      return matchSearch && matchStatus;
+    });
+
+    set({ filteredWorkers: filtered, searchFilter: q, statusFilter: s });
+  },
+}));
+
+export default useWorkersStore;

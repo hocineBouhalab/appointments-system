@@ -5,21 +5,32 @@ import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote } from "react-icons/lu";
 import "./booking.css";
-import { getAvailableSlotsForMultiService, calculateTotalDuration } from "../../services/timeUtils";
+import { getAvailableSlotsForMultiService, calculateTotalDuration, getServiceTimeline, padTime } from "../../services/timeUtils";
 
 const BookingPage = () => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, services, bookedSlots, isLoading, error, isSuccess, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
+  const { providerInfo, services, workers, bookedSlots, isLoading, error, isSuccess, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
   const [step, setStep] = useState(1);
   const [selectedServices, setSelectedServices] = useState([]);
+  const [workerSelections, setWorkerSelections] = useState({}); // { serviceId: workerId | null }
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
+  const [activeNote, setActiveNote] = useState(null);
+  const [showNoteOverlay, setShowNoteOverlay] = useState(false);
 
   const toggleService = (srv) => {
+    const isAdding = !selectedServices.some(s => s.id === srv.id);
+
+    // If adding a service with a note, show the overlay
+    if (isAdding && srv.note && srv.note.trim()) {
+      setActiveNote(srv.note);
+      setShowNoteOverlay(true);
+    }
+
     setSelectedServices(prev => {
       const exists = prev.find(s => s.id === srv.id);
       if (exists) {
@@ -82,10 +93,123 @@ const BookingPage = () => {
 
   const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
 
+  const hasWorkers = workers && workers.length > 0;
+
+  const getWorkerBusyWindows = (booked) => {
+    if (!booked) return {};
+
+    const baseDateStr = "1970-01-01";
+    const bookedStart = new Date(`${baseDateStr}T${padTime(booked.time)}:00`);
+    const workerWindows = {};
+
+    if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
+      const timelines = getServiceTimeline(bookedStart, booked.services);
+      let hasPerServiceWorker = false;
+
+      timelines.forEach((slot) => {
+        if (!slot.workerId) return;
+        hasPerServiceWorker = true;
+        if (!workerWindows[slot.workerId]) workerWindows[slot.workerId] = [];
+        workerWindows[slot.workerId].push({
+          start: slot.start,
+          end: slot.end,
+          serviceId: slot.id,
+        });
+      });
+
+      if (hasPerServiceWorker) {
+        return workerWindows;
+      }
+
+      const fallbackEnd = timelines.reduce(
+        (maxEnd, slot) => (slot.end > maxEnd ? slot.end : maxEnd),
+        timelines[0]?.end || bookedStart
+      );
+      const fallbackWorkerIds = Array.from(new Set(booked.workerIds || [])).filter(Boolean);
+      fallbackWorkerIds.forEach((workerId) => {
+        if (!workerWindows[workerId]) workerWindows[workerId] = [];
+        workerWindows[workerId].push({
+          start: bookedStart,
+          end: fallbackEnd,
+          serviceId: booked.serviceId || null,
+        });
+      });
+
+      return workerWindows;
+    }
+
+    const bookedEnd = new Date(bookedStart.getTime() + (Number(booked.duration || 30) * 60000));
+    const fallbackWorkerIds = Array.from(
+      new Set([...(booked.workerIds || []), booked.workerId].filter(Boolean))
+    );
+
+    fallbackWorkerIds.forEach((workerId) => {
+      if (!workerWindows[workerId]) workerWindows[workerId] = [];
+      workerWindows[workerId].push({
+        start: bookedStart,
+        end: bookedEnd,
+        serviceId: booked.serviceId || null,
+      });
+    });
+
+    return workerWindows;
+  };
+
   const handleNextStep = () => {
     if (step === 1 && selectedServices.length === 0) return;
     if (step === 2 && (!selectedDate || !selectedTime)) return;
+    if (step === 3 && hasWorkers) {
+      // Allow proceeding even if no specific workers are available, as "Any Available" is an option
+    }
     setStep(step + 1);
+  };
+
+  const getWorkersForService = (serviceId) => {
+    if (!workers || workers.length === 0) return [];
+    let filtered = workers.filter(w => w.isActive && w.specializations && w.specializations.includes(serviceId));
+
+    // Filter by working day
+    const [year, month, day] = selectedDate.split('-');
+    const d = new Date(year, month - 1, day);
+    const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
+
+    if (selectedDate) {
+      filtered = filtered.filter(w => w.workingDays?.[dayName]);
+    }
+
+    // Filter by busy slots if date and time are selected
+    if (selectedDate && selectedTime && bookedSlots.length > 0) {
+      const baseDateStr = "1970-01-01";
+      const targetStart = new Date(`${baseDateStr}T${padTime(selectedTime)}:00`);
+      const sequenceTimeline = getServiceTimeline(targetStart, selectedServices);
+      const targetSlot = sequenceTimeline.find((slot) => slot.id === serviceId);
+      if (!targetSlot) return [];
+
+      filtered = filtered.filter(worker => {
+        const isBusy = bookedSlots.some(booked => {
+          if (booked.status === 'cancelled') return false;
+          const workerBusyWindows = getWorkerBusyWindows(booked);
+          const busyWindows = workerBusyWindows[worker.id] || [];
+          return busyWindows.some((window) => targetSlot.start < window.end && targetSlot.end > window.start);
+        });
+
+        // Also filter out workers already selected for other overlapping services in this same booking
+        const isSelectedElsewhere = Object.entries(workerSelections).some(([srvId, selectedId]) => {
+          if (srvId === serviceId || !selectedId) return false;
+          if (selectedId !== worker.id) return false;
+          
+          const otherSlot = sequenceTimeline.find(s => s.id === srvId);
+          if (otherSlot && targetSlot) {
+            return targetSlot.start < otherSlot.end && targetSlot.end > otherSlot.start;
+          }
+          return false;
+        });
+
+        return !isBusy && !isSelectedElsewhere;
+      });
+    }
+
+    return filtered;
   };
 
   const getDayCapacities = () => {
@@ -93,21 +217,25 @@ const BookingPage = () => {
     const [year, month, day] = selectedDate.split('-');
     const localDate = new Date(year, month - 1, day);
     const dayName = localDate.toLocaleDateString('en-US', { weekday: 'long' });
-    
+
     const capacities = {};
     selectedServices.forEach(srv => {
+      // Use service settings capacity as requested
       if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
         capacities[srv.id] = srv.capacityByDay[dayName];
       } else {
-        capacities[srv.id] = srv.capacity || 1;
+        capacities[srv.id] = srv.capacity ?? 1;
       }
     });
     return capacities;
   };
 
   const getSafeLocalDate = (dateStr) => {
-    if (!dateStr) return new Date();
-    const [year, month, day] = dateStr.split('-');
+    if (!dateStr) {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+    const [year, month, day] = dateStr.split('-').map(Number);
     return new Date(year, month - 1, day);
   };
 
@@ -120,9 +248,17 @@ const BookingPage = () => {
       selectedServices,
       getDayCapacities(),
       providerInfo.slotInterval || 30,
-      providerInfo.useFixedInterval ?? true
+      providerInfo.useFixedInterval ?? true,
+      providerInfo.capacity ?? 1,
+      workers
     )
     : [];
+
+  const dateStep = 2;
+  const workerStep = hasWorkers ? 3 : -1;
+  const detailsStep = hasWorkers ? 4 : 3;
+  const totalSteps = hasWorkers ? 4 : 3;
+  const hasAvailableWorkersForAllServices = true; // Always allow proceeding to Step 4 if Step 3 is reached
 
   const handleBackStep = () => {
     setStep(step - 1);
@@ -133,9 +269,15 @@ const BookingPage = () => {
     if (!clientName || !clientPhone || !selectedDate || !selectedTime || selectedServices.length === 0) return;
 
     const totalPrice = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
-    const totalDuration = calculateTotalDuration(selectedServices); // Simplified total for record
-    
-    // We will store the services as a list in the appointment
+    const totalDuration = calculateTotalDuration(selectedServices);
+
+    // Build worker info for each service
+    const getWorkerName = (workerId) => {
+      if (!workerId) return null;
+      const w = workers.find(wr => wr.id === workerId);
+      return w ? (i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)) : null;
+    };
+
     const appointmentData = {
       name: clientName,
       number: clientPhone,
@@ -147,12 +289,14 @@ const BookingPage = () => {
         name_ar: s.name_ar || s.name || "",
         price: s.price || 0,
         duration: s.duration || 30,
-        allowParallel: !!s.allowParallel
+        allowParallel: !!s.allowParallel,
+        workerId: workerSelections[s.id] || null,
+        workerName: getWorkerName(workerSelections[s.id]) || null
       })),
-      // For backward compatibility and easy list viewing
-      serviceId: selectedServices[0].id, 
+      serviceId: selectedServices[0].id,
       service: selectedServices.length > 1 ? `${selectedServices[0].name} +${selectedServices.length - 1}` : selectedServices[0].name,
       service_ar: selectedServices.length > 1 ? `${selectedServices[0].name_ar || selectedServices[0].name} +${selectedServices.length - 1}` : (selectedServices[0].name_ar || selectedServices[0].name),
+      workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
       price: totalPrice,
       duration: totalDuration,
       status: "pending",
@@ -161,7 +305,7 @@ const BookingPage = () => {
 
     const success = await submitBooking(appointmentData, uid, providerInfo, selectedServices);
     if (!success) {
-      setStep(2);
+      setStep(dateStep);
       setSelectedTime("");
       fetchBookedSlotsForDate(uid, selectedDate);
     }
@@ -228,9 +372,15 @@ const BookingPage = () => {
         </div>
 
         <div className="booking-body p-6 md:p-8">
+          {error && (
+            <div className="error-alert p-4 bg-rose-50 text-rose-600 rounded-xl mb-6 border border-rose-100 flex items-center gap-3 animate-shake font-medium text-sm">
+              <span className="text-xl">⚠️</span>
+              {error}
+            </div>
+          )}
           {/* Progress Steps */}
           <div className="steps-indicator flex justify-center mb-8 gap-2">
-            {[1, 2, 3].map((s) => (
+            {Array.from({ length: totalSteps }, (_, i) => i + 1).map((s) => (
               <div key={s} className={`step-dot w-3 h-3 rounded-full transition-colors ${step >= s ? 'bg-blue-600' : 'bg-slate-200'}`}></div>
             ))}
           </div>
@@ -295,12 +445,12 @@ const BookingPage = () => {
                         {selectedServices.length} {t('services.servicesSelected', 'Services Selected')}
                       </div>
                       <div className="flex items-center gap-3">
-                         <div className="text-xl font-black text-slate-900">
-                            {formatPrice(selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0))}
-                         </div>
-                         <div className="text-xs text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100 font-medium">
-                            {calculateTotalDuration(selectedServices)} {t('common.minutes', 'min')}
-                         </div>
+                        <div className="text-xl font-black text-slate-900">
+                          {formatPrice(selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0))}
+                        </div>
+                        <div className="text-xs text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100 font-medium">
+                          {calculateTotalDuration(selectedServices)} {t('common.minutes', 'min')}
+                        </div>
                       </div>
                     </div>
                     <button
@@ -315,7 +465,85 @@ const BookingPage = () => {
             </div>
           )}
 
-          {/* Step 2: Select Date */}
+          {/* Step: Select Workers (only if workers exist) */}
+          {step === 3 && hasWorkers && (
+            <div className="step-content animate-fade-in">
+              <h2 className="text-lg font-bold text-slate-800 mb-1">{t('workers.selectWorker')}</h2>
+              <p className="text-sm text-slate-400 mb-5">{t('workers.specializationsHint')}</p>
+
+              <div className="space-y-5 mb-6">
+                {selectedServices.map((srv) => {
+                  const available = getWorkersForService(srv.id);
+                  const selectedWorkerId = workerSelections[srv.id] || null;
+                  return (
+                    <div key={srv.id} className="bg-slate-50 rounded-xl border border-slate-200 p-4">
+                      <h4 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-violet-500"></span>
+                        {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
+                      </h4>
+                      <div className="grid grid-cols-2 gap-2">
+                        {/* Any Available Option - Always shown to allow booking based on service capacity */}
+                        {(true) && (
+                          <button
+                            type="button"
+                            onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: null }))}
+                            className={`p-3 rounded-xl border-2 text-start transition-all ${!selectedWorkerId ? 'border-violet-600 bg-violet-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${!selectedWorkerId ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-400'}`}>✦</div>
+                              <span className={`text-sm font-bold ${!selectedWorkerId ? 'text-violet-700' : 'text-slate-600'}`}>
+                                {t('workers.anyAvailable')}
+                              </span>
+                            </div>
+                          </button>
+                        )}
+
+                        {available.map((w) => (
+                          <button
+                            key={w.id}
+                            type="button"
+                            onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: w.id }))}
+                            className={`p-3 rounded-xl border-2 text-start transition-all ${selectedWorkerId === w.id ? 'border-violet-600 bg-violet-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${selectedWorkerId === w.id ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                                {(i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name))?.charAt(0)?.toUpperCase()}
+                              </div>
+                              <span className={`text-sm font-bold truncate ${selectedWorkerId === w.id ? 'text-violet-700' : 'text-slate-600'}`}>
+                                {i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+
+                        {available.length === 0 && (
+                          <div className="col-span-2 text-xs text-slate-400 italic text-center py-2">
+                            {t('workers.noAvailableWorkersToday')}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex gap-3">
+                <button onClick={handleBackStep} className="w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors">
+                  {t('common.back')}
+                </button>
+                <button
+                  onClick={handleNextStep}
+                  disabled={!hasAvailableWorkersForAllServices}
+                  className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {t('common.continue')}
+                </button>
+              </div>
+
+            </div>
+          )}
+
+          {/* Step: Select Date */}
           {step === 2 && (
             <div className="step-content animate-fade-in">
               <h2 className="text-lg font-bold text-slate-800 mb-4">{t('appointments.selectDate', 'Select Date & Time')}</h2>
@@ -330,7 +558,10 @@ const BookingPage = () => {
                     setSelectedDate(e.target.value);
                     setSelectedTime("");
                   }}
-                  min={new Date().toISOString().slice(0, 10)}
+                  min={(() => {
+                    const now = new Date();
+                    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                  })()}
                 />
               </div>
 
@@ -383,8 +614,8 @@ const BookingPage = () => {
             </div>
           )}
 
-          {/* Step 3: Client Details */}
-          {step === 3 && (
+          {/* Step: Client Details */}
+          {step === detailsStep && (
             <div className="step-content animate-fade-in">
               <h2 className="text-lg font-bold text-slate-800 mb-4">{t('appointments.yourDetails', 'Your Details')}</h2>
 
@@ -425,7 +656,7 @@ const BookingPage = () => {
                     <div className="flex flex-wrap gap-2">
                       {selectedServices.map((s, idx) => (
                         <span key={idx} className="bg-white px-2 py-1 rounded border border-slate-200 text-xs font-bold text-slate-700">
-                           {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                          {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
                         </span>
                       ))}
                     </div>
@@ -462,6 +693,35 @@ const BookingPage = () => {
 
         </div>
       </div>
+
+
+      {/* Service Note Overlay */}
+      {showNoteOverlay && activeNote && (
+        <div className="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl border border-slate-100 text-center animate-in zoom-in-95 duration-300">
+            <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+              <LuCheck size={32} />
+            </div>
+            <h3 className="text-xl font-black text-slate-800 mb-4">
+              {t('modal.noteTitle') || 'ملاحظة الخدمة'}
+            </h3>
+            <div className="bg-slate-50 p-4 rounded-2xl mb-8 border border-slate-100">
+              <p className="text-slate-600 font-medium leading-relaxed">
+                {activeNote}
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                setShowNoteOverlay(false);
+                setActiveNote(null);
+              }}
+              className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg hover:bg-blue-700 active:scale-95 transition-all shadow-xl shadow-blue-500/20"
+            >
+              {t('modal.understood') || 'فهمت'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

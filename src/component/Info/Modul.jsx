@@ -7,7 +7,11 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
 import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
-import { getAvailableSlotsForMultiService } from "../../services/timeUtils";
+import { getAvailableSlotsForMultiService, calculateTotalDuration, getServiceTimeline, padTime } from "../../services/timeUtils";
+import { FileText, Check, Plus, Trash2, User } from "lucide-react";
+import { collection, query, where, getDocs, limit } from "firebase/firestore";
+import { db } from "../../firebase";
+import useWorkersStore from "../../store/workersStore";
 
 const Modul = () => {
   const { t, i18n } = useTranslation();
@@ -30,19 +34,24 @@ const Modul = () => {
   const userUid = useAuthStore((state) => state.user?.uid);
   const [value, setvalue] = useState({
     date: "",
-    service: "",
     name: "",
     email: "",
     number: "",
-    price: "",
     time: "",
-    serviceId: "",
-    service_ar: "",
+    note: "",
     status: "pending",
   });
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [workerSelections, setWorkerSelections] = useState({}); // { serviceId: workerId | null }
+  const [bookedSlots, setBookedSlots] = useState([]);
+  const [isFetchingSlots, setIsFetchingSlots] = useState(false);
+  const [activeServiceNote, setActiveServiceNote] = useState(null);
+  const [showNoteOverlay, setShowNoteOverlay] = useState(false);
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const workers = useWorkersStore((state) => state.workers);
+  const fetchWorkers = useWorkersStore((state) => state.fetchWorkers);
 
   const getHijriDate = (dateString) => {
     if (!dateString) return "";
@@ -62,10 +71,48 @@ const Modul = () => {
 
   useEffect(() => {
     if (userUid) {
-      const unsubscribe = fetchTotalUser(userUid);
-      return unsubscribe;
+      const unsubscribeUser = fetchTotalUser(userUid);
+      fetchWorkers(userUid);
+      return unsubscribeUser;
     }
-  }, [userUid, fetchTotalUser]);
+  }, [userUid, fetchTotalUser, fetchWorkers]);
+
+  // Fetch booked slots from publicBookedSlots for 100% accuracy matching public link
+  useEffect(() => {
+    if (userUid && value.date) {
+      const fetchBooked = async () => {
+        setIsFetchingSlots(true);
+        try {
+          const q = query(
+            collection(db, "publicBookedSlots"),
+            where("uid", "==", userUid),
+            where("date", "==", value.date),
+            limit(100)
+          );
+          const snapshot = await getDocs(q);
+          const slots = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          setBookedSlots(slots);
+        } catch (err) {
+          console.error("Failed to fetch booked slots:", err);
+        } finally {
+          setIsFetchingSlots(false);
+        }
+      };
+      fetchBooked();
+    }
+  }, [userUid, value.date]);
+
+  // Service Note logic for multiple services
+  const latestServiceId = selectedServices[selectedServices.length - 1]?.id;
+  useEffect(() => {
+    if (latestServiceId) {
+      const selectedService = services.find(s => s.id === latestServiceId);
+      if (selectedService?.note && selectedService.note.trim()) {
+        setActiveServiceNote(selectedService.note);
+        setShowNoteOverlay(true);
+      }
+    }
+  }, [latestServiceId, services]);
 
   const selectedDate = value.date || "";
   const selectedDayName = selectedDate
@@ -84,38 +131,83 @@ const Modul = () => {
       : false;
 
   const availableSlots = useMemo(() => {
-    if (!selectedDate || !userData?.workingHours || !value.serviceId) return [];
-
-    const selectedService = services.find(s => s.id === value.serviceId);
-    if (!selectedService) return [];
+    if (!selectedDate || !userData?.workingHours || selectedServices.length === 0) return [];
 
     const [year, month, day] = selectedDate.split('-');
     const safeLocalDate = new Date(year, month - 1, day);
     const dayName = safeLocalDate.toLocaleDateString('en-US', { weekday: 'long' });
-
-    const slotDate = new Date(safeLocalDate);
-    slotDate.setHours(0, 0, 0, 0);
 
     const dayCapacities = {};
     services.forEach(s => {
       if (s.capacityByDay && s.capacityByDay[dayName] !== undefined) {
         dayCapacities[s.id] = s.capacityByDay[dayName];
       } else {
-        dayCapacities[s.id] = s.capacity || 1;
+        dayCapacities[s.id] = s.capacity ?? 1;
       }
     });
 
     return getAvailableSlotsForMultiService(
-      slotDate,
+      safeLocalDate,
       userData.workingHours,
       userData.holidays || [],
-      data.filter(app => app.date === selectedDate),
-      [selectedService],
+      bookedSlots,
+      selectedServices,
       dayCapacities,
       userData.slotInterval || 30,
-      userData.useFixedInterval ?? true
+      userData.useFixedInterval ?? true,
+      userData.capacity ?? 1,
+      workers
     );
-  }, [selectedDate, userData, data, value.serviceId, services]);
+  }, [selectedDate, userData, bookedSlots, selectedServices, services, workers]);
+
+  const toggleService = (srv) => {
+    setSelectedServices(prev => {
+      const exists = prev.find(s => s.id === srv.id);
+      if (exists) return prev.filter(s => s.id !== srv.id);
+      return [...prev, srv];
+    });
+  };
+
+  const getWorkersForService = (serviceId) => {
+    if (!workers || workers.length === 0) return [];
+    let filtered = workers.filter(w => w.isActive && w.specializations?.includes(serviceId));
+    if (selectedDate) {
+      const d = new Date(selectedDate);
+      const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
+      filtered = filtered.filter(w => w.workingDays?.[dayName]);
+    }
+    if (selectedDate && value.time && bookedSlots.length > 0) {
+      const targetStart = new Date(`1970-01-01T${padTime(value.time)}:00`);
+      const timeline = getServiceTimeline(targetStart, selectedServices);
+      const targetSlot = timeline.find(s => s.id === serviceId);
+      if (targetSlot) {
+        filtered = filtered.filter(worker => {
+          const isBusy = bookedSlots.some(booked => {
+            if (booked.status === 'cancelled') return false;
+            // Simplified busy check for internal use
+            const appStart = new Date(`1970-01-01T${padTime(booked.time)}:00`);
+            const appEnd = new Date(appStart.getTime() + (Number(booked.duration || 30) * 60000));
+            return targetSlot.start < appEnd && targetSlot.end > appStart && (booked.workerIds?.includes(worker.id) || booked.workerId === worker.id);
+          });
+
+          // Also check if this worker is already selected for another overlapping service in this booking
+          const isBusyInThisBooking = Object.entries(workerSelections).some(([srvId, selectedId]) => {
+            if (srvId === serviceId || !selectedId) return false;
+            if (selectedId !== worker.id) return false;
+            
+            const otherSlot = timeline.find(s => s.id === srvId);
+            if (targetSlot && otherSlot) {
+              return targetSlot.start < otherSlot.end && targetSlot.end > otherSlot.start;
+            }
+            return false;
+          });
+
+          return !isBusy && !isBusyInThisBooking;
+        });
+      }
+    }
+    return filtered;
+  };
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -160,45 +252,64 @@ const Modul = () => {
         return;
       }
 
-      if (value) {
-        const selectedService = services.find(s => s.id === value.serviceId);
-        await addAppointements({
-          ...value,
-          uid: uid?.uid,
-          duration: selectedService?.duration || 30
-        }, uid, {
-          type: "pending",
-          title: t('notifications.newAppointment'),
-          clientName: value.name,
-          amount: value.price,
-          time: new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-          icon: "👤",
-          uid: uid?.uid,
-        });
-
-        setIsSuccess(true);
-        showToast(t('appointments.bookingSuccess'), "success");
-
-        setTimeout(() => {
-          setvalue({
-            date: "",
-            service: "",
-            name: "",
-            email: "",
-            number: "",
-            price: "",
-            time: "",
-            serviceId: "",
-            service_ar: "",
-            status: "pending",
-          });
-          setIsSuccess(false);
-          toggle();
-        }, 2000);
+      if (selectedServices.length === 0) {
+        showToast(t('modal.serviceRequiredText') || "Please select at least one service", "warning");
+        setIsLoading(false);
+        return;
       }
+
+      const totalPrice = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
+      const totalDuration = calculateTotalDuration(selectedServices);
+
+      const appointmentInfo = {
+        ...value,
+        uid: userUid,
+        services: selectedServices.map(s => ({
+          id: s.id,
+          name: s.name,
+          name_ar: s.name_ar || s.name,
+          price: s.price || 0,
+          duration: s.duration || 30,
+          allowParallel: !!s.allowParallel,
+          workerId: workerSelections[s.id] || null
+        })),
+        serviceId: selectedServices[0].id,
+        service: selectedServices.length > 1 ? `${selectedServices[0].name} +${selectedServices.length - 1}` : selectedServices[0].name,
+        service_ar: selectedServices.length > 1 ? `${selectedServices[0].name_ar || selectedServices[0].name} +${selectedServices.length - 1}` : (selectedServices[0].name_ar || selectedServices[0].name),
+        workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
+        price: totalPrice,
+        duration: totalDuration,
+        addedBy: userData?.displayName || "Admin",
+      };
+
+      await addAppointements(appointmentInfo, user, {
+        type: "pending",
+        title: t('notifications.newAppointment'),
+        clientName: value.name,
+        amount: totalPrice,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        icon: "👤",
+        uid: userUid,
+      });
+
+      setIsSuccess(true);
+      showToast(t('appointments.bookingSuccess'), "success");
+
+      setTimeout(() => {
+        setvalue({
+          date: "",
+          name: "",
+          email: "",
+          number: "",
+          time: "",
+          note: "",
+          status: "pending",
+        });
+        setSelectedServices([]);
+        setWorkerSelections({});
+        setIsSuccess(false);
+        toggle();
+      }, 2000);
     } catch {
       showToast(t('reports.error') || "Something went wrong", "error");
     } finally {
@@ -280,27 +391,29 @@ const Modul = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                {t('modal.serviceType')}
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                {t('services.selectService')}
               </label>
-              <ProSelect
-                options={serviceFiltred.map((service) => ({
-                  label: i18n.language?.startsWith('ar') && service.name_ar ? service.name_ar : (service.name.charAt(0).toUpperCase() + service.name.slice(1)),
-                  value: service.id,
-                }))}
-                value={value.serviceId}
-                placeholder={t('modal.selectService')}
-                onChange={(serviceId) => {
-                  const serviceName = services.find((service) => service.id === serviceId);
-                  setvalue({
-                    ...value,
-                    serviceId,
-                    service: serviceName?.name,
-                    service_ar: serviceName?.name_ar || serviceName?.name,
-                    price: serviceName?.price || "",
-                  });
-                }}
-              />
+              <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto p-2 bg-gray-50 rounded-xl border border-gray-100">
+                {serviceFiltred.map((srv) => {
+                  const isSelected = selectedServices.some(s => s.id === srv.id);
+                  return (
+                    <button
+                      key={srv.id}
+                      type="button"
+                      onClick={() => toggleService(srv)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border flex items-center gap-2 ${
+                        isSelected 
+                        ? "bg-blue-600 border-blue-600 text-white shadow-md" 
+                        : "bg-white border-gray-200 text-gray-600 hover:border-blue-300"
+                      }`}
+                    >
+                      {isSelected ? <Check size={14} /> : <Plus size={14} />}
+                      {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -347,22 +460,18 @@ const Modul = () => {
                     {t('modal.availableSlots')}
                   </p>
                   <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                    {availableSlots.length} {t('modal.slots')}
+                    {isFetchingSlots ? "..." : availableSlots.length} {t('modal.slots')}
                   </span>
                 </div>
 
                 {isSelectedDateHoliday ? (
-                  <p className="text-xs font-semibold text-rose-600">
-                    {t('modal.holidayMsg')}
-                  </p>
+                  <p className="text-xs font-semibold text-rose-600">{t('modal.holidayMsg')}</p>
                 ) : selectedBusinessHours?.isClosed ? (
-                  <p className="text-xs font-semibold text-rose-600">
-                    {t('modal.closedMsg')}
-                  </p>
+                  <p className="text-xs font-semibold text-rose-600">{t('modal.closedMsg')}</p>
+                ) : isFetchingSlots ? (
+                  <div className="py-4 flex justify-center"><div className="animate-spin h-5 w-5 border-2 border-blue-600 border-t-transparent rounded-full"></div></div>
                 ) : availableSlots.length === 0 ? (
-                  <p className="text-xs text-slate-500">
-                    {t('modal.noSlotsMsg')}
-                  </p>
+                  <p className="text-xs text-slate-500">{t('modal.noSlotsMsg')}</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {availableSlots.map((slot) => (
@@ -383,10 +492,78 @@ const Modul = () => {
               </div>
             )}
 
-            {value.serviceId && (
-              <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex justify-between items-center">
-                <span className="text-sm font-semibold text-blue-900">{t('modal.servicePrice')}</span>
-                <span className="text-lg font-bold text-blue-600">{formatMoney(value.price || 0, userData?.currency, i18n.language)}</span>
+            {/* Worker Selection Section */}
+            {value.time && selectedServices.length > 0 && workers.length > 0 && (
+              <div className="space-y-3 pt-2">
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-600">{t('workers.selectWorker')}</p>
+                {selectedServices.map((srv) => {
+                  const available = getWorkersForService(srv.id);
+                  const selectedWorkerId = workerSelections[srv.id] || null;
+                  return (
+                    <div key={srv.id} className="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">
+                        {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: null }))}
+                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${!selectedWorkerId ? 'bg-violet-600 border-violet-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-500'}`}
+                        >
+                          {t('workers.anyAvailable')}
+                        </button>
+                        {available.map(w => (
+                          <button
+                            key={w.id}
+                            type="button"
+                            onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: w.id }))}
+                            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${selectedWorkerId === w.id ? 'bg-violet-600 border-violet-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-500'}`}
+                          >
+                            {i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {showNoteOverlay && activeServiceNote && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3 animate-in fade-in zoom-in duration-200">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-amber-100 rounded-lg shrink-0">
+                    <FileText size={16} className="text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-amber-900">{t('modal.noteTitle') || 'ملاحظة الخدمة'}</p>
+                    <p className="mt-1 text-sm text-amber-800/80 leading-relaxed">{activeServiceNote}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowNoteOverlay(false)}
+                  className="w-full py-2.5 bg-amber-600 text-white rounded-xl text-sm font-bold hover:bg-amber-700 transition-all shadow-lg shadow-amber-200 active:scale-[0.98]"
+                >
+                  {t('modal.understood') || 'فهمت'}
+                </button>
+              </div>
+            )}
+
+            {selectedServices.length > 0 && (
+              <div className="space-y-2">
+                <div className="bg-blue-50 p-4 rounded-2xl border border-blue-100 flex justify-between items-center">
+                  <span className="text-sm font-semibold text-blue-900">{t('modal.servicePrice')}</span>
+                  <span className="text-lg font-bold text-blue-600">
+                    {formatMoney(selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0), userData?.currency, i18n.language)}
+                  </span>
+                </div>
+                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex justify-between items-center">
+                  <span className="text-xs font-semibold text-slate-500">{t('services.duration')}</span>
+                  <span className="text-sm font-bold text-slate-700">
+                    {calculateTotalDuration(selectedServices)} {t('common.minutes')}
+                  </span>
+                </div>
               </div>
             )}
           </div>

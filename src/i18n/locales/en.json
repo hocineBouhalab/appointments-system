@@ -51,6 +51,7 @@
     "clients": "Clients",
     "reports": "Reports",
     "services": "Services",
+    "workers": "Staff",
     "settings": "Settings",
     "admin": "Admin"
   },
@@ -205,7 +206,36 @@
     "capacity": "Max Bookings (Staff)",
     "allowParallel": "Allow Parallel",
     "servicesSelected": "Services Selected",
-    "arrangeOrder": "Arrange service order (First to Last)"
+    "arrangeOrder": "Arrange service order (First to Last)",
+    "parallel": "Parallel",
+    "editNote": "Edit Service Note",
+    "addNote": "Add Service Note",
+    "serviceNote": "Service Note (Shown to Client)",
+    "notePlaceholder": "Example: Please arrive 10 minutes before your appointment...",
+    "noteHint": "This note will appear to clients as a mandatory popup when they select this service."
+  },
+  "workers": {
+    "title": "Staff",
+    "subtitle": "Manage your team members and their specializations",
+    "addWorker": "Add Staff",
+    "totalWorkers": "Total Staff",
+    "totalSpecializations": "Total Specializations",
+    "searchWorkers": "Search staff...",
+    "workerName": "Staff Name",
+    "specializations": "Specializations",
+    "specializationsHint": "Select the services this staff member can perform",
+    "noSpecializations": "No specializations set",
+    "workingDays": "Working Days",
+    "saveWorker": "Save Staff",
+    "noWorkers": "No staff members",
+    "noWorkersDesc": "Start by adding a new team member.",
+    "deleteConfirmText": "Are you sure you want to delete this staff member? This cannot be undone.",
+    "selectWorker": "Select Staff",
+    "anyAvailable": "Any Available",
+    "noAvailableWorkersToday": "No workers available for this service on the selected date.",
+    "selectedWorker": "Selected Staff",
+    "workerUnavailable": "This staff member is unavailable at this time",
+    "chooseWorkerFor": "Choose staff for"
   },
   "settings": {
     "title": "Settings",
@@ -342,7 +372,9 @@
     "unavailableSlotTitle": "Unavailable Slot",
     "unavailableSlotText": "Please choose one of the available agenda slots.",
     "conflictTitle": "Appointment Conflict",
-    "conflictText": "This time slot is already reserved."
+    "conflictText": "This time slot is already reserved.",
+    "noteTitle": "Service Note",
+    "understood": "I Understood"
   },
   "notifications": {
     "activityLog": "Activity Log",
