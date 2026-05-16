@@ -4,7 +4,7 @@ import useUiStore from "../store/uiStore";
 import { buildPublicSlotData, publicSlotsService } from "./publicSlotsService";
 
 export const publicBookingService = {
-  getWorkerBusyWindows: (booked, padTime, getServiceTimeline) => {
+  getWorkerBusyWindows: (booked, padTime, getServiceTimeline, allServicesMap = {}) => {
     if (!booked?.time) return {};
 
     const workerBusyWindows = {};
@@ -18,9 +18,11 @@ export const publicBookingService = {
         if (!slot.workerId) return;
         hasPerServiceWorker = true;
         if (!workerBusyWindows[slot.workerId]) workerBusyWindows[slot.workerId] = [];
+        const currentService = allServicesMap?.[slot.id];
+        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
         workerBusyWindows[slot.workerId].push({
           start: slot.start,
-          end: slot.end,
+          end: new Date(slot.end.getTime() + rest * 60000),
           serviceId: slot.id,
         });
       });
@@ -36,9 +38,11 @@ export const publicBookingService = {
       const fallbackWorkerIds = Array.from(new Set(booked.workerIds || [])).filter(Boolean);
       fallbackWorkerIds.forEach((workerId) => {
         if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
+        const currentService = allServicesMap?.[booked.serviceId];
+        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
         workerBusyWindows[workerId].push({
           start: bookedStart,
-          end: appointmentEnd,
+          end: new Date(appointmentEnd.getTime() + rest * 60000),
           serviceId: booked.serviceId || null,
         });
       });
@@ -52,9 +56,11 @@ export const publicBookingService = {
     );
     fallbackWorkerIds.forEach((workerId) => {
       if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
+      const currentService = allServicesMap?.[booked.serviceId];
+      const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
       workerBusyWindows[workerId].push({
         start: bookedStart,
-        end: appointmentEnd,
+        end: new Date(appointmentEnd.getTime() + rest * 60000),
         serviceId: booked.serviceId || null,
       });
     });
@@ -187,7 +193,7 @@ export const publicBookingService = {
   },
 
   // Submit a new appointment with Write-then-Verify strategy to prevent race conditions
-  createAppointment: async (appointmentData, uid, dayCapacities = {}, workers = []) => {
+  createAppointment: async (appointmentData, uid, dayCapacities = {}, workers = [], allServices = []) => {
     try {
       if (!appointmentData || !appointmentData.date || !appointmentData.time || !appointmentData.name || !appointmentData.number) {
         return { success: false, message: "تفاصيل الحجز غير كاملة. الرجاء إعادة المحاولة." };
@@ -234,6 +240,8 @@ export const publicBookingService = {
         const serviceBusyWindows = {};
         const workerBusyWindows = {};
         if (workers.length > 0) workers.forEach((w) => { workerBusyWindows[w.id] = []; });
+        
+        const allServicesMap = Object.fromEntries(allServices.map(s => [s.id, s]));
 
 
         latestSlots.forEach((booked) => {
@@ -242,26 +250,39 @@ export const publicBookingService = {
           let timelines = [];
 
           if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
-            timelines = getServiceTimeline(appStart, booked.services);
+            timelines = getServiceTimeline(appStart, booked.services.map(s => {
+              const currentService = allServicesMap?.[s.id];
+              const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+              return {
+                ...s,
+                restDuration: rest
+              };
+            }));
           } else {
+            const currentService = allServicesMap?.[booked.serviceId];
+            const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
             timelines = [{
               id: booked.serviceId,
               workerId: booked.workerId,
               start: new Date(appStart),
               end: new Date(appStart.getTime() + (Number(booked.duration || 30) * 60000)),
+              restDuration: rest
             }];
           }
 
           timelines.forEach((slot) => {
             if (!slot.id) return;
             if (!serviceBusyWindows[slot.id]) serviceBusyWindows[slot.id] = [];
-            serviceBusyWindows[slot.id].push({ start: slot.start, end: slot.end });
+            const rest = Number(slot.restDuration || 0);
+            const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+            serviceBusyWindows[slot.id].push({ start: slot.start, end: effectiveEnd });
           });
 
           const bookedWorkerWindows = publicBookingService.getWorkerBusyWindows(
             booked,
             padTime,
-            getServiceTimeline
+            getServiceTimeline,
+            allServicesMap
           );
           Object.entries(bookedWorkerWindows).forEach(([workerId, windows]) => {
             if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
@@ -286,10 +307,21 @@ export const publicBookingService = {
           ? calculateTotalDuration(appointmentData.services)
           : Number(appointmentData.duration || 30);
         const totalEnd = new Date(sequenceStart.getTime() + (totalDuration * 60000));
+        const maxRest = (appointmentData.services || []).reduce((max, s) => {
+          const currentService = allServicesMap?.[s.id];
+          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+          return rest > max ? rest : max;
+        }, 0);
+        const totalEndWithRest = new Date(totalEnd.getTime() + maxRest * 60000);
 
-        for (let t = new Date(sequenceStart); t < totalEnd; t.setMinutes(t.getMinutes() + 5)) {
+        for (let t = new Date(sequenceStart); t < totalEndWithRest; t.setMinutes(t.getMinutes() + 5)) {
           const currentTime = new Date(t);
-          const activeInNew = sequenceTimeline.filter((s) => currentTime >= s.start && currentTime < s.end);
+          const activeInNew = sequenceTimeline.filter((s) => {
+            const currentService = allServicesMap?.[s.id];
+            const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+            const effectiveEnd = new Date(s.end.getTime() + rest * 60000);
+            return currentTime >= s.start && currentTime < effectiveEnd;
+          });
 
           const newCounts = {};
           activeInNew.forEach((s) => { newCounts[s.id] = (newCounts[s.id] || 0) + 1; });

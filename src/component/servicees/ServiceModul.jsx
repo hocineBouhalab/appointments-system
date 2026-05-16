@@ -43,6 +43,8 @@ const ServiceModal = () => {
     capacity: 1, // Default capacity
     capacityByDay: null,
     allowParallel: false,
+    hasRest: false,
+    restDuration: 0,
     note: "",
   });
 
@@ -98,6 +100,8 @@ const ServiceModal = () => {
         capacity: 1,
         capacityByDay: null,
         allowParallel: false,
+        hasRest: false,
+        restDuration: 0,
         note: "",
       });
       setAdvancedCapacity(false);
@@ -374,7 +378,36 @@ const ServiceModal = () => {
                   />
                   <span className="font-medium">{t('services.allowParallel', 'Allow Parallel')}</span>
                 </label>
+
+                {/* Rest Duration Toggle */}
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.hasRest ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                  <input
+                    type="checkbox"
+                    checked={service.hasRest || false}
+                    onChange={(e) => setService({ ...service, hasRest: e.target.checked })}
+                    className="rounded text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="font-medium">{t('services.hasRest', 'Rest Period')}</span>
+                </label>
               </div>
+
+              {service.hasRest && (
+                <div className="mt-2 animate-in slide-in-from-top-1 duration-200">
+                  <div className="flex items-center gap-2 bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-100">
+                    <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">{t('services.restDuration', 'Rest Time (Min)')}</span>
+                    <select
+                      className="w-24 px-2 py-1 bg-white border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-600 outline-none text-slate-800 text-sm font-bold appearance-none cursor-pointer"
+                      value={service.restDuration || 15}
+                      onChange={(e) => setService({ ...service, restDuration: parseInt(e.target.value) || 0 })}
+                    >
+                      <option value={15}>15 {t('common.minutes')}</option>
+                      <option value={30}>30 {t('common.minutes')}</option>
+                      <option value={45}>45 {t('common.minutes')}</option>
+                      <option value={60}>60 {t('common.minutes')}</option>
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

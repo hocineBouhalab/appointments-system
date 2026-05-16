@@ -71,7 +71,8 @@ export const getAvailableSlots = (
       appStart.setHours(ah, am, 0, 0);
 
       const appEnd = new Date(appStart);
-      appEnd.setMinutes(appEnd.getMinutes() + (app.duration || fixedInterval));
+      const rest = Number(app.restDuration || 0);
+      appEnd.setMinutes(appEnd.getMinutes() + (app.duration || fixedInterval) + rest);
 
       return target >= appStart && target < appEnd;
     }).length;
@@ -249,7 +250,8 @@ export const getAvailableSlotsForMultiService = (
   fixedInterval = 30,
   useFixedInterval = true,
   totalCapacity = 1,
-  workers = []
+  workers = [],
+  allServicesMap = {} // New parameter: map of { serviceId: serviceObject }
 ) => {
   if (!date || !workingHours || selectedServices.length === 0) return [];
   void totalCapacity;
@@ -287,23 +289,40 @@ export const getAvailableSlotsForMultiService = (
 
     let timelines = [];
     if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
-      timelines = getServiceTimeline(appStart, booked.services);
+      timelines = getServiceTimeline(appStart, booked.services.map(s => {
+        const currentService = allServicesMap?.[s.id];
+        // Dynamic lookup: ignore saved rest if setting is disabled or changed
+        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+        return {
+          ...s,
+          restDuration: rest
+        };
+      }));
     } else {
+      const currentService = allServicesMap?.[booked.serviceId];
+      const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
       timelines = [{
         id: booked.serviceId,
         workerId: booked.workerId,
         start: new Date(appStart),
-        end: new Date(appStart.getTime() + (Number(booked.duration || 30) * 60000))
+        end: new Date(appStart.getTime() + (Number(booked.duration || 30) * 60000)),
+        restDuration: rest
       }];
     }
 
-    const appointmentEnd = timelines.reduce((max, slot) => (slot.end > max ? slot.end : max), timelines[0].end);
+    const appointmentEnd = timelines.reduce((max, slot) => {
+      const rest = Number(slot.restDuration || 0);
+      const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+      return effectiveEnd > max ? effectiveEnd : max;
+    }, timelines[0].end);
     globalBusyWindows.push({ start: appStart, end: appointmentEnd });
 
     timelines.forEach(slot => {
       if (slot.id) {
         if (!serviceBusyWindows[slot.id]) serviceBusyWindows[slot.id] = [];
-        serviceBusyWindows[slot.id].push({ start: slot.start, end: slot.end });
+        const rest = Number(slot.restDuration || 0);
+        const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+        serviceBusyWindows[slot.id].push({ start: slot.start, end: effectiveEnd });
       }
     });
   });
@@ -313,14 +332,25 @@ export const getAvailableSlotsForMultiService = (
     const sequenceTimeline = getServiceTimeline(sequenceStart, selectedServices);
     const totalDuration = calculateTotalDuration(selectedServices);
     const totalEnd = new Date(sequenceStart.getTime() + totalDuration * 60000);
+    const maxRest = selectedServices.reduce((max, s) => {
+      const currentService = allServicesMap?.[s.id];
+      const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+      return rest > max ? rest : max;
+    }, 0);
+    const totalEndWithRest = new Date(totalEnd.getTime() + maxRest * 60000);
 
     if (totalEnd > endTime) return false;
 
-    // Check every 5 mins of the proposed visit
-    for (let t = new Date(sequenceStart); t < totalEnd; t.setMinutes(t.getMinutes() + 5)) {
+    // Check every 5 mins of the proposed visit (including rest)
+    for (let t = new Date(sequenceStart); t < totalEndWithRest; t.setMinutes(t.getMinutes() + 5)) {
       const currentTime = new Date(t);
 
-      const activeInNew = sequenceTimeline.filter(s => currentTime >= s.start && currentTime < s.end);
+      const activeInNew = sequenceTimeline.filter(s => {
+        const currentService = allServicesMap?.[s.id];
+        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+        const effectiveEnd = new Date(s.end.getTime() + rest * 60000);
+        return currentTime >= s.start && currentTime < effectiveEnd;
+      });
 
       // PER-SERVICE Capacity (the only check that matters)
       const newCounts = {};

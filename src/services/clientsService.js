@@ -42,7 +42,7 @@ export const clientsService = {
     }
 
     const clientCollection = collection(db, "clients");
-    const normalizedNumber = String(info.number || "").trim();
+    const normalizedNumber = String(info.number || "").replace(/\D/g, "");
     
     const q = query(
       clientCollection,
@@ -70,7 +70,7 @@ export const clientsService = {
         uid: user.uid,
         joinedAt: now,
         lastVisit: now,
-        totalSpent: Number(info.price),
+        totalSpent: Number(info.price || 0),
         appointments: [{ ...info, createdAt: now }],
         addedBy: user.displayName,
         email: info.email,

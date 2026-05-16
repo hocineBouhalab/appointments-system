@@ -106,7 +106,7 @@ const useAppointmentsStore = create((set, get) => ({
     set({ filteredData: result });
   },
 
-  addAPpointements: async (info, user, item) => {
+  addAPpointements: async (info, user, item, allServices = []) => {
     try {
       const now = new Date().toISOString();
 
@@ -116,6 +116,7 @@ const useAppointmentsStore = create((set, get) => ({
         user,
         now,
         item,
+        allServices
       );
     } catch (error) {
       console.error("Error Adding appointments: ", error);

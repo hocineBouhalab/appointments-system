@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { publicBookingService } from "../services/publicBookingService";
+import { clientsService } from "../services/clientsService";
 
 const usePublicBookingStore = create((set) => ({
   providerInfo: null,
@@ -38,7 +39,7 @@ const usePublicBookingStore = create((set) => ({
     }
   },
 
-  submitBooking: async (appointmentData, uid, providerInfo, selectedServices) => {
+  submitBooking: async (appointmentData, uid, providerInfo, selectedServices, allServices = []) => {
     set({ isLoading: true, error: null });
     const currentWorkers = usePublicBookingStore.getState().workers || []; // Fix ReferenceError
     
@@ -78,7 +79,8 @@ const usePublicBookingStore = create((set) => ({
         providerInfo.slotInterval || 30,
         providerInfo.useFixedInterval ?? true,
         providerInfo.capacity ?? 1,
-        currentWorkers
+        currentWorkers,
+        Object.fromEntries(allServices.map(s => [s.id, s]))
       );
 
       // 4. If the chosen time is no longer available, reject the booking
@@ -91,9 +93,20 @@ const usePublicBookingStore = create((set) => ({
       }
 
       // 5. Time is still available, proceed to save
-      const result = await publicBookingService.createAppointment(appointmentData, uid, dayCapacities, currentWorkers);
+      const result = await publicBookingService.createAppointment(appointmentData, uid, dayCapacities, currentWorkers, allServices);
       
       if (result === true || result?.success === true) {
+        // Update client record in clients page
+        try {
+          await clientsService.updateClientWithAppointment(
+            appointmentData,
+            { uid, displayName: "Public Client" },
+            new Date().toISOString()
+          );
+        } catch (clientErr) {
+          console.warn("Failed to update client record, but booking was successful:", clientErr);
+        }
+
         set({ isSuccess: true, isLoading: false });
         return true;
       } else {

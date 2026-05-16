@@ -156,7 +156,8 @@ const Modul = () => {
       userData.slotInterval || 30,
       userData.useFixedInterval ?? true,
       userData.capacity ?? 1,
-      workers
+      workers,
+      Object.fromEntries(services.map(s => [s.id, s]))
     );
   }, [selectedDate, userData, bookedSlots, selectedServices, services, workers]);
 
@@ -186,20 +187,15 @@ const Modul = () => {
             if (booked.status === 'cancelled') return false;
             // Simplified busy check for internal use
             const appStart = new Date(`1970-01-01T${padTime(booked.time)}:00`);
-            const appEnd = new Date(appStart.getTime() + (Number(booked.duration || 30) * 60000));
+            const currentService = services.find(s => s.id === booked.serviceId);
+            const rest = Number(booked.restDuration ?? currentService?.restDuration ?? 0);
+            const appEnd = new Date(appStart.getTime() + (Number(booked.duration || 30) * 60000) + (rest * 60000));
             return targetSlot.start < appEnd && targetSlot.end > appStart && (booked.workerIds?.includes(worker.id) || booked.workerId === worker.id);
           });
 
-          // Also check if this worker is already selected for another overlapping service in this booking
+          // Also check if this worker is already selected for another service in this booking
           const isBusyInThisBooking = Object.entries(workerSelections).some(([srvId, selectedId]) => {
-            if (srvId === serviceId || !selectedId) return false;
-            if (selectedId !== worker.id) return false;
-            
-            const otherSlot = timeline.find(s => s.id === srvId);
-            if (targetSlot && otherSlot) {
-              return targetSlot.start < otherSlot.end && targetSlot.end > otherSlot.start;
-            }
-            return false;
+            return srvId !== serviceId && selectedId === worker.id;
           });
 
           return !isBusy && !isBusyInThisBooking;
@@ -270,6 +266,7 @@ const Modul = () => {
           name_ar: s.name_ar || s.name,
           price: s.price || 0,
           duration: s.duration || 30,
+          duration: s.duration || 30,
           allowParallel: !!s.allowParallel,
           workerId: workerSelections[s.id] || null
         })),
@@ -290,7 +287,7 @@ const Modul = () => {
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         icon: "👤",
         uid: userUid,
-      });
+      }, services);
 
       setIsSuccess(true);
       showToast(t('appointments.bookingSuccess'), "success");

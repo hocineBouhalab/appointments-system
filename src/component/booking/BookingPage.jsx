@@ -110,9 +110,11 @@ const BookingPage = () => {
         if (!slot.workerId) return;
         hasPerServiceWorker = true;
         if (!workerWindows[slot.workerId]) workerWindows[slot.workerId] = [];
+        const currentService = services.find(s => s.id === slot.id);
+        const rest = Number(slot.restDuration ?? currentService?.restDuration ?? 0);
         workerWindows[slot.workerId].push({
           start: slot.start,
-          end: slot.end,
+          end: new Date(slot.end.getTime() + rest * 60000),
           serviceId: slot.id,
         });
       });
@@ -122,8 +124,13 @@ const BookingPage = () => {
       }
 
       const fallbackEnd = timelines.reduce(
-        (maxEnd, slot) => (slot.end > maxEnd ? slot.end : maxEnd),
-        timelines[0]?.end || bookedStart
+        (maxEnd, slot) => {
+          const currentService = services.find(s => s.id === slot.id);
+          const rest = Number(slot.restDuration ?? currentService?.restDuration ?? 0);
+          const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+          return (effectiveEnd > maxEnd ? effectiveEnd : maxEnd);
+        },
+        bookedStart
       );
       const fallbackWorkerIds = Array.from(new Set(booked.workerIds || [])).filter(Boolean);
       fallbackWorkerIds.forEach((workerId) => {
@@ -138,7 +145,9 @@ const BookingPage = () => {
       return workerWindows;
     }
 
-    const bookedEnd = new Date(bookedStart.getTime() + (Number(booked.duration || 30) * 60000));
+    const currentService = services.find(s => s.id === booked.serviceId);
+    const rest = Number(booked.restDuration ?? currentService?.restDuration ?? 0);
+    const bookedEnd = new Date(bookedStart.getTime() + (Number(booked.duration || 30) * 60000) + (rest * 60000));
     const fallbackWorkerIds = Array.from(
       new Set([...(booked.workerIds || []), booked.workerId].filter(Boolean))
     );
@@ -193,16 +202,9 @@ const BookingPage = () => {
           return busyWindows.some((window) => targetSlot.start < window.end && targetSlot.end > window.start);
         });
 
-        // Also filter out workers already selected for other overlapping services in this same booking
+        // Also filter out workers already selected for other services in this same booking
         const isSelectedElsewhere = Object.entries(workerSelections).some(([srvId, selectedId]) => {
-          if (srvId === serviceId || !selectedId) return false;
-          if (selectedId !== worker.id) return false;
-          
-          const otherSlot = sequenceTimeline.find(s => s.id === srvId);
-          if (otherSlot && targetSlot) {
-            return targetSlot.start < otherSlot.end && targetSlot.end > otherSlot.start;
-          }
-          return false;
+          return srvId !== serviceId && selectedId === worker.id;
         });
 
         return !isBusy && !isSelectedElsewhere;
@@ -250,7 +252,8 @@ const BookingPage = () => {
       providerInfo.slotInterval || 30,
       providerInfo.useFixedInterval ?? true,
       providerInfo.capacity ?? 1,
-      workers
+      workers,
+      Object.fromEntries(services.map(s => [s.id, s]))
     )
     : [];
 
@@ -303,7 +306,7 @@ const BookingPage = () => {
       notes: t('appointments.publicBookingNote', 'Booked via Public Link')
     };
 
-    const success = await submitBooking(appointmentData, uid, providerInfo, selectedServices);
+    const success = await submitBooking(appointmentData, uid, providerInfo, selectedServices, services);
     if (!success) {
       setStep(dateStep);
       setSelectedTime("");

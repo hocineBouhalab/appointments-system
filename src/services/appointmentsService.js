@@ -45,7 +45,7 @@ export const appointmentsService = {
     return snapshot.data().count;
   },
 
-  addAppointment: async (appointmentData, user, now, item) => {
+  addAppointment: async (appointmentData, user, now, item, allServices = []) => {
     try {
       const uid = user.uid;
       const appCollection = collection(db, "appoinetments");
@@ -84,6 +84,7 @@ export const appointmentsService = {
 
         const serviceBusyWindows = {};
         const workerBusyWindows = {};
+        const allServicesMap = Object.fromEntries(allServices.map(s => [s.id, s]));
 
         latestSlots.forEach((booked) => {
           if (booked.status === "cancelled") return;
@@ -91,34 +92,56 @@ export const appointmentsService = {
           let timelines = [];
 
           if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
-            timelines = getServiceTimeline(appStart, booked.services);
+            timelines = getServiceTimeline(appStart, booked.services.map(s => {
+              if (!workerBusyWindows[s.workerId]) workerBusyWindows[s.workerId] = [];
+              const currentService = allServicesMap?.[s.id];
+              const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+              return {
+                ...s,
+                restDuration: rest
+              };
+            }));
           } else {
+            const currentService = allServicesMap?.[booked.serviceId];
+            const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
             timelines = [{
               id: booked.serviceId,
               start: new Date(appStart),
               end: new Date(appStart.getTime() + (Number(booked.duration || 30) * 60000)),
+              restDuration: rest
             }];
           }
 
           timelines.forEach((slot) => {
             if (!slot.id) return;
             if (!serviceBusyWindows[slot.id]) serviceBusyWindows[slot.id] = [];
-            serviceBusyWindows[slot.id].push({ start: slot.start, end: slot.end });
+            const rest = Number(slot.restDuration || 0);
+            const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+            serviceBusyWindows[slot.id].push({ start: slot.start, end: effectiveEnd });
           });
 
           // Track worker busy windows
-          if (booked.workerIds && Array.isArray(booked.workerIds)) {
-            // If it's a multi-service booking, each service might have a different worker
-            timelines.forEach((slot, idx) => {
-              const workerId = (booked.services?.[idx]?.workerId) || booked.workerId;
-              if (workerId) {
-                if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
-                workerBusyWindows[workerId].push({ start: slot.start, end: slot.end });
-              }
+          if (booked.services && Array.isArray(booked.services)) {
+            timelines.forEach((slot) => {
+              if (!workerBusyWindows[slot.workerId]) workerBusyWindows[slot.workerId] = [];
+              const rest = Number(slot.restDuration || 0);
+              workerBusyWindows[slot.workerId].push({
+                start: slot.start,
+                end: new Date(slot.end.getTime() + rest * 60000),
+                serviceId: slot.id,
+              });
             });
           } else if (booked.workerId) {
-            if (!workerBusyWindows[booked.workerId]) workerBusyWindows[booked.workerId] = [];
-            workerBusyWindows[booked.workerId].push({ start: timelines[0].start, end: timelines[0].end });
+            const workerId = booked.workerId;
+            if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
+            const rest = Number(booked.restDuration || 0);
+            const bookedStart = new Date(timelines[0].start);
+            const appointmentEnd = new Date(timelines[0].end);
+            workerBusyWindows[workerId].push({
+              start: bookedStart,
+              end: new Date(appointmentEnd.getTime() + rest * 60000),
+              serviceId: booked.serviceId || null,
+            });
           }
         });
 
@@ -146,9 +169,21 @@ export const appointmentsService = {
           }
         });
 
-        for (let t = new Date(sequenceStart); t < totalEnd; t.setMinutes(t.getMinutes() + 5)) {
+        const maxRest = (appointmentData.services || []).reduce((max, s) => {
+          const currentService = allServicesMap?.[s.id];
+          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+          return rest > max ? rest : max;
+        }, 0);
+        const totalEndWithRest = new Date(totalEnd.getTime() + maxRest * 60000);
+
+        for (let t = new Date(sequenceStart); t < totalEndWithRest; t.setMinutes(t.getMinutes() + 5)) {
           const currentTime = new Date(t);
-          const activeInNew = sequenceTimeline.filter((s) => currentTime >= s.start && currentTime < s.end);
+          const activeInNew = sequenceTimeline.filter((s) => {
+            const currentService = allServicesMap?.[s.id];
+            const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+            const effectiveEnd = new Date(s.end.getTime() + rest * 60000);
+            return currentTime >= s.start && currentTime < effectiveEnd;
+          });
 
           const newCounts = {};
           activeInNew.forEach((s) => { newCounts[s.id] = (newCounts[s.id] || 0) + 1; });
