@@ -339,7 +339,7 @@ const ServiceModal = () => {
                 </div>
               )}
 
-              <div className="flex justify-end mt-2 gap-2">
+              <div className="flex flex-wrap justify-end mt-2 gap-2">
                 {/* Advanced Capacity Toggle */}
                 <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${advancedCapacity ? 'bg-blue-50 text-blue-700 border-blue-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
                   <input
