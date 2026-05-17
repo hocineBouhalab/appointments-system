@@ -416,7 +416,7 @@ const BookingPage = () => {
                               className={`service-card p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-100 hover:border-slate-300'}`}
                             >
                               <div className="flex items-center gap-3 flex-1 me-3">
-                                <div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200'}`}>
+                                <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] select-none ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200 bg-white'}`}>
                                   {isSelected && (
                                     selectedServices.length > 1 ? (selectedIndex + 1) : <LuCheck size={14} />
                                   )}
