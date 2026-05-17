@@ -338,8 +338,11 @@ const ServiceModal = () => {
                   ))}
                 </div>
               )}
+            </div>
 
-              <div className="flex flex-wrap justify-end mt-2 gap-2">
+            {/* Service Toggle Controls (Full Width Row) */}
+            <div className="md:col-span-2 flex flex-col gap-3 mt-1">
+              <div className="flex flex-wrap items-center gap-2 justify-start">
                 {/* Advanced Capacity Toggle */}
                 <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${advancedCapacity ? 'bg-blue-50 text-blue-700 border-blue-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
                   <input
@@ -417,7 +420,7 @@ const ServiceModal = () => {
 
               {/* Fixed Slots Settings */}
               {service.hasFixedSlots && service.fixedSlots && (
-                <div className="mt-3 p-3 bg-orange-50/30 border border-orange-100 rounded-xl space-y-3 animate-in slide-in-from-top-1 duration-200">
+                <div className="p-3 bg-orange-50/30 border border-orange-100 rounded-xl space-y-3 animate-in slide-in-from-top-1 duration-200">
                   <div className="flex items-center gap-2 mb-2">
                     <LayoutGrid size={14} className="text-orange-600" />
                     <span className="text-[10px] font-bold text-orange-600 uppercase tracking-widest">{t('services.fixedSlotsTitle', 'Specific Daily Slots')}</span>
@@ -485,7 +488,7 @@ const ServiceModal = () => {
               )}
 
               {service.hasRest && (
-                <div className="mt-2 animate-in slide-in-from-top-1 duration-200">
+                <div className="animate-in slide-in-from-top-1 duration-200">
                   <div className="flex items-center gap-2 bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-100">
                     <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">{t('services.restDuration', 'Rest Time (Min)')}</span>
                     <select
