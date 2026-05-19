@@ -266,7 +266,6 @@ const Modul = () => {
           name_ar: s.name_ar || s.name,
           price: s.price || 0,
           duration: s.duration || 30,
-          duration: s.duration || 30,
           allowParallel: !!s.allowParallel,
           workerId: workerSelections[s.id] || null
         })),

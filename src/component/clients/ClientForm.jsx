@@ -23,7 +23,8 @@ const ClientsCard = () => {
   const fetchClient = useClientsStore((state) => state.fetchClient);
   const deleteClient = useClientsStore((state) => state.deleteClient);
   const filteredClients = useClientsStore((state) => state.filteredClients);
-  const Appointments = useAppointmentsStore((state) => state.Appointments); // ✅ تم الإصلاح: جلب كافة المواعيد للحساب الدقيق
+  const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
+  const allAppointments = useAppointmentsStore((state) => state.allDataForAnalytics);
   const userData = useAnalyticsStore((state) => state.userData[0]);
 
   const formatDate = (value) => {
@@ -39,123 +40,131 @@ const ClientsCard = () => {
   useEffect(() => {
     if (user?.uid) {
       const unsub = fetchClient(user.uid);
-      return () => unsub && unsub();
+      const unsubAppoint = fetchAppoint(user.uid);
+      return () => {
+        unsub && unsub();
+        unsubAppoint && unsubAppoint();
+      };
     }
-  }, [fetchClient, user?.uid]);
+  }, [fetchClient, fetchAppoint, user?.uid]);
 
   return (
     <>
       <div className="clients-form ">
         {filteredClients?.length > 0 ? (
-          filteredClients.map((client) => (
-            <div
-              key={client.id}
-              className={`cart-client-form bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.03] w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:max-w-[320px] ${showMenu === client.id ? "z-50" : "z-10"}`}
-            >
-              <div className="flex justify-between items-start mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-linear-to-br from-blue-700 to-blue-400 flex items-center bg-l justify-center text-white font-bold text-sm shrink-0">
-                    {(client.name || "NA").toUpperCase().slice(0, 2)}
+          filteredClients.map((client) => {
+            const clientAppts = (allAppointments || []).filter(app => {
+              const p1 = String(app.number || "").trim();
+              const p2 = String(client.number || "").trim();
+              const norm1 = p1.replace(/\D/g, "");
+              const norm2 = p2.replace(/\D/g, "");
+              return p1 === p2 || (norm1 && norm2 && norm1 === norm2);
+            });
+            const apptsCount = clientAppts.length;
+            const totalSpent = clientAppts
+              .filter(app => app.status === 'confirmed')
+              .reduce((sum, app) => sum + Number(app.price || 0), 0);
+
+            return (
+              <div
+                key={client.id}
+                className={`cart-client-form bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.03] w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:max-w-[320px] ${showMenu === client.id ? "z-50" : "z-10"}`}
+              >
+                <div className="flex justify-between items-start mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-full bg-linear-to-br from-blue-700 to-blue-400 flex items-center bg-l justify-center text-white font-bold text-sm shrink-0">
+                      {(client.name || "NA").toUpperCase().slice(0, 2)}
+                    </div>
+                    <div className="overflow-hidden">
+                      <h3 className="text-[16px] font-bold text-slate-800 truncate leading-tight">
+                        {client.name || "Unknown Client"}
+                      </h3>
+                      <p className="text-[12px] text-slate-400 font-medium">
+                        {t('clients.joined')} {formatDate(client.joinedAt)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="overflow-hidden">
-                    <h3 className="text-[16px] font-bold text-slate-800 truncate leading-tight">
-                      {client.name || "Unknown Client"}
-                    </h3>
-                    <p className="text-[12px] text-slate-400 font-medium">
-                      {t('clients.joined')} {formatDate(client.joinedAt)}
+
+                  <div className="relative">
+                    <button
+                      onClick={() => {
+                        setShowMenu(showMenu === client.id ? null : client.id);
+                      }}
+                      className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer "
+                    >
+                      <HiDotsHorizontal size={18} />
+                    </button>
+
+                    {showMenu === client.id && (
+                      <div className={`absolute ${i18n.language === 'ar' ? "left-0" : "right-0"} mt-1 w-32 bg-white rounded-xl shadow-xl border border-slate-50 z-[100] py-1 overflow-hidden`}>
+                        <Link to={`/client/${client.id}`} className={`w-full ${i18n.language === 'ar' ? "text-right" : "text-left"} block px-3 py-2 text-[13px] cursor-pointer font-semibold text-slate-600 hover:bg-slate-50 transition-colors`}>
+                          {t('clients.viewHistory')}
+                        </Link>
+                        <button
+                          className={`w-full ${i18n.language === 'ar' ? "text-right" : "text-left"} px-3 py-2 text-[13px] cursor-pointer font-semibold text-red-500 hover:bg-red-50 transition-colors`}
+                          onClick={() => {
+                            setShowMenu(null);
+                            showConfirm({
+                              title: t('clients.deleteConfirmTitle'),
+                              text: t('clients.deleteConfirmText'),
+                              confirmButtonText: t('clients.deleteConfirmYes'),
+                              cancelButtonText: t('clients.deleteConfirmNo'),
+                              onConfirm: () => {
+                                deleteClient(client.id);
+                                showToast(t('clients.deleteSuccess'), "success");
+                              }
+                            });
+                          }}
+                        >
+                          {t('clients.delete')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 mb-4 border-b border-slate-50 pb-4">
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <HiOutlineMail size={14} className="text-slate-400" />
+                    <span className="text-[14px] truncate">{client.email || t('clients.noEmail')}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <HiOutlinePhone size={14} className="text-slate-400" />
+                    <span className="text-[14px] font-medium">
+                      {client.number || "N/A"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center text-center">
+                  <div>
+                    <p className="text-[15px] font-bold text-slate-800 leading-none">
+                      {apptsCount}
+                    </p>
+                    <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
+                      {t('clients.appts')}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[15px] font-bold text-cyan-500 leading-none">
+                      {formatMoney(totalSpent, userData?.currency, i18n.language)}
+                    </p>
+                    <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
+                      {t('clients.total')}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[15px] font-bold text-slate-800 leading-none">
+                      {client.lastVisit ? formatDate(client.lastVisit) : (client.joinedAt ? formatDate(client.joinedAt) : "N/A")}
+                    </p>
+                    <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
+                      {t('clients.lastVisit')}
                     </p>
                   </div>
                 </div>
-
-                <div className="relative">
-                  <button
-                    onClick={() => {
-                      setShowMenu(showMenu === client.id ? null : client.id);
-                    }}
-                    className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer "
-                  >
-                    <HiDotsHorizontal size={18} />
-                  </button>
-
-                  {showMenu === client.id && (
-                    <div className={`absolute ${i18n.language === 'ar' ? "left-0" : "right-0"} mt-1 w-32 bg-white rounded-xl shadow-xl border border-slate-50 z-[100] py-1 overflow-hidden`}>
-                      <Link to={`/client/${client.id}`} className={`w-full ${i18n.language === 'ar' ? "text-right" : "text-left"} block px-3 py-2 text-[13px] cursor-pointer font-semibold text-slate-600 hover:bg-slate-50 transition-colors`}>
-                        {t('clients.viewHistory')}
-                      </Link>
-                      <button
-                        className={`w-full ${i18n.language === 'ar' ? "text-right" : "text-left"} px-3 py-2 text-[13px] cursor-pointer font-semibold text-red-500 hover:bg-red-50 transition-colors`}
-                        onClick={() => {
-                          setShowMenu(null);
-                          showConfirm({
-                            title: t('clients.deleteConfirmTitle'),
-                            text: t('clients.deleteConfirmText'),
-                            confirmButtonText: t('clients.deleteConfirmYes'),
-                            cancelButtonText: t('clients.deleteConfirmNo'),
-                            onConfirm: () => {
-                              deleteClient(client.id);
-                              showToast(t('clients.deleteSuccess'), "success");
-                            }
-                          });
-                        }}
-                      >
-                        {t('clients.delete')}
-                      </button>
-                    </div>
-                  )}
-                </div>
               </div>
-
-              <div className="space-y-1.5 mb-4 border-b border-slate-50 pb-4">
-                <div className="flex items-center gap-2 text-slate-500">
-                  <HiOutlineMail size={14} className="text-slate-400" />
-                  <span className="text-[14px] truncate">{client.email || t('clients.noEmail')}</span>
-                </div>
-                <div className="flex items-center gap-2 text-slate-500">
-                  <HiOutlinePhone size={14} className="text-slate-400" />
-                  <span className="text-[14px] font-medium">
-                    {client.number || "N/A"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex justify-between items-center text-center">
-                <div>
-                  <p className="text-[15px] font-bold text-slate-800 leading-none">
-                    {Array.isArray(client.appointments) ? client.appointments.length : 0}
-                  </p>
-                  <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
-                    {t('clients.appts')}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[15px] font-bold text-cyan-500 leading-none">
-                    {formatMoney(
-                      (Appointments || [])
-                        .filter(app => {
-                          const appNum = String(app.number || "").trim();
-                          const clientNum = String(client.number || "").trim();
-                          return appNum === clientNum && app.status === 'confirmed';
-                        })
-                        .reduce((sum, app) => sum + Number(app.price || 0), 0),
-                      userData?.currency,
-                      i18n.language
-                    )}
-                  </p>
-                  <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
-                    {t('clients.total')}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[15px] font-bold text-slate-800 leading-none">
-                    {client.lastVisit ? formatDate(client.lastVisit) : (client.joinedAt ? formatDate(client.joinedAt) : "N/A")}
-                  </p>
-                  <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
-                    {t('clients.lastVisit')}
-                  </p>
-                </div>
-              </div>
-            </div>
-          ))
+            );
+          })
         ) : (
           <div className="flex flex-col items-center justify-center py-10 px-6 text-center bg-slate-50/50 rounded-3xl border-2 border-dashed border-slate-200">
             <div className="w-20 h-20 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-6 shadow-sm">

@@ -13,6 +13,7 @@ import AppointmentHistory from "./ClientInfoForm";
 import useClientsStore from "../../../store/clientsStore";
 import useAppointmentsStore from "../../../store/appointmentsStore";
 import useAnalyticsStore from "../../../store/analyticsStore";
+import useAuthStore from "../../../store/useAuthStore";
 import { formatMoney, getCurrencySymbol } from "../../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
@@ -23,7 +24,9 @@ const ClientPage = () => {
   const navigate = useNavigate();
   console.info(clientId);
 
-  const appointemnts = useAppointmentsStore((state) => state.Appointments);
+  const user = useAuthStore((state) => state.user);
+  const appointemnts = useAppointmentsStore((state) => state.allDataForAnalytics);
+  const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
   const fetchClientbyNum = useClientsStore((state) => state.fetchClientbyNum);
   const clientInfo = useClientsStore((state) => state.clientInfo);
   const fetchClientInfo = useClientsStore((state) => state.fetchClientInfo);
@@ -39,7 +42,14 @@ const ClientPage = () => {
       }
     };
     fetchData();
-  }, [clientId, appointemnts, fetchClientInfo]);
+  }, [clientId, fetchClientInfo]);
+
+  useEffect(() => {
+    if (user?.uid) {
+      const unsubAppoint = fetchAppoint(user.uid);
+      return () => unsubAppoint && unsubAppoint();
+    }
+  }, [user?.uid, fetchAppoint]);
 
   const fetch = !clientInfo || !appointemnts
     ? []
@@ -82,10 +92,10 @@ const ClientPage = () => {
                     <LuCalendar />
                   </span>
                   {t('clients.joined')}{" "}
-                  {new Date(clientInfo.joinedAt).toLocaleDateString("en-US", {
+                  {clientInfo?.joinedAt ? new Date(clientInfo.joinedAt).toLocaleDateString("en-US", {
                     month: "short",
                     day: "numeric",
-                  })}
+                  }) : ""}
                 </span>
               </div>
             </div>
@@ -101,7 +111,7 @@ const ClientPage = () => {
               <p>{t('clients.totalAppointments')}</p>
               <RiHashtag className="cart-icn text-green-600" />
             </div>
-            <h1 className="text-green-600">{clientInfo?.appointments ? clientInfo?.appointments.length : 0}</h1>
+            <h1 className="text-green-600">{fetch?.length || 0}</h1>
           </div>
 
           <div
@@ -149,7 +159,7 @@ const ClientPage = () => {
             <h3></h3>
           </div>
         </div>
-        <AppointmentHistory number={clientInfo?.number} appLength={clientInfo?.appointments ? clientInfo?.appointments.length : 0} />
+        <AppointmentHistory number={clientInfo?.number} appLength={fetch?.length || 0} />
       </section>
     </>
   );

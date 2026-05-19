@@ -15,7 +15,7 @@ const AppointmentHistory = ({ number , appLength }) => {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const appointemnts = useAppointmentsStore((state) => state.Appointments);
+  const appointemnts = useAppointmentsStore((state) => state.allDataForAnalytics);
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
   const fetchClientbyNum = useClientsStore((state) => state.fetchClientbyNum);
 

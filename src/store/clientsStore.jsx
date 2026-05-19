@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { clientsService } from "../services/clientsService";
+import useAppointmentsStore from "./appointmentsStore";
 
 const isSameDay = (firstDate, secondDate) =>
   firstDate.getFullYear() === secondDate.getFullYear() &&
@@ -62,16 +63,52 @@ const useClientsStore = create((set, get) => ({
           return nameA.localeCompare(nameB, "en", { sensitivity: "base" });
         });
         break;
-      case "Total Spent":
+      case "Total Spent": {
+        const appointments = useAppointmentsStore.getState().allDataForAnalytics || [];
         sortedData = [...data].sort((a, b) => {
-          return (b.totalSpent || 0) - (a.totalSpent || 0);
+          const spentA = appointments.filter(app => {
+            const p1 = String(app.number || "").trim();
+            const p2 = String(a.number || "").trim();
+            const norm1 = p1.replace(/\D/g, "");
+            const norm2 = p2.replace(/\D/g, "");
+            return (p1 === p2 || (norm1 && norm2 && norm1 === norm2)) && app.status === 'confirmed';
+          }).reduce((sum, app) => sum + Number(app.price || 0), 0);
+
+          const spentB = appointments.filter(app => {
+            const p1 = String(app.number || "").trim();
+            const p2 = String(b.number || "").trim();
+            const norm1 = p1.replace(/\D/g, "");
+            const norm2 = p2.replace(/\D/g, "");
+            return (p1 === p2 || (norm1 && norm2 && norm1 === norm2)) && app.status === 'confirmed';
+          }).reduce((sum, app) => sum + Number(app.price || 0), 0);
+
+          return spentB - spentA;
         });
         break;
-      case "Appointments":
+      }
+      case "Appointments": {
+        const appointments = useAppointmentsStore.getState().allDataForAnalytics || [];
         sortedData = [...data].sort((a, b) => {
-          return (b.appointments?.length || 0) - (a.appointments?.length || 0);
+          const countA = appointments.filter(app => {
+            const p1 = String(app.number || "").trim();
+            const p2 = String(a.number || "").trim();
+            const norm1 = p1.replace(/\D/g, "");
+            const norm2 = p2.replace(/\D/g, "");
+            return p1 === p2 || (norm1 && norm2 && norm1 === norm2);
+          }).length;
+
+          const countB = appointments.filter(app => {
+            const p1 = String(app.number || "").trim();
+            const p2 = String(b.number || "").trim();
+            const norm1 = p1.replace(/\D/g, "");
+            const norm2 = p2.replace(/\D/g, "");
+            return p1 === p2 || (norm1 && norm2 && norm1 === norm2);
+          }).length;
+
+          return countB - countA;
         });
         break;
+      }
       case "Last Visit":
       case "Last Vist":
         sortedData = [...data].sort((a, b) => {
@@ -102,9 +139,14 @@ const useClientsStore = create((set, get) => ({
 
   fetchClientByNumber: (number, appointments) => {
     if (!Array.isArray(appointments)) return [];
-    return appointments.filter((appointment) => 
-      String(appointment.number || "").trim() === String(number || "").trim()
-    );
+    return appointments.filter((appointment) => {
+      const p1 = String(appointment.number || "").trim();
+      const p2 = String(number || "").trim();
+      if (p1 === p2) return true;
+      const norm1 = p1.replace(/\D/g, "");
+      const norm2 = p2.replace(/\D/g, "");
+      return norm1 && norm2 && norm1 === norm2;
+    });
   },
   fetchClientbyNum: (number, appointments) => {
     return get().fetchClientByNumber(number, appointments);
