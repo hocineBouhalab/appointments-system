@@ -14,6 +14,9 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
+import { db } from "../../firebase";
+import { collection, addDoc } from "firebase/firestore";
+import { APP_CONFIG } from "../../config";
 
 const Service = () => {
   const { t, i18n } = useTranslation();
@@ -87,6 +90,92 @@ const Service = () => {
     return [...all, ...mapped];
   }, [category, t]);
 
+  const handleExport = () => {
+    if (!APP_CONFIG.ENABLE_TEMPLATE_TRANSFER) return;
+    if (!user?.uid) {
+      alert("You must be logged in to export.");
+      return;
+    }
+    const dataToCopy = {
+      categories: category.map(c => ({ categoryName: c.categoryName, color: c.color || "#3b82f6" })),
+      services: services.map(s => ({
+        name: s.name || "",
+        name_ar: s.name_ar || "",
+        category: s.category || "",
+        price: s.price || 0,
+        description: s.description || "",
+        description_ar: s.description_ar || "",
+        isActive: s.isActive !== undefined ? s.isActive : true,
+        duration: s.duration || 30,
+        capacity: s.capacity || 1,
+        allowParallel: s.allowParallel || false,
+        hasRest: s.hasRest || false,
+        restDuration: s.restDuration || 0,
+        hasFixedSlots: s.hasFixedSlots || false,
+        fixedSlots: s.fixedSlots || null,
+        note: s.note || "",
+      }))
+    };
+    localStorage.setItem("copied_services_data", JSON.stringify(dataToCopy));
+    alert("Export successful! The services from this account have been copied to cache. Please log out, log in to the destination account, and click Import.");
+  };
+
+  const handleImport = async () => {
+    if (!APP_CONFIG.ENABLE_TEMPLATE_TRANSFER) return;
+    if (!user?.uid) {
+      alert("You must be logged in to import.");
+      return;
+    }
+    const savedData = localStorage.getItem("copied_services_data");
+    if (!savedData) {
+      alert("No copied data found in local storage. Please log in to the source account and copy first.");
+      return;
+    }
+    const data = JSON.parse(savedData);
+    const date = new Date().toISOString();
+
+    try {
+      const catCollection = collection(db, "category");
+      const srvCollection = collection(db, "services");
+
+      // 1. Upload Categories
+      for (const cat of data.categories) {
+        const catExists = category.some(c => c.categoryName === cat.categoryName);
+        if (!catExists) {
+          await addDoc(catCollection, {
+            ...cat,
+            createdAt: date,
+            uid: user.uid,
+          });
+        }
+      }
+
+      // 2. Upload Services
+      let count = 0;
+      for (const srv of data.services) {
+        const srvExists = services.some(s => s.name_ar === srv.name_ar && s.category === srv.category);
+        if (!srvExists) {
+          await addDoc(srvCollection, {
+            ...srv,
+            lastUse: "",
+            totalBookingCount: 0,
+            totalBookingPrice: 0,
+            createdAt: date,
+            uid: user.uid,
+          });
+          count++;
+        }
+      }
+
+      localStorage.removeItem("copied_services_data");
+      alert(`Import complete! ${count} services imported successfully.`);
+      window.location.reload();
+    } catch (err) {
+      console.error(err);
+      alert("Error: " + err.message);
+    }
+  };
+
   return (
     <>
       <div className="service section">
@@ -95,13 +184,31 @@ const Service = () => {
             <h1>{t('services.title')}</h1>
             <p>{t('services.subtitle')}</p>
           </div>
-          <button
-            onClick={() => toggleModul()}
-            className="service-add-btn flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0 cursor-pointer"
-          >
-            <IoIosAdd className="icn-add" />
-            <span className="lg:inline">{t('services.addService')}</span>
-          </button>
+          <div className="flex gap-2">
+            {APP_CONFIG.ENABLE_TEMPLATE_TRANSFER && user?.uid && (
+              <button
+                onClick={handleExport}
+                className="service-add-btn flex items-center justify-center w-auto px-4 cursor-pointer bg-amber-600 hover:bg-amber-700 text-white"
+              >
+                <span className="lg:inline">Export Services</span>
+              </button>
+            )}
+            {APP_CONFIG.ENABLE_TEMPLATE_TRANSFER && user?.uid && localStorage.getItem("copied_services_data") && (
+              <button
+                onClick={handleImport}
+                className="service-add-btn flex items-center justify-center w-auto px-4 cursor-pointer bg-green-600 hover:bg-green-700 text-white"
+              >
+                <span className="lg:inline">Import Services</span>
+              </button>
+            )}
+            <button
+              onClick={() => toggleModul()}
+              className="service-add-btn flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0 cursor-pointer"
+            >
+              <IoIosAdd className="icn-add" />
+              <span className="lg:inline">{t('services.addService')}</span>
+            </button>
+          </div>
         </div>
         <div className="service-carts">
           <div

@@ -19,7 +19,6 @@ const Modul = () => {
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
   const serviceFiltred = services.filter((sr) => sr.isActive === true);
-  const data = useAppointmentsStore((state) => state.Appointments);
 
   const user = useAuthStore((state) => state.user);
 
@@ -363,7 +362,9 @@ const Modul = () => {
                   {t('modal.phone')}
                 </label>
                 <input
-                  type="number"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition text-sm"
                   placeholder={t('modal.phonePlaceholder')}
                   required

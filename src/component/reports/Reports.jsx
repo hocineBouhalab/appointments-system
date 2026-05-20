@@ -21,6 +21,7 @@ import { getCurrencySymbol, formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import { generateBusinessReport } from "../../services/pdfService";
 import useServiceStore from "../../store/serviceStore";
+import { parseLocalDate } from "../../services/timeUtils";
 
 const Reports = () => {
   const { t, i18n } = useTranslation();
@@ -161,6 +162,13 @@ const Reports = () => {
   }, [data, user?.uid, userData, calcGrowth, calcAppointmentsGrowth, calcAvgGrowth]);
 
   const handleExportPdf = async () => {
+    // Open window synchronously on click to avoid pop-up blocker
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert(t('reports.popupBlocked') || "Please allow popups to export PDF");
+      return;
+    }
+
     setIsGeneratingPdf(true);
     try {
       const now = new Date();
@@ -169,7 +177,7 @@ const Reports = () => {
 
       // 1. Filter data for the current month only
       const currentMonthData = data.filter(app => {
-        const d = new Date(app.date);
+        const d = parseLocalDate(app.date);
         return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
       });
 
@@ -208,8 +216,8 @@ const Reports = () => {
         const dayRevenue = currentMonthData
           .filter(app => {
              // Handle both full ISO strings and YYYY-MM-DD
-             const d = new Date(app.date);
-             const appDateStr = d.toISOString().split('T')[0];
+             const d = parseLocalDate(app.date);
+             const appDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
              return appDateStr === dateStr && app.status === 'confirmed';
           })
           .reduce((sum, app) => sum + Number(app.price || 0), 0);
@@ -226,6 +234,7 @@ const Reports = () => {
         .reduce((sum, app) => sum + Number(app.price || 0), 0);
 
       await generateBusinessReport({
+        printWindow,
         totalRevenue: currentMonthTotalRevenue,
         totalAppointments: currentMonthData.length,
         totalClients: [...new Set(currentMonthData.map(app => app.clientId))].length,
@@ -250,6 +259,7 @@ const Reports = () => {
       });
     } catch (err) {
       console.error("PDF generation error:", err);
+      printWindow.close();
     } finally {
       setIsGeneratingPdf(false);
     }

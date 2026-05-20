@@ -1,6 +1,7 @@
 import { formatMoney } from "./currencyUtils";
 
 export const generateBusinessReport = async ({
+  printWindow,
   totalRevenue,
   totalAppointments,
   totalClients,
@@ -22,8 +23,6 @@ export const generateBusinessReport = async ({
 }) => {
   const isRtl = lang?.startsWith('ar');
   const dir = isRtl ? 'rtl' : 'ltr';
-
-  const printWindow = window.open('', '_blank');
 
   if (!printWindow) {
     alert(t('reports.popupBlocked') || "Please allow popups to export PDF");

@@ -3,10 +3,38 @@ import ReactDOM from "react-dom";
 import { X, Users, Briefcase } from "lucide-react";
 import useWorkersStore from "../../store/workersStore";
 import useServiceStore from "../../store/serviceStore";
-import useAuthStore from "../../store/useAuthStore";
 import { useTranslation } from "react-i18next";
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DEFAULT_WORKER = {
+  name: "",
+  name_en: "",
+  phone: "",
+  specializations: [],
+  isActive: true,
+  workingDays: {
+    Monday: true,
+    Tuesday: true,
+    Wednesday: true,
+    Thursday: true,
+    Friday: false,
+    Saturday: true,
+    Sunday: false,
+  },
+};
+
+const buildInitialWorker = (editingWorker) => {
+  if (!editingWorker) return DEFAULT_WORKER;
+
+  return {
+    name: editingWorker.name || "",
+    name_en: editingWorker.name_en || "",
+    phone: editingWorker.phone || "",
+    specializations: editingWorker.specializations || [],
+    isActive: editingWorker.isActive ?? true,
+    workingDays: editingWorker.workingDays || DEFAULT_WORKER.workingDays,
+  };
+};
 
 const WorkerModal = () => {
   const { t, i18n } = useTranslation();
@@ -15,48 +43,16 @@ const WorkerModal = () => {
   const editingWorker = useWorkersStore((state) => state.editingWorker);
   const setEditingWorker = useWorkersStore((state) => state.setEditingWorker);
   const updateWorker = useWorkersStore((state) => state.updateWorker);
-  const user = useAuthStore((state) => state.user);
 
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
   const activeServices = services.filter((s) => s.isActive === true);
 
-  const [worker, setWorker] = useState({
-    name: "",
-    name_en: "",
-    phone: "",
-    specializations: [],
-    isActive: true,
-    workingDays: {
-      Monday: true,
-      Tuesday: true,
-      Wednesday: true,
-      Thursday: true,
-      Friday: false,
-      Saturday: true,
-      Sunday: false,
-    },
-  });
+  const [worker, setWorker] = useState(() => buildInitialWorker(editingWorker));
 
   useEffect(() => {
     fetchService();
   }, [fetchService]);
-
-  useEffect(() => {
-    if (editingWorker) {
-      setWorker({
-        name: editingWorker.name || "",
-        name_en: editingWorker.name_en || "",
-        phone: editingWorker.phone || "",
-        specializations: editingWorker.specializations || [],
-        isActive: editingWorker.isActive ?? true,
-        workingDays: editingWorker.workingDays || {
-          Monday: true, Tuesday: true, Wednesday: true, Thursday: true,
-          Friday: false, Saturday: true, Sunday: false,
-        },
-      });
-    }
-  }, [editingWorker]);
 
   const handleClose = () => {
     setEditingWorker(null);
@@ -153,7 +149,9 @@ const WorkerModal = () => {
               <span className="text-[10px] font-normal text-gray-400">({t('modal.optional')})</span>
             </label>
             <input
-              type="number"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
               placeholder="966xxxxxxxxx"
               className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-600 outline-none text-slate-800"
               value={worker.phone}

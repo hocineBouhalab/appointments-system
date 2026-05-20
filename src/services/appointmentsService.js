@@ -15,7 +15,6 @@ import {
   increment,
 } from "firebase/firestore";
 import useNotificationsStore from "../store/notificationsStore";
-import { validateName, validatePrice, validateDate, validateTime } from "./validationUtils";
 import { buildPublicSlotData, publicSlotsService } from "./publicSlotsService";
 
 export const appointmentsService = {
@@ -196,10 +195,10 @@ export const appointmentsService = {
         // Get day capacities
         const servicesCollection = collection(db, "services");
         const servicesSnapshot = await getDocs(query(servicesCollection, where("uid", "==", uid)));
-        const allServices = servicesSnapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        const providerServices = servicesSnapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         
         const dayCapacities = {};
-        allServices.forEach(srv => {
+        providerServices.forEach(srv => {
           if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
             dayCapacities[srv.id] = srv.capacityByDay[dayName];
           } else {

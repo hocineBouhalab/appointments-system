@@ -9,6 +9,37 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import { getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 
+const DEFAULT_SERVICE = {
+  name: "",
+  name_ar: "",
+  category: "",
+  price: "",
+  description: "",
+  description_ar: "",
+  isActive: false,
+  lastUse: "",
+  totalBookingCount: 0,
+  totalBookingPrice: 0,
+  color: "#3b82f6",
+  duration: 30,
+  capacity: 1,
+  capacityByDay: null,
+  allowParallel: false,
+  hasRest: false,
+  restDuration: 0,
+  hasFixedSlots: false,
+  fixedSlots: null,
+  note: "",
+};
+
+const buildInitialService = (editingService) => {
+  if (!editingService) return DEFAULT_SERVICE;
+  return {
+    ...DEFAULT_SERVICE,
+    ...editingService,
+  };
+};
+
 const ServiceModal = () => {
   const { t, i18n } = useTranslation();
   const ToggleService = useServiceStore((state) => state.ToggleService);
@@ -27,31 +58,10 @@ const ServiceModal = () => {
     minute: "2-digit",
   });
 
-  const [service, setService] = useState({
-    name: "",
-    name_ar: "",
-    category: "",
-    price: "",
-    description: "",
-    description_ar: "",
-    isActive: false,
-    lastUse: "",
-    totalBookingCount: 0,
-    totalBookingPrice: 0,
-    color: "#3b82f6",
-    duration: 30, // Default duration in minutes
-    capacity: 1, // Default capacity
-    capacityByDay: null,
-    allowParallel: false,
-    hasRest: false,
-    restDuration: 0,
-    hasFixedSlots: false,
-    fixedSlots: null,
-    note: "",
-  });
+  const [service, setService] = useState(() => buildInitialService(editingService));
 
-  const [showNoteInput, setShowNoteInput] = useState(false);
-  const [advancedCapacity, setAdvancedCapacity] = useState(false);
+  const [showNoteInput, setShowNoteInput] = useState(() => Boolean(editingService?.note));
+  const [advancedCapacity, setAdvancedCapacity] = useState(() => Boolean(editingService?.capacityByDay));
 
   const [categoryModul, setCategoryModul] = useState(false);
   const [addCategory, setAddCategory] = useState({
@@ -71,47 +81,6 @@ const ServiceModal = () => {
 
     setCategoryModul(false);
   };
-
-  useEffect(() => {
-    if (editingService) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setService({
-        ...editingService
-      });
-      if (editingService.capacityByDay) {
-        setAdvancedCapacity(true);
-      } else {
-        setAdvancedCapacity(false);
-      }
-      // Show note input if editing a service that already has a note
-      setShowNoteInput(!!editingService.note);
-    } else {
-      setService({
-        name: "",
-        name_ar: "",
-        category: "",
-        price: "",
-        description: "",
-        description_ar: "",
-        isActive: false,
-        lastUse: "",
-        totalBookingCount: 0,
-        totalBookingPrice: 0,
-        color: "#3b82f6",
-        duration: 30,
-        capacity: 1,
-        capacityByDay: null,
-        allowParallel: false,
-        hasRest: false,
-        restDuration: 0,
-        hasFixedSlots: false,
-        fixedSlots: null,
-        note: "",
-      });
-      setAdvancedCapacity(false);
-      setShowNoteInput(false);
-    }
-  }, [editingService]);
 
   const handleClose = () => {
     setEditingService(null);

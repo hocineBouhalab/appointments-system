@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { analyticsService } from "../services/analyticsService";
 import useUiStore from "./uiStore";
+import { parseLocalDate } from "../services/timeUtils";
 
 const useAnalyticsStore = create((set, get) => ({
   total: 0,
@@ -43,7 +44,7 @@ const useAnalyticsStore = create((set, get) => ({
   chartReport: (month, appointments) => {
     const currentYear = new Date().getFullYear();
     const filtreMonth = appointments.filter((app) => {
-      const date = new Date(app.date);
+      const date = parseLocalDate(app.date);
       return (
         date.getMonth() === month &&
         currentYear === date.getFullYear() &&
@@ -178,8 +179,8 @@ const useAnalyticsStore = create((set, get) => ({
 
     const filtredData = appointments.filter((app) => {
       return (
-        new Date(app.date).getMonth() === month &&
-        new Date(app.date).getFullYear() === year
+        parseLocalDate(app.date).getMonth() === month &&
+        parseLocalDate(app.date).getFullYear() === year
       );
     });
     try {
@@ -222,8 +223,8 @@ const useAnalyticsStore = create((set, get) => ({
 
     const filtredApp = appointments.filter((app) => {
       return (
-        new Date(app.date).getMonth() === month &&
-        new Date(app.date).getFullYear() === year &&
+        parseLocalDate(app.date).getMonth() === month &&
+        parseLocalDate(app.date).getFullYear() === year &&
         app.status === "confirmed"
       );
     });
@@ -264,7 +265,7 @@ const useAnalyticsStore = create((set, get) => ({
     // ✅ إيرادات الشهر الحالي (المواعيد المؤكدة فقط)
     const currentRevenue = appointments
       .filter((app) => {
-        const appDate = new Date(app.date);
+        const appDate = parseLocalDate(app.date);
         return (
           appDate.getMonth() === currentMonth &&
           appDate.getFullYear() === currentYear &&
@@ -276,7 +277,7 @@ const useAnalyticsStore = create((set, get) => ({
     // إيرادات الشهر السابق
     const previousRevenue = appointments
       .filter((app) => {
-        const appDate = new Date(app.date);
+        const appDate = parseLocalDate(app.date);
         return (
           appDate.getMonth() === previousMonth &&
           appDate.getFullYear() === previousYear &&
@@ -306,13 +307,13 @@ const useAnalyticsStore = create((set, get) => ({
 
     // ✅ عدد مواعيد الشهر الحالي
     const currentCount = appointments.filter((app) => {
-      const appDate = new Date(app.date);
+      const appDate = parseLocalDate(app.date);
       return appDate.getMonth() === currentMonth && appDate.getFullYear() === currentYear;
     }).length;
 
     // عدد مواعيد الشهر السابق
     const previousCount = appointments.filter((app) => {
-      const appDate = new Date(app.date);
+      const appDate = parseLocalDate(app.date);
       return appDate.getMonth() === previousMonth && appDate.getFullYear() === previousYear;
     }).length;
 
@@ -368,7 +369,7 @@ const useAnalyticsStore = create((set, get) => ({
 
     // ✅ متوسط سعر الشهر الحالي (المؤكدة فقط)
     const currentConfirmed = appointments.filter((app) => {
-      const appDate = new Date(app.date);
+      const appDate = parseLocalDate(app.date);
       return (
         appDate.getMonth() === currentMonth &&
         appDate.getFullYear() === currentYear &&
@@ -380,7 +381,7 @@ const useAnalyticsStore = create((set, get) => ({
 
     // متوسط سعر الشهر السابق
     const previousConfirmed = appointments.filter((app) => {
-      const appDate = new Date(app.date);
+      const appDate = parseLocalDate(app.date);
       return (
         appDate.getMonth() === previousMonth &&
         appDate.getFullYear() === previousYear &&

@@ -3,6 +3,7 @@ import { appointmentsService } from "../services/appointmentsService";
 import { clientsService } from "../services/clientsService";
 import { serviceOfService } from "../services/serviceOfService";
 import useUiStore from "./uiStore";
+import { parseLocalDate } from "../services/timeUtils";
 
 const useAppointmentsStore = create((set, get) => ({
   Appointments: [],
@@ -204,7 +205,7 @@ const useAppointmentsStore = create((set, get) => ({
     (EndOfW.setDate(StartOfW.getDate() + 6), EndOfW.setHours(23, 59, 59, 999));
     return days.map((day, index) => {
       const daysApp = all.filter((app) => {
-        const appDate = new Date(app.date);
+        const appDate = parseLocalDate(app.date);
         return (
           appDate.getDay() === index && appDate >= StartOfW && appDate <= EndOfW
         );

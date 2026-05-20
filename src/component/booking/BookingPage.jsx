@@ -258,7 +258,6 @@ const BookingPage = () => {
     : [];
 
   const dateStep = 2;
-  const workerStep = hasWorkers ? 3 : -1;
   const detailsStep = hasWorkers ? 4 : 3;
   const totalSteps = hasWorkers ? 4 : 3;
   const hasAvailableWorkersForAllServices = true; // Always allow proceeding to Step 4 if Step 3 is reached
@@ -486,7 +485,7 @@ const BookingPage = () => {
                       </h4>
                       <div className="grid grid-cols-2 gap-2">
                         {/* Any Available Option - Always shown to allow booking based on service capacity */}
-                        {(true) && (
+                        {(
                           <button
                             type="button"
                             onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: null }))}
@@ -643,7 +642,9 @@ const BookingPage = () => {
                   <div className="relative">
                     <LuPhone className="absolute top-1/2 -translate-y-1/2 start-3 text-slate-400" size={18} />
                     <input
-                      type="number"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
                       required
                       className="w-full p-3 ps-10 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                       placeholder={t('modal.phonePlaceholder', '966xxxxxxxxx')}

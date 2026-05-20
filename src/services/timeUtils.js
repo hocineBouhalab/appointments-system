@@ -1,3 +1,18 @@
+export const parseLocalDate = (dateVal) => {
+  if (!dateVal) return new Date();
+  if (dateVal instanceof Date) return new Date(dateVal);
+  if (typeof dateVal === 'string') {
+    if (dateVal.includes('-')) {
+      const parts = dateVal.split('T')[0].split('-').map(Number);
+      if (parts.length === 3) {
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+    }
+    return new Date(dateVal);
+  }
+  return new Date(dateVal);
+};
+
 /**
  * Generates available time slots based on business hours, holidays, existing appointments,
  * capacity, service duration, and interval settings.
@@ -25,13 +40,7 @@ export const getAvailableSlots = (
   if (!date || !workingHours) return [];
 
   // Clone date and reset time to zero to avoid local day shifts or previous time residues
-  let d;
-  if (typeof date === 'string') {
-    const [year, month, day] = date.split('-').map(Number);
-    d = new Date(year, month - 1, day);
-  } else {
-    d = new Date(date);
-  }
+  const d = parseLocalDate(date);
   d.setHours(0, 0, 0, 0);
 
   const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
@@ -92,7 +101,7 @@ export const getAvailableSlots = (
 
     // Check capacity for every minute of the service duration (checking in 5-min steps for efficiency)
     for (let t = new Date(slotStart); t < slotEnd; t.setMinutes(t.getMinutes() + 5)) {
-      const timeStr = t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const timeStr = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
       if (countConcurrent(timeStr) >= capacity) return false;
     }
 
@@ -106,7 +115,7 @@ export const getAvailableSlots = (
 
   while (current < endTime) {
     if (current > now) {
-      const timeStr = current.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const timeStr = `${String(current.getHours()).padStart(2, '0')}:${String(current.getMinutes()).padStart(2, '0')}`;
 
       if (canFitService(timeStr, serviceDuration)) {
         slots.push(timeStr);
@@ -257,13 +266,7 @@ export const getAvailableSlotsForMultiService = (
   void totalCapacity;
   void workers;
 
-  let d;
-  if (typeof date === 'string') {
-    const [year, month, day] = date.split('-').map(Number);
-    d = new Date(year, month - 1, day);
-  } else {
-    d = new Date(date);
-  }
+  const d = parseLocalDate(date);
   d.setHours(0, 0, 0, 0);
 
   const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });

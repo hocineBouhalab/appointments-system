@@ -54,18 +54,12 @@ const usePublicBookingStore = create((set) => ({
       
       const dayCapacities = {};
       selectedServices.forEach(srv => {
-        console.log(`📦 Processing service: ${srv.id} (${srv.name}) - capacity: ${srv.capacity}, capacityByDay:`, srv.capacityByDay);
         if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
           dayCapacities[srv.id] = srv.capacityByDay[dayName];
-          console.log(`  ✅ Using capacityByDay[${dayName}] = ${dayCapacities[srv.id]}`);
         } else {
           dayCapacities[srv.id] = srv.capacity ?? 1;
-          console.log(`  ✅ Using default capacity = ${dayCapacities[srv.id]}`);
         }
       });
-
-      console.log("📦 FINAL dayCapacities:", dayCapacities);
-      console.log("📦 FINAL selectedServices:", selectedServices.map(s => ({ id: s.id, name: s.name })));
 
       // 3. Re-calculate available slots using the latest data and multi-service logic
       const { getAvailableSlotsForMultiService } = await import("../services/timeUtils");
@@ -100,7 +94,7 @@ const usePublicBookingStore = create((set) => ({
         try {
           await clientsService.updateClientWithAppointment(
             appointmentData,
-            { uid, displayName: "Public Client" },
+            { uid, displayName: "Public Link" },
             new Date().toISOString()
           );
         } catch (clientErr) {

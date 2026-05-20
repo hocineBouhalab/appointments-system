@@ -128,7 +128,6 @@ export const publicBookingService = {
         id: doc.id,
         ...doc.data(),
       }));
-      console.log("🟢 FETCHED SERVICES:", services.map(s => ({ id: s.id, name: s.name, capacity: s.capacity, capacityByDay: s.capacityByDay })));
       return services;
     } catch (err) {
       console.error("Failed to fetch public services:", err);
@@ -333,15 +332,6 @@ export const publicBookingService = {
           });
         });
 
-        console.log("🔵 DEBUG createAppointment:", {
-          dayCapacities,
-          appointmentData: { date: appointmentData.date, time: appointmentData.time, serviceId: appointmentData.serviceId, services: appointmentData.services?.map(s => ({ id: s.id, name: s.name })) }
-        });
-
-        console.log("🟠 sequenceTimeline:", sequenceTimeline.map(t => ({ id: t.id, start: t.start.toLocaleTimeString(), end: t.end.toLocaleTimeString() })));
-        console.log("🟠 serviceBusyWindows keys:", Object.keys(serviceBusyWindows));
-        console.log("🟠 dayCapacities keys:", Object.keys(dayCapacities));
-
         const totalDuration = appointmentData.services && appointmentData.services.length > 0
           ? calculateTotalDuration(appointmentData.services)
           : Number(appointmentData.duration || 30);
@@ -369,17 +359,6 @@ export const publicBookingService = {
             const busy = serviceBusyWindows[srvId] || [];
             const existingCount = busy.filter((b) => currentTime >= b.start && currentTime < b.end).length;
             const cap = Number(dayCapacities[srvId]);
-            console.log("🔴 CAPACITY CHECK:", {
-              time: currentTime.toLocaleTimeString(),
-              serviceId: srvId,
-              existingCount,
-              required,
-              capacityLimit: cap,
-              capacityLimitType: typeof cap,
-              dayCapacitiesForThisId: dayCapacities[srvId],
-              threshold: existingCount + required,
-              willBlock: existingCount + required > cap
-            });
             if (existingCount + required > cap) {
               throw new Error("CAPACITY_CONFLICT");
             }

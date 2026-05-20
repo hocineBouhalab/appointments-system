@@ -131,7 +131,7 @@ const InfoSection = () => {
         unsubTotalRevenu && unsubTotalRevenu();
       };
     }
-  }, [user?.uid, showConfirm, t]);
+  }, [user?.uid, fetchClient, totalRevenu, trigger, showConfirm, t]);
 
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);
