@@ -4,6 +4,7 @@ import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote } from "react-icons/lu";
+import { IoLogoWhatsapp, IoLogoInstagram, IoLogoTiktok } from "react-icons/io5";
 import "./booking.css";
 import { getAvailableSlotsForMultiService, calculateTotalDuration, getServiceTimeline, padTime } from "../../services/timeUtils";
 
@@ -726,6 +727,46 @@ const BookingPage = () => {
           </div>
         </div>
       )}
+
+      {/* Floating Social Media Buttons */}
+      {providerInfo?.socialMedia?.enabled && (
+        <div className="fixed bottom-6 start-6 z-[100] flex flex-col gap-3 animate-in slide-in-from-bottom-10 fade-in duration-500">
+          {providerInfo.socialMedia.whatsapp?.enabled && providerInfo.socialMedia.whatsapp?.value && (
+            <a
+              href={`https://wa.me/${providerInfo.socialMedia.whatsapp.value.replace(/\D/g, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-12 h-12 md:w-14 md:h-14 bg-green-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-green-500/30 hover:-translate-y-1 hover:scale-110 transition-transform"
+              aria-label="WhatsApp"
+            >
+              <IoLogoWhatsapp size={26} />
+            </a>
+          )}
+          {providerInfo.socialMedia.instagram?.enabled && providerInfo.socialMedia.instagram?.value && (
+            <a
+              href={providerInfo.socialMedia.instagram.value.startsWith('http') ? providerInfo.socialMedia.instagram.value : `https://instagram.com/${providerInfo.socialMedia.instagram.value}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-12 h-12 md:w-14 md:h-14 bg-gradient-to-tr from-amber-500 via-pink-500 to-fuchsia-600 text-white rounded-full flex items-center justify-center shadow-lg shadow-pink-500/30 hover:-translate-y-1 hover:scale-110 transition-transform"
+              aria-label="Instagram"
+            >
+              <IoLogoInstagram size={26} />
+            </a>
+          )}
+          {providerInfo.socialMedia.tiktok?.enabled && providerInfo.socialMedia.tiktok?.value && (
+            <a
+              href={providerInfo.socialMedia.tiktok.value.startsWith('http') ? providerInfo.socialMedia.tiktok.value : `https://tiktok.com/@${providerInfo.socialMedia.tiktok.value.replace('@', '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-12 h-12 md:w-14 md:h-14 bg-slate-900 text-white rounded-full flex items-center justify-center shadow-lg shadow-slate-900/30 hover:-translate-y-1 hover:scale-110 transition-transform"
+              aria-label="TikTok"
+            >
+              <IoLogoTiktok size={26} />
+            </a>
+          )}
+        </div>
+      )}
+
     </div>
   );
 };

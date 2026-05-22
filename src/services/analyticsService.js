@@ -241,4 +241,16 @@ export const analyticsService = {
       // Update photo error handled
     }
   },
+
+  updateUserSocialMedia: async (uid, socialMediaData) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, uid);
+      await updateDoc(docRef, {
+        socialMedia: socialMediaData,
+      });
+    } catch (err) {
+      console.error("Failed to update social media", err);
+    }
+  },
 };

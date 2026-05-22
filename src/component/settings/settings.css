@@ -298,6 +298,22 @@
   overflow: visible;
 }
 
+/* ── Social Media Card (overflow fix for dropdowns) ── */
+.social-media-card,
+.social-media-card .profile-card-head {
+  overflow: visible !important;
+}
+
+.social-media-card .profile-card-head::after {
+  display: none;
+}
+
+.social-media-toggle {
+  width: 140px;
+  min-width: 140px;
+  flex-shrink: 0;
+}
+
 /* ── Business / Holiday Section Icons ── */
 .mt-8 {
   margin-top: 2rem;

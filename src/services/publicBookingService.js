@@ -105,6 +105,7 @@ export const publicBookingService = {
         capacity: userData.capacity ?? 1,
         useFixedInterval: userData.useFixedInterval ?? true,
         photoURL: userData.photoURL || "",
+        socialMedia: userData.socialMedia || null,
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);

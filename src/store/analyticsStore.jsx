@@ -409,6 +409,15 @@ const useAnalyticsStore = create((set, get) => ({
       useUiStore.getState().showToast("Failed to update profile photo.", "error");
     }
   },
+
+  updateUserSocialMedia: async (uid, socialMediaData) => {
+    try {
+      await analyticsService.updateUserSocialMedia(uid, socialMediaData);
+    } catch (err) {
+      console.error("failed to update social media in service", err);
+      useUiStore.getState().showToast("Failed to update social media.", "error");
+    }
+  },
 }));
 
 export default useAnalyticsStore;

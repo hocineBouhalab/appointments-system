@@ -24,6 +24,10 @@ import {
   IoRibbonOutline,
   IoPeopleOutline,
   IoStarOutline,
+  IoShareSocialOutline,
+  IoLogoWhatsapp,
+  IoLogoInstagram,
+  IoLogoTiktok,
 } from "react-icons/io5";
 import "./settings.css";
 import useAuthStore from "../../store/useAuthStore";
@@ -69,6 +73,7 @@ const Settings = () => {
   const updateHolidays = useAnalyticsStore((state) => state.updateHolidays);
   const updateSlotInterval = useAnalyticsStore((state) => state.updateSlotInterval);
   const updateUseFixedInterval = useAnalyticsStore((state) => state.updateUseFixedInterval);
+  const updateUserSocialMedia = useAnalyticsStore((state) => state.updateUserSocialMedia);
 
   const closeNotificationPanel = useNotificationsStore(
     (state) => state.closeNotificationPanel,
@@ -161,6 +166,15 @@ const Settings = () => {
   const [newHoliday, setNewHoliday] = useState("");
   const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
   const [useFixedInterval, setUseFixedInterval] = useState(user?.useFixedInterval ?? true);
+  
+  const [socialMedia, setSocialMedia] = useState(
+    user?.socialMedia || {
+      enabled: false,
+      whatsapp: { enabled: true, value: "" },
+      instagram: { enabled: true, value: "" },
+      tiktok: { enabled: true, value: "" }
+    }
+  );
 
 
   useEffect(() => {
@@ -168,6 +182,7 @@ const Settings = () => {
     if (user?.holidays) setHolidays(user.holidays);
     if (user?.slotInterval) setSlotInterval(user.slotInterval);
     if (user?.useFixedInterval !== undefined) setUseFixedInterval(user.useFixedInterval);
+    if (user?.socialMedia) setSocialMedia(user.socialMedia);
     if (user?.displayName) setEditFullName(user.displayName);
     if (user?.phone) setEditPhone(user.phone);
   }, [user]);
@@ -254,6 +269,34 @@ const Settings = () => {
       month: 'long',
       year: 'numeric'
     }).format(date);
+  };
+
+  const handleSocialMediaToggle = async (platform, value) => {
+    const updated = { ...socialMedia };
+    if (platform === 'enabled') {
+      updated.enabled = value === "on";
+    } else {
+      updated[platform] = { ...updated[platform], enabled: value === "on" };
+    }
+    setSocialMedia(updated);
+    if (uid?.uid) {
+      await updateUserSocialMedia(uid.uid, updated);
+      showToast(t('settings.socialMediaSaved', 'Social media updated successfully'), "success");
+    }
+  };
+
+  const handleSocialMediaValueChange = (platform, value) => {
+    setSocialMedia(prev => ({
+      ...prev,
+      [platform]: { ...prev[platform], value }
+    }));
+  };
+
+  const handleSocialMediaBlur = async () => {
+    if (uid?.uid) {
+      await updateUserSocialMedia(uid.uid, socialMedia);
+      showToast(t('settings.socialMediaSaved', 'Social media updated successfully'), "success");
+    }
   };
 
 
@@ -740,6 +783,127 @@ const Settings = () => {
 
 
           </div>
+        </div>
+
+        {/* Social Media & Contact Section */}
+        <div className="profile-card preference-card social-media-card mt-8">
+          <div className="profile-card-head">
+            <div className="profile-card-icon bg-pink-50">
+              <IoShareSocialOutline className="profile-icon text-pink-600" />
+            </div>
+            <div className="profile-card-text" style={{ flex: 1 }}>
+              <h1>{i18n.language?.startsWith('ar') ? 'التواصل وحسابات السوشيال ميديا' : 'Contact & Social Media'}</h1>
+              <h4>{i18n.language?.startsWith('ar') ? 'إدارة روابط التواصل في صفحة الحجز' : 'Manage social links on booking page'}</h4>
+            </div>
+            <div className="social-media-toggle">
+              <ProSelect
+                options={[
+                  { label: t('common.on'), value: "on" },
+                  { label: t('common.off'), value: "off" },
+                ]}
+                value={socialMedia.enabled ? "on" : "off"}
+                onChange={(val) => handleSocialMediaToggle('enabled', val)}
+              />
+            </div>
+          </div>
+
+          {socialMedia.enabled && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-100 pt-4 mt-4 animate-fade-in">
+              {/* WhatsApp */}
+              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative !overflow-visible">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0">
+                      <IoLogoWhatsapp size={18} />
+                    </div>
+                    <span className="font-bold text-slate-800 text-sm">{i18n.language?.startsWith('ar') ? 'واتساب' : 'WhatsApp'}</span>
+                  </div>
+                  <div className="shrink-0 z-20">
+                    <ProSelect
+                      options={[
+                        { label: t('common.on'), value: "on" },
+                        { label: t('common.off'), value: "off" },
+                      ]}
+                      value={socialMedia.whatsapp?.enabled ? "on" : "off"}
+                      onChange={(val) => handleSocialMediaToggle('whatsapp', val)}
+                    />
+                  </div>
+                </div>
+                <input
+                  type="tel"
+                  className="form-input w-full m-0 bg-white border-slate-200"
+                  placeholder={i18n.language?.startsWith('ar') ? 'مثال: 966500000000' : 'e.g. 966500000000'}
+                  value={socialMedia.whatsapp?.value || ""}
+                  onChange={(e) => handleSocialMediaValueChange('whatsapp', e.target.value)}
+                  onBlur={handleSocialMediaBlur}
+                  dir="ltr"
+                />
+              </div>
+
+              {/* Instagram */}
+              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative !overflow-visible">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-fuchsia-100 text-fuchsia-600 flex items-center justify-center shrink-0">
+                      <IoLogoInstagram size={18} />
+                    </div>
+                    <span className="font-bold text-slate-800 text-sm">{i18n.language?.startsWith('ar') ? 'إنستغرام' : 'Instagram'}</span>
+                  </div>
+                  <div className="shrink-0 z-20">
+                    <ProSelect
+                      options={[
+                        { label: t('common.on'), value: "on" },
+                        { label: t('common.off'), value: "off" },
+                      ]}
+                      value={socialMedia.instagram?.enabled ? "on" : "off"}
+                      onChange={(val) => handleSocialMediaToggle('instagram', val)}
+                    />
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  className="form-input w-full m-0 bg-white border-slate-200"
+                  placeholder={i18n.language?.startsWith('ar') ? 'رابط الحساب' : 'Profile URL'}
+                  value={socialMedia.instagram?.value || ""}
+                  onChange={(e) => handleSocialMediaValueChange('instagram', e.target.value)}
+                  onBlur={handleSocialMediaBlur}
+                  dir="ltr"
+                />
+              </div>
+
+              {/* TikTok */}
+              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative !overflow-visible">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center shrink-0">
+                      <IoLogoTiktok size={18} />
+                    </div>
+                    <span className="font-bold text-slate-800 text-sm">{i18n.language?.startsWith('ar') ? 'تيك توك' : 'TikTok'}</span>
+                  </div>
+                  <div className="shrink-0 z-20">
+                    <ProSelect
+                      options={[
+                        { label: t('common.on'), value: "on" },
+                        { label: t('common.off'), value: "off" },
+                      ]}
+                      value={socialMedia.tiktok?.enabled ? "on" : "off"}
+                      onChange={(val) => handleSocialMediaToggle('tiktok', val)}
+                    />
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  className="form-input w-full m-0 bg-white border-slate-200"
+                  placeholder={i18n.language?.startsWith('ar') ? 'رابط الحساب' : 'Profile URL'}
+                  value={socialMedia.tiktok?.value || ""}
+                  onChange={(e) => handleSocialMediaValueChange('tiktok', e.target.value)}
+                  onBlur={handleSocialMediaBlur}
+                  dir="ltr"
+                />
+              </div>
+
+            </div>
+          )}
         </div>
 
         {/* Business Hours Section */}

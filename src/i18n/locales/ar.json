@@ -319,7 +319,17 @@
     "changePhoto": "تغيير",
     "uploadPhoto": "تحميل",
     "profilePhoto": "صورة الملف الشخصي",
-    "photoHint": "JPG أو PNG أو WebP. الحد الأقصى 5 ميجابايت."
+    "photoHint": "JPG أو PNG أو WebP. الحد الأقصى 5 ميجابايت.",
+    "socialMediaTitle": "التواصل وحسابات السوشيال ميديا",
+    "socialMediaDesc": "إدارة روابط التواصل في صفحة الحجز",
+    "socialMediaSaved": "تم تحديث حسابات التواصل بنجاح",
+    "socialMediaFailed": "فشل في تحديث حسابات التواصل",
+    "whatsappLabel": "واتساب",
+    "whatsappPlaceholder": "مثال: 966500000000",
+    "instagramLabel": "إنستغرام",
+    "instagramPlaceholder": "رابط الحساب",
+    "tiktokLabel": "تيك توك",
+    "tiktokPlaceholder": "رابط الحساب"
   },
   "days": {
     "Sun": "الأحد",

@@ -320,7 +320,17 @@
     "changePhoto": "Change",
     "uploadPhoto": "Upload",
     "profilePhoto": "Profile Photo",
-    "photoHint": "JPG, PNG or WebP. Max 5MB."
+    "photoHint": "JPG, PNG or WebP. Max 5MB.",
+    "socialMediaTitle": "Contact & Social Media",
+    "socialMediaDesc": "Manage social links on booking page",
+    "socialMediaSaved": "Social media updated successfully",
+    "socialMediaFailed": "Failed to update social media",
+    "whatsappLabel": "WhatsApp",
+    "whatsappPlaceholder": "e.g. 966500000000",
+    "instagramLabel": "Instagram",
+    "instagramPlaceholder": "Profile URL",
+    "tiktokLabel": "TikTok",
+    "tiktokPlaceholder": "Profile URL"
   },
   "days": {
     "Sun": "Sun",
