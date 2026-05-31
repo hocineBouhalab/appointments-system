@@ -54,9 +54,10 @@ export const clientsService = {
     if (!querySnapshot.empty) {
       const clientDoc = querySnapshot.docs[0];
       const clientRef = doc(db, "clients", clientDoc.id);
+      const cleanInfo = JSON.parse(JSON.stringify(info, (key, value) => value === undefined ? null : value));
       await updateDoc(clientRef, {
         appointments: arrayUnion({
-          ...info,
+          ...cleanInfo,
           createdAt: now,
         }),
         totalSpent: increment(Number(info.price)),
@@ -71,9 +72,9 @@ export const clientsService = {
         joinedAt: now,
         lastVisit: now,
         totalSpent: Number(info.price || 0),
-        appointments: [{ ...info, createdAt: now }],
-        addedBy: user.displayName,
-        email: info.email,
+        appointments: [JSON.parse(JSON.stringify({ ...info, createdAt: now }, (key, value) => value === undefined ? null : value))],
+        addedBy: user.displayName || "System",
+        email: info.email || null,
       };
       await addDoc(clientCollection, clientsInfo);
       // return { type: "created", id: docRef.id, data: clientsInfo };
