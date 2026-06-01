@@ -156,6 +156,21 @@ const useServiceStore = create((set, get) => ({
       console.error("Store: failed to delete service", err);
     }
   },
+
+  reorderServices: async (orderedServices) => {
+    // Optimistic UI update
+    set({ services: orderedServices });
+    // Re-run filter so the UI updates immediately if there's a search/filter
+    const { categoryFilter, statusFilter, searchFilter } = get();
+    get().filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
+
+    // Persist to DB
+    try {
+      await serviceOfService.updateServicesOrder(orderedServices);
+    } catch (err) {
+      console.error("Store: failed to update services order", err);
+    }
+  },
 }));
 
 export default useServiceStore;

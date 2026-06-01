@@ -10,6 +10,7 @@ import {
   updateDoc,
   where,
   deleteDoc,
+  writeBatch,
 } from "firebase/firestore";
 import useNotificationsStore from "../store/notificationsStore";
 import useAuthStore from "../store/useAuthStore";
@@ -46,6 +47,7 @@ export const serviceOfService = {
           id: app.id,
           ...app.data(),
         }));
+        data.sort((a, b) => (a.order || 0) - (b.order || 0));
         Data(data);
       }, (error) => {
         console.error("Firestore error in fetchService:", error);
@@ -195,6 +197,21 @@ export const serviceOfService = {
       console.info("Service deleted successfully");
     } catch (err) {
       console.error("Failed to delete service:", err);
+      throw err;
+    }
+  },
+
+  updateServicesOrder: async (orderedServices) => {
+    try {
+      const batch = writeBatch(db);
+      orderedServices.forEach((service, index) => {
+        const docRef = doc(db, "services", service.id);
+        batch.update(docRef, { order: index });
+      });
+      await batch.commit();
+      console.info("Services order updated successfully");
+    } catch (err) {
+      console.error("Failed to update services order:", err);
       throw err;
     }
   },

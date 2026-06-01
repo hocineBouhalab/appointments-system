@@ -129,6 +129,7 @@ export const publicBookingService = {
         id: doc.id,
         ...doc.data(),
       }));
+      services.sort((a, b) => (a.order || 0) - (b.order || 0));
       return services;
     } catch (err) {
       console.error("Failed to fetch public services:", err);
