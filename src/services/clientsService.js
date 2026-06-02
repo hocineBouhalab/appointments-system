@@ -16,6 +16,28 @@ import {
 import { validateName, validatePhone, validateEmail } from "./validationUtils";
 
 export const clientsService = {
+  // Look up client by normalized phone number, return clientId or null
+  findClientByPhone: async (uid, phoneNumber) => {
+    try {
+      const normalizedNumber = String(phoneNumber || "").replace(/\D/g, "");
+      if (!normalizedNumber || normalizedNumber.length < 8) return null;
+      const clientCollection = collection(db, "clients");
+      const q = query(
+        clientCollection,
+        where("uid", "==", uid),
+        where("number", "==", normalizedNumber)
+      );
+      const snapshot = await getDocs(q);
+      if (!snapshot.empty) {
+        return snapshot.docs[0].id;
+      }
+      return null;
+    } catch (err) {
+      console.error("findClientByPhone error:", err);
+      return null;
+    }
+  },
+
   fetchClients: (uid, onData) => {
     const myCollection = collection(db, "clients");
     const q = query(myCollection, where("uid", "==", uid));
@@ -76,8 +98,8 @@ export const clientsService = {
         addedBy: user.displayName || "System",
         email: info.email || null,
       };
-      await addDoc(clientCollection, clientsInfo);
-      // return { type: "created", id: docRef.id, data: clientsInfo };
+      const docRef = await addDoc(clientCollection, clientsInfo);
+      return { type: "created", id: docRef.id };
     }
   },
 

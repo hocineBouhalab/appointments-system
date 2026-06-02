@@ -10,6 +10,43 @@ const usePublicBookingStore = create((set) => ({
   isLoading: false,
   error: null,
   isSuccess: false,
+  clientLoyaltyVisits: 0,
+  clientLoyaltyTier: null,
+  isCheckingLoyalty: false,
+
+  checkLoyaltyStatus: async (uid, phoneNumber) => {
+    if (!phoneNumber || phoneNumber.length < 8) {
+      set({ clientLoyaltyVisits: 0, clientLoyaltyTier: null });
+      return;
+    }
+    set({ isCheckingLoyalty: true });
+    try {
+      const visits = await publicBookingService.checkClientLoyalty(uid, phoneNumber);
+      
+      // Determine tier
+      let currentTier = null;
+      const providerInfo = usePublicBookingStore.getState().providerInfo;
+      if (providerInfo?.loyaltyProgram?.enabled && providerInfo.loyaltyProgram.tiers) {
+        // Sort tiers by requiredBookings descending
+        const sortedTiers = [...providerInfo.loyaltyProgram.tiers].sort((a, b) => b.requiredBookings - a.requiredBookings);
+        for (const tier of sortedTiers) {
+          if (visits >= tier.requiredBookings) {
+            currentTier = tier;
+            break;
+          }
+        }
+      }
+
+      set({ 
+        clientLoyaltyVisits: visits, 
+        clientLoyaltyTier: currentTier,
+        isCheckingLoyalty: false 
+      });
+    } catch (err) {
+      console.error(err);
+      set({ clientLoyaltyVisits: 0, clientLoyaltyTier: null, isCheckingLoyalty: false });
+    }
+  },
 
   fetchProviderData: async (uid) => {
     set({ isLoading: true, error: null });
@@ -86,17 +123,30 @@ const usePublicBookingStore = create((set) => ({
         return false;
       }
 
-      // 5. Time is still available, proceed to save
+      // 5. Time is still available — look up or prepare clientId
+      let existingClientId = null;
+      try {
+        existingClientId = await clientsService.findClientByPhone(uid, appointmentData.number);
+      } catch (e) {
+        console.warn("Client lookup failed, continuing without clientId:", e);
+      }
+      if (existingClientId) {
+        appointmentData.clientId = existingClientId;
+      }
+
+      // 6. Proceed to save
       const result = await publicBookingService.createAppointment(appointmentData, uid, dayCapacities, currentWorkers, allServices);
       
       if (result === true || result?.success === true) {
         // Update client record in clients page
         try {
-          await clientsService.updateClientWithAppointment(
+          const clientResult = await clientsService.updateClientWithAppointment(
             appointmentData,
             { uid, displayName: "Public Link" },
             new Date().toISOString()
           );
+          // If this was a new client, the clientId wasn't available before. 
+          // Future bookings will have it from findClientByPhone.
         } catch (clientErr) {
           console.warn("Failed to update client record, but booking was successful:", clientErr);
         }

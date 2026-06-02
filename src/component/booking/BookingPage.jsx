@@ -11,7 +11,7 @@ import { getAvailableSlotsForMultiService, calculateTotalDuration, getServiceTim
 const BookingPage = () => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, services, workers, bookedSlots, isLoading, error, isSuccess, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
+  const { providerInfo, services, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
   const [step, setStep] = useState(1);
   const [selectedServices, setSelectedServices] = useState([]);
@@ -20,6 +20,7 @@ const BookingPage = () => {
   const [selectedTime, setSelectedTime] = useState("");
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
+  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
   const [activeNote, setActiveNote] = useState(null);
   const [showNoteOverlay, setShowNoteOverlay] = useState(false);
 
@@ -93,6 +94,13 @@ const BookingPage = () => {
   }
 
   const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
+
+  const getFinalPrice = (srv) => {
+    const price = parseFloat(srv.price) || 0;
+    if (!clientLoyaltyTier) return price;
+    if (!clientLoyaltyTier.includedServiceIds.includes(srv.id)) return price;
+    return price - (price * (clientLoyaltyTier.discountPercentage / 100));
+  };
 
   const hasWorkers = workers && workers.length > 0;
 
@@ -267,11 +275,18 @@ const BookingPage = () => {
     setStep(step - 1);
   };
 
+  const handleVerifyPhone = async (e) => {
+    e.preventDefault();
+    if (!clientPhone || clientPhone.replace(/\D/g, '').length < 8) return;
+    await checkLoyaltyStatus(uid, clientPhone);
+    setIsPhoneVerified(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!clientName || !clientPhone || !selectedDate || !selectedTime || selectedServices.length === 0) return;
+    if (!clientName || !clientPhone || !selectedDate || !selectedTime || selectedServices.length === 0 || !isPhoneVerified) return;
 
-    const totalPrice = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
+    const totalPrice = selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
     const totalDuration = calculateTotalDuration(selectedServices);
 
     // Build worker info for each service
@@ -650,27 +665,94 @@ const BookingPage = () => {
                       className="w-full p-3 ps-10 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                       placeholder={t('modal.phonePlaceholder', '966xxxxxxxxx')}
                       value={clientPhone}
-                      onChange={(e) => setClientPhone(e.target.value)}
+                      onChange={(e) => {
+                        setClientPhone(e.target.value);
+                        if (isPhoneVerified) {
+                          setIsPhoneVerified(false);
+                          usePublicBookingStore.setState({ clientLoyaltyTier: null });
+                        }
+                      }}
                     />
                   </div>
+                  
+                  {console.log("Loyalty Debug:", { 
+                    isPhoneVerified, 
+                    hasTier: !!clientLoyaltyTier, 
+                    enabled: providerInfo?.loyaltyProgram?.enabled, 
+                    tiersLength: providerInfo?.loyaltyProgram?.tiers?.length,
+                    visits: clientLoyaltyVisits
+                  })}
+                  
+                  {isPhoneVerified && clientLoyaltyTier && (
+                    <div className="mt-3 p-3 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
+                      <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                        <LuCheck size={18} />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-amber-800 text-sm">{clientLoyaltyTier.name}</h4>
+                        <p className="text-xs text-amber-700 mt-0.5">
+                          {t('loyalty.discountApplied', { discount: clientLoyaltyTier.discountPercentage, tier: clientLoyaltyTier.name }).replace('{{discount}}', clientLoyaltyTier.discountPercentage).replace('{{tier}}', clientLoyaltyTier.name)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {isPhoneVerified && !clientLoyaltyTier && providerInfo?.loyaltyProgram?.enabled && providerInfo?.loyaltyProgram?.tiers?.length > 0 && (
+                    <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
+                      <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+                        <span className="font-black text-xs">{clientLoyaltyVisits || 0}</span>
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-slate-700 text-sm">
+                          {i18n.language?.startsWith('ar') ? 'لا توجد خصومات حالياً' : 'No discounts yet'}
+                        </h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {(() => {
+                            const lowestTier = providerInfo.loyaltyProgram.tiers.reduce((min, t) => t.requiredBookings < min.requiredBookings ? t : min, providerInfo.loyaltyProgram.tiers[0]);
+                            const remaining = Math.max(0, lowestTier.requiredBookings - (clientLoyaltyVisits || 0));
+                            if (i18n.language?.startsWith('ar')) {
+                              return `تحتاج إلى ${remaining} حجز إضافي للوصول إلى مستوى ${lowestTier.name} والاستفادة من الخصومات.`;
+                            }
+                            return `You need ${remaining} more bookings to reach the ${lowestTier.name} tier and get discounts.`;
+                          })()}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="summary-card bg-slate-50 p-4 rounded-xl border border-slate-100 mb-6">
                   <div className="mb-3">
                     <span className="text-xs text-slate-400 font-bold uppercase mb-2 block">{t('services.serviceName', 'Services')}:</span>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedServices.map((s, idx) => (
-                        <span key={idx} className="bg-white px-2 py-1 rounded border border-slate-200 text-xs font-bold text-slate-700">
-                          {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
-                        </span>
-                      ))}
+                    <div className="flex flex-col gap-2">
+                      {selectedServices.map((s, idx) => {
+                        const originalPrice = parseFloat(s.price) || 0;
+                        const finalPrice = getFinalPrice(s);
+                        const hasDiscount = finalPrice < originalPrice;
+                        
+                        return (
+                          <div key={idx} className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold text-slate-700 flex justify-between items-center">
+                            <span>{i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}</span>
+                            <div className="flex items-center gap-2">
+                              {hasDiscount && (
+                                <span className="text-xs text-slate-400 line-through">
+                                  {formatPrice(originalPrice)}
+                                </span>
+                              )}
+                              <span className={hasDiscount ? "text-amber-600" : ""}>
+                                {formatPrice(finalPrice)}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                  <p className="text-sm text-slate-500 flex justify-between pt-2 border-t border-slate-200">
-                    <span>{t('services.price', 'Total Price')}:</span>
-                    <span className="font-semibold text-blue-600 flex items-center gap-1.5">
-                      <span className="text-[10px] px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase">{providerInfo?.currency}</span>
-                      {formatPrice(selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0))}
+                  <p className="text-sm text-slate-500 flex justify-between pt-3 border-t border-slate-200 items-center">
+                    <span className="font-bold">{t('loyalty.finalPrice', 'Final Price')}:</span>
+                    <span className="font-black text-lg text-blue-600 flex items-center gap-1.5">
+                      <span className="text-[10px] px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase mt-1">{providerInfo?.currency}</span>
+                      {formatPrice(selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0))}
                     </span>
                   </p>
                 </div>
@@ -684,13 +766,32 @@ const BookingPage = () => {
                   >
                     {t('common.back', 'Back')}
                   </button>
-                  <button
-                    type="submit"
-                    disabled={isLoading || !clientName || !clientPhone}
-                    className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold flex justify-center items-center gap-2 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-200"
-                  >
-                    {isLoading ? <div className="spinner-small"></div> : t('common.submit', 'Confirm Booking')}
-                  </button>
+                  
+                  {!isPhoneVerified ? (
+                    <button
+                      type="button"
+                      onClick={handleVerifyPhone}
+                      disabled={isCheckingLoyalty || !clientPhone || clientPhone.replace(/\D/g, '').length < 8}
+                      className="w-2/3 bg-amber-500 text-white rounded-xl font-black text-[15px] hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                      {isCheckingLoyalty ? (
+                        <div className="spinner-small border-white"></div>
+                      ) : (
+                        <>
+                          <LuCheck size={20} />
+                          {t('loyalty.verifyPhone', 'Verify Phone')}
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={isLoading || !clientName || !clientPhone}
+                      className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold flex justify-center items-center gap-2 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-200"
+                    >
+                      {isLoading ? <div className="spinner-small"></div> : t('common.submit', 'Confirm Booking')}
+                    </button>
+                  )}
                 </div>
               </form>
             </div>

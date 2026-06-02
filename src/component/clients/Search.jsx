@@ -21,7 +21,8 @@ export default function ClientFilterBar() {
     { label: t('clients.sortOptions.lastVisit'), value: "Last Visit" },
     { label: t('clients.sortOptions.name'), value: "Name" },
     { label: t('clients.sortOptions.totalSpent'), value: "Total Spent" },
-    { label: t('clients.sortOptions.appointments'), value: "Appointments" }
+    { label: t('clients.sortOptions.appointments'), value: "Appointments" },
+    { label: t('clients.sortOptions.vip'), value: "VIP" }
   ];
 
   useEffect(() => {
@@ -43,20 +44,20 @@ export default function ClientFilterBar() {
       <div className="relative flex-1 min-w-[10px]">
         <Search
           size={18}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+          className="absolute start-4 top-1/2 -translate-y-1/2 text-gray-400"
         />
         <input
           type="text"
           placeholder={t('clients.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-11 pr-4 text-sm shadow-sm transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+          className="h-11 w-full rounded-xl border border-slate-300 bg-white ps-11 pe-10 text-sm shadow-sm transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="absolute end-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             aria-label="Clear search"
           >
             <X size={14} />

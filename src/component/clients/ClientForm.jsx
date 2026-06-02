@@ -14,10 +14,13 @@ import { Link } from "react-router-dom";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
+import useLoyaltyStore from "../../store/loyaltyStore";
+import { MdOutlineCardMembership } from "react-icons/md";
 
 const ClientsCard = () => {
   const { t, i18n } = useTranslation();
   const [showMenu, setShowMenu] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(50);
   const { showConfirm, showToast } = useUiStore();
   const user = useAuthStore((state) => state.user);
   const fetchClient = useClientsStore((state) => state.fetchClient);
@@ -26,6 +29,9 @@ const ClientsCard = () => {
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
   const allAppointments = useAppointmentsStore((state) => state.allDataForAnalytics);
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  
+  const loyaltyConfig = useLoyaltyStore((state) => state.loyaltyConfig);
+  const fetchLoyaltyConfig = useLoyaltyStore((state) => state.fetchLoyaltyConfig);
 
   const formatDate = (value) => {
     if (!value) return "N/A";
@@ -41,18 +47,20 @@ const ClientsCard = () => {
     if (user?.uid) {
       const unsub = fetchClient(user.uid);
       const unsubAppoint = fetchAppoint(user.uid);
+      const unsubLoyalty = fetchLoyaltyConfig(user.uid);
       return () => {
         unsub && unsub();
         unsubAppoint && unsubAppoint();
+        unsubLoyalty && unsubLoyalty();
       };
     }
-  }, [fetchClient, fetchAppoint, user?.uid]);
+  }, [fetchClient, fetchAppoint, fetchLoyaltyConfig, user?.uid]);
 
   return (
     <>
       <div className="clients-form ">
         {filteredClients?.length > 0 ? (
-          filteredClients.map((client) => {
+          filteredClients.slice(0, visibleCount).map((client) => {
             const clientAppts = (allAppointments || []).filter(app => {
               const p1 = String(app.number || "").trim();
               const p2 = String(client.number || "").trim();
@@ -65,10 +73,22 @@ const ClientsCard = () => {
               .filter(app => app.status === 'confirmed')
               .reduce((sum, app) => sum + Number(app.price || 0), 0);
 
+            let clientTier = null;
+            if (loyaltyConfig?.enabled && loyaltyConfig?.tiers?.length > 0) {
+              const sortedTiers = [...loyaltyConfig.tiers].sort((a, b) => b.requiredBookings - a.requiredBookings);
+              const confirmedCount = clientAppts.filter(app => app.status === "confirmed").length;
+              for (const tier of sortedTiers) {
+                if (confirmedCount >= tier.requiredBookings) {
+                  clientTier = tier;
+                  break;
+                }
+              }
+            }
+
             return (
               <div
                 key={client.id}
-                className={`cart-client-form bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.03] w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:max-w-[320px] ${showMenu === client.id ? "z-50" : "z-10"}`}
+                className={`cart-client-form bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.03] w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:max-w-[320px] ${showMenu === client.id ? "z-50" : "z-10"} ${clientTier ? 'border-amber-200 ring-1 ring-amber-100/50' : ''}`}
               >
                 <div className="flex justify-between items-start mb-3">
                   <div className="flex items-center gap-3">
@@ -76,8 +96,13 @@ const ClientsCard = () => {
                       {(client.name || "NA").toUpperCase().slice(0, 2)}
                     </div>
                     <div className="overflow-hidden">
-                      <h3 className="text-[16px] font-bold text-slate-800 truncate leading-tight">
+                      <h3 className="text-[16px] font-bold text-slate-800 truncate leading-tight flex items-center gap-1.5">
                         {client.name || "Unknown Client"}
+                        {clientTier && (
+                           <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-md flex items-center gap-0.5" title={`${clientTier.name} (${clientTier.discountPercentage}% OFF)`}>
+                             <MdOutlineCardMembership /> VIP
+                           </span>
+                        )}
                       </h3>
                       <p className="text-[12px] text-slate-400 font-medium">
                         {t('clients.joined')} {formatDate(client.joinedAt)}
@@ -180,6 +205,17 @@ const ClientsCard = () => {
           </div>
         )}
       </div>
+
+      {filteredClients?.length > visibleCount && (
+        <div className="flex justify-center mt-8 mb-4">
+          <button
+            onClick={() => setVisibleCount((prev) => prev + 50)}
+            className="px-6 py-2.5 bg-white border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-sm"
+          >
+            {i18n.language?.startsWith('ar') ? 'عرض المزيد' : 'Load More'}
+          </button>
+        </div>
+      )}
     </>
   );
 };

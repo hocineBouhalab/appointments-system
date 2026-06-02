@@ -16,6 +16,8 @@ import useAnalyticsStore from "../../../store/analyticsStore";
 import useAuthStore from "../../../store/useAuthStore";
 import { formatMoney, getCurrencySymbol } from "../../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
+import useLoyaltyStore from "../../../store/loyaltyStore";
+import { MdOutlineCardMembership } from "react-icons/md";
 
 const ClientPage = () => {
   const { t, i18n } = useTranslation();
@@ -32,6 +34,8 @@ const ClientPage = () => {
   const fetchClientInfo = useClientsStore((state) => state.fetchClientInfo);
 
   const currency = useAnalyticsStore((state) => state.currency);
+  const loyaltyConfig = useLoyaltyStore((state) => state.loyaltyConfig);
+  const fetchLoyaltyConfig = useLoyaltyStore((state) => state.fetchLoyaltyConfig);
 
   console.info(clientInfo);
 
@@ -43,6 +47,13 @@ const ClientPage = () => {
     };
     fetchData();
   }, [clientId, fetchClientInfo]);
+
+  useEffect(() => {
+    if (user?.uid) {
+      const unsubLoyalty = fetchLoyaltyConfig(user.uid);
+      return () => unsubLoyalty && unsubLoyalty();
+    }
+  }, [user?.uid, fetchLoyaltyConfig]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -62,6 +73,17 @@ const ClientPage = () => {
     return app.status === "pending";
   });
 
+  let clientTier = null;
+  if (loyaltyConfig?.enabled && loyaltyConfig?.tiers?.length > 0) {
+    const sortedTiers = [...loyaltyConfig.tiers].sort((a, b) => b.requiredBookings - a.requiredBookings);
+    for (const tier of sortedTiers) {
+      if (confirme.length >= tier.requiredBookings) {
+        clientTier = tier;
+        break;
+      }
+    }
+  }
+
   return (
     <>
       <section className="clientSection h-full ">
@@ -71,9 +93,18 @@ const ClientPage = () => {
         </button>
         <div className="client-cart px-7">
           <div className="client">
-            <div className="clientlogo">{clientInfo?.name ? clientInfo?.name.slice(0, 2).toUpperCase() : "NU"}</div>
+            <div className={`clientlogo ${clientTier ? 'ring-4 ring-amber-200' : ''}`}>
+              {clientInfo?.name ? clientInfo?.name.slice(0, 2).toUpperCase() : "NU"}
+            </div>
             <div className="client-info">
-              <h1> {clientInfo?.name ? clientInfo?.name?.charAt(0).toUpperCase() + clientInfo?.name?.slice(1).toLowerCase() : "UNDIFIND"}</h1>
+              <h1 className="flex items-center gap-2">
+                {clientInfo?.name ? clientInfo?.name?.charAt(0).toUpperCase() + clientInfo?.name?.slice(1).toLowerCase() : "UNDIFIND"}
+                {clientTier && (
+                   <span className="text-[12px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-md flex items-center gap-1 font-bold" title={`${clientTier.name} (${clientTier.discountPercentage}% OFF)`}>
+                     <MdOutlineCardMembership size={14} /> {clientTier.name}
+                   </span>
+                )}
+              </h1>
               <div className="infoCl">
                 <span>
                   <span>

@@ -40,6 +40,7 @@ const ClientPage = lazy(
   () => import("./component/clients/clientPage/ClientPage"),
 );
 const Reports = lazy(() => import("./component/reports/Reports"));
+const Loyalty = lazy(() => import("./component/loyalty/Loyalty"));
 const Service = lazy(() => import("./component/servicees/Service"));
 const Workers = lazy(() => import("./component/workers/Workers"));
 const BookingPage = lazy(() => import("./component/booking/BookingPage"));
@@ -196,6 +197,14 @@ function App() {
                     element={
                       <>
                         <ClientPage /> {status && <Modul />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/loyalty"
+                    element={
+                      <>
+                        <Loyalty /> {status && <Modul />}
                       </>
                     }
                   />

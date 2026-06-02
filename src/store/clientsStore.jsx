@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { clientsService } from "../services/clientsService";
 import useAppointmentsStore from "./appointmentsStore";
+import useLoyaltyStore from "./loyaltyStore";
 
 const isSameDay = (firstDate, secondDate) =>
   firstDate.getFullYear() === secondDate.getFullYear() &&
@@ -32,6 +33,10 @@ const useClientsStore = create((set, get) => ({
     } else {
       set({ filteredClients: all, clientsFiltred: all });
     }
+    
+    // Re-apply the current sort/filter option
+    const currentSort = localStorage.getItem("clients-sort-option") || "Last Visit";
+    get().sortFilteredClients(currentSort);
   },
 
   updateClientWithAppointment: async (info, user, now) => {
@@ -117,6 +122,40 @@ const useClientsStore = create((set, get) => ({
           return dateB - dateA;
         });
         break;
+
+      case "VIP": {
+        const appointments = useAppointmentsStore.getState().allDataForAnalytics || [];
+        const loyaltyConfig = useLoyaltyStore.getState().loyaltyConfig;
+        
+        if (!loyaltyConfig?.enabled || !loyaltyConfig?.tiers?.length) {
+          sortedData = [];
+        } else {
+          // Find the minimum required bookings across all tiers
+          const minBookings = Math.min(...loyaltyConfig.tiers.map(t => t.requiredBookings));
+          
+          sortedData = [...get().clients].filter(client => {
+            const confirmedCount = appointments.filter(app => {
+              const p1 = String(app.number || "").trim();
+              const p2 = String(client.number || "").trim();
+              const norm1 = p1.replace(/\D/g, "");
+              const norm2 = p2.replace(/\D/g, "");
+              return (p1 === p2 || (norm1 && norm2 && norm1 === norm2)) && app.status === 'confirmed';
+            }).length;
+            
+            return confirmedCount >= minBookings;
+          });
+          
+          // If there is an active search query, filter the VIPs further
+          const searchQuery = localStorage.getItem("clients-search-query") || "";
+          if (searchQuery.trim()) {
+            sortedData = sortedData.filter((client) => {
+              const targetName = (client.name || "").toLowerCase();
+              return targetName.includes(searchQuery.toLowerCase());
+            });
+          }
+        }
+        break;
+      }
 
       default:
         sortedData = data;

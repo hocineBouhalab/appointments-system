@@ -47,6 +47,7 @@
     "dashboard": "لوحة التحكم",
     "appointments": "المواعيد",
     "clients": "العملاء",
+    "loyalty": "برنامج الولاء",
     "reports": "التقارير",
     "services": "الخدمات",
     "workers": "العاملات",
@@ -131,7 +132,8 @@
       "lastVisit": "آخر زيارة",
       "name": "الاسم",
       "totalSpent": "إجمالي الإنفاق",
-      "appointments": "المواعيد"
+      "appointments": "المواعيد",
+      "vip": "عملاء الولاء والمميزين"
     },
     "viewHistory": "عرض السجل",
     "delete": "حذف",
@@ -563,5 +565,28 @@
   },
   "error": {
     "report": "تقرير الخطأ"
+  },
+  "loyalty": {
+    "title": "برنامج الولاء",
+    "subtitle": "إدارة مستويات المكافآت والخصومات لعملائك المميزين",
+    "addTier": "إضافة مستوى",
+    "tierName": "اسم المستوى (مثال: ذهبي، VIP)",
+    "requiredBookings": "عدد الحجوزات المطلوبة",
+    "discountPercentage": "نسبة الخصم %",
+    "includedServices": "الخدمات المشمولة بالخصم",
+    "saveTier": "حفظ المستوى",
+    "noTiers": "لا توجد مستويات ولاء حتى الآن. ابدأ بمكافأة عملائك!",
+    "tierAdded": "تمت إضافة مستوى الولاء بنجاح",
+    "tierDeleted": "تم حذف مستوى الولاء",
+    "tierUpdated": "تم تحديث مستوى الولاء",
+    "deleteConfirmTitle": "هل تريد حذف المستوى؟",
+    "deleteConfirmText": "قد يفقد العملاء في هذا المستوى خصوماتهم إذا لم يطابقوا أي مستوى آخر.",
+    "selectServicesHint": "اختر الخدمات التي سيطبق عليها هذا الخصم",
+    "discountApplied": "تم تطبيق خصم {{discount}}% ({{tier}})",
+    "calculateForMe": "إحسب لي",
+    "finalPrice": "السعر النهائي بعد الخصم",
+    "verifyPhone": "تأكيد الرقم وحساب الخصم",
+    "saveSuccess": "تم حفظ إعدادات الولاء بنجاح",
+    "saveError": "فشل في حفظ إعدادات الولاء"
   }
 }

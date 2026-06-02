@@ -111,7 +111,10 @@ const useAppointmentsStore = create((set, get) => ({
     try {
       const now = new Date().toISOString();
 
-      await clientsService.updateClientWithAppointment(info, user, now);
+      const clientResult = await clientsService.updateClientWithAppointment(info, user, now);
+      if (clientResult?.id) {
+        info.clientId = clientResult.id;
+      }
       await appointmentsService.addAppointment(
         info,
         user,

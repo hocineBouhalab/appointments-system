@@ -49,6 +49,7 @@
     "dashboard": "Dashboard",
     "appointments": "Appointments",
     "clients": "Clients",
+    "loyalty": "Loyalty Program",
     "reports": "Reports",
     "services": "Services",
     "workers": "Staff",
@@ -136,7 +137,8 @@
       "lastVisit": "Last Visit",
       "name": "Name",
       "totalSpent": "Total Spent",
-      "appointments": "Appointments"
+      "appointments": "Appointments",
+      "vip": "Loyalty & VIP"
     },
     "viewHistory": "View History",
     "delete": "Delete",
@@ -565,5 +567,28 @@
   },
   "error": {
     "report": "Error Report"
+  },
+  "loyalty": {
+    "title": "Loyalty Program",
+    "subtitle": "Manage reward tiers and discounts for your loyal clients",
+    "addTier": "Add Tier",
+    "tierName": "Tier Name (e.g. VIP, Gold)",
+    "requiredBookings": "Required Bookings",
+    "discountPercentage": "Discount %",
+    "includedServices": "Included Services",
+    "saveTier": "Save Tier",
+    "noTiers": "No loyalty tiers yet. Start rewarding your clients!",
+    "tierAdded": "Loyalty tier added successfully",
+    "tierDeleted": "Loyalty tier deleted",
+    "tierUpdated": "Loyalty tier updated",
+    "deleteConfirmTitle": "Delete Tier?",
+    "deleteConfirmText": "Clients in this tier might lose their discount if no other tier matches.",
+    "selectServicesHint": "Select services that will have this discount",
+    "discountApplied": "{{discount}}% Discount Applied ({{tier}})",
+    "calculateForMe": "Calculate for me",
+    "finalPrice": "Final Price after discount",
+    "verifyPhone": "Verify Phone & Calculate",
+    "saveSuccess": "Loyalty settings saved successfully",
+    "saveError": "Failed to save loyalty settings"
   }
 }

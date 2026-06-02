@@ -100,6 +100,19 @@ const Sidebar = () => {
               </div>
 
               <div className="link">
+                <Link to="/loyalty" className={`a ${sidestatus && "hiddd"} ${isActive('/loyalty') ? "active" : ""}`}>
+                  <div className="relative">
+                    <span className="absolute -top-1 -end-1 flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                    </span>
+                    <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 24 24" className="icn-link" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path fill="none" d="M0 0h24v24H0V0z"></path><path d="M12 2l-5.5 9h11L12 2zm0 3.84L13.93 9h-3.87L12 5.84zM17.5 13c-2.49 0-4.5 2.01-4.5 4.5s2.01 4.5 4.5 4.5 4.5-2.01 4.5-4.5-2.01-4.5-4.5-4.5zm0 7c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5zM3 21.5h8v-8H3v8zm2-6h4v4H5v-4z"></path></svg>
+                  </div>
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.loyalty')}</span>
+                </Link>
+              </div>
+
+              <div className="link">
                 <Link to="/reports" className={`a ${sidestatus && "hiddd"} ${isActive('/reports') ? "active" : ""}`}>
                   <FaRegChartBar className="icn-link" />
                   <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.reports')}</span>

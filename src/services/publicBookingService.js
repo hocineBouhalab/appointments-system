@@ -106,11 +106,66 @@ export const publicBookingService = {
         useFixedInterval: userData.useFixedInterval ?? true,
         photoURL: userData.photoURL || "",
         socialMedia: userData.socialMedia || null,
+        loyaltyProgram: userData.loyaltyProgram || { enabled: false, tiers: [] }
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);
       useUiStore.getState().showToast("Failed to load provider information.", "error");
       throw err; // Throwing so the store can catch the specific message
+    }
+  },
+
+  checkClientLoyalty: async (uid, phoneNumber) => {
+    try {
+      if (!uid || !phoneNumber) return 0;
+      const normalizedNumber = String(phoneNumber).replace(/\D/g, "");
+      if (normalizedNumber.length < 8) return 0;
+
+      const uniqueIds = new Set();
+
+      // 1. Search by raw phone number
+      const q1 = query(
+        collection(db, "appoinetments"),
+        where("uid", "==", uid),
+        where("number", "==", phoneNumber),
+        where("status", "==", "confirmed")
+      );
+      const snap1 = await getDocs(q1);
+      snap1.forEach(doc => uniqueIds.add(doc.id));
+
+      // 2. Search by normalized phone number (if different)
+      if (phoneNumber !== normalizedNumber) {
+        const q2 = query(
+          collection(db, "appoinetments"),
+          where("uid", "==", uid),
+          where("number", "==", normalizedNumber),
+          where("status", "==", "confirmed")
+        );
+        const snap2 = await getDocs(q2);
+        snap2.forEach(doc => uniqueIds.add(doc.id));
+      }
+
+      // 3. Search by clientId (for clients who changed their phone number)
+      try {
+        const clientId = await import("./clientsService").then(m => m.clientsService.findClientByPhone(uid, phoneNumber));
+        if (clientId) {
+          const q3 = query(
+            collection(db, "appoinetments"),
+            where("uid", "==", uid),
+            where("clientId", "==", clientId),
+            where("status", "==", "confirmed")
+          );
+          const snap3 = await getDocs(q3);
+          snap3.forEach(doc => uniqueIds.add(doc.id));
+        }
+      } catch (e) {
+        // clientId lookup is optional, continue with phone-based count
+      }
+
+      return uniqueIds.size;
+    } catch (err) {
+      console.error("Failed to check client loyalty:", err);
+      return 0;
     }
   },
 
