@@ -332,7 +332,16 @@
     "instagramLabel": "Instagram",
     "instagramPlaceholder": "Profile URL",
     "tiktokLabel": "TikTok",
-    "tiktokPlaceholder": "Profile URL"
+    "tiktokPlaceholder": "Profile URL",
+    "resetTrialTitle": "Reset Trial Data",
+    "resetTrialDesc": "Deletes trial appointments and clients and resets service counters to zero while keeping services, workers, loyalty, and settings unchanged.",
+    "resetTrialWhatStays": "What stays untouched",
+    "resetTrialWhatStaysDesc": "Services, workers, categories, loyalty configuration, working hours, holidays, social links, and all account settings remain unchanged.",
+    "resetTrialButton": "Reset Trial Account",
+    "resetTrialLoading": "Resetting account...",
+    "resetTrialConfirm": "This will permanently delete all trial appointments, public booking slots, and clients while keeping your services, workers, loyalty program, and settings. Do you want to continue?",
+    "resetTrialFinalConfirm": "Final confirmation: reset this account now? This action cannot be undone.",
+    "resetTrialError": "Failed to reset trial data. Please try again."
   },
   "days": {
     "Sun": "Sun",

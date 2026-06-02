@@ -23,6 +23,7 @@ const BookingPage = () => {
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
   const [activeNote, setActiveNote] = useState(null);
   const [showNoteOverlay, setShowNoteOverlay] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("all");
 
   const toggleService = (srv) => {
     const isAdding = !selectedServices.some(s => s.id === srv.id);
@@ -51,6 +52,33 @@ const BookingPage = () => {
       return acc;
     }, {});
   }, [services, i18n.language]);
+
+  const categoryOptions = useMemo(() => {
+    const categories = Object.keys(groupedServices);
+    return [
+      {
+        key: "all",
+        label: t('services.allServices', 'All Services'),
+      },
+      ...categories.map((category) => ({
+        key: category,
+        label: category,
+      })),
+    ];
+  }, [groupedServices, t]);
+
+  const filteredGroupedServices = useMemo(() => {
+    if (selectedCategory === "all") return groupedServices;
+    if (!groupedServices[selectedCategory]) return {};
+    return { [selectedCategory]: groupedServices[selectedCategory] };
+  }, [groupedServices, selectedCategory]);
+
+  useEffect(() => {
+    if (selectedCategory === "all") return;
+    if (!groupedServices[selectedCategory]) {
+      setSelectedCategory("all");
+    }
+  }, [groupedServices, selectedCategory]);
 
   useEffect(() => {
     if (uid) {
@@ -414,7 +442,23 @@ const BookingPage = () => {
                 </div>
               ) : (
                 <div className="services-grid gap-6 flex flex-col pb-24">
-                  {Object.entries(groupedServices).map(([category, categoryServices]) => (
+                  <div className="flex flex-wrap gap-2">
+                    {categoryOptions.map((category) => {
+                      const isActive = selectedCategory === category.key;
+                      return (
+                        <button
+                          key={category.key}
+                          type="button"
+                          onClick={() => setSelectedCategory(category.key)}
+                          className={`px-3 py-2 rounded-full border text-sm font-bold transition-all ${isActive ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-800'}`}
+                        >
+                          {category.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {Object.entries(filteredGroupedServices).map(([category, categoryServices]) => (
                     <div key={category} className="category-group animate-fade-in">
                       <h3 className="text-sm font-bold text-slate-500 mb-3 capitalize flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-blue-500"></span>
@@ -451,6 +495,12 @@ const BookingPage = () => {
                       </div>
                     </div>
                   ))}
+
+                  {Object.keys(filteredGroupedServices).length === 0 && (
+                    <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
+                      {t('services.noServicesInCategory', 'No services available in this category.')}
+                    </div>
+                  )}
                 </div>
               )}
 

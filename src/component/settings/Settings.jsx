@@ -30,12 +30,14 @@ import {
   IoLogoTiktok,
 } from "react-icons/io5";
 import "./settings.css";
+import { APP_CONFIG } from "../../config";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useNotificationsStore from "../../store/notificationsStore";
 import useUiStore from "../../store/uiStore";
 import ProSelect from "../ui/ProSelect";
 import { useTranslation } from "react-i18next";
+import { accountResetService } from "../../services/accountResetService";
 
 
 
@@ -77,6 +79,9 @@ const Settings = () => {
 
   const closeNotificationPanel = useNotificationsStore(
     (state) => state.closeNotificationPanel,
+  );
+  const clearNotification = useNotificationsStore(
+    (state) => state.clearNotification,
   );
 
   // --- Profile Photo Handlers ---
@@ -166,6 +171,7 @@ const Settings = () => {
   const [newHoliday, setNewHoliday] = useState("");
   const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
   const [useFixedInterval, setUseFixedInterval] = useState(user?.useFixedInterval ?? true);
+  const [isResettingTrialData, setIsResettingTrialData] = useState(false);
   
   const [socialMedia, setSocialMedia] = useState(
     user?.socialMedia || {
@@ -372,6 +378,52 @@ const Settings = () => {
 
   const handleCancelPhone = () => {
     setIsEditingPhone(false);
+  };
+
+  const handleResetTrialAccount = async () => {
+    if (!uid?.uid || isResettingTrialData) return;
+
+    const firstConfirm = window.confirm(
+      t(
+        'settings.resetTrialConfirm',
+        'This will permanently delete all appointments, public booking slots, and clients created during the trial, while keeping your services, workers, loyalty program, and settings. Do you want to continue?'
+      )
+    );
+
+    if (!firstConfirm) return;
+
+    const secondConfirm = window.confirm(
+      t(
+        'settings.resetTrialFinalConfirm',
+        'Final confirmation: reset this account now? This action cannot be undone.'
+      )
+    );
+
+    if (!secondConfirm) return;
+
+    setIsResettingTrialData(true);
+    try {
+      const result = await accountResetService.resetTrialAccount(uid.uid);
+      clearNotification();
+      closeNotificationPanel();
+
+      const successMessage = i18n.language?.startsWith('ar')
+        ? `تم تصفير الحساب التجريبي بنجاح. تم حذف ${result.deletedAppointments} موعد و${result.deletedClients} عميل مع تصفير ${result.resetServices} خدمة.`
+        : `Trial account reset completed. Deleted ${result.deletedAppointments} appointments and ${result.deletedClients} clients, and reset ${result.resetServices} services.`;
+
+      showToast(successMessage, "success");
+    } catch (err) {
+      console.error("Failed to reset trial account:", err);
+      showToast(
+        t(
+          'settings.resetTrialError',
+          'Failed to reset trial data. Please try again.'
+        ),
+        "error"
+      );
+    } finally {
+      setIsResettingTrialData(false);
+    }
   };
 
 
@@ -1070,6 +1122,61 @@ const Settings = () => {
             </div>
           </div>
         </div>
+
+        {APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET && (
+          <div className="profile-card mt-8" style={{ borderColor: '#fdba74' }}>
+            <div className="profile-card-head">
+              <div className="profile-card-icon" style={{ background: '#fff7ed', color: '#ea580c', boxShadow: '0 4px 12px rgba(234, 88, 12, 0.15)' }}>
+                <IoTrashOutline className="profile-icon" style={{ color: '#ea580c' }} />
+              </div>
+              <div className="profile-card-text">
+                <h1 style={{ color: '#c2410c' }}>{t('settings.resetTrialTitle', 'Reset Trial Data')}</h1>
+                <h4>{t('settings.resetTrialDesc', 'Remove fake trial appointments and clients while keeping services, workers, loyalty program, and account settings intact.')}</h4>
+              </div>
+            </div>
+            <div className="profile-card-list">
+              <div className="profile-card-item" style={{ alignItems: 'flex-start', gap: '16px' }}>
+                <div className="item-left" style={{ alignItems: 'flex-start' }}>
+                  <div className="item-icon" style={{ background: '#fff7ed', color: '#ea580c' }}>
+                    <IoShieldCheckmarkOutline />
+                  </div>
+                  <div className="item-text">
+                    <span className="item-label">{t('settings.resetTrialWhatStays', 'What stays untouched')}</span>
+                    <span className="item-value" style={{ display: 'block', marginTop: '6px', color: '#64748b' }}>
+                      {t('settings.resetTrialWhatStaysDesc', 'Services, workers, categories, loyalty configuration, working hours, holidays, social media links, and profile/account settings remain exactly as they are.')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="profile-card-item" style={{ borderBottom: 'none' }}>
+                <button
+                  type="button"
+                  onClick={handleResetTrialAccount}
+                  disabled={isResettingTrialData}
+                  className="form-btn form-btn-cancel w-full justify-center"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '12px',
+                    borderRadius: '12px',
+                    background: '#fff7ed',
+                    color: '#c2410c',
+                    border: '1px solid #fdba74',
+                    fontWeight: 700,
+                    cursor: isResettingTrialData ? 'not-allowed' : 'pointer',
+                    opacity: isResettingTrialData ? 0.7 : 1,
+                  }}
+                >
+                  <IoTrashOutline size={18} />
+                  {isResettingTrialData
+                    ? t('settings.resetTrialLoading', 'Resetting account...')
+                    : t('settings.resetTrialButton', 'Reset Trial Account')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Technical Support Section */}
         <div className="profile-card mt-8 ring-1 ring-blue-50 shadow-md">

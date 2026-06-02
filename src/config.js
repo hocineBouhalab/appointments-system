@@ -1,5 +1,5 @@
 export const APP_CONFIG = {
   ALLOW_SIGNUP: false, // Set to true to enable public registration, false to hide/disable
   ENABLE_TEMPLATE_TRANSFER: false, // Set to true to enable template copy/paste buttons on the services page
+  ENABLE_ACCOUNT_TRIAL_RESET: true, // Set to true to show the trial reset button in account settings
 };
-
