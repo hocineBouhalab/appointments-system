@@ -12,32 +12,36 @@ export default function ClientFilterBar() {
   const [query, setQuery] = useState(
     () => localStorage.getItem("clients-search-query") || "",
   );
-  const searchClients = useClientsStore((state) => state.searchClients);
-  const sortFilteredClients = useClientsStore(
-    (state) => state.sortFilteredClients,
+  const [loyaltyOnly, setLoyaltyOnly] = useState(
+    () => localStorage.getItem("clients-loyalty-only") === "true",
   );
+  const clients = useClientsStore((state) => state.clients);
+  const applyClientFilters = useClientsStore((state) => state.applyClientFilters);
 
   const options = [
     { label: t('clients.sortOptions.lastVisit'), value: "Last Visit" },
     { label: t('clients.sortOptions.name'), value: "Name" },
     { label: t('clients.sortOptions.totalSpent'), value: "Total Spent" },
-    { label: t('clients.sortOptions.appointments'), value: "Appointments" },
-    { label: t('clients.sortOptions.vip'), value: "VIP" }
+    { label: t('clients.sortOptions.appointments'), value: "Appointments" }
   ];
 
   useEffect(() => {
     localStorage.setItem("clients-sort-option", selected);
-    sortFilteredClients(selected);
-  }, [selected, sortFilteredClients]);
+    localStorage.setItem("clients-loyalty-only", String(loyaltyOnly));
+  }, [selected, loyaltyOnly]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      searchClients(query);
       localStorage.setItem("clients-search-query", query);
+      applyClientFilters({
+        query,
+        sortName: selected,
+        loyaltyOnly,
+      });
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [query, searchClients]);
+  }, [query, selected, loyaltyOnly, clients, applyClientFilters]);
 
   return (
     <div className="flex w-full flex-row items-center gap-2 md:gap-4">
@@ -73,6 +77,18 @@ export default function ClientFilterBar() {
           placeholder={t('clients.sortBy')}
         />
       </div>
+
+      <button
+        type="button"
+        onClick={() => setLoyaltyOnly((prev) => !prev)}
+        className={`h-11 shrink-0 rounded-xl border px-4 text-sm font-bold transition-all ${
+          loyaltyOnly
+            ? "border-amber-300 bg-amber-50 text-amber-700 shadow-sm"
+            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+        }`}
+      >
+        {t('clients.sortOptions.vip', 'Loyalty')}
+      </button>
     </div>
   );
 }
