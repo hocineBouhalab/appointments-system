@@ -3,27 +3,40 @@ export const config = {
 };
 
 export default async function middleware(request) {
-  // نقوم بجلب الرابط الأساسي للموقع
   const url = new URL(request.url);
-  
-  // بدلاً من الصفحة المطلوبة، نقرأ ملف index.html الأساسي
   url.pathname = '/index.html';
 
   const response = await fetch(url);
-  const text = await response.text();
+  let html = await response.text();
 
-  // نقوم بتبديل النصوص التسويقية لنظام Nexus بنصوص محايدة للحجز
-  const modified = text
-    .replace(/<title>.*?<\/title>/, '<title>حجز موعد</title>')
-    .replace(/content="Nexus \\| Intelligence in Scheduling"/g, 'content="حجز موعد"')
-    .replace(/content="Nexus - نظام ذكي لإدارة المواعيد والخدمات للصالونات والعيادات والمراكز التجارية في الخليج."/g, 'content="احجز موعدك الآن"')
-    .replace(/content="نظام متكامل لإدارة المواعيد والعملاء والتقارير المالية باحترافية."/g, 'content="احجز موعدك الآن"')
-    .replace(/<link rel="apple-touch-icon".*?>/g, '')
-    .replace(/<link rel="icon".*?>/g, '')
-    .replace(/<link rel="manifest".*?>/g, '');
+  // 1. تغيير عنوان الصفحة (Title)
+  html = html.replace(
+    '<title>Nexus | Intelligence in Scheduling</title>',
+    '<title>حجز موعد</title>'
+  );
 
-  // نرسل الصفحة المعدلة إلى الزائر (أو واتساب)
-  return new Response(modified, {
+  // 2. تغيير عنوان الـ Open Graph و Twitter بأمان تام (تجنب أخطاء Regex)
+  html = html.split('content="Nexus | Intelligence in Scheduling"').join('content="حجز موعد"');
+
+  // 3. تغيير الوصف (Description)
+  html = html.split('content="نظام متكامل لإدارة المواعيد والعملاء والتقارير المالية باحترافية."').join('content="احجز موعدك الآن"');
+  html = html.replace(
+    /content="Nexus - نظام ذكي لإدارة المواعيد والخدمات للصالونات والعيادات والمراكز التجارية في الخليج."/g,
+    'content="احجز موعدك الآن"'
+  );
+
+  // 4. إزالة جميع الروابط الخاصة بالأيقونات لمنع واتساب من التقاطها كصورة بديلة
+  html = html.replace(/<link rel="apple-touch-icon"[\s\S]*?>/g, '');
+  html = html.replace(/<link rel="icon"[\s\S]*?>/g, '');
+  html = html.replace(/<link rel="manifest"[\s\S]*?>/g, '');
+
+  // 5. خدعة ذكية: إضافة صورة وهمية (غير موجودة) لمنع واتساب من استخدام favicon الإفتراضي
+  html = html.replace(
+    '</head>',
+    '  <meta property="og:image" content="https://bookingsystem.nexustec.xyz/dummy-no-image.png" />\n</head>'
+  );
+
+  return new Response(html, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
     },
