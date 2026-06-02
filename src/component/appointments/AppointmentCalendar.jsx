@@ -7,6 +7,7 @@ import { IoCalendarOutline } from "react-icons/io5";
 import { FaWhatsapp } from "react-icons/fa"; // ✅ إضافة الأيقونة المفقودة
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
+import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
 import "./appointments.css";
 
 const AppointmentCalendar = () => {
@@ -136,7 +137,7 @@ const AppointmentCalendar = () => {
 
   const handleWhatsApp = (doc) => {
     const name = doc.name;
-    const service = i18n.language.startsWith('ar') && doc.service_ar ? doc.service_ar : doc.service;
+    const service = getAppointmentServicesText(doc, i18n.language.startsWith('ar'));
     const date = doc.date;
     const time = doc.time;
     const status = doc.status || 'pending';

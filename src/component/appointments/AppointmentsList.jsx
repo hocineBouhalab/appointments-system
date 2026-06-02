@@ -18,6 +18,7 @@ import "./appointments.css";
 
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
+import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
 import { useTranslation } from "react-i18next";
 
 const AppointmentsList = () => {
@@ -106,7 +107,7 @@ const AppointmentsList = () => {
   
   const handleWhatsApp = (doc) => {
     const name = doc.name;
-    const service = i18n.language === 'ar' && doc.service_ar ? doc.service_ar : doc.service;
+    const service = getAppointmentServicesText(doc, i18n.language === 'ar');
     const date = doc.date;
     const time = doc.time;
     const status = doc.status || 'pending';

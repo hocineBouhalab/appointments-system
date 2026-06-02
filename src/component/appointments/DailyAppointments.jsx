@@ -4,6 +4,7 @@ import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
+import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
 import { useTranslation } from "react-i18next";
 import { HiOutlineCalendar, HiOutlineClock, HiOutlineMail, HiOutlinePhone } from "react-icons/hi";
 import { MdOutlinePersonOutline } from "react-icons/md";
@@ -63,7 +64,7 @@ const DailyAppointments = () => {
 
   const handleWhatsApp = (doc) => {
     const name = doc.name;
-    const service = i18n.language === 'ar' && doc.service_ar ? doc.service_ar : doc.service;
+    const service = getAppointmentServicesText(doc, i18n.language === 'ar');
     const date = doc.date;
     const time = doc.time;
     const status = doc.status || 'pending';
