@@ -346,7 +346,9 @@
     "dataManagementDesc": "Tools to manage and sync your client and booking data.",
     "migrateClientsInfo": "If you have previous bookings that didn't create client records, use this tool to scan your history and sync them.",
     "migrateClientsButton": "Sync Clients From Bookings",
-    "migrateClientsLoading": "Syncing clients..."
+    "migrateClientsLoading": "Syncing clients...",
+    "phoneTipTitle": "Ensure data accuracy & history",
+    "phoneTipDesc": "Please enter your phone number with the country code (e.g., 966) without the + sign. This helps us recognize you and provide better service."
   },
   "days": {
     "Sun": "Sun",

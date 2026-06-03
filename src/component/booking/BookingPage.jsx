@@ -687,6 +687,19 @@ const BookingPage = () => {
             <div className="step-content animate-fade-in">
               <h2 className="text-lg font-bold text-slate-800 mb-4">{t('appointments.yourDetails', 'Your Details')}</h2>
 
+              {/* Professional Phone Tip */}
+              <div className="mb-6 p-4 bg-blue-50/50 border border-blue-100 rounded-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2 duration-500">
+                <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                  <LuPhone size={20} />
+                </div>
+                <div>
+                  <h4 className="font-bold text-blue-900 text-sm mb-1">{t('settings.phoneTipTitle')}</h4>
+                  <p className="text-xs text-blue-700/80 leading-relaxed font-medium">
+                    {t('settings.phoneTipDesc')}
+                  </p>
+                </div>
+              </div>
+
               <form onSubmit={handleSubmit}>
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-slate-700 mb-1">{t('clients.infoName', 'Full Name')}</label>
