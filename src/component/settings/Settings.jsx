@@ -76,6 +76,7 @@ const Settings = () => {
   const updateHolidays = useAnalyticsStore((state) => state.updateHolidays);
   const updateSlotInterval = useAnalyticsStore((state) => state.updateSlotInterval);
   const updateUseFixedInterval = useAnalyticsStore((state) => state.updateUseFixedInterval);
+  const updateUseWorkerFilter = useAnalyticsStore((state) => state.updateUseWorkerFilter);
   const updateUserSocialMedia = useAnalyticsStore((state) => state.updateUserSocialMedia);
   const updateWhatsAppTemplates = useAnalyticsStore((state) => state.updateWhatsAppTemplates);
 
@@ -173,6 +174,7 @@ const Settings = () => {
   const [newHoliday, setNewHoliday] = useState("");
   const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
   const [useFixedInterval, setUseFixedInterval] = useState(user?.useFixedInterval ?? true);
+  const [useWorkerFilter, setUseWorkerFilter] = useState(user?.useWorkerFilter ?? false);
   const [isResettingTrialData, setIsResettingTrialData] = useState(false);
   const [isMigratingClients, setIsMigratingClients] = useState(false);
   
@@ -199,6 +201,7 @@ const Settings = () => {
     if (user?.holidays) setHolidays(user.holidays);
     if (user?.slotInterval) setSlotInterval(user.slotInterval);
     if (user?.useFixedInterval !== undefined) setUseFixedInterval(user.useFixedInterval);
+    if (user?.useWorkerFilter !== undefined) setUseWorkerFilter(user.useWorkerFilter);
     if (user?.socialMedia) setSocialMedia(user.socialMedia);
     if (user?.whatsappTemplates) setWhatsappTemplates(user.whatsappTemplates);
     if (user?.displayName) setEditFullName(user.displayName);
@@ -365,6 +368,20 @@ const Settings = () => {
     if (uid?.uid) {
       await updateUseFixedInterval(uid.uid, isFixed);
       showToast(t('settings.intervalModeUpdated', 'Interval mode updated'), "success");
+    }
+  };
+
+  const handleUseWorkerFilterChange = async (value) => {
+    const useWorkers = value === "on";
+    setUseWorkerFilter(useWorkers);
+    if (uid?.uid) {
+      await updateUseWorkerFilter(uid.uid, useWorkers);
+      showToast(
+        useWorkers 
+          ? t('settings.workerFilterEnabled', 'Worker availability filter enabled') 
+          : t('settings.workerFilterDisabled', 'Worker availability filter disabled'),
+        "success"
+      );
     }
   };
 
@@ -859,6 +876,27 @@ const Settings = () => {
                   ]}
                   value={useFixedInterval ? "on" : "off"}
                   onChange={handleUseFixedIntervalChange}
+                />
+              </div>
+            </div>
+
+            <div className="profile-card-item">
+              <div className="item-left">
+                <div className="item-icon">
+                  <IoPeopleOutline />
+                </div>
+                <div className="item-text">
+                  <span className="item-label">{t('settings.useWorkerFilter', 'Filter Available Slots by Worker Availability')}</span>
+                </div>
+              </div>
+              <div className="item-right">
+                <ProSelect
+                  options={[
+                    { label: t('common.on'), value: "on" },
+                    { label: t('common.off'), value: "off" },
+                  ]}
+                  value={useWorkerFilter ? "on" : "off"}
+                  onChange={handleUseWorkerFilterChange}
                 />
               </div>
             </div>

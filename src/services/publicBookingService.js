@@ -104,6 +104,7 @@ export const publicBookingService = {
         slotInterval: userData.slotInterval || 30,
         capacity: userData.capacity ?? 1,
         useFixedInterval: userData.useFixedInterval ?? true,
+        useWorkerFilter: userData.useWorkerFilter ?? false,
         photoURL: userData.photoURL || "",
         socialMedia: userData.socialMedia || null,
         loyaltyProgram: userData.loyaltyProgram || { enabled: false, tiers: [] }
@@ -419,6 +420,65 @@ export const publicBookingService = {
             }
           }
 
+        }
+
+        // ✅ IF WORKER FILTER ENABLED: Validate that assigned workers can handle the services
+        const useWorkerFilter = providerSnap.data()?.useWorkerFilter ?? false;
+        if (useWorkerFilter && workers.length > 0) {
+          // For each service, check if the assigned worker (if any) is available and specialized
+          const assignedWorkers = appointmentData.services 
+            ? appointmentData.services.map(s => ({ serviceId: s.id, workerId: s.workerId }))
+            : [{ serviceId: appointmentData.serviceId, workerId: appointmentData.workerId }];
+
+          for (const { serviceId, workerId } of assignedWorkers) {
+            if (!workerId) {
+              // No specific worker assigned → must have at least one available specialist
+              const availableSpecialists = workers.filter(w => 
+                w.isActive &&
+                w.specializations?.includes(serviceId) &&
+                w.workingDays?.[dayName]
+              );
+
+              // Check if any specialist is free during this appointment
+              const serviceSlotInTimeline = sequenceTimeline.find(s => s.id === serviceId);
+              if (serviceSlotInTimeline) {
+                const hasFreeSpecialist = availableSpecialists.some(specialist => {
+                  const isBusy = latestSlots.some(booked => {
+                    if (booked.status === 'cancelled') return false;
+                    const bookedWorkerIds = [
+                      ...(booked.workerIds || []),
+                      booked.workerId,
+                      ...(Array.isArray(booked.services) ? booked.services.map((s) => s.workerId) : []),
+                    ].filter(Boolean);
+                    if (bookedWorkerIds.length === 0) return false;
+                    if (bookedWorkerIds.includes(specialist.id)) {
+                      const bookedStart = new Date(`1970-01-01T${padTime(booked.time)}:00`);
+                      const bookedEnd = new Date(bookedStart.getTime() + (Number(booked.duration || 30) * 60000));
+                      return serviceSlotInTimeline.start < bookedEnd && serviceSlotInTimeline.end > bookedStart;
+                    }
+                    return false;
+                  });
+                  return !isBusy;
+                });
+
+                if (!hasFreeSpecialist) {
+                  throw new Error("NO_AVAILABLE_WORKER");
+                }
+              }
+            } else {
+              // Specific worker assigned → check if available
+              const assignedWorker = workers.find(w => w.id === workerId);
+              if (!assignedWorker || !assignedWorker.isActive) {
+                throw new Error("ASSIGNED_WORKER_INACTIVE");
+              }
+              if (!assignedWorker.specializations?.includes(serviceId)) {
+                throw new Error("WORKER_NOT_SPECIALIZED");
+              }
+              if (!assignedWorker.workingDays?.[dayName]) {
+                throw new Error("WORKER_NOT_AVAILABLE_TODAY");
+              }
+            }
+          }
         }
 
         const intraBookingWorkerSlots = {};

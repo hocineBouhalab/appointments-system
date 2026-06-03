@@ -74,6 +74,16 @@ export const appointmentsService = {
       const lockId = `${uid}_${appointmentDate}`;
       const lockRef = doc(db, "locks", lockId);
 
+      const providerPreSnap = await getDoc(doc(db, "users", uid));
+      const useWorkerFilter = providerPreSnap.data()?.useWorkerFilter ?? false;
+      let providerWorkers = [];
+      if (useWorkerFilter) {
+        const workersSnap = await getDocs(query(collection(db, "workers"), where("uid", "==", uid)));
+        providerWorkers = workersSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((w) => w.isActive);
+      }
+
       const result = await runTransaction(db, async (transaction) => {
         // ✅ CRITICAL: Lock this provider and date to serialize bookings
         await transaction.get(lockRef);
@@ -155,6 +165,28 @@ export const appointmentsService = {
           ? getServiceTimeline(sequenceStart, appointmentData.services)
           : [{ id: appointmentData.serviceId, start: sequenceStart, end: new Date(sequenceStart.getTime() + (Number(appointmentData.duration || 30) * 60000)) }];
 
+        if (useWorkerFilter && providerWorkers.length > 0) {
+          const assignedServices = appointmentData.services?.length
+            ? appointmentData.services
+            : [{ id: appointmentData.serviceId, workerId: appointmentData.workerId }];
+
+          for (const svc of assignedServices) {
+            if (!svc.workerId) {
+              throw new Error("WORKER_REQUIRED");
+            }
+            const assignedWorker = providerWorkers.find((w) => w.id === svc.workerId);
+            if (!assignedWorker) {
+              throw new Error("ASSIGNED_WORKER_INACTIVE");
+            }
+            if (!assignedWorker.specializations?.includes(svc.id)) {
+              throw new Error("WORKER_NOT_SPECIALIZED");
+            }
+            if (!assignedWorker.workingDays?.[dayName]) {
+              throw new Error("WORKER_NOT_AVAILABLE_TODAY");
+            }
+          }
+        }
+
         // BREAK CHECK
         if (dayConfig?.hasBreak && dayConfig.breakStart && dayConfig.breakEnd) {
           const bStart = new Date(`1970-01-01T${padTime(dayConfig.breakStart)}:00`);
@@ -229,7 +261,16 @@ export const appointmentsService = {
           for (const [srvId, required] of Object.entries(newCounts)) {
             const busy = serviceBusyWindows[srvId] || [];
             const existingCount = busy.filter((b) => currentTime >= b.start && currentTime < b.end).length;
-            const cap = Number(dayCapacities[srvId] ?? 1);
+            let cap = Number(dayCapacities[srvId] ?? 1);
+            if (useWorkerFilter && providerWorkers.length > 0) {
+              const specialists = providerWorkers.filter(
+                (w) => w.specializations?.includes(srvId) && w.workingDays?.[dayName]
+              ).length;
+              if (specialists === 0) {
+                throw new Error("NO_AVAILABLE_WORKER");
+              }
+              cap = Math.min(cap, specialists);
+            }
             if (existingCount + required > cap) {
               throw new Error("CAPACITY_CONFLICT");
             }
@@ -286,6 +327,12 @@ export const appointmentsService = {
       }
       if (err.message === "WORKER_CONFLICT") {
         throw new Error("عذراً، الموظفة المختارة مشغولة في هذا الوقت بموعد آخر أو بخدمة متوازية في نفس الحجز.");
+      }
+      if (err.message === "WORKER_REQUIRED") {
+        throw new Error("يرجى اختيار عاملة لكل خدمة عند تفعيل فلتر الموظفات.");
+      }
+      if (err.message === "NO_AVAILABLE_WORKER" || err.message === "WORKER_NOT_SPECIALIZED" || err.message === "WORKER_NOT_AVAILABLE_TODAY") {
+        throw new Error("لا توجد عاملة متاحة لهذه الخدمة في الوقت المحدد.");
       }
       throw err;
     }

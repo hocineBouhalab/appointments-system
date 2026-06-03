@@ -260,11 +260,11 @@ export const getAvailableSlotsForMultiService = (
   useFixedInterval = true,
   totalCapacity = 1,
   workers = [],
-  allServicesMap = {} // New parameter: map of { serviceId: serviceObject }
+  allServicesMap = {}, // Map of { serviceId: serviceObject }
+  useWorkerFilter = false // New parameter: filter by worker availability
 ) => {
   if (!date || !workingHours || selectedServices.length === 0) return [];
   void totalCapacity;
-  void workers;
 
   const d = parseLocalDate(date);
   d.setHours(0, 0, 0, 0);
@@ -391,12 +391,113 @@ export const getAvailableSlotsForMultiService = (
       for (const [srvId, required] of Object.entries(newCounts)) {
         const busy = serviceBusyWindows[srvId] || [];
         const existingCount = busy.filter(b => currentTime >= b.start && currentTime < b.end).length;
-        const rawCapacity = dayCapacities[srvId];
-        const capacity = Number(rawCapacity ?? 1);
+        let capacity = Number(dayCapacities[srvId] ?? 1);
+
+        // ✅ CRITICAL: If worker filter is enabled, limit capacity by available workers
+        if (useWorkerFilter && workers && workers.length > 0) {
+          // Count available workers specialized in this service and working this day
+          const availableSpecialists = workers.filter(w =>
+            w.isActive &&
+            w.specializations?.includes(srvId) &&
+            w.workingDays?.[dayName]
+          ).length;
+
+          // If no specialists, capacity is 0
+          if (availableSpecialists === 0) {
+            return false;
+          }
+
+          // Effective capacity = min(configured capacity, available specialists)
+          capacity = Math.min(capacity, availableSpecialists);
+        }
+
         if (existingCount + required > capacity) return false;
       }
 
     }
+    return true;
+  };
+
+  // Helper to check if workers are available for all selected services at a given time
+  const areWorkersAvailable = (slotStartTimeStr) => {
+    if (!useWorkerFilter) return true;
+    if (!workers || workers.length === 0) return false; // No workers but filter enabled = no availability
+
+    const sequenceStart = new Date(`${baseDateStr}T${padTime(slotStartTimeStr)}:00`);
+    const sequenceTimeline = getServiceTimeline(sequenceStart, selectedServices);
+
+    // For each service in the sequence, check if there's at least one available worker
+    for (const serviceSlot of sequenceTimeline) {
+      const serviceId = serviceSlot.id;
+      
+      // Get workers specialized in this service
+      let availableWorkers = workers.filter(w => 
+        w.isActive && 
+        w.specializations && 
+        w.specializations.includes(serviceId)
+      );
+
+      if (availableWorkers.length === 0) return false; // No specialists for this service
+
+      // Filter by working day
+      availableWorkers = availableWorkers.filter(w => w.workingDays?.[dayName]);
+
+      if (availableWorkers.length === 0) return false; // No workers working this day
+
+      // Filter out busy workers
+      availableWorkers = availableWorkers.filter(worker => {
+        // Check if this worker is free during the service slot
+        const isBusy = allAppointments.some(booked => {
+          if (booked.status === 'cancelled') return false;
+
+          const bookedWorkerIds = [
+            ...(booked.workerIds || []),
+            booked.workerId,
+            ...(Array.isArray(booked.services) ? booked.services.map((s) => s.workerId) : []),
+          ].filter(Boolean);
+
+          if (bookedWorkerIds.length === 0) return false;
+
+          if (!bookedWorkerIds.includes(worker.id)) return false;
+
+          const bookedStart = new Date(`${baseDateStr}T${padTime(booked.time)}:00`);
+
+          if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
+            const bookedTimelines = getServiceTimeline(bookedStart, booked.services.map(s => {
+              const currentService = allServicesMap?.[s.id];
+              const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+              return { ...s, restDuration: rest };
+            }));
+
+            const matchingSlots = bookedTimelines.filter((slot) => slot.id === serviceId);
+            const slotsToCheck = matchingSlots.length > 0
+              ? matchingSlots
+              : bookedTimelines.filter((slot) => bookedWorkerIds.includes(slot.workerId));
+
+            return slotsToCheck.some((slot) => {
+              if (!slot.workerId || slot.workerId !== worker.id) return false;
+              const currentService = allServicesMap?.[slot.id];
+              const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+              const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+              return serviceSlot.start < effectiveEnd && serviceSlot.end > slot.start;
+            });
+          }
+
+          const currentService = allServicesMap?.[booked.serviceId];
+          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+          const bookedEnd = new Date(bookedStart.getTime() + (Number(booked.duration || 30) * 60000) + (rest * 60000));
+          return serviceSlot.start < bookedEnd && serviceSlot.end > bookedStart;
+        });
+
+        return !isBusy;
+      });
+
+      // If no available worker found for this service, this slot is unavailable
+      if (availableWorkers.length === 0) {
+        return false;
+      }
+    }
+
     return true;
   };
 
@@ -412,7 +513,7 @@ export const getAvailableSlotsForMultiService = (
   while (current < endTime) {
     if (!isToday || current > nowInBase) {
       const timeStr = `${String(current.getHours()).padStart(2, '0')}:${String(current.getMinutes()).padStart(2, '0')}`;
-      if (canFitSequence(timeStr)) {
+      if (canFitSequence(timeStr) && areWorkersAvailable(timeStr)) {
         slots.push(timeStr);
       }
     }

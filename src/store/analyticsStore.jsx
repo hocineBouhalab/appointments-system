@@ -171,6 +171,15 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
+  updateUseWorkerFilter: async (uid, useWorkerFilter) => {
+    try {
+      await analyticsService.updateUseWorkerFilter(uid, useWorkerFilter);
+    } catch (err) {
+      console.error("failed to update useWorkerFilter in store", err);
+      useUiStore.getState().showToast("Failed to update worker filter settings.", "error");
+    }
+  },
+
   calcMonthlyAppointments: async (appointments, uid) => {
     const date = new Date();
     const month = date.getMonth();

@@ -111,7 +111,8 @@ const usePublicBookingStore = create((set) => ({
         providerInfo.useFixedInterval ?? true,
         providerInfo.capacity ?? 1,
         currentWorkers,
-        Object.fromEntries(allServices.map(s => [s.id, s]))
+        Object.fromEntries(allServices.map(s => [s.id, s])),
+        providerInfo.useWorkerFilter ?? false // Pass worker filter setting
       );
 
       // 4. If the chosen time is no longer available, reject the booking

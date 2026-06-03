@@ -292,7 +292,8 @@ const BookingPage = () => {
       providerInfo.useFixedInterval ?? true,
       providerInfo.capacity ?? 1,
       workers,
-      Object.fromEntries(services.map(s => [s.id, s]))
+      Object.fromEntries(services.map(s => [s.id, s])),
+      providerInfo.useWorkerFilter ?? false // Pass worker filter setting
     )
     : [];
 

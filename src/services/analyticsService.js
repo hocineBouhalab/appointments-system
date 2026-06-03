@@ -230,6 +230,18 @@ export const analyticsService = {
     }
   },
 
+  updateUseWorkerFilter: async (uid, useWorkerFilter) => {
+    try {
+      const docRef = doc(db, "users", uid);
+      await updateDoc(docRef, {
+        useWorkerFilter: Boolean(useWorkerFilter),
+      });
+      console.info("Successful update useWorkerFilter");
+    } catch (err) {
+      console.error("Failed to update useWorkerFilter", err);
+    }
+  },
+
   updateUserDataPhoto: async (uid, photoURL) => {
     try {
       const myCollection = collection(db, "users");
