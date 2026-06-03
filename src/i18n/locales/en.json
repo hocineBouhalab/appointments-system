@@ -244,7 +244,10 @@
     "noAvailableWorkersToday": "No workers available for this service on the selected date.",
     "selectedWorker": "Selected Staff",
     "workerUnavailable": "This staff member is unavailable at this time",
-    "chooseWorkerFor": "Choose staff for"
+    "chooseWorkerFor": "Choose staff for",
+    "mustSelectWorkerForEach": "You must select a staff member for each service or change the time",
+    "workerSelectionRequired": "Staff Selection Required",
+    "workerSelectionRequiredDesc": "You must select a staff member for each service in order to complete your booking."
   },
   "settings": {
     "title": "Settings",
@@ -346,6 +349,7 @@
     "resetTrialConfirm": "This will permanently delete all trial appointments, public booking slots, and clients while keeping your services, workers, loyalty program, and settings. Do you want to continue?",
     "resetTrialFinalConfirm": "Final confirmation: reset this account now? This action cannot be undone.",
     "resetTrialError": "Failed to reset trial data. Please try again.",
+    "useWorkerFilter": "Filter Available Slots by Worker Availability",
     "dataManagement": "Data Management",
     "dataManagementDesc": "Tools to manage and sync your client and booking data.",
     "migrateClientsInfo": "If you have previous bookings that didn't create client records, use this tool to scan your history and sync them.",

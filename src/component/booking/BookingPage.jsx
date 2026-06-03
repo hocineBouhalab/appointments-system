@@ -26,6 +26,7 @@ const BookingPage = () => {
   const [showNoteField, setShowNoteField] = useState(false);
   const [clientNote, setClientNote] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [validationError, setValidationError] = useState(null); // ✅ For professional alert
 
   const toggleService = (srv) => {
     const isAdding = !selectedServices.some(s => s.id === srv.id);
@@ -213,8 +214,18 @@ const BookingPage = () => {
   };
 
   const getWorkersForService = (serviceId) => {
-    if (!workers || workers.length === 0) return [];
+    // ✅ CRITICAL: If useWorkerFilter is enabled and no workers exist, return empty list
+    if (!workers || workers.length === 0) {
+      if (providerInfo?.useWorkerFilter) return [];
+      return [];
+    }
+
     let filtered = workers.filter(w => w.isActive && w.specializations && w.specializations.includes(serviceId));
+
+    // ✅ If useWorkerFilter is enabled and no specialists found for this service, return empty
+    if (providerInfo?.useWorkerFilter && filtered.length === 0) {
+      return [];
+    }
 
     // Filter by working day
     const [year, month, day] = selectedDate.split('-');
@@ -223,6 +234,11 @@ const BookingPage = () => {
 
     if (selectedDate) {
       filtered = filtered.filter(w => w.workingDays?.[dayName]);
+    }
+
+    // ✅ If useWorkerFilter is enabled and no workers working this day, return empty
+    if (providerInfo?.useWorkerFilter && filtered.length === 0) {
+      return [];
     }
 
     // Filter by busy slots if date and time are selected
@@ -316,6 +332,15 @@ const BookingPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!clientName || !clientPhone || !selectedDate || !selectedTime || selectedServices.length === 0 || !isPhoneVerified) return;
+
+    // ✅ CRITICAL: If useWorkerFilter is enabled, validate that all services have workers selected
+    if (providerInfo?.useWorkerFilter && hasWorkers) {
+      const servicesWithoutWorkers = selectedServices.filter(srv => !workerSelections[srv.id]);
+      if (servicesWithoutWorkers.length > 0) {
+        setValidationError(t('workers.mustSelectWorkerForEach', 'You must select a staff member for each service or change the time'));
+        return;
+      }
+    }
 
     const totalPrice = selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
     const totalDuration = calculateTotalDuration(selectedServices);
@@ -428,6 +453,30 @@ const BookingPage = () => {
               {error}
             </div>
           )}
+          
+          {/* ✅ Validation Error Alert */}
+          {validationError && (
+            <div className="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+              <div className="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl border border-slate-100 text-center animate-in zoom-in-95 duration-300">
+                <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                  <span className="text-3xl">⚠️</span>
+                </div>
+                <h3 className="text-xl font-black text-slate-800 mb-4">
+                  {t('workers.workerSelectionRequired', 'Staff Selection Required')}
+                </h3>
+                <p className="text-slate-600 font-medium mb-8 leading-relaxed">
+                  {validationError}
+                </p>
+                <button
+                  onClick={() => setValidationError(null)}
+                  className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg hover:bg-blue-700 active:scale-95 transition-all shadow-xl shadow-blue-500/20"
+                >
+                  {t('common.understood', 'Understood')}
+                </button>
+              </div>
+            </div>
+          )}
+          
           {/* Progress Steps */}
           <div className="steps-indicator flex justify-center mb-8 gap-2">
             {Array.from({ length: totalSteps }, (_, i) => i + 1).map((s) => (
@@ -543,6 +592,21 @@ const BookingPage = () => {
               <h2 className="text-lg font-bold text-slate-800 mb-1">{t('workers.selectWorker')}</h2>
               <p className="text-sm text-slate-400 mb-5">{t('workers.specializationsHint')}</p>
 
+              {/* Alert if useWorkerFilter is enabled */}
+              {providerInfo?.useWorkerFilter && (
+                <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2 duration-500">
+                  <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 font-bold text-lg">
+                    ⚠️
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-amber-900 text-sm mb-1">{t('workers.workerSelectionRequired', 'Staff Selection Required')}</h4>
+                    <p className="text-xs text-amber-800/80 leading-relaxed font-medium">
+                      {t('workers.workerSelectionRequiredDesc', 'You must select a staff member for each service in order to complete your booking.')}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-5 mb-6">
                 {selectedServices.map((srv) => {
                   const available = getWorkersForService(srv.id);
@@ -554,8 +618,8 @@ const BookingPage = () => {
                         {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
                       </h4>
                       <div className="grid grid-cols-2 gap-2">
-                        {/* Any Available Option - Always shown to allow booking based on service capacity */}
-                        {(
+                        {/* Any Available Option - Hidden if useWorkerFilter is enabled */}
+                        {!providerInfo?.useWorkerFilter && (
                           <button
                             type="button"
                             onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: null }))}
