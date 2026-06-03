@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import "./info.css";
 import useUiStore from "../../store/uiStore";
 import { LuCalendar } from "react-icons/lu";
@@ -8,6 +9,7 @@ import { IoCashOutline } from "react-icons/io5";
 import { MdAccessTime } from "react-icons/md";
 import { IoCallOutline } from "react-icons/io5";
 import { BsThreeDots } from "react-icons/bs";
+import { HiOutlineChatAlt2 } from "react-icons/hi";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useClientsStore from "../../store/clientsStore";
 import useAuthStore from "../../store/useAuthStore";
@@ -136,6 +138,8 @@ const InfoSection = () => {
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [showCustomerNoteOverlay, setShowCustomerNoteOverlay] = useState(false);
+  const [activeCustomerNote, setActiveCustomerNote] = useState("");
 
   const fetchMore = useAppointmentsStore((state) => state.fetchMore);
   const hasMore = useAppointmentsStore((state) => state.hasMore);
@@ -144,6 +148,11 @@ const InfoSection = () => {
     setIsLoadingMore(true);
     await fetchMore(user.uid);
     setIsLoadingMore(false);
+  };
+
+  const handleShowCustomerNote = (note) => {
+    setActiveCustomerNote(note);
+    setShowCustomerNoteOverlay(true);
   };
 
   const editeBookingServiceConfirme = useServiceStore(
@@ -350,7 +359,19 @@ const InfoSection = () => {
                       {(doc.name || doc.clientName) ? (doc.name || doc.clientName).slice(0, 2).toUpperCase() : "??"}
                     </div>
                     <div className="name">
-                      <h2> {doc.name || doc.clientName || "??"} </h2>
+                      <div className="flex items-center gap-2">
+                        <h2> {doc.name || doc.clientName || "??"} </h2>
+                        {doc.customerNote && (
+                          <button
+                            type="button"
+                            onClick={() => handleShowCustomerNote(doc.customerNote)}
+                            className="w-6 h-6 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center hover:bg-amber-100 transition-all shadow-sm border border-amber-100 animate-pulse"
+                            title={t('services.viewCustomerNote')}
+                          >
+                            <HiOutlineChatAlt2 size={14} />
+                          </button>
+                        )}
+                      </div>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {doc.services && doc.services.length > 0 ? (
                           doc.services.map((s, i) => (
@@ -506,6 +527,28 @@ const InfoSection = () => {
           </div>
         </div>
       </div>
+      {showCustomerNoteOverlay && activeCustomerNote && createPortal(
+        <div className="fixed inset-0 bg-[#0f172a]/80 backdrop-blur-xl z-[100001] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-lg rounded-[2.5rem] sm:rounded-[3rem] p-6 sm:p-10 shadow-2xl animate-in zoom-in duration-300 border-2 border-white/20 overflow-hidden relative">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-amber-50 text-amber-500 rounded-2xl sm:rounded-3xl flex items-center justify-center mb-6 sm:mb-8 mx-auto shadow-inner">
+              <HiOutlineChatAlt2 size={32} />
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4 text-center">
+              {t('services.customerNote')}
+            </h3>
+            <div className="max-h-[40vh] sm:max-h-[50vh] overflow-y-auto custom-scrollbar mb-8 sm:mb-10 text-center">
+              <p className="text-slate-600 font-bold text-base sm:text-lg leading-relaxed px-2 sm:px-4">{activeCustomerNote}</p>
+            </div>
+            <button
+              onClick={() => setShowCustomerNoteOverlay(false)}
+              className="w-full h-14 sm:h-16 bg-blue-600 text-white rounded-2xl sm:rounded-[1.5rem] font-black text-lg sm:text-xl hover:bg-blue-700 transition-all active:scale-[0.98] shadow-xl shadow-blue-500/20"
+            >
+              {t('modal.understood')}
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
     </>
   );
 };

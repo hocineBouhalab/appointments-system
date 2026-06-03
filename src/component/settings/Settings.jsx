@@ -77,6 +77,7 @@ const Settings = () => {
   const updateSlotInterval = useAnalyticsStore((state) => state.updateSlotInterval);
   const updateUseFixedInterval = useAnalyticsStore((state) => state.updateUseFixedInterval);
   const updateUserSocialMedia = useAnalyticsStore((state) => state.updateUserSocialMedia);
+  const updateWhatsAppTemplates = useAnalyticsStore((state) => state.updateWhatsAppTemplates);
 
   const closeNotificationPanel = useNotificationsStore(
     (state) => state.closeNotificationPanel,
@@ -184,6 +185,14 @@ const Settings = () => {
     }
   );
 
+  const [whatsappTemplates, setWhatsappTemplates] = useState(
+    user?.whatsappTemplates || {
+      confirmed: "",
+      cancelled: "",
+      pending: ""
+    }
+  );
+
 
   useEffect(() => {
     if (user?.workingHours) setWorkingHours(user.workingHours);
@@ -191,6 +200,7 @@ const Settings = () => {
     if (user?.slotInterval) setSlotInterval(user.slotInterval);
     if (user?.useFixedInterval !== undefined) setUseFixedInterval(user.useFixedInterval);
     if (user?.socialMedia) setSocialMedia(user.socialMedia);
+    if (user?.whatsappTemplates) setWhatsappTemplates(user.whatsappTemplates);
     if (user?.displayName) setEditFullName(user.displayName);
     if (user?.phone) setEditPhone(user.phone);
   }, [user]);
@@ -304,6 +314,20 @@ const Settings = () => {
     if (uid?.uid) {
       await updateUserSocialMedia(uid.uid, socialMedia);
       showToast(t('settings.socialMediaSaved', 'Social media updated successfully'), "success");
+    }
+  };
+
+  const handleWhatsAppTemplateChange = (status, value) => {
+    setWhatsappTemplates(prev => ({
+      ...prev,
+      [status]: value
+    }));
+  };
+
+  const handleWhatsAppTemplateBlur = async () => {
+    if (uid?.uid) {
+      await updateWhatsAppTemplates(uid.uid, whatsappTemplates);
+      showToast(t('settings.templatesSaved', 'Message templates saved successfully'), "success");
     }
   };
 
@@ -991,6 +1015,64 @@ const Settings = () => {
 
             </div>
           )}
+        </div>
+
+        {/* WhatsApp Templates Section */}
+        <div className="profile-card preference-card mt-8">
+          <div className="profile-card-head border-b border-slate-100 pb-4 mb-4">
+            <div className="profile-card-icon bg-green-50">
+              <IoLogoWhatsapp className="profile-icon text-green-600" />
+            </div>
+            <div className="profile-card-text">
+              <h1 className="text-slate-800 font-bold">{t('settings.whatsappTemplatesTitle')}</h1>
+              <h4 className="text-slate-500 text-xs mt-1">{t('settings.whatsappTemplatesDesc')}</h4>
+            </div>
+          </div>
+
+          <div className="space-y-6 pt-2">
+            {/* Legend / Guide */}
+            <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100/50">
+              <div className="flex items-center gap-2 mb-2 text-blue-700">
+                <IoSettingsOutline size={16} />
+                <span className="text-xs font-black uppercase tracking-wider">{t('settings.placeholdersGuide')}</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { key: '{name}', label: t('settings.placeholderName') },
+                  { key: '{service}', label: t('settings.placeholderService') },
+                  { key: '{date}', label: t('settings.placeholderDate') },
+                  { key: '{time}', label: t('settings.placeholderTime') }
+                ].map((item) => (
+                  <div key={item.key} className="flex flex-col gap-0.5">
+                    <code className="text-[10px] font-black text-blue-600 bg-white px-1.5 py-0.5 rounded border border-blue-100 w-fit">{item.key}</code>
+                    <span className="text-[9px] font-bold text-slate-500">{item.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6">
+              {[
+                { id: 'confirmed', label: t('settings.templateConfirmed'), icon: <IoCheckmarkOutline className="text-emerald-500" /> },
+                { id: 'cancelled', label: t('settings.templateCancelled'), icon: <IoCloseOutline className="text-rose-500" /> },
+                { id: 'pending', label: t('settings.templatePending'), icon: <IoTimeOutline className="text-amber-500" /> }
+              ].map((template) => (
+                <div key={template.id} className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm font-black text-slate-700 px-1">
+                    {template.icon}
+                    {template.label}
+                  </label>
+                  <textarea
+                    className="form-input w-full min-h-[100px] py-3 px-4 bg-slate-50 border-slate-200 focus:bg-white transition-all text-sm font-bold text-slate-600 leading-relaxed"
+                    placeholder={t('settings.templatePlaceholder')}
+                    value={whatsappTemplates[template.id] || ""}
+                    onChange={(e) => handleWhatsAppTemplateChange(template.id, e.target.value)}
+                    onBlur={handleWhatsAppTemplateBlur}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Business Hours Section */}

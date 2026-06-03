@@ -418,6 +418,15 @@ const useAnalyticsStore = create((set, get) => ({
       useUiStore.getState().showToast("Failed to update social media.", "error");
     }
   },
+
+  updateWhatsAppTemplates: async (uid, templates) => {
+    try {
+      await analyticsService.updateWhatsAppTemplates(uid, templates);
+    } catch (err) {
+      console.error("failed to update WhatsApp templates in store", err);
+      useUiStore.getState().showToast("Failed to update WhatsApp templates.", "error");
+    }
+  },
 }));
 
 export default useAnalyticsStore;

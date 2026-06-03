@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import "./dailyAppointments.css";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
@@ -6,7 +7,7 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
 import { useTranslation } from "react-i18next";
-import { HiOutlineCalendar, HiOutlineClock, HiOutlineMail, HiOutlinePhone } from "react-icons/hi";
+import { HiOutlineCalendar, HiOutlineClock, HiOutlineMail, HiOutlinePhone, HiOutlineChatAlt2 } from "react-icons/hi";
 import { MdOutlinePersonOutline } from "react-icons/md";
 import { FaTag, FaWhatsapp } from "react-icons/fa";
 import { IoCashOutline } from "react-icons/io5";
@@ -17,6 +18,14 @@ const DailyAppointments = () => {
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
+
+  const [showNoteOverlay, setShowNoteOverlay] = useState(false);
+  const [activeNote, setActiveNote] = useState("");
+
+  const handleShowNote = (note) => {
+    setActiveNote(note);
+    setShowNoteOverlay(true);
+  };
 
   // Use state for date to allow navigation
   const [selectedDate, setSelectedDate] = React.useState(new Date());
@@ -69,12 +78,23 @@ const DailyAppointments = () => {
     const time = doc.time;
     const status = doc.status || 'pending';
     
-    const message = t(`notifications.whatsappMessages.${status}`, {
-      name,
-      service,
-      date,
-      time
-    });
+    let message = "";
+    const customTemplate = userData?.whatsappTemplates?.[status];
+
+    if (customTemplate && customTemplate.trim()) {
+      message = customTemplate
+        .replace(/{name}/g, name)
+        .replace(/{service}/g, service)
+        .replace(/{date}/g, date)
+        .replace(/{time}/g, time);
+    } else {
+      message = t(`notifications.whatsappMessages.${status}`, {
+        name,
+        service,
+        date,
+        time
+      });
+    }
     
     let phone = doc.number ? doc.number.replace(/\D/g, '') : '';
     const encodedMessage = encodeURIComponent(message);
@@ -176,7 +196,18 @@ const DailyAppointments = () => {
                           <MdOutlinePersonOutline className="text-lg sm:text-xl" />
                         </div>
                         <div>
-                          <h4 className="font-bold text-slate-800 text-sm sm:text-base">{app.name}</h4>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-bold text-slate-800 text-sm sm:text-base">{app.name}</h4>
+                            {app.customerNote && (
+                              <button 
+                                onClick={() => handleShowNote(app.customerNote)}
+                                className="w-6 h-6 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center hover:bg-amber-100 transition-all shadow-sm border border-amber-100 animate-pulse"
+                                title={t('settings.viewCustomerNote')}
+                              >
+                                <HiOutlineChatAlt2 size={14} />
+                              </button>
+                            )}
+                          </div>
                           <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mt-0.5
                             ${isConfirmed ? 'bg-emerald-100 text-emerald-700' : isPending ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}`}
                           >
@@ -279,6 +310,25 @@ const DailyAppointments = () => {
           </div>
         )}
       </div>
+
+      {/* Note Overlay - Using Portal for true full screen and independent position */}
+      {showNoteOverlay && activeNote && createPortal(
+        <div className="fixed inset-0 bg-[#0f172a]/80 backdrop-blur-xl z-[100001] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-lg rounded-[2.5rem] sm:rounded-[3rem] p-6 sm:p-10 shadow-2xl animate-in zoom-in duration-300 border-2 border-white/20 overflow-hidden relative">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-amber-50 text-amber-500 rounded-2xl sm:rounded-3xl flex items-center justify-center mb-6 sm:mb-8 mx-auto shadow-inner">
+              <HiOutlineChatAlt2 size={32} />
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4 text-center">{t('dashboard.customerNoteTitle')}</h3>
+            <div className="max-h-[40vh] sm:max-h-[50vh] overflow-y-auto custom-scrollbar mb-8 sm:mb-10 text-center">
+              <p className="text-slate-600 font-bold text-base sm:text-lg leading-relaxed px-2 sm:px-4">{activeNote}</p>
+            </div>
+            <button onClick={() => setShowNoteOverlay(false)} className="w-full h-14 sm:h-16 bg-blue-600 text-white rounded-2xl sm:rounded-[1.5rem] font-black text-lg sm:text-xl hover:bg-blue-700 transition-all active:scale-[0.98] shadow-xl shadow-blue-500/20">
+              {t('modal.understood', 'فهمت')}
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };

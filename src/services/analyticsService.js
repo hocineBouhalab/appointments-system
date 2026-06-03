@@ -253,4 +253,16 @@ export const analyticsService = {
       console.error("Failed to update social media", err);
     }
   },
+
+  updateWhatsAppTemplates: async (uid, templates) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, uid);
+      await updateDoc(docRef, {
+        whatsappTemplates: templates,
+      });
+    } catch (err) {
+      console.error("Failed to update WhatsApp templates", err);
+    }
+  },
 };

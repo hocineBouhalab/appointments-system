@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
-import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote } from "react-icons/lu";
+import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote, LuPlus, LuFileText, LuTrash2 } from "react-icons/lu";
 import { IoLogoWhatsapp, IoLogoInstagram, IoLogoTiktok } from "react-icons/io5";
 import "./booking.css";
 import { getAvailableSlotsForMultiService, calculateTotalDuration, getServiceTimeline, padTime } from "../../services/timeUtils";
@@ -23,6 +23,8 @@ const BookingPage = () => {
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
   const [activeNote, setActiveNote] = useState(null);
   const [showNoteOverlay, setShowNoteOverlay] = useState(false);
+  const [showNoteField, setShowNoteField] = useState(false);
+  const [clientNote, setClientNote] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
   const toggleService = (srv) => {
@@ -346,7 +348,8 @@ const BookingPage = () => {
       price: totalPrice,
       duration: totalDuration,
       status: "pending",
-      notes: t('appointments.publicBookingNote', 'Booked via Public Link')
+      notes: t('appointments.publicBookingNote', 'Booked via Public Link'),
+      customerNote: clientNote || null
     };
 
     const success = await submitBooking(appointmentData, uid, providerInfo, selectedServices, services);
@@ -713,6 +716,45 @@ const BookingPage = () => {
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
                     />
+                  </div>
+
+                  {/* Customer Note Toggle */}
+                  <div className="pt-2">
+                    {!showNoteField ? (
+                      <button 
+                        type="button"
+                        onClick={() => setShowNoteField(true)}
+                        className="flex items-center gap-2 text-blue-600 font-bold text-xs hover:text-blue-700 transition-colors px-1 mt-1"
+                      >
+                        <LuPlus size={14} />
+                        {t('settings.addNote', 'Add Note')}
+                      </button>
+                    ) : (
+                      <div className="space-y-2 mt-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <div className="flex items-center justify-between px-1">
+                          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                            <LuFileText size={12} />
+                            {t('settings.customerNote', 'Your Note')}
+                          </label>
+                          <button 
+                            type="button"
+                            onClick={() => {
+                              setShowNoteField(false);
+                              setClientNote("");
+                            }}
+                            className="text-slate-400 hover:text-rose-500 transition-colors"
+                          >
+                            <LuTrash2 size={14} />
+                          </button>
+                        </div>
+                        <textarea 
+                          placeholder={t('settings.customerNotePlaceholder', 'Any special requests?')}
+                          className="w-full min-h-[80px] bg-slate-50 border border-slate-200 rounded-xl p-3 font-medium text-slate-600 focus:bg-white focus:border-blue-500 outline-none transition-all text-sm"
+                          value={clientNote}
+                          onChange={(e) => setClientNote(e.target.value)}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
