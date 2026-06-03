@@ -18,6 +18,12 @@ import { validateName, validatePhone, validateEmail } from "./validationUtils";
 
 const normalizePhoneNumber = (phoneNumber) => String(phoneNumber || "").replace(/\D/g, "");
 
+// Extract the last 9 digits to handle variations (with/without country code, with/without leading zero)
+const getPhoneCore = (phoneNumber) => {
+  const normalized = normalizePhoneNumber(phoneNumber);
+  return normalized.length >= 9 ? normalized.slice(-9) : normalized;
+};
+
 const hashValue = async (value) => {
   if (!value) return "";
 
@@ -167,7 +173,10 @@ export const clientsService = {
     try {
       const normalizedNumber = normalizePhoneNumber(phoneNumber);
       if (!normalizedNumber || normalizedNumber.length < 8) return null;
+      
       const clientCollection = collection(db, "clients");
+      
+      // 1. Try exact match first (standard)
       const q = query(
         clientCollection,
         where("uid", "==", uid),
@@ -177,6 +186,22 @@ export const clientsService = {
       if (!snapshot.empty) {
         return snapshot.docs[0].id;
       }
+
+      // 2. Smart Match: If not found, try searching by the "core" (last 9 digits)
+      // This handles cases where one is 05... and the other is 9665...
+      const core = getPhoneCore(normalizedNumber);
+      if (core.length >= 8) {
+        const allClientsQ = query(clientCollection, where("uid", "==", uid));
+        const allSnapshot = await getDocs(allClientsQ);
+        
+        const smartMatch = allSnapshot.docs.find(doc => {
+          const clientNum = normalizePhoneNumber(doc.data().number);
+          return clientNum.endsWith(core);
+        });
+
+        if (smartMatch) return smartMatch.id;
+      }
+
       return null;
     } catch (err) {
       console.error("findClientByPhone error:", err);

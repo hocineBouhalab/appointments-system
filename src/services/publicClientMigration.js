@@ -42,6 +42,7 @@ export const publicClientMigration = {
     ]);
 
     const clientsByNumber = new Map();
+    const clientsByCore = new Map(); // For smart matching (last 9 digits)
     let linkedCount = 0;
     let createdCount = 0;
     let updatedCount = 0;
@@ -51,10 +52,18 @@ export const publicClientMigration = {
       const normalizedNumber = clientsService.normalizePhoneNumber(clientData.number);
       if (!normalizedNumber) continue;
 
-      clientsByNumber.set(normalizedNumber, {
+      const clientEntry = {
         id: clientDoc.id,
         data: clientData,
-      });
+      };
+
+      clientsByNumber.set(normalizedNumber, clientEntry);
+      
+      // Also index by core (last 9 digits) for smart merging
+      const core = normalizedNumber.length >= 9 ? normalizedNumber.slice(-9) : normalizedNumber;
+      if (core.length >= 8) {
+        clientsByCore.set(core, clientEntry);
+      }
 
       const indexId = await clientsService.buildPublicClientIndexId(uid, normalizedNumber);
       if (indexId) {
@@ -78,14 +87,18 @@ export const publicClientMigration = {
       const normalizedNumber = clientsService.normalizePhoneNumber(appointment.number);
       if (!normalizedNumber) continue;
 
-      if (!appointmentsByNumber.has(normalizedNumber)) {
-        appointmentsByNumber.set(normalizedNumber, []);
+      // Group by core (last 9 digits) instead of exact number for smarter merging
+      const core = normalizedNumber.length >= 9 ? normalizedNumber.slice(-9) : normalizedNumber;
+      const groupKey = core.length >= 8 ? core : normalizedNumber;
+
+      if (!appointmentsByNumber.has(groupKey)) {
+        appointmentsByNumber.set(groupKey, []);
       }
 
-      appointmentsByNumber.get(normalizedNumber).push(appointment);
+      appointmentsByNumber.get(groupKey).push(appointment);
     }
 
-    for (const [normalizedNumber, appointments] of appointmentsByNumber.entries()) {
+    for (const [groupKey, appointments] of appointmentsByNumber.entries()) {
       const sortedAppointments = [...appointments].sort((a, b) => {
         const first = a.createdAtNum || Date.parse(a.createdAt || 0) || 0;
         const second = b.createdAtNum || Date.parse(b.createdAt || 0) || 0;
@@ -95,8 +108,15 @@ export const publicClientMigration = {
       const latestAppointment = sortedAppointments[sortedAppointments.length - 1];
       const firstAppointment = sortedAppointments[0];
       const totalSpent = sortedAppointments.reduce((sum, appointment) => sum + Number(appointment.price || 0), 0);
+      
+      const normalizedNumber = clientsService.normalizePhoneNumber(latestAppointment.number);
       const indexId = await clientsService.buildPublicClientIndexId(uid, normalizedNumber);
-      const existingClient = clientsByNumber.get(normalizedNumber);
+      
+      // Try to find existing client by exact number or by core
+      let existingClient = clientsByNumber.get(normalizedNumber);
+      if (!existingClient && groupKey.length >= 8) {
+        existingClient = clientsByCore.get(groupKey);
+      }
 
       if (!existingClient) {
         const clientId = indexId;

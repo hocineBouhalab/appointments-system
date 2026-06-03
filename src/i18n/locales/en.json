@@ -348,7 +348,7 @@
     "migrateClientsButton": "Sync Clients From Bookings",
     "migrateClientsLoading": "Syncing clients...",
     "phoneTipTitle": "Ensure data accuracy & history",
-    "phoneTipDesc": "Please enter your phone number with the country code (e.g., 966) without the + sign. This helps us recognize you and provide better service."
+    "phoneTipDesc": "Please enter your full phone number with the country code (e.g., 966500000000) without the + sign. This helps us recognize your booking history and apply loyalty rewards."
   },
   "days": {
     "Sun": "Sun",

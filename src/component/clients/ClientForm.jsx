@@ -62,11 +62,14 @@ const ClientsCard = () => {
         {filteredClients?.length > 0 ? (
           filteredClients.slice(0, visibleCount).map((client) => {
             const clientAppts = (allAppointments || []).filter(app => {
-              const p1 = String(app.number || "").trim();
-              const p2 = String(client.number || "").trim();
-              const norm1 = p1.replace(/\D/g, "");
-              const norm2 = p2.replace(/\D/g, "");
-              return p1 === p2 || (norm1 && norm2 && norm1 === norm2);
+              const p1 = String(app.number || "").replace(/\D/g, "");
+              const p2 = String(client.number || "").replace(/\D/g, "");
+              if (!p1 || !p2) return false;
+              if (p1 === p2) return true;
+              
+              const core1 = p1.length >= 9 ? p1.slice(-9) : p1;
+              const core2 = p2.length >= 9 ? p2.slice(-9) : p2;
+              return core1 === core2 && core1.length >= 8;
             });
             const apptsCount = clientAppts.length;
             const totalSpent = clientAppts

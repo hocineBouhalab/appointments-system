@@ -10,32 +10,42 @@ const isSameDay = (firstDate, secondDate) =>
 
 const getConfirmedCountForClient = (client, appointments) => {
   return appointments.filter((app) => {
-    const p1 = String(app.number || "").trim();
-    const p2 = String(client.number || "").trim();
-    const norm1 = p1.replace(/\D/g, "");
-    const norm2 = p2.replace(/\D/g, "");
-    return (p1 === p2 || (norm1 && norm2 && norm1 === norm2)) && app.status === "confirmed";
+    const p1 = String(app.number || "").replace(/\D/g, "");
+    const p2 = String(client.number || "").replace(/\D/g, "");
+    if (!p1 || !p2) return false;
+    if (p1 === p2) return app.status === "confirmed";
+    
+    // Smart match: check if they share the same last 9 digits
+    const core1 = p1.length >= 9 ? p1.slice(-9) : p1;
+    const core2 = p2.length >= 9 ? p2.slice(-9) : p2;
+    return core1 === core2 && core1.length >= 8 && app.status === "confirmed";
   }).length;
 };
 
 const getAppointmentsCountForClient = (client, appointments) => {
   return appointments.filter((app) => {
-    const p1 = String(app.number || "").trim();
-    const p2 = String(client.number || "").trim();
-    const norm1 = p1.replace(/\D/g, "");
-    const norm2 = p2.replace(/\D/g, "");
-    return p1 === p2 || (norm1 && norm2 && norm1 === norm2);
+    const p1 = String(app.number || "").replace(/\D/g, "");
+    const p2 = String(client.number || "").replace(/\D/g, "");
+    if (!p1 || !p2) return false;
+    if (p1 === p2) return true;
+    
+    const core1 = p1.length >= 9 ? p1.slice(-9) : p1;
+    const core2 = p2.length >= 9 ? p2.slice(-9) : p2;
+    return core1 === core2 && core1.length >= 8;
   }).length;
 };
 
 const getSpentForClient = (client, appointments) => {
   return appointments
     .filter((app) => {
-      const p1 = String(app.number || "").trim();
-      const p2 = String(client.number || "").trim();
-      const norm1 = p1.replace(/\D/g, "");
-      const norm2 = p2.replace(/\D/g, "");
-      return (p1 === p2 || (norm1 && norm2 && norm1 === norm2)) && app.status === "confirmed";
+      const p1 = String(app.number || "").replace(/\D/g, "");
+      const p2 = String(client.number || "").replace(/\D/g, "");
+      if (!p1 || !p2) return false;
+      if (p1 === p2) return app.status === "confirmed";
+      
+      const core1 = p1.length >= 9 ? p1.slice(-9) : p1;
+      const core2 = p2.length >= 9 ? p2.slice(-9) : p2;
+      return core1 === core2 && core1.length >= 8 && app.status === "confirmed";
     })
     .reduce((sum, app) => sum + Number(app.price || 0), 0);
 };
@@ -183,12 +193,14 @@ const useClientsStore = create((set, get) => ({
   fetchClientByNumber: (number, appointments) => {
     if (!Array.isArray(appointments)) return [];
     return appointments.filter((appointment) => {
-      const p1 = String(appointment.number || "").trim();
-      const p2 = String(number || "").trim();
+      const p1 = String(appointment.number || "").replace(/\D/g, "");
+      const p2 = String(number || "").replace(/\D/g, "");
+      if (!p1 || !p2) return false;
       if (p1 === p2) return true;
-      const norm1 = p1.replace(/\D/g, "");
-      const norm2 = p2.replace(/\D/g, "");
-      return norm1 && norm2 && norm1 === norm2;
+      
+      const core1 = p1.length >= 9 ? p1.slice(-9) : p1;
+      const core2 = p2.length >= 9 ? p2.slice(-9) : p2;
+      return core1 === core2 && core1.length >= 8;
     });
   },
   fetchClientbyNum: (number, appointments) => {
