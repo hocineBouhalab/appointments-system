@@ -118,48 +118,46 @@ export const publicBookingService = {
   checkClientLoyalty: async (uid, phoneNumber) => {
     try {
       if (!uid || !phoneNumber) return 0;
-      const normalizedNumber = String(phoneNumber).replace(/\D/g, "");
-      if (normalizedNumber.length < 8) return 0;
-
+      
+      const { clientsService } = await import("./clientsService");
+      const targetCore = clientsService.getPhoneCore(phoneNumber);
+      const clientId = await clientsService.findClientByPhone(uid, phoneNumber);
+      
       const uniqueIds = new Set();
 
-      // 1. Search by raw phone number
-      const q1 = query(
+      // 1. Fetch ALL appointments for this provider to filter manually (avoid Index errors)
+      const q = query(
         collection(db, "appoinetments"),
-        where("uid", "==", uid),
-        where("number", "==", phoneNumber),
-        where("status", "==", "confirmed")
+        where("uid", "==", uid)
       );
-      const snap1 = await getDocs(q1);
-      snap1.forEach(doc => uniqueIds.add(doc.id));
+      
+      const snapshot = await getDocs(q);
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        // Only confirmed appointments count for loyalty
+        if (data.status !== "confirmed") return;
 
-      // 2. Search by normalized phone number (if different)
-      if (phoneNumber !== normalizedNumber) {
-        const q2 = query(
-          collection(db, "appoinetments"),
-          where("uid", "==", uid),
-          where("number", "==", normalizedNumber),
-          where("status", "==", "confirmed")
-        );
-        const snap2 = await getDocs(q2);
-        snap2.forEach(doc => uniqueIds.add(doc.id));
-      }
+        const appClientId = data.clientId;
+        const appNumber = data.number;
 
-      // 3. Search by clientId (for clients who changed their phone number)
-      try {
-        const clientId = await import("./clientsService").then(m => m.clientsService.findClientByPhone(uid, phoneNumber));
-        if (clientId) {
-          const q3 = query(
-            collection(db, "appoinetments"),
-            where("uid", "==", uid),
-            where("clientId", "==", clientId),
-            where("status", "==", "confirmed")
-          );
-          const snap3 = await getDocs(q3);
-          snap3.forEach(doc => uniqueIds.add(doc.id));
+        if ((clientId && appClientId === clientId) || 
+            (appNumber && clientsService.getPhoneCore(appNumber) === targetCore)) {
+          uniqueIds.add(doc.id);
         }
-      } catch (e) {
-        // clientId lookup is optional, continue with phone-based count
+      });
+
+      // 2. Also check the client document's internal appointments array if identified
+      if (clientId) {
+        const { getDoc, doc } = await import("firebase/firestore");
+        const clientDoc = await getDoc(doc(db, "clients", clientId));
+        if (clientDoc.exists()) {
+          const clientData = clientDoc.data();
+          (clientData.appointments || []).forEach(app => {
+            if (app.status === 'confirmed') {
+              uniqueIds.add(app.id || app.createdAt || Math.random().toString());
+            }
+          });
+        }
       }
 
       return uniqueIds.size;

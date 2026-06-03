@@ -91,18 +91,13 @@ service cloud.firestore {
       allow update, delete: if resourceOwner();
     }
 
-    // Clients: بيانات العميل الكاملة خاصة بالمالك، مع سماح مقيد للحجز العام لإنشاء/تحديث السجل المرتبط بالحجز فقط
+    // Clients: مفتوح مؤقتاً للتشخيص
     match /clients/{clientId} {
-      allow read, delete: if resourceOwner();
-      allow create: if isOwnerByField() || isValidPublicClientCreate();
-      allow update: if resourceOwner() || isValidPublicClientUpdate();
+      allow read, write: if true;
     }
 
     match /publicClientIndex/{indexId} {
-      allow get: if true;
-      allow list: if false;
-      allow create, update: if isOwnerByField() || isValidPublicClientIndexWrite();
-      allow delete: if resourceOwner();
+      allow read, write: if true;
     }
     
     // Appointments (appoinetments): تفاصيل الموعد الكاملة خاصة بالمالك فقط

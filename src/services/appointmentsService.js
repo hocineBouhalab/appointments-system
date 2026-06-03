@@ -11,6 +11,7 @@ import {
   limit,
   orderBy,
   getDocs,
+  getDoc,
   runTransaction,
   increment,
 } from "firebase/firestore";
@@ -292,15 +293,49 @@ export const appointmentsService = {
 
   confirmAppointment: async (itemId, item) => {
     const docref = doc(db, "appoinetments", itemId);
+    const snap = await getDoc(docref);
+    const data = snap.data();
+    
     await updateDoc(docref, { status: "confirmed" });
     await publicSlotsService.updateStatus(itemId, "confirmed");
+
+    // Sync status to client document if exists
+    if (data?.clientId) {
+      const clientRef = doc(db, "clients", data.clientId);
+      const clientSnap = await getDoc(clientRef);
+      if (clientSnap.exists()) {
+        const clientData = clientSnap.data();
+        const updatedApps = (clientData.appointments || []).map(app => 
+          (app.id === itemId || app.createdAt === data.createdAt) ? { ...app, status: "confirmed" } : app
+        );
+        await updateDoc(clientRef, { appointments: updatedApps });
+      }
+    }
+    
     useNotificationsStore.getState().addNotification(item);
   },
 
   cancelAppointment: async (itemId, item) => {
     const docref = doc(db, "appoinetments", itemId);
+    const snap = await getDoc(docref);
+    const data = snap.data();
+
     await updateDoc(docref, { status: "cancelled" });
     await publicSlotsService.updateStatus(itemId, "cancelled");
+
+    // Sync status to client document if exists
+    if (data?.clientId) {
+      const clientRef = doc(db, "clients", data.clientId);
+      const clientSnap = await getDoc(clientRef);
+      if (clientSnap.exists()) {
+        const clientData = clientSnap.data();
+        const updatedApps = (clientData.appointments || []).map(app => 
+          (app.id === itemId || app.createdAt === data.createdAt) ? { ...app, status: "cancelled" } : app
+        );
+        await updateDoc(clientRef, { appointments: updatedApps });
+      }
+    }
+
     useNotificationsStore.getState().addNotification(item);
   },
 

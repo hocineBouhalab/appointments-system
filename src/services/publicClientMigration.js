@@ -119,6 +119,10 @@ export const publicClientMigration = {
       }
 
       if (!existingClient) {
+        if (!indexId) {
+          console.warn("Skipping client creation: could not build indexId for number:", normalizedNumber);
+          continue;
+        }
         const clientId = indexId;
         await setDoc(doc(db, "clients", clientId), {
           name: latestAppointment.name || firstAppointment.name || "Client",
@@ -169,16 +173,18 @@ export const publicClientMigration = {
         updatedCount += 1;
       }
 
-      await setDoc(
-        doc(db, "publicClientIndex", indexId),
-        {
-          uid,
-          clientId: existingClient.id,
-          source: "public_booking",
-          updatedAt: now,
-        },
-        { merge: true },
-      );
+      if (indexId) {
+        await setDoc(
+          doc(db, "publicClientIndex", indexId),
+          {
+            uid,
+            clientId: existingClient.id,
+            source: "public_booking",
+            updatedAt: now,
+          },
+          { merge: true },
+        );
+      }
     }
 
     return {
