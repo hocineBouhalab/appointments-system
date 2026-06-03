@@ -38,6 +38,7 @@ import useUiStore from "../../store/uiStore";
 import ProSelect from "../ui/ProSelect";
 import { useTranslation } from "react-i18next";
 import { accountResetService } from "../../services/accountResetService";
+import { publicClientMigration } from "../../services/publicClientMigration";
 
 
 
@@ -172,6 +173,7 @@ const Settings = () => {
   const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
   const [useFixedInterval, setUseFixedInterval] = useState(user?.useFixedInterval ?? true);
   const [isResettingTrialData, setIsResettingTrialData] = useState(false);
+  const [isMigratingClients, setIsMigratingClients] = useState(false);
   
   const [socialMedia, setSocialMedia] = useState(
     user?.socialMedia || {
@@ -423,6 +425,39 @@ const Settings = () => {
       );
     } finally {
       setIsResettingTrialData(false);
+    }
+  };
+
+  const handleMigratePublicClients = async () => {
+    if (!uid?.uid || isMigratingClients) return;
+
+    setIsMigratingClients(true);
+    try {
+      const result = await publicClientMigration.migrateProviderClients(uid.uid);
+      const message = i18n.language?.startsWith("ar")
+        ? `تمت مزامنة العملاء بنجاح. تم ربط ${result.linkedCount} عميل بالمؤشر العام، وإنشاء ${result.createdCount} عميل، وتحديث ${result.updatedCount} عميل.`
+        : `Client sync completed. Linked ${result.linkedCount} clients, created ${result.createdCount}, and updated ${result.updatedCount}.`;
+
+      showToast(message, "success");
+
+      if (result.hasMorePossible) {
+        showToast(
+          i18n.language?.startsWith("ar")
+            ? "قد يكون لديك أكثر من 500 سجل. أعد تشغيل الترحيل مرة أخرى إذا لزم الأمر."
+            : "You may have more than 500 records. Run the migration again if needed.",
+          "info",
+        );
+      }
+    } catch (err) {
+      console.error("Failed to migrate public booking clients:", err);
+      showToast(
+        i18n.language?.startsWith("ar")
+          ? "فشل ترحيل العملاء من الحجوزات السابقة."
+          : "Failed to migrate clients from previous bookings.",
+        "error",
+      );
+    } finally {
+      setIsMigratingClients(false);
     }
   };
 
@@ -1123,60 +1158,81 @@ const Settings = () => {
           </div>
         </div>
 
-        {APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET && (
-          <div className="profile-card mt-8" style={{ borderColor: '#fdba74' }}>
-            <div className="profile-card-head">
-              <div className="profile-card-icon" style={{ background: '#fff7ed', color: '#ea580c', boxShadow: '0 4px 12px rgba(234, 88, 12, 0.15)' }}>
-                <IoTrashOutline className="profile-icon" style={{ color: '#ea580c' }} />
-              </div>
-              <div className="profile-card-text">
-                <h1 style={{ color: '#c2410c' }}>{t('settings.resetTrialTitle', 'Reset Trial Data')}</h1>
-                <h4>{t('settings.resetTrialDesc', 'Remove fake trial appointments and clients while keeping services, workers, loyalty program, and account settings intact.')}</h4>
-              </div>
+        {/* Data Management Section */}
+        <div className="profile-card mt-8 ring-1 ring-amber-100 shadow-sm border-amber-50">
+          <div className="profile-card-head border-b border-slate-50 pb-4">
+            <div className="profile-card-icon bg-amber-50 text-amber-600 shadow-sm">
+              <IoPeopleOutline className="profile-icon" />
             </div>
-            <div className="profile-card-list">
-              <div className="profile-card-item" style={{ alignItems: 'flex-start', gap: '16px' }}>
-                <div className="item-left" style={{ alignItems: 'flex-start' }}>
-                  <div className="item-icon" style={{ background: '#fff7ed', color: '#ea580c' }}>
-                    <IoShieldCheckmarkOutline />
-                  </div>
-                  <div className="item-text">
-                    <span className="item-label">{t('settings.resetTrialWhatStays', 'What stays untouched')}</span>
-                    <span className="item-value" style={{ display: 'block', marginTop: '6px', color: '#64748b' }}>
-                      {t('settings.resetTrialWhatStaysDesc', 'Services, workers, categories, loyalty configuration, working hours, holidays, social media links, and profile/account settings remain exactly as they are.')}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="profile-card-item" style={{ borderBottom: 'none' }}>
+            <div className="profile-card-text">
+              <h1 className="text-slate-800 font-bold">{t('settings.dataManagement', 'Data Management')}</h1>
+              <h4 className="text-slate-500 text-xs mt-1">{t('settings.dataManagementDesc', 'Tools to manage and sync your client and booking data.')}</h4>
+            </div>
+          </div>
+          
+          <div className="profile-card-list">
+            <div className="profile-card-item" style={{ borderBottom: 'none' }}>
+              <div className="w-full">
+                <p className="text-sm text-slate-600 mb-4">
+                  {t('settings.migrateClientsInfo', 'If you have previous bookings that didn\'t create client records, use this tool to scan your history and sync them.')}
+                </p>
                 <button
                   type="button"
-                  onClick={handleResetTrialAccount}
-                  disabled={isResettingTrialData}
-                  className="form-btn form-btn-cancel w-full justify-center"
+                  onClick={handleMigratePublicClients}
+                  disabled={isMigratingClients}
+                  className="form-btn form-btn-save w-full justify-center"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
                     padding: '12px',
                     borderRadius: '12px',
-                    background: '#fff7ed',
-                    color: '#c2410c',
-                    border: '1px solid #fdba74',
                     fontWeight: 700,
-                    cursor: isResettingTrialData ? 'not-allowed' : 'pointer',
-                    opacity: isResettingTrialData ? 0.7 : 1,
+                    cursor: isMigratingClients ? 'not-allowed' : 'pointer',
+                    opacity: isMigratingClients ? 0.7 : 1,
                   }}
                 >
-                  <IoTrashOutline size={18} />
-                  {isResettingTrialData
-                    ? t('settings.resetTrialLoading', 'Resetting account...')
-                    : t('settings.resetTrialButton', 'Reset Trial Account')}
+                  <IoPeopleOutline size={18} />
+                  {isMigratingClients
+                    ? t('settings.migrateClientsLoading', 'Syncing clients...')
+                    : t('settings.migrateClientsButton', 'Sync Clients From Bookings')}
                 </button>
               </div>
             </div>
+
+            {APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET && (
+              <div className="profile-card-item" style={{ borderTop: '1px solid #f1f5f9', borderBottom: 'none', marginTop: '8px', paddingTop: '16px' }}>
+                <div className="w-full">
+                  <h5 className="text-sm font-bold text-rose-600 mb-2">{t('settings.resetTrialTitle', 'Reset Trial Data')}</h5>
+                  <button
+                    type="button"
+                    onClick={handleResetTrialAccount}
+                    disabled={isResettingTrialData}
+                    className="form-btn form-btn-cancel w-full justify-center"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '12px',
+                      borderRadius: '12px',
+                      background: '#fff7ed',
+                      color: '#c2410c',
+                      border: '1px solid #fdba74',
+                      fontWeight: 700,
+                      cursor: isResettingTrialData ? 'not-allowed' : 'pointer',
+                      opacity: isResettingTrialData ? 0.7 : 1,
+                    }}
+                  >
+                    <IoTrashOutline size={18} />
+                    {isResettingTrialData
+                      ? t('settings.resetTrialLoading', 'Resetting account...')
+                      : t('settings.resetTrialButton', 'Reset Trial Account')}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Technical Support Section */}
         <div className="profile-card mt-8 ring-1 ring-blue-50 shadow-md">

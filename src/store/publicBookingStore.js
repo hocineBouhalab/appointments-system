@@ -123,32 +123,40 @@ const usePublicBookingStore = create((set) => ({
         return false;
       }
 
-      // 5. Time is still available — look up or prepare clientId
-      let existingClientId = null;
+      // 5. Time is still available — look up client link through the public-safe index
+      let clientId = null;
       try {
-        existingClientId = await clientsService.findClientByPhone(uid, appointmentData.number);
+        const normalizedNumber = appointmentData.number.replace(/\D/g, "");
+        const clientLink = await clientsService.findPublicClientLink(uid, normalizedNumber);
+        clientId = clientLink?.clientId;
+        
+        // Fallback to phone search if not indexed
+        if (!clientId) {
+          clientId = await clientsService.findClientByPhone(uid, normalizedNumber);
+        }
       } catch (e) {
         console.warn("Client lookup failed, continuing without clientId:", e);
       }
-      if (existingClientId) {
-        appointmentData.clientId = existingClientId;
+      
+      if (clientId) {
+        appointmentData.clientId = clientId;
       }
 
       // 6. Proceed to save
       const result = await publicBookingService.createAppointment(appointmentData, uid, dayCapacities, currentWorkers, allServices);
       
       if (result === true || result?.success === true) {
-        // Update client record in clients page
         try {
-          const clientResult = await clientsService.updateClientWithAppointment(
+          const syncResult = await clientsService.syncClientFromPublicBooking(
             appointmentData,
-            { uid, displayName: "Public Link" },
-            new Date().toISOString()
+            uid,
+            new Date().toISOString(),
           );
-          // If this was a new client, the clientId wasn't available before. 
-          // Future bookings will have it from findClientByPhone.
+          if (syncResult?.id && !appointmentData.clientId) {
+            appointmentData.clientId = syncResult.id;
+          }
         } catch (clientErr) {
-          console.warn("Failed to update client record, but booking was successful:", clientErr);
+          console.warn("Failed to sync client record after public booking:", clientErr);
         }
 
         set({ isSuccess: true, isLoading: false });

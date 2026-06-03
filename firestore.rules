@@ -46,6 +46,15 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["appointments", "totalSpent", "lastVisit"]);
     }
 
+    function isValidPublicClientIndexWrite() {
+      return request.auth == null
+        && request.resource.data.keys().hasAll(["uid", "clientId", "source", "updatedAt"])
+        && request.resource.data.uid is string
+        && request.resource.data.clientId is string
+        && request.resource.data.source == "public_booking"
+        && request.resource.data.updatedAt is string;
+    }
+
     function isValidPublicBookedSlotCreate() {
       return request.auth == null
         && request.resource.data.keys().hasAll(["uid", "date", "time", "duration", "serviceId", "services", "workerIds", "status", "source", "appointmentId"])
@@ -87,6 +96,13 @@ service cloud.firestore {
       allow read, delete: if resourceOwner();
       allow create: if isOwnerByField() || isValidPublicClientCreate();
       allow update: if resourceOwner() || isValidPublicClientUpdate();
+    }
+
+    match /publicClientIndex/{indexId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isOwnerByField() || isValidPublicClientIndexWrite();
+      allow delete: if resourceOwner();
     }
     
     // Appointments (appoinetments): تفاصيل الموعد الكاملة خاصة بالمالك فقط

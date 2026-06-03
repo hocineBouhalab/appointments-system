@@ -341,7 +341,12 @@
     "resetTrialLoading": "Resetting account...",
     "resetTrialConfirm": "This will permanently delete all trial appointments, public booking slots, and clients while keeping your services, workers, loyalty program, and settings. Do you want to continue?",
     "resetTrialFinalConfirm": "Final confirmation: reset this account now? This action cannot be undone.",
-    "resetTrialError": "Failed to reset trial data. Please try again."
+    "resetTrialError": "Failed to reset trial data. Please try again.",
+    "dataManagement": "Data Management",
+    "dataManagementDesc": "Tools to manage and sync your client and booking data.",
+    "migrateClientsInfo": "If you have previous bookings that didn't create client records, use this tool to scan your history and sync them.",
+    "migrateClientsButton": "Sync Clients From Bookings",
+    "migrateClientsLoading": "Syncing clients..."
   },
   "days": {
     "Sun": "Sun",
