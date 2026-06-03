@@ -6,6 +6,7 @@ import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
+import { clientsService } from "../../services/clientsService";
 import { useTranslation } from "react-i18next";
 import { HiOutlineCalendar, HiOutlineClock, HiOutlineMail, HiOutlinePhone, HiOutlineChatAlt2 } from "react-icons/hi";
 import { MdOutlinePersonOutline } from "react-icons/md";
@@ -96,7 +97,7 @@ const DailyAppointments = () => {
       });
     }
     
-    let phone = doc.number ? doc.number.replace(/\D/g, '') : '';
+    const phone = clientsService.formatWhatsAppSaudiFallback(doc.number);
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${phone}?text=${encodedMessage}`;
     window.open(whatsappUrl, '_blank');

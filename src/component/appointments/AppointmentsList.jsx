@@ -20,6 +20,7 @@ import "./appointments.css";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
+import { clientsService } from "../../services/clientsService";
 import { useTranslation } from "react-i18next";
 
 const AppointmentsList = () => {
@@ -141,7 +142,7 @@ const AppointmentsList = () => {
       });
     }
     
-    let phone = doc.number ? doc.number.replace(/\D/g, '') : '';
+    const phone = clientsService.formatWhatsAppSaudiFallback(doc.number);
     
     // Simple fix for local numbers starting with 0 (Common in GCC)
     // If it starts with 0 and has 10 digits, it's likely a local Saudi/UAE number.

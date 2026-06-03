@@ -8,6 +8,7 @@ import { FaWhatsapp } from "react-icons/fa"; // ✅ إضافة الأيقونة 
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
+import { clientsService } from "../../services/clientsService";
 import "./appointments.css";
 
 const AppointmentCalendar = () => {
@@ -149,7 +150,7 @@ const AppointmentCalendar = () => {
       time
     });
     
-    let phone = doc.number ? doc.number.replace(/\D/g, '') : '';
+    const phone = clientsService.formatWhatsAppSaudiFallback(doc.number);
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${phone}?text=${encodedMessage}`;
     window.open(whatsappUrl, '_blank');

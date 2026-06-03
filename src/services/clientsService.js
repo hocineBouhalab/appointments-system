@@ -34,6 +34,20 @@ const getPhoneCore = (phoneNumber) => {
   return normalized.length >= 9 ? normalized.slice(-9) : normalized;
 };
 
+// Fallback for WhatsApp links:
+// take the last 9 mobile digits and prepend Saudi country code 966.
+const formatWhatsAppSaudiFallback = (phoneNumber) => {
+  const normalized = normalizePhoneNumber(phoneNumber);
+  if (!normalized) return "";
+
+  const core = getPhoneCore(normalized);
+  if (core.length === 9) {
+    return `966${core}`;
+  }
+
+  return normalized;
+};
+
 const hashValue = async (value) => {
   if (!value) return "";
 
@@ -63,6 +77,7 @@ const buildAppointmentHistoryEntry = (info, now) =>
 export const clientsService = {
   normalizePhoneNumber,
   getPhoneCore,
+  formatWhatsAppSaudiFallback,
 
   buildPublicClientIndexId: async (uid, phoneNumber) => {
     const normalizedNumber = normalizePhoneNumber(phoneNumber);
