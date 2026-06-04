@@ -13,10 +13,23 @@ const useAppointmentsStore = create((set, get) => ({
   lastDoc: null,
   hasMore: true,
   Modul: false,
+  modalMode: "create",
+  editingAppointment: null,
   currentStatusFilter: "All Status",
   currentServiceFilter: "All Service",
 
-  togglemodul: () => set((state) => ({ Modul: !state.Modul })),
+  togglemodul: () => set((state) => ({
+    Modul: !state.Modul,
+    modalMode: state.Modul ? "create" : "create",
+    editingAppointment: state.Modul ? null : null,
+  })),
+  openCreateModal: () => set({ Modul: true, modalMode: "create", editingAppointment: null }),
+  openEditModal: (appointment) => set({
+    Modul: true,
+    modalMode: "edit",
+    editingAppointment: appointment || null,
+  }),
+  closeModal: () => set({ Modul: false, modalMode: "create", editingAppointment: null }),
 
   fetchAppoint: (uid) => {
     if (!uid) return;
@@ -125,6 +138,24 @@ const useAppointmentsStore = create((set, get) => ({
     } catch (error) {
       console.error("Error Adding appointments: ", error);
       useUiStore.getState().showToast("Failed to add appointment. Please try again.", "error");
+      throw error;
+    }
+  },
+
+  editAppointment: async (appointmentId, info, user, item, allServices = []) => {
+    try {
+      const now = new Date().toISOString();
+      return await appointmentsService.updateAppointment(
+        appointmentId,
+        info,
+        user,
+        now,
+        item,
+        allServices
+      );
+    } catch (error) {
+      console.error("Error updating appointment: ", error);
+      useUiStore.getState().showToast("Failed to update appointment. Please try again.", "error");
       throw error;
     }
   },

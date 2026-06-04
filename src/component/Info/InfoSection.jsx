@@ -22,7 +22,7 @@ import { useTranslation } from "react-i18next";
 const InfoSection = () => {
   const { t, i18n } = useTranslation();
   const { showConfirm, showToast } = useUiStore();
-  const toggle = useAppointmentsStore((state) => state.togglemodul);
+  const openCreateModal = useAppointmentsStore((state) => state.openCreateModal);
 
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
@@ -517,7 +517,7 @@ const InfoSection = () => {
                   {t('dashboard.noAppointmentsDesc')}
                 </p>
                 <button
-                  onClick={() => toggle()}
+                  onClick={() => openCreateModal()}
                   className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-white px-6 py-2 rounded-lg font-medium transition-all shadow-md active:scale-95"
                 >
                   {t('dashboard.scheduleNow')}

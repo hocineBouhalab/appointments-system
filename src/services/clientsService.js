@@ -14,7 +14,7 @@ import {
   getDoc,
   setDoc,
 } from "firebase/firestore";
-import { validateName, validatePhone, validateEmail } from "./validationUtils";
+import { validateName, validatePhone } from "./validationUtils";
 
 const normalizePhoneNumber = (phoneNumber) => String(phoneNumber || "").replace(/\D/g, "");
 
@@ -73,6 +73,47 @@ const buildAppointmentHistoryEntry = (info, now) =>
       (key, value) => (value === undefined ? null : value),
     ),
   );
+
+const isSameAppointmentHistoryEntry = (entry, appointment) => {
+  if (!entry || !appointment) return false;
+  if (entry.id && appointment.id && entry.id === appointment.id) return true;
+  if (entry.createdAt && appointment.createdAt && entry.createdAt === appointment.createdAt) return true;
+  return false;
+};
+
+const upsertAppointmentHistory = (appointments = [], appointment, nextEntry) => {
+  let replaced = false;
+  const nextAppointments = appointments.map((entry) => {
+    if (isSameAppointmentHistoryEntry(entry, appointment)) {
+      replaced = true;
+      return nextEntry;
+    }
+    return entry;
+  });
+
+  if (!replaced) {
+    nextAppointments.push(nextEntry);
+  }
+
+  return nextAppointments;
+};
+
+const removeAppointmentHistory = (appointments = [], appointment) =>
+  appointments.filter((entry) => !isSameAppointmentHistoryEntry(entry, appointment));
+
+const calculateClientTotalSpent = (appointments = []) =>
+  appointments
+    .filter((entry) => entry?.status === "confirmed" || entry?.status === "completed")
+    .reduce((sum, entry) => sum + Number(entry?.price || 0), 0);
+
+const calculateClientLastVisit = (appointments = [], fallback = null) => {
+  const timestamps = appointments
+    .map((entry) => new Date(entry?.createdAt || entry?.date || 0).getTime())
+    .filter((value) => Number.isFinite(value) && value > 0);
+
+  if (timestamps.length === 0) return fallback;
+  return new Date(Math.max(...timestamps)).toISOString();
+};
 
 export const clientsService = {
   normalizePhoneNumber,
@@ -329,6 +370,117 @@ export const clientsService = {
     }
 
     return { type: resultType, id: clientId };
+  },
+
+  syncClientAfterAppointmentEdit: async (previousAppointment, updatedAppointment, user, now) => {
+    const uid = user?.uid || updatedAppointment?.uid || previousAppointment?.uid;
+    if (!uid || !updatedAppointment) {
+      return { clientId: updatedAppointment?.clientId || previousAppointment?.clientId || null };
+    }
+
+    const normalizedOldNumber = normalizePhoneNumber(previousAppointment?.number);
+    const normalizedNewNumber = normalizePhoneNumber(updatedAppointment?.number);
+
+    const previousClientId =
+      previousAppointment?.clientId ||
+      (normalizedOldNumber ? await clientsService.findClientByPhone(uid, normalizedOldNumber) : null);
+
+    let targetClientId =
+      updatedAppointment?.clientId ||
+      (normalizedNewNumber ? await clientsService.findClientByPhone(uid, normalizedNewNumber) : null);
+
+    if (!targetClientId && previousClientId) {
+      targetClientId = previousClientId;
+    }
+
+    let targetClientRef = targetClientId ? doc(db, "clients", targetClientId) : null;
+    let targetClientSnap = targetClientRef ? await getDoc(targetClientRef) : null;
+
+    if (!targetClientRef || !targetClientSnap?.exists()) {
+      if (!targetClientRef) {
+        targetClientRef = doc(collection(db, "clients"));
+        targetClientId = targetClientRef.id;
+      }
+
+      await setDoc(targetClientRef, {
+        name: updatedAppointment.name || previousAppointment?.name || "",
+        number: normalizedNewNumber,
+        uid,
+        joinedAt: previousAppointment?.createdAt || now,
+        lastVisit: previousAppointment?.createdAt || now,
+        totalSpent: 0,
+        appointments: [],
+        addedBy: user?.displayName || "System",
+        email: updatedAppointment.email || null,
+      }, { merge: true });
+      targetClientSnap = await getDoc(targetClientRef);
+    }
+
+    const nextHistoryEntry = buildAppointmentHistoryEntry({
+      ...updatedAppointment,
+      id: previousAppointment?.id || updatedAppointment?.id || null,
+      createdAt: previousAppointment?.createdAt || updatedAppointment?.createdAt || now,
+    }, now);
+
+    const targetData = targetClientSnap.exists() ? targetClientSnap.data() : {};
+    const targetAppointments = upsertAppointmentHistory(
+      targetData.appointments || [],
+      previousAppointment,
+      nextHistoryEntry
+    );
+
+    await setDoc(targetClientRef, {
+      uid,
+      name: updatedAppointment.name || targetData.name || "",
+      number: normalizedNewNumber,
+      email: updatedAppointment.email || null,
+      joinedAt: targetData.joinedAt || previousAppointment?.createdAt || now,
+      lastVisit: calculateClientLastVisit(targetAppointments, targetData.lastVisit || now),
+      totalSpent: calculateClientTotalSpent(targetAppointments),
+      appointments: targetAppointments,
+      addedBy: targetData.addedBy || user?.displayName || "System",
+    }, { merge: true });
+
+    if (previousClientId && previousClientId !== targetClientId) {
+      const previousClientRef = doc(db, "clients", previousClientId);
+      const previousClientSnap = await getDoc(previousClientRef);
+      if (previousClientSnap.exists()) {
+        const previousData = previousClientSnap.data();
+        const previousAppointments = removeAppointmentHistory(previousData.appointments || [], previousAppointment);
+        await setDoc(previousClientRef, {
+          appointments: previousAppointments,
+          lastVisit: calculateClientLastVisit(previousAppointments, previousData.joinedAt || null),
+          totalSpent: calculateClientTotalSpent(previousAppointments),
+        }, { merge: true });
+      }
+    }
+
+    const newIndexId = await clientsService.buildPublicClientIndexId(uid, normalizedNewNumber);
+    if (newIndexId && targetClientId) {
+      await setDoc(
+        doc(db, "publicClientIndex", newIndexId),
+        {
+          uid,
+          clientId: targetClientId,
+          source: "internal_booking",
+          updatedAt: now,
+        },
+        { merge: true },
+      );
+    }
+
+    if (normalizedOldNumber && normalizedOldNumber !== normalizedNewNumber) {
+      const oldIndexId = await clientsService.buildPublicClientIndexId(uid, normalizedOldNumber);
+      if (oldIndexId && oldIndexId !== newIndexId) {
+        try {
+          await deleteDoc(doc(db, "publicClientIndex", oldIndexId));
+        } catch (err) {
+          console.warn("Failed to delete old public client index:", err);
+        }
+      }
+    }
+
+    return { clientId: targetClientId };
   },
 
   deleteClient: async (clientId) => {

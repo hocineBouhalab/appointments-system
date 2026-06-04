@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
@@ -13,6 +13,8 @@ import { collection, query, where, getDocs, limit, doc, getDoc } from "firebase/
 import { db } from "../../firebase";
 import useWorkersStore from "../../store/workersStore";
 import { clientsService } from "../../services/clientsService";
+import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
+import { FaWhatsapp } from "react-icons/fa";
 
 const Modul = () => {
   const { t, i18n } = useTranslation();
@@ -24,10 +26,13 @@ const Modul = () => {
   const user = useAuthStore((state) => state.user);
   const userUid = useAuthStore((state) => state.user?.uid);
 
-  const toggle = useAppointmentsStore((state) => state.togglemodul);
+  const closeModal = useAppointmentsStore((state) => state.closeModal);
+  const modalMode = useAppointmentsStore((state) => state.modalMode);
+  const editingAppointment = useAppointmentsStore((state) => state.editingAppointment);
   const addAppointements = useAppointmentsStore(
     (state) => state.addAPpointements,
   );
+  const editAppointment = useAppointmentsStore((state) => state.editAppointment);
 
   const [step, setStep] = useState(1);
   const totalSteps = 4;
@@ -57,6 +62,20 @@ const Modul = () => {
   const workers = useWorkersStore((state) => state.workers);
   const fetchWorkers = useWorkersStore((state) => state.fetchWorkers);
   const loyaltyConfig = userData?.loyaltyProgram;
+  const isEditMode = modalMode === "edit" && !!editingAppointment;
+
+  const serviceOptions = useMemo(() => {
+    const map = new Map();
+    [...serviceFiltred, ...selectedServices].forEach((service) => {
+      if (service?.id) map.set(service.id, service);
+    });
+    return Array.from(map.values());
+  }, [serviceFiltred, selectedServices]);
+
+  const availabilityBookedSlots = useMemo(() => {
+    if (!isEditMode || !editingAppointment?.id) return bookedSlots;
+    return bookedSlots.filter((slot) => slot.id !== editingAppointment.id);
+  }, [bookedSlots, isEditMode, editingAppointment]);
 
   useEffect(() => {
     fetchService();
@@ -94,6 +113,69 @@ const Modul = () => {
       fetchBooked();
     }
   }, [userUid, value.date]);
+
+  useEffect(() => {
+    if (!isEditMode || !editingAppointment) return;
+
+    const allServicesMap = Object.fromEntries(services.map((service) => [service.id, service]));
+    const existingServices = editingAppointment.services?.length
+      ? editingAppointment.services.map((serviceEntry) => ({
+        ...(allServicesMap[serviceEntry.id] || serviceEntry),
+        ...serviceEntry,
+      }))
+      : (() => {
+        const fallbackService = allServicesMap[editingAppointment.serviceId];
+        if (!fallbackService && !editingAppointment.serviceId) return [];
+        return [{
+          ...(fallbackService || {}),
+          id: editingAppointment.serviceId,
+          name: editingAppointment.service || fallbackService?.name || "",
+          name_ar: editingAppointment.service_ar || fallbackService?.name_ar || editingAppointment.service || "",
+          price: editingAppointment.price || fallbackService?.price || 0,
+          duration: editingAppointment.duration || fallbackService?.duration || 30,
+          allowParallel: !!fallbackService?.allowParallel,
+          workerId: editingAppointment.workerId || null,
+        }];
+      })();
+
+    const nextWorkerSelections = {};
+    existingServices.forEach((serviceEntry) => {
+      if (serviceEntry?.workerId) {
+        nextWorkerSelections[serviceEntry.id] = serviceEntry.workerId;
+      }
+    });
+
+    const subtotal = Number(editingAppointment.subtotal || editingAppointment.price || 0);
+    const discountAmount = Number(editingAppointment.discount || 0);
+    const discountPercentage = subtotal > 0 ? Math.round((discountAmount / subtotal) * 100) : 0;
+
+    setSelectedServices(existingServices);
+    setWorkerSelections(nextWorkerSelections);
+    setBookedSlots([]);
+    setStep(1);
+    setIsSuccess(false);
+    setEditSuccessData(null);
+    setvalue({
+      date: editingAppointment.date || "",
+      name: editingAppointment.name || "",
+      email: editingAppointment.email || "",
+      number: editingAppointment.number || "",
+      time: editingAppointment.time || "",
+      note: editingAppointment.note || "",
+      status: editingAppointment.status || "pending",
+    });
+    setCheckedClientId(editingAppointment.clientId || null);
+    setHasCheckedLoyalty(true);
+    setClientLoyaltyInfo(
+      discountPercentage > 0
+        ? {
+          tierName: editingAppointment.loyaltyTier || t("modal.loyaltyPreserved", "خصم محفوظ"),
+          discount: discountPercentage,
+          count: 0,
+        }
+        : null,
+    );
+  }, [isEditMode, editingAppointment, services, t]);
 
   // Handle Note Overlay Scroll Lock
   useEffect(() => {
@@ -186,7 +268,7 @@ const Modul = () => {
       filtered = filtered.filter((w) => w.workingDays?.[dayName]);
     }
 
-    if (value.date && value.time && bookedSlots.length > 0) {
+    if (value.date && value.time && availabilityBookedSlots.length > 0) {
       const baseDateStr = "1970-01-01";
       const targetStart = new Date(`${baseDateStr}T${padTime(value.time)}:00`);
       const sequenceTimeline = getServiceTimeline(targetStart, selectedServices);
@@ -194,7 +276,7 @@ const Modul = () => {
       if (!targetSlot) return [];
 
       filtered = filtered.filter((worker) => {
-        const isBusy = bookedSlots.some((booked) => {
+        const isBusy = availabilityBookedSlots.some((booked) => {
           if (booked.status === "cancelled") return false;
           const busyWindows = getWorkerBusyWindows(booked)[worker.id] || [];
           return busyWindows.some(
@@ -209,6 +291,13 @@ const Modul = () => {
     }
 
     return filtered;
+  };
+
+  const getWorkerDisplayName = (workerId) => {
+    if (!workerId) return null;
+    const worker = workers.find((item) => item.id === workerId);
+    if (!worker) return null;
+    return i18n.language?.startsWith("ar") ? worker.name : (worker.name_en || worker.name);
   };
 
   const availableSlots = useMemo(() => {
@@ -228,7 +317,7 @@ const Modul = () => {
       safeLocalDate,
       userData.workingHours,
       userData.holidays || [],
-      bookedSlots,
+      availabilityBookedSlots,
       selectedServices,
       dayCapacities,
       userData.slotInterval || 30,
@@ -238,7 +327,7 @@ const Modul = () => {
       Object.fromEntries(services.map(s => [s.id, s])),
       userData.useWorkerFilter ?? false
     );
-  }, [value.date, userData, bookedSlots, selectedServices, services, workers]);
+  }, [value.date, userData, availabilityBookedSlots, selectedServices, services, workers]);
 
   const checkClientByPhone = async () => {
     if (!value.number || value.number.length < 8) return;
@@ -357,15 +446,36 @@ const Modul = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [editSuccessData, setEditSuccessData] = useState(null);
+
+  const sendWhatsApp = () => {
+    const data = isEditMode ? editSuccessData : { 
+      ...value, 
+      services: selectedServices,
+      service: selectedServices.length > 1 ? `${selectedServices[0].name} +${selectedServices.length - 1}` : selectedServices[0].name,
+      service_ar: selectedServices.length > 1 ? `${selectedServices[0].name_ar || selectedServices[0].name} +${selectedServices.length - 1}` : (selectedServices[0].name_ar || selectedServices[0].name),
+    };
+    if (!data?.number) return;
+    
+    const phone = clientsService.formatWhatsAppSaudiFallback(data.number);
+    const messageType = isEditMode ? "updated" : "confirmed";
+    
+    const message = t(`notifications.whatsappMessages.${messageType}`, {
+      name: data.name || "",
+      service: getAppointmentServicesText(data, i18n.language?.startsWith("ar")),
+      date: data.date || "",
+      time: data.time || "",
+    });
+    const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, "_blank");
+  };
 
   const submit = async () => {
     if (userData?.useWorkerFilter && workers.length > 0) {
       const missingWorker = selectedServices.some((s) => !workerSelections[s.id]);
       if (missingWorker) {
         showToast(
-          i18n.language?.startsWith("ar")
-            ? "يرجى اختيار عاملة لكل خدمة عند تفعيل فلتر الموظفات"
-            : "Please select a worker for each service when worker filter is enabled",
+          t("workers.mustSelectWorkerForEach"),
           "error"
         );
         setStep(3);
@@ -391,7 +501,8 @@ const Modul = () => {
           price: s.price || 0,
           duration: s.duration || 30,
           allowParallel: !!s.allowParallel,
-          workerId: workerSelections[s.id] || null
+          workerId: workerSelections[s.id] || null,
+          workerName: getWorkerDisplayName(workerSelections[s.id]) || null,
         })),
         serviceId: selectedServices[0].id,
         service: selectedServices.length > 1 ? `${selectedServices[0].name} +${selectedServices.length - 1}` : selectedServices[0].name,
@@ -403,27 +514,44 @@ const Modul = () => {
         loyaltyTier: clientLoyaltyInfo?.tierName || null,
         duration: totalDuration,
         addedBy: userData?.displayName || t('sidebar.admin'),
+        email: value.email || null,
       };
 
-      await addAppointements(appointmentInfo, user, {
-        type: "pending",
-        title: t('notifications.newAppointment'),
-        clientName: value.name,
-        amount: finalPrice,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        icon: "👤",
-        uid: userUid,
-      }, services);
+      if (isEditMode && editingAppointment?.id) {
+        const result = await editAppointment(editingAppointment.id, appointmentInfo, user, {
+          type: appointmentInfo.status || "pending",
+          title: t("notifications.appointmentUpdated", "تم تحديث الموعد"),
+          clientName: value.name,
+          amount: finalPrice,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          icon: "✏️",
+          uid: userUid,
+        }, services);
+        if (result?.data) {
+          setEditSuccessData({ id: editingAppointment.id, ...result.data });
+        }
+      } else {
+        await addAppointements(appointmentInfo, user, {
+          type: "pending",
+          title: t('notifications.newAppointment'),
+          clientName: value.name,
+          amount: finalPrice,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          icon: "👤",
+          uid: userUid,
+        }, services);
+      }
 
       setIsSuccess(true);
-      showToast(t('appointments.bookingSuccess'), "success");
-      setTimeout(() => {
-        toggle();
-        setIsSuccess(false);
-      }, 2000);
+      showToast(
+        isEditMode
+          ? t("notifications.appointmentUpdated", "تم تحديث الموعد")
+          : t("appointments.bookingSuccess"),
+        "success"
+      );
     } catch (error) {
       console.error("Booking error:", error);
-      showToast(t('reports.error'), "error");
+      showToast(error?.message || t('reports.error'), "error");
     } finally {
       setIsLoading(false);
     }
@@ -449,7 +577,7 @@ const Modul = () => {
           
           {/* Header */}
           <div className="bg-[#1a2235] p-6 sm:p-8 text-white relative shrink-0">
-            <button onClick={toggle} className="absolute left-4 sm:left-6 top-4 sm:top-6 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all active:scale-90">
+            <button onClick={closeModal} className="absolute left-4 sm:left-6 top-4 sm:top-6 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-all active:scale-90">
               <Plus size={24} className="rotate-45" />
             </button>
             
@@ -458,8 +586,14 @@ const Modul = () => {
                 <Calendar size={28} className="text-white" />
               </div>
               <div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight">{t('modal.newAppointment')}</h2>
-                <p className="text-slate-400 text-xs sm:text-sm font-medium">{t('modal.newAppointmentDesc')}</p>
+                <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+                  {isEditMode ? t("modal.editAppointment", "تعديل الموعد") : t('modal.newAppointment')}
+                </h2>
+                <p className="text-slate-400 text-xs sm:text-sm font-medium">
+                  {isEditMode
+                    ? t("modal.editAppointmentDesc", "عدلي تفاصيل الموعد وسيتم التحقق من كل الشروط قبل الحفظ")
+                    : t('modal.newAppointmentDesc')}
+                </p>
               </div>
             </div>
 
@@ -483,8 +617,33 @@ const Modul = () => {
               <div className="w-24 h-24 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
                 <Check size={48} strokeWidth={3} />
               </div>
-              <h3 className="text-3xl font-black text-slate-900 mb-2">{t('appointments.bookingSuccess')}</h3>
-              <p className="text-slate-500 font-bold">{t('appointments.bookingSuccessDesc')}</p>
+              <h3 className="text-3xl font-black text-slate-900 mb-2">
+                {isEditMode
+                  ? t("modal.editSuccessTitle", "تم تحديث الموعد بنجاح")
+                  : t('appointments.bookingSuccess')}
+              </h3>
+              <p className="text-slate-500 font-bold">
+                {isEditMode
+                  ? t("modal.editSuccessDesc", "تم حفظ التعديلات وتحديث بيانات الموعد والعميل بنجاح.")
+                  : t('appointments.bookingSuccessDesc')}
+              </p>
+              {(editSuccessData?.number || (isSuccess && !isEditMode && value.number)) && (
+                <div className="mt-8 flex flex-col gap-3">
+                  <button
+                    onClick={sendWhatsApp}
+                    className="w-full h-14 bg-green-600 text-white rounded-2xl font-black text-base shadow-lg shadow-green-100 hover:bg-green-700 transition-all flex items-center justify-center gap-3"
+                  >
+                    <FaWhatsapp size={20} />
+                    {isEditMode ? t("modal.sendUpdateReminder", "إرسال تذكير واتساب بالتعديل") : t("modal.sendBookingConfirmation", "إرسال تأكيد واتساب")}
+                  </button>
+                  <button
+                    onClick={closeModal}
+                    className="w-full h-12 bg-slate-100 text-slate-700 rounded-2xl font-black text-sm hover:bg-slate-200 transition-all"
+                  >
+                    {t("common.close", "إغلاق")}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="p-6 sm:p-8">
@@ -498,7 +657,7 @@ const Modul = () => {
                     </span>
                   </div>
                   <div className="grid grid-cols-1 gap-3">
-                    {serviceFiltred.map((srv) => {
+                    {serviceOptions.map((srv) => {
                       const isSelected = selectedServices.some(s => s.id === srv.id);
                       const selectedIndex = selectedServices.findIndex(s => s.id === srv.id);
                       return (
@@ -618,18 +777,36 @@ const Modul = () => {
                     <h3 className="text-lg font-black text-slate-800">{t('modal.clientDetails')}</h3>
                     <div className="grid grid-cols-1 gap-4">
                       <div className="relative group">
-                        <input type="tel" placeholder={t('modal.phonePlaceholder')} className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-blue-500 outline-none transition-all" value={value.number} onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, "");
-                          setvalue({ ...value, number: val });
-                          setClientLoyaltyInfo(null);
-                          setHasCheckedLoyalty(false);
-                          setCheckedClientId(null);
-                        }} />
-                        <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={20} />
+                        <input
+                          type="tel"
+                          placeholder={t('modal.phonePlaceholder')}
+                          className={`w-full h-14 sm:h-16 border-2 rounded-2xl px-12 font-black text-slate-900 outline-none transition-all ${isEditMode ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed" : "bg-white border-slate-100 focus:border-blue-500"}`}
+                          value={value.number}
+                          disabled={isEditMode}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/\D/g, "");
+                            setvalue({ ...value, number: val });
+                            setClientLoyaltyInfo(null);
+                            setHasCheckedLoyalty(false);
+                            setCheckedClientId(null);
+                          }}
+                        />
+                        <Phone className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isEditMode ? "text-slate-300" : "text-slate-400 group-focus-within:text-blue-600"}`} size={20} />
                       </div>
                       <div className="relative group">
-                        <input type="text" placeholder={t('modal.fullNamePlaceholder')} className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-blue-500 outline-none transition-all" value={value.name} onChange={(e) => setvalue({ ...value, name: e.target.value })} />
-                        <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={20} />
+                        <input
+                          type="text"
+                          placeholder={t('modal.fullNamePlaceholder')}
+                          className={`w-full h-14 sm:h-16 border-2 rounded-2xl px-12 font-black text-slate-900 outline-none transition-all ${isEditMode ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed" : "bg-white border-slate-100 focus:border-blue-500"}`}
+                          value={value.name}
+                          disabled={isEditMode}
+                          onChange={(e) => setvalue({ ...value, name: e.target.value })}
+                        />
+                        <User className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isEditMode ? "text-slate-300" : "text-slate-400 group-focus-within:text-blue-600"}`} size={20} />
+                      </div>
+                      <div className="relative group">
+                        <input type="email" placeholder={t('modal.emailPlaceholder')} className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-blue-500 outline-none transition-all" value={value.email} onChange={(e) => setvalue({ ...value, email: e.target.value })} />
+                        <Info className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={20} />
                       </div>
 
                       {/* Loyalty Display */}
@@ -721,7 +898,7 @@ const Modul = () => {
               </button>
             ) : (
               <button onClick={step === 4 ? submit : handleNextStep} disabled={isLoading || (step === 1 && selectedServices.length === 0) || (step === 2 && (!value.date || !value.time)) || (step === 4 && (!value.name || !value.number))} className="flex-1 h-12 sm:h-14 bg-blue-600 text-white rounded-2xl font-black text-sm sm:text-base shadow-lg shadow-blue-100 hover:bg-blue-700 hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50 disabled:translate-y-0 transition-all flex items-center justify-center gap-2">
-                {isLoading ? <div className="w-5 h-5 sm:w-6 sm:h-6 border-4 border-white/30 border-t-white rounded-full animate-spin" /> : <>{step === 4 ? t('modal.confirmBooking') : t('common.next')}{step === 4 ? <Check size={18} strokeWidth={3} /> : <ChevronRight size={18} strokeWidth={3} />}</>}
+                {isLoading ? <div className="w-5 h-5 sm:w-6 sm:h-6 border-4 border-white/30 border-t-white rounded-full animate-spin" /> : <>{step === 4 ? (isEditMode ? t("modal.saveChanges", "حفظ التعديلات") : t('modal.confirmBooking')) : t('common.next')}{step === 4 ? <Check size={18} strokeWidth={3} /> : <ChevronRight size={18} strokeWidth={3} />}</>}
               </button>
             )}
           </div>

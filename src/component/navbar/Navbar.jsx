@@ -14,7 +14,7 @@ import { IoLanguageOutline } from "react-icons/io5";
 import { IoMenuOutline } from "react-icons/io5";
 
 const Navbar = () => {
-  const toggle = useAppointmentsStore((state) => state.togglemodul)
+  const openCreateModal = useAppointmentsStore((state) => state.openCreateModal)
   const ToggleNotification = useNotificationsStore(
     (state) => state.ToggleNotification,
   );
@@ -120,7 +120,7 @@ const Navbar = () => {
           </div>
 
           <button
-            onClick={toggle}
+            onClick={openCreateModal}
             className="flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0"
           >
             <IoIosAdd className="icn-add" />

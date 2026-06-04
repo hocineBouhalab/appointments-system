@@ -1,5 +1,5 @@
 import { db } from "../firebase";
-import { collection, doc, updateDoc, onSnapshot } from "firebase/firestore";
+import { doc, updateDoc, onSnapshot } from "firebase/firestore";
 
 export const loyaltyService = {
   fetchLoyaltyConfig: (uid, onData) => {

@@ -107,6 +107,12 @@
     "selectDate": "Select Date & Time",
     "yourDetails": "Your Details",
     "bookingSuccess": "Booking Successful!",
+    "bookingSuccessDesc": "Your appointment has been sent to the provider and is pending confirmation.",
+    "saveChanges": "Save Changes",
+    "sendUpdateReminder": "Send WhatsApp Update",
+    "sendBookingConfirmation": "Send WhatsApp Confirmation",
+    "editSuccessTitle": "Appointment Updated Successfully",
+    "editSuccessDesc": "The changes have been saved and the client's record has been updated successfully.",
     "welcomeWarningTitle": "Important Stability Note",
     "welcomeWarningDesc": "We have temporarily disabled the delete button to preserve the accuracy of your financial reports and charts. This feature will be available soon with an advanced archiving system.",
     "date": "Date",
@@ -439,7 +445,11 @@
     "noDiscount": "No discount yet",
     "noDiscountDesc": "The client is still collecting bookings to apply the discount",
     "checkClientLoyalty": "Check Client & Loyalty",
-    "loyaltyApplied": "Discount {{discount}}% applied ({{count}} previous appointments)"
+    "loyaltyApplied": "Discount {{discount}}% applied ({{count}} previous appointments)",
+    "sendUpdateReminder": "Send WhatsApp Update",
+    "sendBookingConfirmation": "Send WhatsApp Confirmation",
+    "editSuccessTitle": "Appointment Updated Successfully",
+    "editSuccessDesc": "The changes have been saved and the client's record has been updated successfully."
   },
   "notifications": {
     "activityLog": "Activity Log",
@@ -460,7 +470,8 @@
     "whatsappMessages": {
       "confirmed": "Hello {{name}}, we confirm your appointment for {{service}} on {{date}} at {{time}}. Looking forward to seeing you.",
       "cancelled": "Hello {{name}}, we regret to inform you that your appointment for {{service}} on {{date}} at {{time}} has been cancelled.",
-      "pending": "Hello {{name}}, this is a reminder for your upcoming appointment for {{service}} on {{date}} at {{time}}."
+      "pending": "Hello {{name}}, this is a reminder for your upcoming appointment for {{service}} on {{date}} at {{time}}.",
+      "updated": "Hello {{name}}, we would like to inform you that your appointment has been successfully updated. Your new appointment details: {{service}} on {{date}} at {{time}}. We look forward to seeing you and are committed to providing you with the best experience."
     }
   },
   "auth": {

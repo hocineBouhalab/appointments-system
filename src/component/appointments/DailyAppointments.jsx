@@ -12,6 +12,7 @@ import { HiOutlineCalendar, HiOutlineClock, HiOutlineMail, HiOutlinePhone, HiOut
 import { MdOutlinePersonOutline } from "react-icons/md";
 import { FaTag, FaWhatsapp } from "react-icons/fa";
 import { IoCashOutline } from "react-icons/io5";
+import { MdOutlineEdit } from "react-icons/md";
 
 const DailyAppointments = () => {
   const { t, i18n } = useTranslation();
@@ -53,6 +54,7 @@ const DailyAppointments = () => {
 
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
+  const openEditModal = useAppointmentsStore((state) => state.openEditModal);
 
   const handleStatusUpdate = async (app, action) => {
     if (action === 'confirm') {
@@ -229,6 +231,13 @@ const DailyAppointments = () => {
                         <div className="flex items-center gap-1.5 ml-2 border-l border-black/5 pl-2">
                           {isPending && (
                             <>
+                              <button
+                                onClick={() => openEditModal(app)}
+                                className="px-3 py-1.5 bg-blue-100 text-blue-700 text-[10px] font-black rounded-lg hover:bg-blue-200 transition-all flex items-center gap-1"
+                              >
+                                <MdOutlineEdit size={12} />
+                                {t('common.edit', 'تعديل')}
+                              </button>
                               <button 
                                 onClick={() => handleStatusUpdate(app, 'confirm')}
                                 className="px-3 py-1.5 bg-emerald-100 text-emerald-700 text-[10px] font-black rounded-lg hover:bg-emerald-200 transition-all"

@@ -5,6 +5,7 @@ import { HiOutlineChevronLeft, HiOutlineChevronRight } from "react-icons/hi";
 import { MdOutlineAccessTime } from "react-icons/md";
 import { IoCalendarOutline } from "react-icons/io5";
 import { FaWhatsapp } from "react-icons/fa"; // ✅ إضافة الأيقونة المفقودة
+import { MdOutlineEdit } from "react-icons/md";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
@@ -135,6 +136,7 @@ const AppointmentCalendar = () => {
 
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
+  const openEditModal = useAppointmentsStore((state) => state.openEditModal);
 
   const handleWhatsApp = (doc) => {
     const name = doc.name;
@@ -222,6 +224,13 @@ const AppointmentCalendar = () => {
           <div className="flex items-center gap-2">
             {isPending && (
               <>
+                <button
+                  onClick={() => openEditModal(app)}
+                  className="px-4 py-1.5 bg-blue-100 text-blue-700 text-[10px] font-black rounded-xl hover:bg-blue-200 transition-all flex items-center gap-1"
+                >
+                  <MdOutlineEdit size={12} />
+                  {t('common.edit', 'تعديل')}
+                </button>
                 <button 
                   onClick={() => handleStatusUpdate(app, 'confirm')}
                   className="px-4 py-1.5 bg-emerald-100 text-emerald-700 text-[10px] font-black rounded-xl hover:bg-emerald-200 transition-all"

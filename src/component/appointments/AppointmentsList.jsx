@@ -5,6 +5,7 @@ import {
   MdOutlineAccessTime,
   MdOutlineDoneAll,
   MdOutlineClose,
+  MdOutlineEdit,
   MdDelete
 } from "react-icons/md";
 import { IoTimerOutline } from "react-icons/io5";
@@ -37,6 +38,7 @@ const AppointmentsList = () => {
   const filterByStatus = useAppointmentsStore((state) => state.filterByStatus);
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
+  const openEditModal = useAppointmentsStore((state) => state.openEditModal);
   const user = useAuthStore((state) => state.user);
   const userData = useAnalyticsStore((state) => state.userData[0]);
 
@@ -268,6 +270,15 @@ const AppointmentsList = () => {
 
                     {openMenuId === doc.id && (
                       <div className={`absolute z-50 w-48 bg-white border border-slate-100 rounded-2xl shadow-xl py-2 animate-in fade-in zoom-in duration-150 top-10 ${i18n.language === 'ar' ? 'left-0' : 'right-0'}`}>
+                        <button
+                          className="w-full px-4 py-2 text-sm text-start flex items-center gap-2 cursor-pointer hover:bg-blue-50 hover:text-blue-700"
+                          onClick={() => {
+                            openEditModal(doc);
+                            setOpenMenuId(null);
+                          }}
+                        >
+                          <MdOutlineEdit size={16} /> {t('common.edit', 'تعديل')}
+                        </button>
                         <button
                           className={`w-full px-4 py-2 text-sm text-start flex items-center gap-2 cursor-pointer hover:bg-emerald-50 hover:text-emerald-700 ${doc.status === "confirmed" ? "hidden" : ""}`}
                           onClick={() => {

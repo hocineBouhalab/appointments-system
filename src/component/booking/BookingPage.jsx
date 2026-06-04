@@ -71,16 +71,13 @@ const BookingPage = () => {
   }, [groupedServices, t]);
 
   const filteredGroupedServices = useMemo(() => {
-    if (selectedCategory === "all") return groupedServices;
-    if (!groupedServices[selectedCategory]) return {};
-    return { [selectedCategory]: groupedServices[selectedCategory] };
-  }, [groupedServices, selectedCategory]);
+    const effectiveCategory =
+      selectedCategory === "all" || groupedServices[selectedCategory]
+        ? selectedCategory
+        : "all";
 
-  useEffect(() => {
-    if (selectedCategory === "all") return;
-    if (!groupedServices[selectedCategory]) {
-      setSelectedCategory("all");
-    }
+    if (effectiveCategory === "all") return groupedServices;
+    return { [effectiveCategory]: groupedServices[effectiveCategory] };
   }, [groupedServices, selectedCategory]);
 
   useEffect(() => {
@@ -497,7 +494,11 @@ const BookingPage = () => {
                 <div className="services-grid gap-6 flex flex-col pb-24">
                   <div className="flex flex-wrap gap-2">
                     {categoryOptions.map((category) => {
-                      const isActive = selectedCategory === category.key;
+                      const effectiveSelectedCategory =
+                        selectedCategory === "all" || groupedServices[selectedCategory]
+                          ? selectedCategory
+                          : "all";
+                      const isActive = effectiveSelectedCategory === category.key;
                       return (
                         <button
                           key={category.key}
