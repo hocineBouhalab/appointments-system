@@ -7,7 +7,15 @@ import useUiStore from "../../store/uiStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
-import { getAvailableSlotsForMultiService, calculateTotalDuration, getServiceTimeline, padTime } from "../../services/timeUtils";
+import {
+  getAvailableSlotsForMultiService,
+  calculateTotalDuration,
+  getServiceTimeline,
+  getAssignableWorkersForService,
+  getWorkerBusyWindowsForAppointments,
+  hasValidWorkerAssignment,
+  padTime,
+} from "../../services/timeUtils";
 import { FileText, Check, Plus, Trash2, User, ChevronRight, ChevronLeft, Calendar, Clock, Search, Gift, Star, Info, Phone } from "lucide-react";
 import { collection, query, where, getDocs, limit, doc, getDoc } from "firebase/firestore";
 import { db } from "../../firebase";
@@ -72,10 +80,34 @@ const Modul = () => {
     return Array.from(map.values());
   }, [serviceFiltred, selectedServices]);
 
+  const servicesMap = useMemo(
+    () => Object.fromEntries(services.map((service) => [service.id, service])),
+    [services]
+  );
+
+  const selectedDayName = useMemo(() => {
+    if (!value.date) return null;
+    const [year, month, day] = value.date.split("-");
+    return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+      weekday: "long",
+    });
+  }, [value.date]);
+
+  const currentSequenceTimeline = useMemo(() => {
+    if (selectedServices.length === 0) return [];
+    const sequenceStart = new Date(`1970-01-01T${padTime(value.time || "00:00")}:00`);
+    return getServiceTimeline(sequenceStart, selectedServices);
+  }, [selectedServices, value.time]);
+
   const availabilityBookedSlots = useMemo(() => {
     if (!isEditMode || !editingAppointment?.id) return bookedSlots;
     return bookedSlots.filter((slot) => slot.id !== editingAppointment.id);
   }, [bookedSlots, isEditMode, editingAppointment]);
+
+  const currentWorkerBusyWindows = useMemo(
+    () => getWorkerBusyWindowsForAppointments(availabilityBookedSlots, servicesMap),
+    [availabilityBookedSlots, servicesMap]
+  );
 
   useEffect(() => {
     fetchService();
@@ -209,88 +241,58 @@ const Modul = () => {
     });
   };
 
-  const getWorkerBusyWindows = (booked) => {
-    if (!booked) return {};
-    const baseDateStr = "1970-01-01";
-    const bookedStart = new Date(`${baseDateStr}T${padTime(booked.time)}:00`);
-    const workerWindows = {};
-
-    if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
-      const timelines = getServiceTimeline(bookedStart, booked.services);
-      let hasPerServiceWorker = false;
-
-      timelines.forEach((slot) => {
-        if (!slot.workerId) return;
-        hasPerServiceWorker = true;
-        if (!workerWindows[slot.workerId]) workerWindows[slot.workerId] = [];
-        const currentService = services.find((s) => s.id === slot.id);
-        const rest = Number(currentService?.restDuration || 0);
-        workerWindows[slot.workerId].push({
-          start: slot.start,
-          end: new Date(slot.end.getTime() + rest * 60000),
-        });
-      });
-
-      if (hasPerServiceWorker) return workerWindows;
-
-      const fallbackEnd = timelines.reduce((maxEnd, slot) => {
-        const currentService = services.find((s) => s.id === slot.id);
-        const rest = Number(currentService?.restDuration || 0);
-        const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
-        return effectiveEnd > maxEnd ? effectiveEnd : maxEnd;
-      }, bookedStart);
-      (booked.workerIds || []).filter(Boolean).forEach((workerId) => {
-        if (!workerWindows[workerId]) workerWindows[workerId] = [];
-        workerWindows[workerId].push({ start: bookedStart, end: fallbackEnd });
-      });
-      return workerWindows;
-    }
-
-    const currentService = services.find((s) => s.id === booked.serviceId);
-    const rest = Number(currentService?.restDuration || 0);
-    const bookedEnd = new Date(
-      bookedStart.getTime() + (Number(booked.duration || 30) * 60000) + rest * 60000
-    );
-    [...new Set([...(booked.workerIds || []), booked.workerId].filter(Boolean))].forEach((workerId) => {
-      if (!workerWindows[workerId]) workerWindows[workerId] = [];
-      workerWindows[workerId].push({ start: bookedStart, end: bookedEnd });
-    });
-    return workerWindows;
-  };
-
   const getWorkersForService = (serviceId) => {
     if (!workers || workers.length === 0) return [];
     let filtered = workers.filter((w) => w.isActive && w.specializations?.includes(serviceId));
-    if (value.date) {
-      const [year, month, day] = value.date.split("-");
-      const d = new Date(year, month - 1, day);
-      const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
-      filtered = filtered.filter((w) => w.workingDays?.[dayName]);
+    if (selectedDayName) {
+      filtered = filtered.filter((w) => w.workingDays?.[selectedDayName]);
     }
 
-    if (value.date && value.time && availabilityBookedSlots.length > 0) {
-      const baseDateStr = "1970-01-01";
-      const targetStart = new Date(`${baseDateStr}T${padTime(value.time)}:00`);
-      const sequenceTimeline = getServiceTimeline(targetStart, selectedServices);
-      const targetSlot = sequenceTimeline.find((slot) => slot.id === serviceId);
-      if (!targetSlot) return [];
-
-      filtered = filtered.filter((worker) => {
-        const isBusy = availabilityBookedSlots.some((booked) => {
-          if (booked.status === "cancelled") return false;
-          const busyWindows = getWorkerBusyWindows(booked)[worker.id] || [];
-          return busyWindows.some(
-            (window) => targetSlot.start < window.end && targetSlot.end > window.start
-          );
-        });
-        const isSelectedElsewhere = Object.entries(workerSelections).some(
-          ([srvId, selectedId]) => srvId !== serviceId && selectedId === worker.id
-        );
-        return !isBusy && !isSelectedElsewhere;
+    if (selectedDayName && value.time) {
+      return getAssignableWorkersForService({
+        sequenceTimeline: currentSequenceTimeline,
+        targetServiceId: serviceId,
+        workers,
+        dayName: selectedDayName,
+        workerBusyWindows: currentWorkerBusyWindows,
+        lockedSelections: workerSelections,
       });
     }
 
     return filtered;
+  };
+
+  const handleWorkerSelection = (serviceId, workerId) => {
+    if (!workerId) {
+      setWorkerSelections((prev) => ({ ...prev, [serviceId]: null }));
+      return;
+    }
+
+    if (selectedDayName && value.time) {
+      const isValidSelection = hasValidWorkerAssignment({
+        sequenceTimeline: currentSequenceTimeline,
+        workers,
+        dayName: selectedDayName,
+        workerBusyWindows: currentWorkerBusyWindows,
+        lockedSelections: {
+          ...workerSelections,
+          [serviceId]: workerId,
+        },
+      });
+
+      if (!isValidSelection) {
+        showToast(
+          t(
+            "workers.selectionConflict",
+            "هذا الاختيار غير ممكن لهذا الوقت. اختاري عاملة أخرى أو غيّري الوقت."
+          ),
+          "error"
+        );
+        return;
+      }
+    }
+
+    setWorkerSelections((prev) => ({ ...prev, [serviceId]: workerId }));
   };
 
   const getWorkerDisplayName = (workerId) => {
@@ -324,10 +326,11 @@ const Modul = () => {
       userData.useFixedInterval ?? true,
       userData.capacity ?? 1,
       workers,
-      Object.fromEntries(services.map(s => [s.id, s])),
-      userData.useWorkerFilter ?? false
+      servicesMap,
+      userData.useWorkerFilter ?? false,
+      workerSelections
     );
-  }, [value.date, userData, availabilityBookedSlots, selectedServices, services, workers]);
+  }, [value.date, userData, availabilityBookedSlots, selectedServices, workers, servicesMap, workerSelections]);
 
   const checkClientByPhone = async () => {
     if (!value.number || value.number.length < 8) return;
@@ -476,6 +479,29 @@ const Modul = () => {
       if (missingWorker) {
         showToast(
           t("workers.mustSelectWorkerForEach"),
+          "error"
+        );
+        setStep(3);
+        return;
+      }
+    }
+
+    const hasAnyWorkerSelection = Object.values(workerSelections).some(Boolean);
+    if ((userData?.useWorkerFilter || hasAnyWorkerSelection) && selectedDayName && value.time) {
+      const isValidSelection = hasValidWorkerAssignment({
+        sequenceTimeline: currentSequenceTimeline,
+        workers,
+        dayName: selectedDayName,
+        workerBusyWindows: currentWorkerBusyWindows,
+        lockedSelections: workerSelections,
+      });
+
+      if (!isValidSelection) {
+        showToast(
+          t(
+            "workers.selectionConflict",
+            "هذا الاختيار غير ممكن لهذا الوقت. اختاري عاملة أخرى أو غيّري الوقت."
+          ),
           "error"
         );
         setStep(3);
@@ -752,13 +778,13 @@ const Modul = () => {
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           {!userData?.useWorkerFilter && (
-                          <button onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: null }))} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${!selectedId ? "bg-blue-50 border-blue-600 text-blue-600" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
+                          <button onClick={() => handleWorkerSelection(srv.id, null)} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${!selectedId ? "bg-blue-50 border-blue-600 text-blue-600" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
                             <User size={18} />
                             <span className="text-[10px] font-black">{t('workers.anyAvailable')}</span>
                           </button>
                           )}
                           {available.map(w => (
-                            <button key={w.id} onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: w.id }))} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${selectedId === w.id ? "bg-blue-50 border-blue-600 text-blue-600" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
+                            <button key={w.id} onClick={() => handleWorkerSelection(srv.id, w.id)} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${selectedId === w.id ? "bg-blue-50 border-blue-600 text-blue-600" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
                               <User size={18} />
                               <span className="text-[10px] font-black text-center">{i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}</span>
                             </button>

@@ -6,7 +6,15 @@ import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote, LuPlus, LuFileText, LuTrash2 } from "react-icons/lu";
 import { IoLogoWhatsapp, IoLogoInstagram, IoLogoTiktok } from "react-icons/io5";
 import "./booking.css";
-import { getAvailableSlotsForMultiService, calculateTotalDuration, getServiceTimeline, padTime } from "../../services/timeUtils";
+import {
+  getAvailableSlotsForMultiService,
+  calculateTotalDuration,
+  getServiceTimeline,
+  getAssignableWorkersForService,
+  getWorkerBusyWindowsForAppointments,
+  hasValidWorkerAssignment,
+  padTime,
+} from "../../services/timeUtils";
 
 const BookingPage = () => {
   const { uid } = useParams();
@@ -92,6 +100,30 @@ const BookingPage = () => {
     }
   }, [uid, selectedDate, fetchBookedSlotsForDate]);
 
+  const servicesMap = useMemo(
+    () => Object.fromEntries(services.map((service) => [service.id, service])),
+    [services]
+  );
+
+  const selectedDayName = useMemo(() => {
+    if (!selectedDate) return null;
+    const [year, month, day] = selectedDate.split('-');
+    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+      weekday: 'long',
+    });
+  }, [selectedDate]);
+
+  const currentSequenceTimeline = useMemo(() => {
+    if (selectedServices.length === 0) return [];
+    const sequenceStart = new Date(`1970-01-01T${padTime(selectedTime || "00:00")}:00`);
+    return getServiceTimeline(sequenceStart, selectedServices);
+  }, [selectedServices, selectedTime]);
+
+  const currentWorkerBusyWindows = useMemo(
+    () => getWorkerBusyWindowsForAppointments(bookedSlots, servicesMap),
+    [bookedSlots, servicesMap]
+  );
+
   if (isLoading && step === 1 && !providerInfo) {
     return (
       <div className="booking-page loading-state">
@@ -132,75 +164,6 @@ const BookingPage = () => {
 
   const hasWorkers = workers && workers.length > 0;
 
-  const getWorkerBusyWindows = (booked) => {
-    if (!booked) return {};
-
-    const baseDateStr = "1970-01-01";
-    const bookedStart = new Date(`${baseDateStr}T${padTime(booked.time)}:00`);
-    const workerWindows = {};
-
-    if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
-      const timelines = getServiceTimeline(bookedStart, booked.services);
-      let hasPerServiceWorker = false;
-
-      timelines.forEach((slot) => {
-        if (!slot.workerId) return;
-        hasPerServiceWorker = true;
-        if (!workerWindows[slot.workerId]) workerWindows[slot.workerId] = [];
-        const currentService = services.find(s => s.id === slot.id);
-        const rest = Number(slot.restDuration ?? currentService?.restDuration ?? 0);
-        workerWindows[slot.workerId].push({
-          start: slot.start,
-          end: new Date(slot.end.getTime() + rest * 60000),
-          serviceId: slot.id,
-        });
-      });
-
-      if (hasPerServiceWorker) {
-        return workerWindows;
-      }
-
-      const fallbackEnd = timelines.reduce(
-        (maxEnd, slot) => {
-          const currentService = services.find(s => s.id === slot.id);
-          const rest = Number(slot.restDuration ?? currentService?.restDuration ?? 0);
-          const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
-          return (effectiveEnd > maxEnd ? effectiveEnd : maxEnd);
-        },
-        bookedStart
-      );
-      const fallbackWorkerIds = Array.from(new Set(booked.workerIds || [])).filter(Boolean);
-      fallbackWorkerIds.forEach((workerId) => {
-        if (!workerWindows[workerId]) workerWindows[workerId] = [];
-        workerWindows[workerId].push({
-          start: bookedStart,
-          end: fallbackEnd,
-          serviceId: booked.serviceId || null,
-        });
-      });
-
-      return workerWindows;
-    }
-
-    const currentService = services.find(s => s.id === booked.serviceId);
-    const rest = Number(booked.restDuration ?? currentService?.restDuration ?? 0);
-    const bookedEnd = new Date(bookedStart.getTime() + (Number(booked.duration || 30) * 60000) + (rest * 60000));
-    const fallbackWorkerIds = Array.from(
-      new Set([...(booked.workerIds || []), booked.workerId].filter(Boolean))
-    );
-
-    fallbackWorkerIds.forEach((workerId) => {
-      if (!workerWindows[workerId]) workerWindows[workerId] = [];
-      workerWindows[workerId].push({
-        start: bookedStart,
-        end: bookedEnd,
-        serviceId: booked.serviceId || null,
-      });
-    });
-
-    return workerWindows;
-  };
-
   const handleNextStep = () => {
     if (step === 1 && selectedServices.length === 0) return;
     if (step === 2 && (!selectedDate || !selectedTime)) return;
@@ -224,13 +187,8 @@ const BookingPage = () => {
       return [];
     }
 
-    // Filter by working day
-    const [year, month, day] = selectedDate.split('-');
-    const d = new Date(year, month - 1, day);
-    const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
-
-    if (selectedDate) {
-      filtered = filtered.filter(w => w.workingDays?.[dayName]);
+    if (selectedDayName) {
+      filtered = filtered.filter(w => w.workingDays?.[selectedDayName]);
     }
 
     // ✅ If useWorkerFilter is enabled and no workers working this day, return empty
@@ -239,27 +197,14 @@ const BookingPage = () => {
     }
 
     // Filter by busy slots if date and time are selected
-    if (selectedDate && selectedTime && bookedSlots.length > 0) {
-      const baseDateStr = "1970-01-01";
-      const targetStart = new Date(`${baseDateStr}T${padTime(selectedTime)}:00`);
-      const sequenceTimeline = getServiceTimeline(targetStart, selectedServices);
-      const targetSlot = sequenceTimeline.find((slot) => slot.id === serviceId);
-      if (!targetSlot) return [];
-
-      filtered = filtered.filter(worker => {
-        const isBusy = bookedSlots.some(booked => {
-          if (booked.status === 'cancelled') return false;
-          const workerBusyWindows = getWorkerBusyWindows(booked);
-          const busyWindows = workerBusyWindows[worker.id] || [];
-          return busyWindows.some((window) => targetSlot.start < window.end && targetSlot.end > window.start);
-        });
-
-        // Also filter out workers already selected for other services in this same booking
-        const isSelectedElsewhere = Object.entries(workerSelections).some(([srvId, selectedId]) => {
-          return srvId !== serviceId && selectedId === worker.id;
-        });
-
-        return !isBusy && !isSelectedElsewhere;
+    if (selectedDayName && selectedTime) {
+      return getAssignableWorkersForService({
+        sequenceTimeline: currentSequenceTimeline,
+        targetServiceId: serviceId,
+        workers,
+        dayName: selectedDayName,
+        workerBusyWindows: currentWorkerBusyWindows,
+        lockedSelections: workerSelections,
       });
     }
 
@@ -305,10 +250,44 @@ const BookingPage = () => {
       providerInfo.useFixedInterval ?? true,
       providerInfo.capacity ?? 1,
       workers,
-      Object.fromEntries(services.map(s => [s.id, s])),
-      providerInfo.useWorkerFilter ?? false // Pass worker filter setting
+      servicesMap,
+      providerInfo.useWorkerFilter ?? false,
+      workerSelections
     )
     : [];
+
+  const handleWorkerSelection = (serviceId, workerId) => {
+    if (!workerId) {
+      setWorkerSelections((prev) => ({ ...prev, [serviceId]: null }));
+      return;
+    }
+
+    if (selectedDayName && selectedTime) {
+      const isValidSelection = hasValidWorkerAssignment({
+        sequenceTimeline: currentSequenceTimeline,
+        workers,
+        dayName: selectedDayName,
+        workerBusyWindows: currentWorkerBusyWindows,
+        lockedSelections: {
+          ...workerSelections,
+          [serviceId]: workerId,
+        },
+      });
+
+      if (!isValidSelection) {
+        setValidationError(
+          t(
+            'workers.selectionConflict',
+            'This worker assignment is not possible at this time. Choose different staff members or change the time.'
+          )
+        );
+        return;
+      }
+    }
+
+    setValidationError(null);
+    setWorkerSelections((prev) => ({ ...prev, [serviceId]: workerId }));
+  };
 
   const dateStep = 2;
   const detailsStep = hasWorkers ? 4 : 3;
@@ -623,7 +602,7 @@ const BookingPage = () => {
                         {!providerInfo?.useWorkerFilter && (
                           <button
                             type="button"
-                            onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: null }))}
+                            onClick={() => handleWorkerSelection(srv.id, null)}
                             className={`p-3 rounded-xl border-2 text-start transition-all ${!selectedWorkerId ? 'border-violet-600 bg-violet-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
                           >
                             <div className="flex items-center gap-2">
@@ -639,7 +618,7 @@ const BookingPage = () => {
                           <button
                             key={w.id}
                             type="button"
-                            onClick={() => setWorkerSelections(prev => ({ ...prev, [srv.id]: w.id }))}
+                            onClick={() => handleWorkerSelection(srv.id, w.id)}
                             className={`p-3 rounded-xl border-2 text-start transition-all ${selectedWorkerId === w.id ? 'border-violet-600 bg-violet-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
                           >
                             <div className="flex items-center gap-2">

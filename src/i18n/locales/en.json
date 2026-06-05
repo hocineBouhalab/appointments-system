@@ -253,7 +253,8 @@
     "chooseWorkerFor": "Choose staff for",
     "mustSelectWorkerForEach": "You must select a staff member for each service or change the time",
     "workerSelectionRequired": "Staff Selection Required",
-    "workerSelectionRequiredDesc": "You must select a staff member for each service in order to complete your booking."
+    "workerSelectionRequiredDesc": "You must select a staff member for each service in order to complete your booking.",
+    "selectionConflict": "This worker assignment is not possible at this time. Choose different staff members or change the time."
   },
   "settings": {
     "title": "Settings",

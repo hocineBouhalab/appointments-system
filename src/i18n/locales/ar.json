@@ -249,7 +249,8 @@
     "chooseWorkerFor": "اختر العاملة لخدمة",
     "mustSelectWorkerForEach": "يجب اختيار عاملة لكل خدمة أو تغيير الوقت",
     "workerSelectionRequired": "اختيار العاملة مطلوب",
-    "workerSelectionRequiredDesc": "يجب عليك اختيار عاملة لكل خدمة لإكمال حجزك."
+    "workerSelectionRequiredDesc": "يجب عليك اختيار عاملة لكل خدمة لإكمال حجزك.",
+    "selectionConflict": "هذا التوزيع غير ممكن لهذا الوقت. اختاري عاملات أخريات أو غيّري الوقت."
   },
   "settings": {
     "title": "الإعدادات",
