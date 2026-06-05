@@ -165,6 +165,25 @@ export const calculateTotalDuration = (services = []) => {
   return total;
 };
 
+const getRestDuration = (service = {}) => Number(service?.restDuration || 0);
+
+export const getEffectiveEnd = (slot) => (
+  new Date(slot.end.getTime() + getRestDuration(slot) * 60000)
+);
+
+export const calculateOccupiedDuration = (services = []) => {
+  const timeline = getServiceTimeline(new Date("1970-01-01T00:00:00"), services);
+  if (!timeline.length) return 0;
+
+  const sequenceStart = timeline[0].start;
+  const sequenceEnd = timeline.reduce((maxEnd, slot) => {
+    const effectiveEnd = getEffectiveEnd(slot);
+    return effectiveEnd > maxEnd ? effectiveEnd : maxEnd;
+  }, sequenceStart);
+
+  return Math.round((sequenceEnd.getTime() - sequenceStart.getTime()) / 60000);
+};
+
 /**
  * Generates a detailed timeline for each service in a visit, respecting sequence.
  */
@@ -187,38 +206,41 @@ export const getServiceTimeline = (startTime, services = []) => {
       const groupSize = next - i;
       if (groupSize > 1) {
         // Parallel Group: All start at same currentTime
-        let maxDuration = 0;
+        let maxOccupiedDuration = 0;
         for (let j = i; j < next; j++) {
           const dur = parseInt(services[j].duration) || 30;
-          maxDuration = Math.max(maxDuration, dur);
+          const rest = getRestDuration(services[j]);
+          maxOccupiedDuration = Math.max(maxOccupiedDuration, dur + rest);
           timeline.push({
             ...services[j],
             start: new Date(currentTime),
             end: new Date(currentTime.getTime() + dur * 60000)
           });
         }
-        currentTime = new Date(currentTime.getTime() + maxDuration * 60000);
+        currentTime = new Date(currentTime.getTime() + maxOccupiedDuration * 60000);
         i = next;
       } else {
         // Single Parallel: Treat as sequential
         const dur = parseInt(services[i].duration) || 30;
+        const rest = getRestDuration(services[i]);
         timeline.push({
           ...services[i],
           start: new Date(currentTime),
           end: new Date(currentTime.getTime() + dur * 60000)
         });
-        currentTime = new Date(currentTime.getTime() + dur * 60000);
+        currentTime = new Date(currentTime.getTime() + (dur + rest) * 60000);
         i++;
       }
     } else {
       // Sequential Service
       const dur = parseInt(services[i].duration) || 30;
+      const rest = getRestDuration(services[i]);
       timeline.push({
         ...services[i],
         start: new Date(currentTime),
         end: new Date(currentTime.getTime() + dur * 60000)
       });
-      currentTime = new Date(currentTime.getTime() + dur * 60000);
+      currentTime = new Date(currentTime.getTime() + (dur + rest) * 60000);
       i++;
     }
   }
@@ -266,19 +288,17 @@ export const getWorkerBusyWindowsForAppointments = (
       timelines.forEach((slot) => {
         if (!slot.workerId) return;
         hasPerServiceWorker = true;
-        const rest = Number(slot.restDuration || 0);
         addWorkerBusyWindow(
           workerBusyWindows,
           slot.workerId,
           slot.start,
-          new Date(slot.end.getTime() + rest * 60000)
+        getEffectiveEnd(slot)
         );
       });
 
       if (!hasPerServiceWorker) {
         const fallbackEnd = timelines.reduce((maxEnd, slot) => {
-          const rest = Number(slot.restDuration || 0);
-          const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+        const effectiveEnd = getEffectiveEnd(slot);
           return effectiveEnd > maxEnd ? effectiveEnd : maxEnd;
         }, bookedStart);
 
@@ -320,8 +340,9 @@ const getWorkerCandidatesForSlot = ({
     if (!worker.workingDays?.[dayName]) return false;
 
     const busyWindows = workerBusyWindows[worker.id] || [];
+    const serviceSlotEnd = getEffectiveEnd(serviceSlot);
     return !busyWindows.some((window) =>
-      timeRangesOverlap(serviceSlot.start, serviceSlot.end, window.start, window.end)
+      timeRangesOverlap(serviceSlot.start, serviceSlotEnd, window.start, window.end)
     );
   });
 };
@@ -379,13 +400,14 @@ export const hasValidWorkerAssignment = ({
 
     for (const worker of candidates) {
       const workerAssignments = assignedWindowsByWorker.get(worker.id) || [];
+      const slotEnd = getEffectiveEnd(slot);
       const overlapsAssignedSlot = workerAssignments.some((assignedSlot) =>
-        timeRangesOverlap(slot.start, slot.end, assignedSlot.start, assignedSlot.end)
+        timeRangesOverlap(slot.start, slotEnd, assignedSlot.start, assignedSlot.end)
       );
 
       if (overlapsAssignedSlot) continue;
 
-      workerAssignments.push({ start: slot.start, end: slot.end });
+      workerAssignments.push({ start: slot.start, end: slotEnd });
       assignedWindowsByWorker.set(worker.id, workerAssignments);
 
       if (tryAssign(slotIndex + 1)) {
@@ -475,7 +497,6 @@ export const getAvailableSlotsForMultiService = (
   lockedSelections = {}
 ) => {
   if (!date || !workingHours || selectedServices.length === 0) return [];
-  void totalCapacity;
 
   const d = parseLocalDate(date);
   d.setHours(0, 0, 0, 0);
@@ -508,12 +529,8 @@ export const getAvailableSlotsForMultiService = (
     if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
       timelines = getServiceTimeline(appStart, booked.services.map(s => {
         const currentService = allServicesMap?.[s.id];
-        // Dynamic lookup: ignore saved rest if setting is disabled or changed
         const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
-        return {
-          ...s,
-          restDuration: rest
-        };
+        return { ...s, restDuration: rest };
       }));
     } else {
       const currentService = allServicesMap?.[booked.serviceId];
@@ -530,8 +547,7 @@ export const getAvailableSlotsForMultiService = (
     timelines.forEach(slot => {
       if (slot.id) {
         if (!serviceBusyWindows[slot.id]) serviceBusyWindows[slot.id] = [];
-        const rest = Number(slot.restDuration || 0);
-        const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+        const effectiveEnd = getEffectiveEnd(slot);
         serviceBusyWindows[slot.id].push({ start: slot.start, end: effectiveEnd });
       }
     });
@@ -540,29 +556,21 @@ export const getAvailableSlotsForMultiService = (
   const canFitSequence = (slotStartTimeStr) => {
     const sequenceStart = new Date(`${baseDateStr}T${padTime(slotStartTimeStr)}:00`);
     const sequenceTimeline = getServiceTimeline(sequenceStart, selectedServices);
-    const totalDuration = calculateTotalDuration(selectedServices);
-    const totalEnd = new Date(sequenceStart.getTime() + totalDuration * 60000);
-    const maxRest = selectedServices.reduce((max, s) => {
-      const currentService = allServicesMap?.[s.id];
-      const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
-      return rest > max ? rest : max;
-    }, 0);
-    const totalEndWithRest = new Date(totalEnd.getTime() + maxRest * 60000);
+    const occupiedDuration = calculateOccupiedDuration(selectedServices);
+    const totalEndWithRest = new Date(sequenceStart.getTime() + occupiedDuration * 60000);
 
-    if (totalEnd > endTime) return false;
- 
+    if (totalEndWithRest > endTime) return false;
+
     // Daily Break Check (Global Break for the whole shop)
     if (dayConfig.hasBreak && dayConfig.breakStart && dayConfig.breakEnd) {
       const bStart = new Date(`${baseDateStr}T${padTime(dayConfig.breakStart)}:00`);
       const bEnd = new Date(`${baseDateStr}T${padTime(dayConfig.breakEnd)}:00`);
-      
+
       const overlapsBreak = sequenceTimeline.some(s => {
-        const currentService = allServicesMap?.[s.id];
-        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
-        const effectiveEnd = new Date(s.end.getTime() + rest * 60000);
+        const effectiveEnd = getEffectiveEnd(s);
         return s.start < bEnd && effectiveEnd > bStart;
       });
-      
+
       if (overlapsBreak) return false;
     }
 
@@ -570,28 +578,26 @@ export const getAvailableSlotsForMultiService = (
     const violatesFixedSlots = sequenceTimeline.some(s => {
       const currentService = allServicesMap?.[s.id];
       if (!currentService?.hasFixedSlots || !currentService.fixedSlots?.[dayName]) return false;
-      
+
       const allowedSlots = currentService.fixedSlots[dayName];
-      if (!allowedSlots || allowedSlots.length === 0) return false; 
-      
+      if (!allowedSlots || allowedSlots.length === 0) return false;
+
       const startTimeStr = s.start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
       return !allowedSlots.includes(startTimeStr);
     });
 
     if (violatesFixedSlots) return false;
 
-    // Check every 5 mins of the proposed visit (including rest)
+    // Check every 5 mins of the proposed visit
     for (let t = new Date(sequenceStart); t < totalEndWithRest; t.setMinutes(t.getMinutes() + 5)) {
       const currentTime = new Date(t);
 
+      // Per-service capacity check
       const activeInNew = sequenceTimeline.filter(s => {
-        const currentService = allServicesMap?.[s.id];
-        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
-        const effectiveEnd = new Date(s.end.getTime() + rest * 60000);
+        const effectiveEnd = getEffectiveEnd(s);
         return currentTime >= s.start && currentTime < effectiveEnd;
       });
 
-      // PER-SERVICE Capacity (the only check that matters)
       const newCounts = {};
       activeInNew.forEach(s => { newCounts[s.id] = (newCounts[s.id] || 0) + 1; });
 
@@ -600,27 +606,19 @@ export const getAvailableSlotsForMultiService = (
         const existingCount = busy.filter(b => currentTime >= b.start && currentTime < b.end).length;
         let capacity = Number(dayCapacities[srvId] ?? 1);
 
-        // ✅ CRITICAL: If worker filter is enabled, limit capacity by available workers
         if (useWorkerFilter && workers && workers.length > 0) {
-          // Count available workers specialized in this service and working this day
           const availableSpecialists = workers.filter(w =>
             w.isActive &&
             w.specializations?.includes(srvId) &&
             w.workingDays?.[dayName]
           ).length;
 
-          // If no specialists, capacity is 0
-          if (availableSpecialists === 0) {
-            return false;
-          }
-
-          // Effective capacity = min(configured capacity, available specialists)
+          if (availableSpecialists === 0) return false;
           capacity = Math.min(capacity, availableSpecialists);
         }
 
         if (existingCount + required > capacity) return false;
       }
-
     }
     return true;
   };

@@ -31,18 +31,18 @@ export const publicBookingService = {
         return workerBusyWindows;
       }
 
-      const appointmentEnd = timelines.reduce(
-        (maxEnd, slot) => (slot.end > maxEnd ? slot.end : maxEnd),
-        timelines[0]?.end || bookedStart
-      );
+      const appointmentEnd = timelines.reduce((maxEnd, slot) => {
+        const currentService = allServicesMap?.[slot.id];
+        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+        const effectiveEnd = new Date(slot.end.getTime() + rest * 60000);
+        return effectiveEnd > maxEnd ? effectiveEnd : maxEnd;
+      }, bookedStart);
       const fallbackWorkerIds = Array.from(new Set(booked.workerIds || [])).filter(Boolean);
       fallbackWorkerIds.forEach((workerId) => {
         if (!workerBusyWindows[workerId]) workerBusyWindows[workerId] = [];
-        const currentService = allServicesMap?.[booked.serviceId];
-        const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
         workerBusyWindows[workerId].push({
           start: bookedStart,
-          end: new Date(appointmentEnd.getTime() + rest * 60000),
+          end: appointmentEnd,
           serviceId: booked.serviceId || null,
         });
       });
@@ -259,7 +259,7 @@ export const publicBookingService = {
       const now = new Date();
       const nowString = now.toISOString();
 
-      const { getServiceTimeline, calculateTotalDuration, padTime } = await import("./timeUtils");
+      const { getServiceTimeline, calculateOccupiedDuration, getEffectiveEnd, hasValidWorkerAssignment, padTime } = await import("./timeUtils");
       const appointmentTime = padTime(appointmentData.time);
       const appointmentDate = appointmentData.date;
       const sequenceStart = new Date(`1970-01-01T${appointmentTime}:00`);
@@ -304,8 +304,17 @@ export const publicBookingService = {
         
         const allServicesMap = Object.fromEntries(allServices.map(s => [s.id, s]));
 
-        const sequenceTimeline = appointmentData.services && appointmentData.services.length > 0
-          ? getServiceTimeline(sequenceStart, appointmentData.services)
+        const normalizedAppointmentServices = (appointmentData.services || []).map((service) => {
+          const currentService = allServicesMap?.[service.id];
+          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+          return {
+            ...service,
+            restDuration: rest,
+          };
+        });
+
+        const sequenceTimeline = normalizedAppointmentServices.length > 0
+          ? getServiceTimeline(sequenceStart, normalizedAppointmentServices)
           : [{ id: appointmentData.serviceId, start: sequenceStart, end: new Date(sequenceStart.getTime() + (Number(appointmentData.duration || 30) * 60000)) }];
 
         // BREAK CHECK
@@ -388,16 +397,10 @@ export const publicBookingService = {
           });
         });
 
-        const totalDuration = appointmentData.services && appointmentData.services.length > 0
-          ? calculateTotalDuration(appointmentData.services)
+        const occupiedDuration = normalizedAppointmentServices.length > 0
+          ? calculateOccupiedDuration(normalizedAppointmentServices)
           : Number(appointmentData.duration || 30);
-        const totalEnd = new Date(sequenceStart.getTime() + (totalDuration * 60000));
-        const maxRest = (appointmentData.services || []).reduce((max, s) => {
-          const currentService = allServicesMap?.[s.id];
-          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
-          return rest > max ? rest : max;
-        }, 0);
-        const totalEndWithRest = new Date(totalEnd.getTime() + maxRest * 60000);
+        const totalEndWithRest = new Date(sequenceStart.getTime() + occupiedDuration * 60000);
 
         for (let t = new Date(sequenceStart); t < totalEndWithRest; t.setMinutes(t.getMinutes() + 5)) {
           const currentTime = new Date(t);
@@ -425,46 +428,14 @@ export const publicBookingService = {
         // ✅ IF WORKER FILTER ENABLED: Validate that assigned workers can handle the services
         const useWorkerFilter = providerSnap.data()?.useWorkerFilter ?? false;
         if (useWorkerFilter && workers.length > 0) {
-          // For each service, check if the assigned worker (if any) is available and specialized
-          const assignedWorkers = appointmentData.services 
-            ? appointmentData.services.map(s => ({ serviceId: s.id, workerId: s.workerId }))
+          const assignedWorkers = normalizedAppointmentServices.length
+            ? normalizedAppointmentServices.map(s => ({ serviceId: s.id, workerId: s.workerId }))
             : [{ serviceId: appointmentData.serviceId, workerId: appointmentData.workerId }];
+          const lockedSelections = {};
 
           for (const { serviceId, workerId } of assignedWorkers) {
             if (!workerId) {
-              // No specific worker assigned → must have at least one available specialist
-              const availableSpecialists = workers.filter(w => 
-                w.isActive &&
-                w.specializations?.includes(serviceId) &&
-                w.workingDays?.[dayName]
-              );
-
-              // Check if any specialist is free during this appointment
-              const serviceSlotInTimeline = sequenceTimeline.find(s => s.id === serviceId);
-              if (serviceSlotInTimeline) {
-                const hasFreeSpecialist = availableSpecialists.some(specialist => {
-                  const isBusy = latestSlots.some(booked => {
-                    if (booked.status === 'cancelled') return false;
-                    const bookedWorkerIds = [
-                      ...(booked.workerIds || []),
-                      booked.workerId,
-                      ...(Array.isArray(booked.services) ? booked.services.map((s) => s.workerId) : []),
-                    ].filter(Boolean);
-                    if (bookedWorkerIds.length === 0) return false;
-                    if (bookedWorkerIds.includes(specialist.id)) {
-                      const bookedStart = new Date(`1970-01-01T${padTime(booked.time)}:00`);
-                      const bookedEnd = new Date(bookedStart.getTime() + (Number(booked.duration || 30) * 60000));
-                      return serviceSlotInTimeline.start < bookedEnd && serviceSlotInTimeline.end > bookedStart;
-                    }
-                    return false;
-                  });
-                  return !isBusy;
-                });
-
-                if (!hasFreeSpecialist) {
-                  throw new Error("NO_AVAILABLE_WORKER");
-                }
-              }
+              continue;
             } else {
               // Specific worker assigned → check if available
               const assignedWorker = workers.find(w => w.id === workerId);
@@ -477,17 +448,32 @@ export const publicBookingService = {
               if (!assignedWorker.workingDays?.[dayName]) {
                 throw new Error("WORKER_NOT_AVAILABLE_TODAY");
               }
+              lockedSelections[serviceId] = workerId;
             }
+          }
+
+          const isValidAssignment = hasValidWorkerAssignment({
+            sequenceTimeline,
+            workers,
+            dayName,
+            workerBusyWindows,
+            lockedSelections,
+          });
+
+          if (!isValidAssignment) {
+            throw new Error(Object.keys(lockedSelections).length > 0 ? "WORKER_CONFLICT" : "NO_AVAILABLE_WORKER");
           }
         }
 
         const intraBookingWorkerSlots = {};
         sequenceTimeline.forEach((slot) => {
           if (!slot.workerId) return;
+
+          const slotEnd = getEffectiveEnd(slot);
           
           // 1. Check against other bookings in DB
           const busy = workerBusyWindows[slot.workerId] || [];
-          const hasConflict = busy.some((window) => slot.start < window.end && slot.end > window.start);
+          const hasConflict = busy.some((window) => slot.start < window.end && slotEnd > window.start);
           if (hasConflict) {
             throw new Error("WORKER_CONFLICT");
           }
@@ -495,12 +481,12 @@ export const publicBookingService = {
           // 2. Check against other services in THIS booking (Parallel conflict)
           if (!intraBookingWorkerSlots[slot.workerId]) intraBookingWorkerSlots[slot.workerId] = [];
           const localConflict = intraBookingWorkerSlots[slot.workerId].some(prevSlot => {
-            return slot.start < prevSlot.end && slot.end > prevSlot.start;
+            return slot.start < prevSlot.end && slotEnd > prevSlot.start;
           });
           if (localConflict) {
             throw new Error("WORKER_CONFLICT");
           }
-          intraBookingWorkerSlots[slot.workerId].push(slot);
+          intraBookingWorkerSlots[slot.workerId].push({ start: slot.start, end: slotEnd });
         });
 
         const appointmentRef = doc(appCollection);

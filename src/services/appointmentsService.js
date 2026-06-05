@@ -81,7 +81,7 @@ export const appointmentsService = {
       const publicSlotsCollection = collection(db, "publicBookedSlots");
       const nowString = now;
 
-      const { getServiceTimeline, calculateTotalDuration, padTime } = await import("./timeUtils");
+      const { getServiceTimeline, calculateOccupiedDuration, getEffectiveEnd, padTime } = await import("./timeUtils");
       const appointmentTime = padTime(appointmentData.time);
       const appointmentDate = appointmentData.date;
       const sequenceStart = new Date(`1970-01-01T${appointmentTime}:00`);
@@ -190,13 +190,22 @@ export const appointmentsService = {
         const dayName = new Date(appointmentDate).toLocaleDateString('en-US', { weekday: 'long' });
         const dayConfig = workingHours[dayName];
 
-        const sequenceTimeline = appointmentData.services && appointmentData.services.length > 0
-          ? getServiceTimeline(sequenceStart, appointmentData.services)
+        const normalizedAppointmentServices = (appointmentData.services || []).map((service) => {
+          const currentService = allServicesMap?.[service.id];
+          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+          return {
+            ...service,
+            restDuration: rest,
+          };
+        });
+
+        const sequenceTimeline = normalizedAppointmentServices.length > 0
+          ? getServiceTimeline(sequenceStart, normalizedAppointmentServices)
           : [{ id: appointmentData.serviceId, start: sequenceStart, end: new Date(sequenceStart.getTime() + (Number(appointmentData.duration || 30) * 60000)) }];
 
         if (useWorkerFilter && providerWorkers.length > 0) {
-          const assignedServices = appointmentData.services?.length
-            ? appointmentData.services
+          const assignedServices = normalizedAppointmentServices.length
+            ? normalizedAppointmentServices
             : [{ id: appointmentData.serviceId, workerId: appointmentData.workerId }];
 
           for (const svc of assignedServices) {
@@ -249,10 +258,9 @@ export const appointmentsService = {
           throw new Error("SERVICE_HOURS_CONFLICT");
         }
 
-        const totalDuration = appointmentData.services && appointmentData.services.length > 0
-          ? calculateTotalDuration(appointmentData.services)
+        const occupiedDuration = normalizedAppointmentServices.length > 0
+          ? calculateOccupiedDuration(normalizedAppointmentServices)
           : Number(appointmentData.duration || 30);
-        const totalEnd = new Date(sequenceStart.getTime() + (totalDuration * 60000));
 
         // Get day capacities
         const servicesCollection = collection(db, "services");
@@ -268,12 +276,7 @@ export const appointmentsService = {
           }
         });
 
-        const maxRest = (appointmentData.services || []).reduce((max, s) => {
-          const currentService = allServicesMap?.[s.id];
-          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
-          return rest > max ? rest : max;
-        }, 0);
-        const totalEndWithRest = new Date(totalEnd.getTime() + maxRest * 60000);
+        const totalEndWithRest = new Date(sequenceStart.getTime() + occupiedDuration * 60000);
 
         for (let t = new Date(sequenceStart); t < totalEndWithRest; t.setMinutes(t.getMinutes() + 5)) {
           const currentTime = new Date(t);
@@ -312,9 +315,11 @@ export const appointmentsService = {
           const workerId = (appointmentData.services?.[idx]?.workerId) || appointmentData.workerId;
           if (!workerId) return;
 
+          const slotEnd = getEffectiveEnd(slot);
+
           // 1. Check against other bookings in DB
           const busy = workerBusyWindows[workerId] || [];
-          const hasConflict = busy.some((window) => slot.start < window.end && slot.end > window.start);
+          const hasConflict = busy.some((window) => slot.start < window.end && slotEnd > window.start);
           if (hasConflict) {
             throw new Error("WORKER_CONFLICT");
           }
@@ -322,12 +327,12 @@ export const appointmentsService = {
           // 2. Check against other services in THIS booking (Parallel conflict)
           if (!intraBookingWorkerSlots[workerId]) intraBookingWorkerSlots[workerId] = [];
           const localConflict = intraBookingWorkerSlots[workerId].some(prevSlot => {
-            return slot.start < prevSlot.end && slot.end > prevSlot.start;
+            return slot.start < prevSlot.end && slotEnd > prevSlot.start;
           });
           if (localConflict) {
             throw new Error("WORKER_CONFLICT");
           }
-          intraBookingWorkerSlots[workerId].push(slot);
+          intraBookingWorkerSlots[workerId].push({ start: slot.start, end: slotEnd });
         });
 
         const appointmentRef = doc(appCollection);
@@ -382,7 +387,7 @@ export const appointmentsService = {
       }
 
       const publicSlotsCollection = collection(db, "publicBookedSlots");
-      const { getServiceTimeline, calculateTotalDuration, padTime } = await import("./timeUtils");
+      const { getServiceTimeline, calculateOccupiedDuration, getEffectiveEnd, padTime } = await import("./timeUtils");
       const appointmentTime = padTime(appointmentData.time);
       const appointmentDate = appointmentData.date;
       const previousDate = existingAppointment.date;
@@ -497,8 +502,17 @@ export const appointmentsService = {
         const dayName = new Date(appointmentDate).toLocaleDateString("en-US", { weekday: "long" });
         const dayConfig = workingHours[dayName];
 
-        const sequenceTimeline = appointmentData.services && appointmentData.services.length > 0
-          ? getServiceTimeline(sequenceStart, appointmentData.services)
+        const normalizedAppointmentServices = (appointmentData.services || []).map((service) => {
+          const currentService = allServicesMap?.[service.id];
+          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
+          return {
+            ...service,
+            restDuration: rest,
+          };
+        });
+
+        const sequenceTimeline = normalizedAppointmentServices.length > 0
+          ? getServiceTimeline(sequenceStart, normalizedAppointmentServices)
           : [{
             id: appointmentData.serviceId,
             start: sequenceStart,
@@ -506,8 +520,8 @@ export const appointmentsService = {
           }];
 
         if (useWorkerFilter && providerWorkers.length > 0) {
-          const assignedServices = appointmentData.services?.length
-            ? appointmentData.services
+          const assignedServices = normalizedAppointmentServices.length
+            ? normalizedAppointmentServices
             : [{ id: appointmentData.serviceId, workerId: appointmentData.workerId }];
 
           for (const svc of assignedServices) {
@@ -558,10 +572,9 @@ export const appointmentsService = {
           throw new Error("SERVICE_HOURS_CONFLICT");
         }
 
-        const totalDuration = appointmentData.services && appointmentData.services.length > 0
-          ? calculateTotalDuration(appointmentData.services)
+        const occupiedDuration = normalizedAppointmentServices.length > 0
+          ? calculateOccupiedDuration(normalizedAppointmentServices)
           : Number(appointmentData.duration || 30);
-        const totalEnd = new Date(sequenceStart.getTime() + (totalDuration * 60000));
 
         const servicesCollection = collection(db, "services");
         const servicesSnapshot = await getDocs(query(servicesCollection, where("uid", "==", uid)));
@@ -576,12 +589,7 @@ export const appointmentsService = {
           }
         });
 
-        const maxRest = (appointmentData.services || []).reduce((max, s) => {
-          const currentService = allServicesMap?.[s.id];
-          const rest = (currentService?.hasRest) ? Number(currentService.restDuration || 0) : 0;
-          return rest > max ? rest : max;
-        }, 0);
-        const totalEndWithRest = new Date(totalEnd.getTime() + maxRest * 60000);
+        const totalEndWithRest = new Date(sequenceStart.getTime() + occupiedDuration * 60000);
 
         for (let t = new Date(sequenceStart); t < totalEndWithRest; t.setMinutes(t.getMinutes() + 5)) {
           const currentTime = new Date(t);
@@ -619,20 +627,22 @@ export const appointmentsService = {
           const workerId = (appointmentData.services?.[idx]?.workerId) || appointmentData.workerId;
           if (!workerId) return;
 
+          const slotEnd = getEffectiveEnd(slot);
+
           const busy = workerBusyWindows[workerId] || [];
-          const hasConflict = busy.some((window) => slot.start < window.end && slot.end > window.start);
+          const hasConflict = busy.some((window) => slot.start < window.end && slotEnd > window.start);
           if (hasConflict) {
             throw new Error("WORKER_CONFLICT");
           }
 
           if (!intraBookingWorkerSlots[workerId]) intraBookingWorkerSlots[workerId] = [];
           const localConflict = intraBookingWorkerSlots[workerId].some((prevSlot) => {
-            return slot.start < prevSlot.end && slot.end > prevSlot.start;
+            return slot.start < prevSlot.end && slotEnd > prevSlot.start;
           });
           if (localConflict) {
             throw new Error("WORKER_CONFLICT");
           }
-          intraBookingWorkerSlots[workerId].push(slot);
+          intraBookingWorkerSlots[workerId].push({ start: slot.start, end: slotEnd });
         });
 
         const publicSlotRef = publicSlotsService.getRef(appointmentId);
