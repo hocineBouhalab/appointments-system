@@ -109,6 +109,30 @@ const Modul = () => {
     [availabilityBookedSlots, servicesMap]
   );
 
+  const { currentSubtotal, currentFinalPrice, currentDiscountAmount } = useMemo(() => {
+    const subtotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
+    
+    const isServiceEligibleForLoyalty = (srv) => {
+      if (!clientLoyaltyInfo) return false;
+      if (!clientLoyaltyInfo.includedServiceIds) return true;
+      const includedIds = Array.isArray(clientLoyaltyInfo.includedServiceIds) 
+        ? clientLoyaltyInfo.includedServiceIds 
+        : [];
+      if (includedIds.length === 0) return true;
+      return includedIds.includes(srv.id);
+    };
+
+    const finalPrice = selectedServices.reduce((sum, s) => {
+      const price = parseFloat(s.price) || 0;
+      if (!clientLoyaltyInfo || !isServiceEligibleForLoyalty(s)) return sum + price;
+      return sum + (price - (price * (clientLoyaltyInfo.discount / 100)));
+    }, 0);
+
+    const discountAmount = Math.max(0, Math.round(subtotal - finalPrice));
+    
+    return { currentSubtotal: subtotal, currentFinalPrice: finalPrice, currentDiscountAmount: discountAmount };
+  }, [selectedServices, clientLoyaltyInfo]);
+
   useEffect(() => {
     fetchService();
   }, [fetchService]);
@@ -425,7 +449,8 @@ const Modul = () => {
           setClientLoyaltyInfo({
             tierName: applicableTier.name,
             discount: applicableTier.discountPercentage || 0,
-            count: confirmedCount
+            count: confirmedCount,
+            includedServiceIds: applicableTier.includedServiceIds || []
           });
         }
         console.log("=== END LOYALTY CHECK ===");
@@ -511,9 +536,9 @@ const Modul = () => {
 
     setIsLoading(true);
     try {
-      const subtotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
-      const discountAmount = clientLoyaltyInfo ? Math.round(subtotal * (clientLoyaltyInfo.discount / 100)) : 0;
-      const finalPrice = subtotal - discountAmount;
+      const subtotal = currentSubtotal;
+      const finalPrice = currentFinalPrice;
+      const discountAmount = currentDiscountAmount;
       const totalDuration = calculateTotalDuration(selectedServices);
 
       const appointmentInfo = {
@@ -841,15 +866,27 @@ const Modul = () => {
                       {/* Loyalty Display */}
                       {hasCheckedLoyalty && (
                         clientLoyaltyInfo ? (
-                          <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center gap-3 animate-in fade-in zoom-in duration-300">
-                            <div className="w-10 h-10 rounded-xl bg-white text-emerald-600 flex items-center justify-center shadow-sm shrink-0"><Gift size={20} /></div>
-                            <div className="flex-1">
-                              <h4 className="font-black text-emerald-900 text-xs flex items-center gap-1">{clientLoyaltyInfo.tierName}<Star size={10} className="fill-emerald-600" /></h4>
-                              <p className="text-[10px] font-bold text-emerald-700/70">
-                                {t('modal.loyaltyApplied', { discount: clientLoyaltyInfo.discount, count: clientLoyaltyInfo.count })}
-                              </p>
+                          currentDiscountAmount > 0 ? (
+                            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center gap-3 animate-in fade-in zoom-in duration-300">
+                              <div className="w-10 h-10 rounded-xl bg-white text-emerald-600 flex items-center justify-center shadow-sm shrink-0"><Gift size={20} /></div>
+                              <div className="flex-1">
+                                <h4 className="font-black text-emerald-900 text-xs flex items-center gap-1">{clientLoyaltyInfo.tierName}<Star size={10} className="fill-emerald-600" /></h4>
+                                <p className="text-[10px] font-bold text-emerald-700/70">
+                                  {t('modal.loyaltyApplied', { discount: clientLoyaltyInfo.discount, count: clientLoyaltyInfo.count })}
+                                </p>
+                              </div>
                             </div>
-                          </div>
+                          ) : (
+                            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center gap-3 animate-in fade-in zoom-in duration-300">
+                              <div className="w-10 h-10 rounded-xl bg-white text-slate-500 flex items-center justify-center shadow-sm shrink-0"><Info size={20} /></div>
+                              <div className="flex-1">
+                                <h4 className="font-black text-slate-800 text-xs flex items-center gap-1">{clientLoyaltyInfo.tierName}<Star size={10} className="fill-slate-400" /></h4>
+                                <p className="text-[10px] font-bold text-slate-500 mt-0.5">
+                                  {i18n.language?.startsWith('ar') ? 'الخدمات المختارة غير مشمولة في خصم الباقة' : 'Selected services are not eligible for the discount'}
+                                </p>
+                              </div>
+                            </div>
+                          )
                         ) : (
                           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3 animate-in fade-in zoom-in duration-300">
                             <div className="w-10 h-10 rounded-xl bg-white text-slate-400 flex items-center justify-center shadow-sm shrink-0"><Info size={20} /></div>
@@ -884,23 +921,19 @@ const Modul = () => {
                           <div className="mt-4 p-4 bg-[#1a2235] rounded-2xl text-white shadow-lg">
                             <div className="flex justify-between items-center mb-1">
                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('modal.subtotal')}</span>
-                              <span className="text-xs font-bold">{selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0)} {userData?.currency || "SAR"}</span>
+                              <span className="text-xs font-bold">{currentSubtotal} {userData?.currency || "SAR"}</span>
                             </div>
-                            {clientLoyaltyInfo && (
+                            {clientLoyaltyInfo && currentDiscountAmount > 0 && (
                               <div className="flex justify-between items-center mb-1 text-emerald-400">
                                 <span className="text-[10px] font-bold uppercase tracking-wider">{t('modal.discount')} ({clientLoyaltyInfo.discount}%)</span>
-                                <span className="text-xs font-bold">-{Math.round(selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0) * (clientLoyaltyInfo.discount / 100))} {userData?.currency || "SAR"}</span>
+                                <span className="text-xs font-bold">-{currentDiscountAmount} {userData?.currency || "SAR"}</span>
                               </div>
                             )}
                             <div className="h-px bg-white/10 my-2" />
                             <div className="flex justify-between items-center">
                               <span className="text-xs font-black uppercase tracking-wider">{t('modal.totalAmount')}</span>
                               <span className="text-lg font-black text-blue-400">
-                                {(() => {
-                                  const total = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
-                                  const discount = clientLoyaltyInfo ? (total * (clientLoyaltyInfo.discount / 100)) : 0;
-                                  return Math.round(total - discount);
-                                })()} {userData?.currency || "SAR"}
+                                {currentFinalPrice} {userData?.currency || "SAR"}
                               </span>
                             </div>
                           </div>

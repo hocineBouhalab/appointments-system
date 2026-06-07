@@ -388,6 +388,10 @@ const BookingPage = () => {
     }
   };
 
+  const currentSubtotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
+  const currentTotalPrice = selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
+  const currentDiscountAmount = Math.max(0, currentSubtotal - currentTotalPrice);
+
   if (isSuccess) {
     return (
       <div className="booking-page success-state">
@@ -851,7 +855,7 @@ const BookingPage = () => {
                     />
                   </div>
                   
-                  {isPhoneVerified && clientLoyaltyTier && (
+                  {isPhoneVerified && clientLoyaltyTier && currentDiscountAmount > 0 && (
                     <div className="mt-3 p-3 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
                       <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                         <LuCheck size={18} />
@@ -860,6 +864,20 @@ const BookingPage = () => {
                         <h4 className="font-bold text-amber-800 text-sm">{clientLoyaltyTier.name}</h4>
                         <p className="text-xs text-amber-700 mt-0.5">
                           {t('loyalty.discountApplied', { discount: clientLoyaltyTier.discountPercentage, tier: clientLoyaltyTier.name }).replace('{{discount}}', clientLoyaltyTier.discountPercentage).replace('{{tier}}', clientLoyaltyTier.name)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {isPhoneVerified && clientLoyaltyTier && currentDiscountAmount === 0 && selectedServices.length > 0 && (
+                    <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
+                      <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+                        <span className="font-black text-xs">i</span>
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-slate-700 text-sm">{clientLoyaltyTier.name}</h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {i18n.language?.startsWith('ar') ? 'الخدمات المختارة غير مشمولة في خصم الباقة' : 'Selected services are not eligible for the discount'}
                         </p>
                       </div>
                     </div>
