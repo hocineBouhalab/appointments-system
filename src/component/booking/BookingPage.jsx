@@ -14,6 +14,7 @@ import {
   getWorkerBusyWindowsForAppointments,
   hasValidWorkerAssignment,
   padTime,
+  formatTimeTo12Hour,
 } from "../../services/timeUtils";
 
 const BookingPage = () => {
@@ -728,7 +729,7 @@ const BookingPage = () => {
                             : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600"
                             }`}
                         >
-                          {slot}
+                          {providerInfo?.use12HourFormat ? formatTimeTo12Hour(slot, i18n.language) : slot}
                         </button>
                       ))}
                     </div>

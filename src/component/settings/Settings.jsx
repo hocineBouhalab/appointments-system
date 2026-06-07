@@ -76,6 +76,7 @@ const Settings = () => {
   const updateHolidays = useAnalyticsStore((state) => state.updateHolidays);
   const updateSlotInterval = useAnalyticsStore((state) => state.updateSlotInterval);
   const updateUseFixedInterval = useAnalyticsStore((state) => state.updateUseFixedInterval);
+  const updateUse12HourFormat = useAnalyticsStore((state) => state.updateUse12HourFormat);
   const updateUseWorkerFilter = useAnalyticsStore((state) => state.updateUseWorkerFilter);
   const updateUserSocialMedia = useAnalyticsStore((state) => state.updateUserSocialMedia);
   const updateWhatsAppTemplates = useAnalyticsStore((state) => state.updateWhatsAppTemplates);
@@ -174,6 +175,7 @@ const Settings = () => {
   const [newHoliday, setNewHoliday] = useState("");
   const [slotInterval, setSlotInterval] = useState(user?.slotInterval || 30);
   const [useFixedInterval, setUseFixedInterval] = useState(user?.useFixedInterval ?? true);
+  const [use12HourFormat, setUse12HourFormat] = useState(user?.use12HourFormat ?? false);
   const [useWorkerFilter, setUseWorkerFilter] = useState(user?.useWorkerFilter ?? false);
   const [isResettingTrialData, setIsResettingTrialData] = useState(false);
   const [isMigratingClients, setIsMigratingClients] = useState(false);
@@ -201,6 +203,7 @@ const Settings = () => {
     if (user?.holidays) setHolidays(user.holidays);
     if (user?.slotInterval) setSlotInterval(user.slotInterval);
     if (user?.useFixedInterval !== undefined) setUseFixedInterval(user.useFixedInterval);
+    if (user?.use12HourFormat !== undefined) setUse12HourFormat(user.use12HourFormat);
     if (user?.useWorkerFilter !== undefined) setUseWorkerFilter(user.useWorkerFilter);
     if (user?.socialMedia) setSocialMedia(user.socialMedia);
     if (user?.whatsappTemplates) setWhatsappTemplates(user.whatsappTemplates);
@@ -368,6 +371,15 @@ const Settings = () => {
     if (uid?.uid) {
       await updateUseFixedInterval(uid.uid, isFixed);
       showToast(t('settings.intervalModeUpdated', 'Interval mode updated'), "success");
+    }
+  };
+
+  const handleUse12HourFormatChange = async (value) => {
+    const use12H = value === "on";
+    setUse12HourFormat(use12H);
+    if (uid?.uid) {
+      await updateUse12HourFormat(uid.uid, use12H);
+      showToast(t('settings.timeFormatUpdated', 'Time format updated'), "success");
     }
   };
 
@@ -876,6 +888,27 @@ const Settings = () => {
                   ]}
                   value={useFixedInterval ? "on" : "off"}
                   onChange={handleUseFixedIntervalChange}
+                />
+              </div>
+            </div>
+
+            <div className="profile-card-item">
+              <div className="item-left">
+                <div className="item-icon">
+                  <IoTimeOutline />
+                </div>
+                <div className="item-text">
+                  <span className="item-label">{t('settings.use12HourFormat', 'Use 12-Hour Time Format (AM/PM)')}</span>
+                </div>
+              </div>
+              <div className="item-right">
+                <ProSelect
+                  options={[
+                    { label: t('common.on'), value: "on" },
+                    { label: t('common.off'), value: "off" },
+                  ]}
+                  value={use12HourFormat ? "on" : "off"}
+                  onChange={handleUse12HourFormatChange}
                 />
               </div>
             </div>

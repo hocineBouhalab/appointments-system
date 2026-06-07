@@ -660,3 +660,17 @@ export const getAvailableSlotsForMultiService = (
 
   return slots;
 };
+
+export const formatTimeTo12Hour = (timeStr, language = 'en') => {
+  if (!timeStr) return "";
+  const [h, m] = timeStr.split(':').map(Number);
+  const suffixEn = h >= 12 ? 'PM' : 'AM';
+  const suffixAr = h >= 12 ? 'مساءً' : 'صباحاً';
+  const isAr = language?.startsWith('ar');
+  
+  const hour12 = h % 12 || 12;
+  const minuteStr = String(m).padStart(2, '0');
+  
+  return `${hour12}:${minuteStr} ${isAr ? suffixAr : suffixEn}`;
+};
+

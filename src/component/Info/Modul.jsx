@@ -15,6 +15,7 @@ import {
   getWorkerBusyWindowsForAppointments,
   hasValidWorkerAssignment,
   padTime,
+  formatTimeTo12Hour,
 } from "../../services/timeUtils";
 import { FileText, Check, Plus, Trash2, User, ChevronRight, ChevronLeft, Calendar, Clock, Search, Gift, Star, Info, Phone } from "lucide-react";
 import { collection, query, where, getDocs, limit, doc, getDoc } from "firebase/firestore";
@@ -781,7 +782,7 @@ const Modul = () => {
                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                           {availableSlots.map((slot) => (
                             <button key={slot} onClick={() => setvalue({ ...value, time: slot })} className={`h-10 sm:h-12 rounded-xl font-black text-xs transition-all ${value.time === slot ? "bg-blue-600 text-white shadow-lg shadow-blue-200" : "bg-white border-2 border-slate-100 text-slate-600 hover:border-blue-200"}`}>
-                              {slot}
+                              {userData?.use12HourFormat ? formatTimeTo12Hour(slot, i18n.language) : slot}
                             </button>
                           ))}
                         </div>

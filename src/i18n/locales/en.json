@@ -356,6 +356,8 @@
     "resetTrialConfirm": "This will permanently delete all trial appointments, public booking slots, and clients while keeping your services, workers, loyalty program, and settings. Do you want to continue?",
     "resetTrialFinalConfirm": "Final confirmation: reset this account now? This action cannot be undone.",
     "resetTrialError": "Failed to reset trial data. Please try again.",
+    "use12HourFormat": "Use 12-Hour Time Format (AM/PM)",
+    "timeFormatUpdated": "Time format updated successfully",
     "useWorkerFilter": "Filter Available Slots by Worker Availability",
     "dataManagement": "Data Management",
     "dataManagementDesc": "Tools to manage and sync your client and booking data.",

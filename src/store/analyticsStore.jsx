@@ -171,6 +171,15 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
+  updateUse12HourFormat: async (uid, use12HourFormat) => {
+    try {
+      await analyticsService.updateUse12HourFormat(uid, use12HourFormat);
+    } catch (err) {
+      console.error("failed to update use12HourFormat in store", err);
+      useUiStore.getState().showToast("Failed to update time format settings.", "error");
+    }
+  },
+
   updateUseWorkerFilter: async (uid, useWorkerFilter) => {
     try {
       await analyticsService.updateUseWorkerFilter(uid, useWorkerFilter);

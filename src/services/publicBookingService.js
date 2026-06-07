@@ -104,6 +104,7 @@ export const publicBookingService = {
         slotInterval: userData.slotInterval || 30,
         capacity: userData.capacity ?? 1,
         useFixedInterval: userData.useFixedInterval ?? true,
+        use12HourFormat: userData.use12HourFormat ?? false,
         useWorkerFilter: userData.useWorkerFilter ?? false,
         photoURL: userData.photoURL || "",
         socialMedia: userData.socialMedia || null,

@@ -230,6 +230,18 @@ export const analyticsService = {
     }
   },
 
+  updateUse12HourFormat: async (uid, use12HourFormat) => {
+    try {
+      const docRef = doc(db, "users", uid);
+      await updateDoc(docRef, {
+        use12HourFormat: Boolean(use12HourFormat),
+      });
+      console.info("Successful update use12HourFormat");
+    } catch (err) {
+      console.error("Failed to update use12HourFormat", err);
+    }
+  },
+
   updateUseWorkerFilter: async (uid, useWorkerFilter) => {
     try {
       const docRef = doc(db, "users", uid);
