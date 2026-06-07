@@ -195,11 +195,11 @@ const AppointmentsList = () => {
           </thead>
           <tbody className="divide-y divide-slate-50">
             {sortData.map((doc) => (
-              <tr key={doc.id} className="hover:bg-slate-50/80 transition-colors group">
+              <tr key={doc.id} className={`transition-colors group ${doc.isGiftCard ? "bg-amber-50/50 hover:bg-amber-50" : "hover:bg-slate-50/80"}`}>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
-                      {doc.name?.charAt(0).toUpperCase()}
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm ${doc.isGiftCard ? "bg-amber-100 text-amber-600" : "bg-blue-50 text-blue-600"}`}>
+                      {doc.isGiftCard ? "🎁" : doc.name?.charAt(0).toUpperCase()}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">

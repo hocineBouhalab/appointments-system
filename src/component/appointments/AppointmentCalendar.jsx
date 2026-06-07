@@ -179,7 +179,10 @@ const AppointmentCalendar = () => {
       }`}>
         <div className="flex justify-between items-start gap-3 mb-3">
           <div className="flex-1 min-w-0">
-            <h4 className="font-black text-base tracking-tight truncate">{app.name}</h4>
+            <h4 className="font-black text-base tracking-tight truncate flex items-center">
+              {app.isGiftCard && <span className="me-2 inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-100 text-amber-600 text-[10px]" title={i18n.language?.startsWith('ar') ? 'بطاقة إهداء' : 'Gift Card'}>🎁</span>}
+              {app.name}
+            </h4>
             <div className="flex items-center gap-2 opacity-50 text-[10px] font-bold">
                <span>{app.time}</span>
                <span>•</span>

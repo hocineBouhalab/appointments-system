@@ -127,6 +127,73 @@ export const clientsService = {
     return `${uid}_${numberHash}`;
   },
 
+  countConfirmedVisitsFromAppointments: (appointments = []) => {
+    const uniqueKeys = new Set();
+    appointments.forEach((app) => {
+      if (app?.status !== "confirmed" && app?.status !== "completed") return;
+      const key = app.id || `${app.date || ""}_${app.time || ""}_${app.createdAt || ""}`;
+      if (key) uniqueKeys.add(key);
+    });
+    return uniqueKeys.size;
+  },
+
+  getPublicLoyaltyVisitCount: async (uid, phoneNumber) => {
+    try {
+      const normalizedNumber = normalizePhoneNumber(phoneNumber);
+      if (!uid || !normalizedNumber || normalizedNumber.length < 8) return 0;
+
+      const targetCore = getPhoneCore(normalizedNumber);
+      const uniqueKeys = new Set();
+
+      // ✅ Count visits by status and source:
+      // - From internal bookings: count only "confirmed" and "completed"
+      // - From public bookings: count "pending" (unconfirmed external bookings) and "confirmed"
+      // This way, external bookings count toward loyalty status even before admin confirms them
+      const addVisitsFromAppointments = (appointments = [], isPublicSource = false) => {
+        appointments.forEach((app) => {
+          // For public bookings: count both pending and confirmed
+          if (isPublicSource) {
+            if (app?.status === "cancelled") return;
+          } else {
+            // For internal bookings: count only confirmed and completed
+            if (app?.status !== "confirmed" && app?.status !== "completed") return;
+          }
+          const key = app.id || `${app.date || ""}_${app.time || ""}_${app.createdAt || ""}`;
+          if (key) uniqueKeys.add(key);
+        });
+      };
+
+      const link = await clientsService.findPublicClientLink(uid, normalizedNumber);
+      let clientId = link?.clientId || await clientsService.findClientByPhone(uid, normalizedNumber);
+
+      if (clientId) {
+        const clientDoc = await getDoc(doc(db, "clients", clientId));
+        if (clientDoc.exists()) {
+          const clientData = clientDoc.data();
+          // Determine if this is from public source by checking the source field
+          const isPublic = clientData.addedBy === "Public Link";
+          addVisitsFromAppointments(clientData.appointments, isPublic);
+        }
+      }
+
+      const allClientsQ = query(collection(db, "clients"), where("uid", "==", uid));
+      const allSnapshot = await getDocs(allClientsQ);
+
+      allSnapshot.docs.forEach((docSnap) => {
+        const clientData = docSnap.data();
+        const clientCore = getPhoneCore(clientData.number);
+        if (!clientCore || !targetCore || clientCore !== targetCore) return;
+        const isPublic = clientData.addedBy === "Public Link";
+        addVisitsFromAppointments(clientData.appointments, isPublic);
+      });
+
+      return uniqueKeys.size;
+    } catch (err) {
+      console.error("getPublicLoyaltyVisitCount error:", err);
+      return 0;
+    }
+  },
+
   findPublicClientLink: async (uid, phoneNumber) => {
     const normalizedNumber = normalizePhoneNumber(phoneNumber);
     const indexId = await clientsService.buildPublicClientIndexId(uid, normalizedNumber);
@@ -200,10 +267,12 @@ export const clientsService = {
 
       if (exists) {
         console.log("7. Updating existing client in DB...");
+        // Ensure addedBy is set for source tracking (for loyalty counting)
         await updateDoc(clientRef, {
           appointments: arrayUnion(historyEntry),
           totalSpent: increment(Number(appointmentData.price || 0)),
           lastVisit: now,
+          ...(clientSnap.data().addedBy ? {} : { addedBy: "Public Link" }), // Set only if missing
         });
       } else {
         console.log("7. Creating NEW client in DB...");

@@ -117,55 +117,8 @@ export const publicBookingService = {
   },
 
   checkClientLoyalty: async (uid, phoneNumber) => {
-    try {
-      if (!uid || !phoneNumber) return 0;
-      
-      const { clientsService } = await import("./clientsService");
-      const targetCore = clientsService.getPhoneCore(phoneNumber);
-      const clientId = await clientsService.findClientByPhone(uid, phoneNumber);
-      
-      const uniqueIds = new Set();
-
-      // 1. Fetch ALL appointments for this provider to filter manually (avoid Index errors)
-      const q = query(
-        collection(db, "appoinetments"),
-        where("uid", "==", uid)
-      );
-      
-      const snapshot = await getDocs(q);
-      snapshot.forEach(doc => {
-        const data = doc.data();
-        // Only confirmed appointments count for loyalty
-        if (data.status !== "confirmed") return;
-
-        const appClientId = data.clientId;
-        const appNumber = data.number;
-
-        if ((clientId && appClientId === clientId) || 
-            (appNumber && clientsService.getPhoneCore(appNumber) === targetCore)) {
-          uniqueIds.add(doc.id);
-        }
-      });
-
-      // 2. Also check the client document's internal appointments array if identified
-      if (clientId) {
-        const { getDoc, doc } = await import("firebase/firestore");
-        const clientDoc = await getDoc(doc(db, "clients", clientId));
-        if (clientDoc.exists()) {
-          const clientData = clientDoc.data();
-          (clientData.appointments || []).forEach(app => {
-            if (app.status === 'confirmed') {
-              uniqueIds.add(app.id || app.createdAt || Math.random().toString());
-            }
-          });
-        }
-      }
-
-      return uniqueIds.size;
-    } catch (err) {
-      console.error("Failed to check client loyalty:", err);
-      return 0;
-    }
+    const { clientsService } = await import("./clientsService");
+    return clientsService.getPublicLoyaltyVisitCount(uid, phoneNumber);
   },
 
   // Fetch only active services for this provider
@@ -273,6 +226,12 @@ export const publicBookingService = {
         createdAt: nowString,
         createdAtNum: Date.now(),
       }, (key, value) => value === undefined ? null : value));
+
+      console.log("🔷 PUBLIC BOOKING SERVICE - SAVING DATA:");
+      console.log("  Price (final):", finalData.price);
+      console.log("  Original Price:", finalData.originalPrice);
+      console.log("  Discount:", finalData.discount);
+      console.log("  Loyalty Tier:", finalData.loyaltyTier);
 
       const appointmentQuery = query(
         publicSlotsCollection,

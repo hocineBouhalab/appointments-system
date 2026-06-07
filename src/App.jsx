@@ -43,9 +43,10 @@ const Reports = lazy(() => import("./component/reports/Reports"));
 const Loyalty = lazy(() => import("./component/loyalty/Loyalty"));
 const Service = lazy(() => import("./component/servicees/Service"));
 const Workers = lazy(() => import("./component/workers/Workers"));
-const BookingPage = lazy(() => import("./component/booking/BookingPage"));
+const BookingGateway = lazy(() => import("./component/booking/BookingGateway"));
 const PrivacyPolicy = lazy(() => import("./login/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./login/TermsOfService"));
+const GiftCards = lazy(() => import("./component/giftcards/GiftCards"));
 
 const PageFallback = () => (
   <div className="w-full min-h-[calc(100vh-70px)] flex items-center justify-center">
@@ -126,7 +127,7 @@ function App() {
     return (
       <Suspense fallback={<PageFallback />}>
         <Routes>
-          <Route path="/book/:uid" element={<BookingPage />} />
+          <Route path="/book/:uid" element={<BookingGateway />} />
         </Routes>
       </Suspense>
     );
@@ -205,6 +206,14 @@ function App() {
                     element={
                       <>
                         <Loyalty /> {status && <Modul />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/giftcards"
+                    element={
+                      <>
+                        <GiftCards /> {status && <Modul />}
                       </>
                     }
                   />

@@ -5,10 +5,15 @@ import ProSelect from "../ui/ProSelect";
 import { useTranslation } from "react-i18next";
 
 export default function ClientFilterBar() {
-  const { t } = useTranslation();
-  const [selected, setSelected] = useState(
-    () => localStorage.getItem("clients-sort-option") || "Last Visit",
-  );
+  const { t, i18n } = useTranslation();
+  const [selected, setSelected] = useState(() => {
+    const saved = localStorage.getItem("clients-sort-option");
+    if (saved === "Last Visit" && !localStorage.getItem("migrated-sort-v1")) {
+      localStorage.setItem("migrated-sort-v1", "true");
+      return "Date Added";
+    }
+    return saved || "Date Added";
+  });
   const [query, setQuery] = useState(
     () => localStorage.getItem("clients-search-query") || "",
   );
@@ -19,6 +24,7 @@ export default function ClientFilterBar() {
   const applyClientFilters = useClientsStore((state) => state.applyClientFilters);
 
   const options = [
+    { label: i18n.language?.startsWith('ar') ? 'تاريخ الإضافة' : 'Date Added', value: "Date Added" },
     { label: t('clients.sortOptions.lastVisit'), value: "Last Visit" },
     { label: t('clients.sortOptions.name'), value: "Name" },
     { label: t('clients.sortOptions.totalSpent'), value: "Total Spent" },

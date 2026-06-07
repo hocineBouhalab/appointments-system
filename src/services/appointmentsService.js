@@ -708,16 +708,48 @@ export const appointmentsService = {
     await updateDoc(docref, { status: "confirmed" });
     await publicSlotsService.updateStatus(itemId, "confirmed");
 
-    // Sync status to client document if exists
-    if (data?.clientId) {
-      const clientRef = doc(db, "clients", data.clientId);
-      const clientSnap = await getDoc(clientRef);
-      if (clientSnap.exists()) {
-        const clientData = clientSnap.data();
-        const updatedApps = (clientData.appointments || []).map(app => 
-          (app.id === itemId || app.createdAt === data.createdAt) ? { ...app, status: "confirmed" } : app
-        );
-        await updateDoc(clientRef, { appointments: updatedApps });
+    // Sync status to client document so public loyalty can count confirmed visits
+    if (data?.number) {
+      const { clientsService } = await import("./clientsService");
+      const clientId =
+        data.clientId || (data.uid ? await clientsService.findClientByPhone(data.uid, data.number) : null);
+
+      if (clientId) {
+        const clientRef = doc(db, "clients", clientId);
+        const clientSnap = await getDoc(clientRef);
+        if (clientSnap.exists()) {
+          const clientData = clientSnap.data();
+          const targetCore = clientsService.getPhoneCore(data.number);
+          let matched = false;
+          const updatedApps = (clientData.appointments || []).map((app) => {
+            const matches =
+              (app.id && app.id === itemId) ||
+              (app.createdAt && data.createdAt && app.createdAt === data.createdAt) ||
+              (app.date === data.date &&
+                app.time === data.time &&
+                clientsService.getPhoneCore(app.number) === targetCore);
+            if (matches) {
+              matched = true;
+              return { ...app, status: "confirmed", id: itemId };
+            }
+            return app;
+          });
+
+          if (!matched) {
+            updatedApps.push({
+              id: itemId,
+              date: data.date,
+              time: data.time,
+              number: data.number,
+              name: data.name,
+              price: data.price,
+              status: "confirmed",
+              createdAt: data.createdAt,
+            });
+          }
+
+          await updateDoc(clientRef, { appointments: updatedApps });
+        }
       }
     }
     

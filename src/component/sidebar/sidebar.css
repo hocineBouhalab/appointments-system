@@ -99,6 +99,15 @@
   transform: scale(1.05);
 }
 
+/* ── Main content area (header + links) ── */
+.aside {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0; /* crucial for nested flex scroll */
+  overflow: hidden;
+}
+
 /* ── Navigation Links ── */
 .sid-links {
   width: 100%;
@@ -109,17 +118,28 @@
   padding: 0 12px;
   position: relative;
   z-index: 1;
-  flex-grow: 1;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
-/* Hide scrollbar for a cleaner look */
+/* Professional scrollbar for sidebar links */
 .sid-links::-webkit-scrollbar {
-  display: none;
+  width: 5px;
+}
+.sid-links::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sid-links::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+}
+.sid-links::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
 }
 .sid-links {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
 }
 
 .a {

@@ -155,10 +155,21 @@ const BookingPage = () => {
 
   const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
 
+  const isServiceEligibleForLoyalty = (srv) => {
+    if (!clientLoyaltyTier) return false;
+    const includedServiceIds = Array.isArray(clientLoyaltyTier.includedServiceIds)
+      ? clientLoyaltyTier.includedServiceIds
+      : [];
+
+    // Match dashboard behavior: if no services are specified in the tier, apply discount to all services.
+    if (includedServiceIds.length === 0) return true;
+    return includedServiceIds.includes(srv.id);
+  };
+
   const getFinalPrice = (srv) => {
     const price = parseFloat(srv.price) || 0;
     if (!clientLoyaltyTier) return price;
-    if (!clientLoyaltyTier.includedServiceIds.includes(srv.id)) return price;
+    if (!isServiceEligibleForLoyalty(srv)) return price;
     return price - (price * (clientLoyaltyTier.discountPercentage / 100));
   };
 
@@ -318,7 +329,16 @@ const BookingPage = () => {
       }
     }
 
+    const subtotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
     const totalPrice = selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
+    const discountAmount = Math.max(0, subtotal - totalPrice);
+    
+    console.log("💰 PUBLIC BOOKING - PRICE CALCULATION:");
+    console.log("  Subtotal (before discount):", subtotal);
+    console.log("  Total Price (after discount):", totalPrice);
+    console.log("  Discount Amount:", discountAmount);
+    console.log("  Loyalty Tier:", clientLoyaltyTier?.name || "None");
+    
     const totalDuration = calculateTotalDuration(selectedServices);
 
     // Build worker info for each service
@@ -337,7 +357,8 @@ const BookingPage = () => {
         id: s.id || "",
         name: s.name || "",
         name_ar: s.name_ar || s.name || "",
-        price: s.price || 0,
+        price: getFinalPrice(s),
+        originalPrice: parseFloat(s.price) || 0,
         duration: s.duration || 30,
         restDuration: Number(s.restDuration || 0),
         hasRest: !!s.hasRest,
@@ -350,6 +371,9 @@ const BookingPage = () => {
       service_ar: selectedServices.length > 1 ? `${selectedServices[0].name_ar || selectedServices[0].name} +${selectedServices.length - 1}` : (selectedServices[0].name_ar || selectedServices[0].name),
       workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
       price: totalPrice,
+      subtotal,
+      discount: discountAmount,
+      loyaltyTier: clientLoyaltyTier?.name || null,
       duration: totalDuration,
       status: "pending",
       notes: t('appointments.publicBookingNote', 'Booked via Public Link'),
@@ -421,7 +445,7 @@ const BookingPage = () => {
             </div>
           )}
           <h1 className="text-2xl font-bold">{providerInfo.displayName}</h1>
-          <p className="text-slate-300 text-sm mt-1">{t('appointments.bookAppointment', 'Book an Appointment')}</p>
+          <p className="text-slate-300 text-sm mt-1">{i18n.language?.startsWith('ar') ? 'احجز موعدك الآن' : 'Book an Appointment'}</p>
         </div>
 
         <div className="booking-body p-6 md:p-8">
@@ -826,14 +850,6 @@ const BookingPage = () => {
                       }}
                     />
                   </div>
-                  
-                  {console.log("Loyalty Debug:", { 
-                    isPhoneVerified, 
-                    hasTier: !!clientLoyaltyTier, 
-                    enabled: providerInfo?.loyaltyProgram?.enabled, 
-                    tiersLength: providerInfo?.loyaltyProgram?.tiers?.length,
-                    visits: clientLoyaltyVisits
-                  })}
                   
                   {isPhoneVerified && clientLoyaltyTier && (
                     <div className="mt-3 p-3 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">

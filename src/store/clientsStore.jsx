@@ -78,13 +78,39 @@ const sortClientsList = (clients, sortName, appointments) => {
         (a, b) => getAppointmentsCountForClient(b, appointments) - getAppointmentsCountForClient(a, appointments),
       );
 
+    case "Date Added":
+      return [...clients].sort((a, b) => {
+        const getTime = (val) => {
+          if (!val) return 0;
+          if (typeof val.toDate === 'function') return val.toDate().getTime();
+          const d = new Date(val);
+          return isNaN(d.getTime()) ? 0 : d.getTime();
+        };
+        return getTime(b.joinedAt) - getTime(a.joinedAt);
+      });
+
     case "Last Visit":
     case "Last Vist":
+      return [...clients].sort((a, b) => {
+        const getTime = (val1, val2) => {
+          const val = val1 || val2;
+          if (!val) return 0;
+          if (typeof val.toDate === 'function') return val.toDate().getTime();
+          const d = new Date(val);
+          return isNaN(d.getTime()) ? 0 : d.getTime();
+        };
+        return getTime(b.lastVisit, b.joinedAt) - getTime(a.lastVisit, a.joinedAt);
+      });
+      
     default:
       return [...clients].sort((a, b) => {
-        const dateA = a.lastVisit ? new Date(a.lastVisit) : new Date(0);
-        const dateB = b.lastVisit ? new Date(b.lastVisit) : new Date(0);
-        return dateB - dateA;
+        const getTime = (val) => {
+          if (!val) return 0;
+          if (typeof val.toDate === 'function') return val.toDate().getTime();
+          const d = new Date(val);
+          return isNaN(d.getTime()) ? 0 : d.getTime();
+        };
+        return getTime(b.joinedAt) - getTime(a.joinedAt);
       });
   }
 };
@@ -100,7 +126,7 @@ const useClientsStore = create((set, get) => ({
     const unsub = clientsService.fetchClients(uid, (data) => {
       set({ clients: data });
 
-      const currentSort = localStorage.getItem("clients-sort-option") || "Last Visit";
+      const currentSort = localStorage.getItem("clients-sort-option") || "Date Added";
       const currentQuery = localStorage.getItem("clients-search-query") || "";
       const loyaltyOnly = localStorage.getItem("clients-loyalty-only") === "true";
 
@@ -113,7 +139,7 @@ const useClientsStore = create((set, get) => ({
     return unsub;
   },
 
-  applyClientFilters: ({ query = "", sortName = "Last Visit", loyaltyOnly = false } = {}) => {
+  applyClientFilters: ({ query = "", sortName = "Date Added", loyaltyOnly = false } = {}) => {
     const all = get().clients;
     const appointments = useAppointmentsStore.getState().allDataForAnalytics || [];
     const loyaltyConfig = useLoyaltyStore.getState().loyaltyConfig;
@@ -141,7 +167,7 @@ const useClientsStore = create((set, get) => ({
   },
 
   searchClients: (clientQuery) => {
-    const currentSort = localStorage.getItem("clients-sort-option") || "Last Visit";
+    const currentSort = localStorage.getItem("clients-sort-option") || "Date Added";
     const loyaltyOnly = localStorage.getItem("clients-loyalty-only") === "true";
     get().applyClientFilters({
       query: clientQuery,

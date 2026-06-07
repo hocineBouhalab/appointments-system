@@ -40,10 +40,13 @@ service cloud.firestore {
     }
 
     function isValidPublicClientUpdate() {
+      // Allow anonymous updates that only modify appointment history, totals, lastVisit, or source tracking.
+      // Support partial updates where the client may not include `uid`/`number` in the request payload.
       return request.auth == null
-        && resource.data.uid == request.resource.data.uid
-        && resource.data.number == request.resource.data.number
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["appointments", "totalSpent", "lastVisit"]);
+        // If the request includes `uid` or `number`, they must remain unchanged.
+        && ( !request.resource.data.keys().hasAny(["uid", "number"]) || (resource.data.uid == request.resource.data.uid && resource.data.number == request.resource.data.number) )
+        // Allow changing these fields: appointments, totalSpent, lastVisit, and addedBy (for source tracking)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["appointments", "totalSpent", "lastVisit", "addedBy"]);
     }
 
     function isValidPublicClientIndexWrite() {
@@ -76,6 +79,31 @@ service cloud.firestore {
       allow update, delete: if isOwnerByPath(userId);
     }
 
+    // Gift Cards: تأمين بطاقات الإهداء
+    match /users/{userId}/giftCards/{giftCardId} {
+      // القراءة متاحة للبحث عن البطاقة عبر رقم الهاتف
+      allow read: if true;
+
+      // صاحب الحساب يمكنه إدارة كل شيء (تأكيد، إلغاء، حذف)
+      allow write: if isOwnerByPath(userId);
+
+      // الزوار يمكنهم إنشاء بطاقة إهداء جديدة بشروط صارمة
+      allow create: if request.auth == null
+        && request.resource.data.status == "pending"
+        && request.resource.data.isUsed == false
+        && request.resource.data.providerId is string
+        && request.resource.data.senderName is string
+        && request.resource.data.senderPhone is string
+        && request.resource.data.recipientName is string
+        && request.resource.data.recipientPhone is string
+        && request.resource.data.totalPrice is number;
+
+      // الزوار يمكنهم فقط تحديد البطاقة كمستخدمة عند الاسترداد
+      allow update: if request.auth == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["isUsed", "usedAt"])
+        && request.resource.data.isUsed == true;
+    }
+
     // Services: الزوار المجهولون يمكنهم رؤية قائمة الخدمات
     match /services/{serviceId} {
       allow read: if true;
@@ -91,13 +119,26 @@ service cloud.firestore {
       allow update, delete: if resourceOwner();
     }
 
-    // Clients: مفتوح مؤقتاً للتشخيص
+    // Clients: تأمين بيانات العملاء
     match /clients/{clientId} {
-      allow read, write: if true;
+      // القراءة متاحة (للبحث عن العميل بالرقم أثناء الحجز العام)
+      allow read: if true;
+
+      // صاحب الحساب يمكنه إنشاء عملاء جدد، والزوار بشروط صارمة
+      allow create: if isOwnerByField() || isValidPublicClientCreate();
+
+      // صاحب الحساب يمكنه تعديل عملائه، والزوار يحدثون فقط الحجوزات والمبالغ
+      allow update: if resourceOwner() || isValidPublicClientUpdate();
+
+      // صاحب الحساب فقط يمكنه حذف العملاء
+      allow delete: if resourceOwner();
     }
 
+    // فهرس العملاء العام: لربط أرقام الهواتف بمعرفات العملاء
     match /publicClientIndex/{indexId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow create, update: if isSignedIn() || isValidPublicClientIndexWrite();
+      allow delete: if isSignedIn();
     }
     
     // Appointments (appoinetments): تفاصيل الموعد الكاملة خاصة بالمالك فقط

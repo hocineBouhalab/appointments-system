@@ -200,7 +200,10 @@ const DailyAppointments = () => {
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="font-bold text-slate-800 text-sm sm:text-base">{app.name}</h4>
+                            <h4 className="font-bold text-slate-800 text-sm sm:text-base flex items-center">
+                              {app.isGiftCard && <span className="me-2 inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-amber-100 text-amber-600 text-[10px]" title={i18n.language?.startsWith('ar') ? 'بطاقة إهداء' : 'Gift Card'}>🎁</span>}
+                              {app.name}
+                            </h4>
                             {app.customerNote && (
                               <button 
                                 onClick={() => handleShowNote(app.customerNote)}

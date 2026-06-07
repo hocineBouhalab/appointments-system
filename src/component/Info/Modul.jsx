@@ -614,8 +614,9 @@ const Modul = () => {
                 <Calendar size={28} className="text-white" />
               </div>
               <div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+                <h2 className="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-2">
                   {isEditMode ? t("modal.editAppointment", "تعديل الموعد") : t('modal.newAppointment')}
+                  {isEditMode && editingAppointment?.isGiftCard && <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-100 text-amber-600 text-sm" title={i18n.language?.startsWith('ar') ? 'بطاقة إهداء' : 'Gift Card'}>🎁</span>}
                 </h2>
                 <p className="text-slate-400 text-xs sm:text-sm font-medium">
                   {isEditMode

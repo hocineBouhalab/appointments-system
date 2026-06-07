@@ -15,17 +15,31 @@ const usePublicBookingStore = create((set) => ({
   isCheckingLoyalty: false,
 
   checkLoyaltyStatus: async (uid, phoneNumber) => {
-    if (!phoneNumber || phoneNumber.length < 8) {
+    const normalizedDigits = String(phoneNumber || "").replace(/\D/g, "");
+    if (!normalizedDigits || normalizedDigits.length < 8) {
       set({ clientLoyaltyVisits: 0, clientLoyaltyTier: null });
       return;
     }
     set({ isCheckingLoyalty: true });
     try {
       const visits = await publicBookingService.checkClientLoyalty(uid, phoneNumber);
+
+      // Ensure providerInfo is loaded before computing tier (avoid race where loyalty settings not yet available)
+      let providerInfo = usePublicBookingStore.getState().providerInfo;
+      if (!providerInfo) {
+        try {
+          providerInfo = await publicBookingService.fetchProviderInfo(uid);
+          // Update store so UI can react to the provider info as well
+          set({ providerInfo });
+        } catch (err) {
+          console.warn('Failed to fetch provider info while checking loyalty:', err);
+        }
+      }
       
       // Determine tier
       let currentTier = null;
-      const providerInfo = usePublicBookingStore.getState().providerInfo;
+      // providerInfo variable now available (from store or freshly fetched)
+      providerInfo = providerInfo || usePublicBookingStore.getState().providerInfo;
       if (providerInfo?.loyaltyProgram?.enabled && providerInfo.loyaltyProgram.tiers) {
         // Sort tiers by requiredBookings descending
         const sortedTiers = [...providerInfo.loyaltyProgram.tiers].sort((a, b) => b.requiredBookings - a.requiredBookings);
