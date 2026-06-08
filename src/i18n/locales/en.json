@@ -389,7 +389,14 @@
     "offersDesc": "Set a weekly offer (choose day and discount %). Applied automatically on booking.",
     "noOffers": "No offers created yet",
     "saveOffers": "Save Offers",
-    "error": "Failed to update settings"
+    "error": "Failed to update settings",
+    "resetTrialSuccess": "Trial account reset completed. Deleted {{deletedAppointments}} appointments and {{deletedClients}} clients, and reset {{resetServices}} services.",
+    "adText": "Advertisement Text",
+    "fontSize": "Font Size",
+    "speedLabel": "Speed",
+    "preview": "Preview:",
+    "saving": "Saving...",
+    "saveAdvertisement": "Save Advertisement"
   },
   "days": {
     "Sun": "Sun",

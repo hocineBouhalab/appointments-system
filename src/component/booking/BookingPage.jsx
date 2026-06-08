@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
-import { getApplicableOffer, getOfferPrice } from "../../services/offerService";
+import { calculateFinalPrice } from "../../services/offerService";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote, LuPlus, LuFileText, LuTrash2 } from "react-icons/lu";
 import { IoLogoWhatsapp, IoLogoInstagram, IoLogoTiktok } from "react-icons/io5";
 import "./booking.css";
@@ -188,25 +188,20 @@ const BookingPage = () => {
 
   const getFinalPrice = (srv) => {
     const price = parseFloat(srv.price) || 0;
-    let final = price;
-    // Apply loyalty discount if available and service eligible
-    if (clientLoyaltyTier && isServiceEligibleForLoyalty(srv)) {
-      const loyaltyPrice = price - (price * (clientLoyaltyTier.discountPercentage / 100));
-      final = Math.min(final, loyaltyPrice);
-    }
-    // ✅ Apply provider offers (NEW MODEL) for selected day if present
-    if (providerInfo?.offers && Array.isArray(providerInfo.offers) && selectedDate) {
-      const applicableOffer = getApplicableOffer(
-        providerInfo.offers,
+    try {
+      const loyaltyTier = clientLoyaltyTier && isServiceEligibleForLoyalty(srv) ? clientLoyaltyTier : null;
+      const pricing = calculateFinalPrice({
+        offers: providerInfo?.offers || [],
         selectedDate,
-        srv.id
-      );
-      if (applicableOffer) {
-        const offerPrice = getOfferPrice(price, applicableOffer);
-        final = Math.min(final, offerPrice);
-      }
+        serviceId: srv.id,
+        originalPrice: price,
+        loyaltyTier,
+      });
+      return pricing.finalPrice;
+    } catch (e) {
+      console.warn('Pricing calculation failed for service', srv.id, e);
+      return price;
     }
-    return final;
   };
 
   const hasWorkers = workers && workers.length > 0;

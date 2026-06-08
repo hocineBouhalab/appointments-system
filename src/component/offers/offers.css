@@ -3,7 +3,7 @@
   width: 100%;
   min-height: 100vh;
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  padding: 2rem 1rem;
+  padding: 2.5rem 1rem;
 }
 
 .offers-container {
@@ -14,73 +14,77 @@
 /* Header */
 .offers-header {
   background: white;
-  border-radius: 12px;
-  padding: 2rem;
-  margin-bottom: 2rem;
+  border-radius: 16px;
+  padding: 2.5rem;
+  margin-bottom: 2.5rem;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
   gap: 2rem;
   flex-wrap: wrap;
+  border: 1px solid #f0f4ff;
 }
 
 .offers-header-content {
   display: flex;
-  gap: 1.5rem;
+  gap: 2rem;
   align-items: flex-start;
   flex: 1;
 }
 
 .offers-icon {
-  width: 60px;
-  height: 60px;
+  width: 70px;
+  height: 70px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
 .offers-icon .icon-lg {
-  font-size: 2rem;
+  font-size: 2.5rem;
   color: white;
 }
 
 .offers-header-content h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: 2rem;
+  font-weight: 800;
   color: #1f2937;
   margin: 0;
   line-height: 1.2;
 }
 
 .offers-header-content p {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: #6b7280;
-  margin: 0.5rem 0 0;
-  line-height: 1.5;
+  margin: 0.75rem 0 0;
+  line-height: 1.6;
 }
 
 .btn-add-offer {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 8px;
+  padding: 0.85rem 2rem;
+  border-radius: 10px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   transition: all 0.3s ease;
   white-space: nowrap;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
 .btn-add-offer:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 12px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
 }
 
 .btn-add-offer:active {
@@ -90,22 +94,22 @@
 /* Form Container */
 .offers-form-container {
   background: white;
-  border-radius: 12px;
-  padding: 2rem;
-  margin-bottom: 2rem;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
-  border: 2px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 2.5rem;
+  margin-bottom: 2.5rem;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+  border: 1px solid #f0f4ff;
 }
 
 .offers-form {
-  max-width: 600px;
+  max-width: 700px;
 }
 
 .offers-form h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 1.75rem;
+  font-weight: 800;
   color: #1f2937;
-  margin: 0 0 1.5rem 0;
+  margin: 0 0 2rem 0;
 }
 
 /* Form Groups */
@@ -217,34 +221,46 @@
 /* Services Grid */
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 0.75rem;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: #f9fafb;
+  border-radius: 8px;
 }
 
 .service-checkbox {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
+  gap: 0.75rem;
+  padding: 1rem;
   border: 2px solid #d1d5db;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
+  background: white;
 }
 
 .service-checkbox input[type="checkbox"] {
   cursor: pointer;
+  width: 18px;
+  height: 18px;
+  accent-color: #667eea;
 }
 
 .service-name {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: #374151;
   flex: 1;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .service-checkbox:hover {
   border-color: #667eea;
   background: #f0f4ff;
+  box-shadow: 0 2px 4px rgba(102, 126, 234, 0.1);
 }
 
 .service-checkbox input[type="checkbox"]:checked + .service-name {
@@ -298,28 +314,34 @@
 /* Empty State */
 .empty-state {
   text-align: center;
-  padding: 3rem 2rem;
+  padding: 4rem 2rem;
   background: white;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 2px dashed #d1d5db;
+  transition: all 0.3s ease;
+}
+
+.empty-state:hover {
+  border-color: #667eea;
+  background: #f0f4ff;
 }
 
 .empty-icon {
-  font-size: 3rem;
+  font-size: 4rem;
   color: #d1d5db;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .empty-state h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 800;
   color: #374151;
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 0.75rem 0;
 }
 
 .empty-state p {
   color: #6b7280;
-  font-size: 0.95rem;
+  font-size: 1rem;
   margin: 0;
 }
 
@@ -347,12 +369,13 @@
 
 .offer-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 24px rgba(102, 126, 234, 0.15);
   border-color: #667eea;
 }
 
 .offer-card.disabled {
   opacity: 0.6;
+  background: #f9fafb;
 }
 
 .offer-disabled-badge {
@@ -361,7 +384,7 @@
   right: 10px;
   background: #ef4444;
   color: white;
-  padding: 0.25rem 0.75rem;
+  padding: 0.35rem 1rem;
   border-radius: 20px;
   font-size: 0.75rem;
   font-weight: 700;
@@ -374,47 +397,52 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem;
+  padding: 1.75rem;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
+  gap: 1rem;
 }
 
 .offer-card-header h3 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 700;
+  flex: 1;
+  word-break: break-word;
 }
 
 .toggle-btn-card {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.3);
   color: white;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
 .toggle-btn-card:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(1.1);
 }
 
 /* Card Body */
 .offer-card-body {
-  padding: 1.5rem;
+  padding: 1.75rem;
 }
 
 .offer-item {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: 1.5rem;
+  margin-bottom: 1.2rem;
 }
 
 .offer-item:last-child {
@@ -422,68 +450,78 @@
 }
 
 .offer-item .label {
-  font-weight: 600;
+  font-weight: 700;
   color: #6b7280;
   font-size: 0.9rem;
   white-space: nowrap;
+  padding-top: 0.25rem;
 }
 
 .offer-item .value {
   text-align: right;
   color: #1f2937;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   flex: 1;
+  font-weight: 500;
 }
 
 .discount-badge {
   display: inline-block;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  padding: 0.4rem 0.75rem;
+  padding: 0.5rem 1rem;
   border-radius: 6px;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 1rem;
+  box-shadow: 0 2px 4px rgba(102, 126, 234, 0.2);
 }
 
 .inline-icon {
-  font-size: 0.85rem;
-  margin-right: 0.25rem;
+  font-size: 0.9rem;
+  margin-right: 0.35rem;
   vertical-align: -0.1em;
+  color: #667eea;
 }
 
 .services-list {
   display: block;
   white-space: normal;
-  line-height: 1.4;
+  line-height: 1.6;
+  color: #374151;
 }
 
 /* Card Footer */
 .offer-card-footer {
-  padding: 1rem 1.5rem;
+  padding: 1.25rem 1.75rem;
   border-top: 1px solid #e5e7eb;
   background: #f9fafb;
 }
 
 .btn-delete {
   width: 100%;
-  padding: 0.6rem;
+  padding: 0.75rem;
   background: #fee2e2;
   color: #dc2626;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
+  gap: 0.6rem;
+  font-size: 0.95rem;
   transition: all 0.2s ease;
 }
 
 .btn-delete:hover {
   background: #fca5a5;
+  color: #991b1b;
   transform: scale(1.02);
+}
+
+.btn-delete:active {
+  transform: scale(0.98);
 }
 
 /* Responsive */

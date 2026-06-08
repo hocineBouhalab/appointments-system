@@ -57,13 +57,16 @@ export const getApplicableOffer = (offers, selectedDate, serviceId, originalPric
     return null;
   }
 
-  const selectedDateObj = new Date(selectedDate);
+  // Parse date correctly without timezone issues
+  const [year, month, day] = selectedDate.split('-');
+  const selectedDateObj = new Date(year, month - 1, day);
+  
   const dayOfWeek = selectedDateObj.toLocaleDateString('en-US', { weekday: 'long' });
-  console.log("📅 Day of week for", selectedDate, "is:", dayOfWeek);
+  console.log("📅 Day of week for", selectedDate, "is:", dayOfWeek, "(" + selectedDateObj.toString() + ")");
   
   // Find matching offers
   const matchingOffers = offers.filter(offer => {
-    console.log("🔍 Checking offer:", offer.name);
+    console.log("🔍 Checking offer:", offer.name, "| enabled:", offer.enabled, "| dayType:", offer.dayType);
     
     if (!offer.enabled) {
       console.log("  ❌ Disabled");
@@ -80,9 +83,10 @@ export const getApplicableOffer = (offers, selectedDate, serviceId, originalPric
     
     if (offer.dayType === 'specific' && offer.specificDate) {
       // Check if date matches exactly
-      const offerDate = new Date(offer.specificDate).toDateString();
-      const match = selectedDateObj.toDateString() === offerDate;
-      console.log("  📅 Specific date check:", offerDate, "vs", selectedDateObj.toDateString(), "->", match ? "✅ MATCH" : "❌");
+      const [offerYear, offerMonth, offerDay] = offer.specificDate.split('-');
+      const offerDateObj = new Date(offerYear, offerMonth - 1, offerDay);
+      const match = selectedDateObj.toDateString() === offerDateObj.toDateString();
+      console.log("  📅 Specific date check:", offer.specificDate, "vs", selectedDate, "->", match ? "✅ MATCH" : "❌");
       return match;
     } else if (offer.dayType === 'weekly' && Array.isArray(offer.weeklyDays)) {
       // Check if day of week matches

@@ -57,6 +57,13 @@ const Settings = () => {
     return typeof val === 'string' ? val.trim() : val;
   };
 
+  // Helper: Translate raw values to display text
+  const getTranslatedValue = (value, translationKey) => {
+    if (!value) return t('settings.notProvided', 'Not Provided');
+    const normalizedValue = (typeof value === 'string' ? value.trim() : value).toLowerCase();
+    return t(`${translationKey}.${normalizedValue}`, value);
+  };
+
   const clientType = getUserField('clientType');
   const subscriptionPlan = getUserField('subscriptionPlan');
 
@@ -553,9 +560,12 @@ const Settings = () => {
       clearNotification();
       closeNotificationPanel();
 
-      const successMessage = i18n.language?.startsWith('ar')
-        ? `تم تصفير الحساب التجريبي بنجاح. تم حذف ${result.deletedAppointments} موعد و${result.deletedClients} عميل مع تصفير ${result.resetServices} خدمة.`
-        : `Trial account reset completed. Deleted ${result.deletedAppointments} appointments and ${result.deletedClients} clients, and reset ${result.resetServices} services.`;
+      const successMessage = t('settings.resetTrialSuccess', {
+        deletedAppointments: result.deletedAppointments,
+        deletedClients: result.deletedClients,
+        resetServices: result.resetServices,
+        defaultValue: `Trial account reset completed. Deleted ${result.deletedAppointments} appointments and ${result.deletedClients} clients, and reset ${result.resetServices} services.`
+      });
 
       showToast(successMessage, "success");
     } catch (err) {
@@ -619,11 +629,16 @@ const Settings = () => {
   }, [fetchTotalUser, uid?.uid]);
 
 
+  // Helper: Return translated speed label
+  const getSpeedLabel = (speedValue) => {
+    return t(`settings.speed.${speedValue}`, speedValue);
+  };
+
   return (
     <div className="settings section">
       <div className="settings-head head">
-        <h1>{t('settings.title')}</h1>
-        <p>{t('settings.subtitle')}</p>
+        <h1>{t('settings.headerTitle', 'Settings')}</h1>
+        <p>{t('settings.headerDesc', 'Manage your account settings and preferences')}</p>
       </div>
 
       <div className="setting-info">
@@ -844,10 +859,8 @@ const Settings = () => {
                 </div>
               </div>
               <div className="item-right">
-                <span className={`item-badge ${clientType === 'vip' ? 'badge-vip' : 'badge-standard'}`}>
-                  {clientType === 'vip'
-                    ? t('settings.clientTypes.vip', 'VIP')
-                    : t('settings.clientTypes.standard', 'Standard')}
+                <span className={`item-badge ${clientType?.toLowerCase() === 'vip' ? 'badge-vip' : 'badge-standard'}`}>
+                  {getTranslatedValue(clientType, 'settings.clientTypes')}
                 </span>
               </div>
             </div>
@@ -862,10 +875,8 @@ const Settings = () => {
                 </div>
               </div>
               <div className="item-right">
-                <span className={`item-badge ${subscriptionPlan === 'yearly' ? 'badge-yearly' : subscriptionPlan === 'monthly' ? 'badge-monthly' : 'badge-trial'}`}>
-                  {subscriptionPlan
-                    ? t(`settings.subscriptionTypes.${subscriptionPlan}`, subscriptionPlan)
-                    : t('settings.notProvided')}
+                <span className={`item-badge ${subscriptionPlan?.toLowerCase() === 'yearly' ? 'badge-yearly' : subscriptionPlan?.toLowerCase() === 'monthly' ? 'badge-monthly' : 'badge-trial'}`}>
+                  {getTranslatedValue(subscriptionPlan, 'settings.subscriptionTypes')}
                 </span>
               </div>
             </div>
@@ -967,7 +978,7 @@ const Settings = () => {
                   <IoTimeOutline />
                 </div>
                 <div className="item-text">
-                  <span className="item-label">{t('settings.useFixedInterval', 'Enable Fixed Booking Interval')}</span>
+                  <span className="item-label">{t('settings.useFixedInterval')}</span>
                 </div>
               </div>
               <div className="item-right">
@@ -988,7 +999,7 @@ const Settings = () => {
                   <IoTimeOutline />
                 </div>
                 <div className="item-text">
-                  <span className="item-label">{t('settings.use12HourFormat', 'Use 12-Hour Time Format (AM/PM)')}</span>
+                  <span className="item-label">{t('settings.use12HourFormat')}</span>
                 </div>
               </div>
               <div className="item-right">
@@ -1009,7 +1020,7 @@ const Settings = () => {
                   <IoPeopleOutline />
                 </div>
                 <div className="item-text">
-                  <span className="item-label">{t('settings.useWorkerFilter', 'Filter Available Slots by Worker Availability')}</span>
+                  <span className="item-label">{t('settings.useWorkerFilter')}</span>
                 </div>
               </div>
               <div className="item-right">
@@ -1064,8 +1075,8 @@ const Settings = () => {
               <IoShareSocialOutline className="profile-icon text-pink-600" />
             </div>
             <div className="profile-card-text" style={{ flex: 1 }}>
-              <h1>{i18n.language?.startsWith('ar') ? 'التواصل وحسابات السوشيال ميديا' : 'Contact & Social Media'}</h1>
-              <h4>{i18n.language?.startsWith('ar') ? 'إدارة روابط التواصل في صفحة الحجز' : 'Manage social links on booking page'}</h4>
+              <h1>{t('settings.socialMediaTitle', 'Contact & Social Media')}</h1>
+              <h4>{t('settings.socialMediaDesc', 'Manage social links on booking page')}</h4>
             </div>
             <div className="social-media-toggle">
               <ProSelect
@@ -1088,7 +1099,7 @@ const Settings = () => {
                     <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0">
                       <IoLogoWhatsapp size={18} />
                     </div>
-                    <span className="font-bold text-slate-800 text-sm">{i18n.language?.startsWith('ar') ? 'واتساب' : 'WhatsApp'}</span>
+                    <span className="font-bold text-slate-800 text-sm">{t('settings.whatsapp', 'WhatsApp')}</span>
                   </div>
                   <div className="shrink-0 z-20">
                     <ProSelect
@@ -1104,7 +1115,7 @@ const Settings = () => {
                 <input
                   type="tel"
                   className="form-input w-full m-0 bg-white border-slate-200"
-                  placeholder={i18n.language?.startsWith('ar') ? 'مثال: 966500000000' : 'e.g. 966500000000'}
+                  placeholder={t('settings.examplePhone', 'e.g. 966500000000')}
                   value={socialMedia.whatsapp?.value || ""}
                   onChange={(e) => handleSocialMediaValueChange('whatsapp', e.target.value)}
                   onBlur={handleSocialMediaBlur}
@@ -1119,7 +1130,7 @@ const Settings = () => {
                     <div className="w-8 h-8 rounded-full bg-fuchsia-100 text-fuchsia-600 flex items-center justify-center shrink-0">
                       <IoLogoInstagram size={18} />
                     </div>
-                    <span className="font-bold text-slate-800 text-sm">{i18n.language?.startsWith('ar') ? 'إنستغرام' : 'Instagram'}</span>
+                    <span className="font-bold text-slate-800 text-sm">{t('settings.instagram', 'Instagram')}</span>
                   </div>
                   <div className="shrink-0 z-20">
                     <ProSelect
@@ -1135,7 +1146,7 @@ const Settings = () => {
                 <input
                   type="text"
                   className="form-input w-full m-0 bg-white border-slate-200"
-                  placeholder={i18n.language?.startsWith('ar') ? 'رابط الحساب' : 'Profile URL'}
+                  placeholder={t('settings.profileUrl', 'Profile URL')}
                   value={socialMedia.instagram?.value || ""}
                   onChange={(e) => handleSocialMediaValueChange('instagram', e.target.value)}
                   onBlur={handleSocialMediaBlur}
@@ -1150,7 +1161,7 @@ const Settings = () => {
                     <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center shrink-0">
                       <IoLogoTiktok size={18} />
                     </div>
-                    <span className="font-bold text-slate-800 text-sm">{i18n.language?.startsWith('ar') ? 'تيك توك' : 'TikTok'}</span>
+                    <span className="font-bold text-slate-800 text-sm">{t('settings.tiktok', 'TikTok')}</span>
                   </div>
                   <div className="shrink-0 z-20">
                     <ProSelect
@@ -1166,7 +1177,7 @@ const Settings = () => {
                 <input
                   type="text"
                   className="form-input w-full m-0 bg-white border-slate-200"
-                  placeholder={i18n.language?.startsWith('ar') ? 'رابط الحساب' : 'Profile URL'}
+                  placeholder={t('settings.profileUrl', 'Profile URL')}
                   value={socialMedia.tiktok?.value || ""}
                   onChange={(e) => handleSocialMediaValueChange('tiktok', e.target.value)}
                   onBlur={handleSocialMediaBlur}
@@ -1194,8 +1205,8 @@ const Settings = () => {
             <div>
               <ProSelect
                 options={[
-                  { label: i18n.language?.startsWith('ar') ? 'مفعل' : 'Show', value: true },
-                  { label: i18n.language?.startsWith('ar') ? 'معطل' : 'Hide', value: false }
+                  { label: t('common.show', 'Show'), value: true },
+                  { label: t('common.hide', 'Hide'), value: false }
                 ]}
                 value={showWhatsappTemplates}
                 onChange={(v) => handleToggleWhatsappTemplates(v)}
@@ -1261,15 +1272,15 @@ const Settings = () => {
                 <IoNotificationsOutline className="profile-icon text-red-600" />
               </div>
               <div className="profile-card-text">
-                <h1 className="text-slate-800 font-bold">{i18n.language?.startsWith('ar') ? 'الإعلانات المتحركة' : 'Moving Advertisement'}</h1>
-                <h4 className="text-slate-500 text-xs mt-1">{i18n.language?.startsWith('ar') ? 'عرض نص متحرك أعلى صفحة الحجز' : 'Show a moving ad at top of booking page'}</h4>
+                <h1 className="text-slate-800 font-bold">{t('settings.advertisementTitle', 'Moving Advertisement')}</h1>
+                <h4 className="text-slate-500 text-xs mt-1">{t('settings.advertisementDesc', 'Show a moving ad at top of booking page')}</h4>
               </div>
             </div>
             <div>
               <ProSelect
                 options={[
-                  { label: i18n.language?.startsWith('ar') ? 'مفعل' : 'Enabled', value: true },
-                  { label: i18n.language?.startsWith('ar') ? 'معطل' : 'Disabled', value: false }
+                  { label: t('settings.enabled', 'Enabled'), value: true },
+                  { label: t('settings.disabled', 'Disabled'), value: false }
                 ]}
                 value={advertisement.isEnabled}
                 onChange={(v) => handleAdvertisementChange('isEnabled', v)}
@@ -1282,31 +1293,31 @@ const Settings = () => {
             {advertisement.isEnabled && (
               <>
                 <div className="profile-card-item">
-                  <label className="form-label block text-sm font-bold mb-2">{i18n.language?.startsWith('ar') ? 'نص الإعلان' : 'Advertisement Text'}</label>
+                  <label className="form-label block text-sm font-bold mb-2">{t('settings.adText', 'Advertisement Text')}</label>
                   <textarea className="form-input w-full py-2 px-3 rounded-lg" value={advertisement.text} onChange={(e) => handleAdvertisementChange('text', e.target.value)} />
                 </div>
 
                 <div className="profile-card-item">
                   <div className="flex items-center justify-between">
-                    <label className="block text-sm font-bold">{i18n.language?.startsWith('ar') ? 'حجم الخط' : 'Font Size'}</label>
+                    <label className="block text-sm font-bold">{t('settings.fontSize', 'Font Size')}</label>
                     <span className="text-xs text-slate-500">{advertisement.fontSize}px</span>
                   </div>
                   <input type="range" min="12" max="40" value={advertisement.fontSize} onChange={(e) => handleAdvertisementChange('fontSize', parseInt(e.target.value))} className="w-full mt-2" />
                 </div>
 
                 <div className="profile-card-item">
-                  <label className="block text-sm font-bold mb-2">{i18n.language?.startsWith('ar') ? 'سرعة الحركة' : 'Speed'}</label>
+                  <label className="block text-sm font-bold mb-2">{t('settings.speedLabel', 'Speed')}</label>
                   <div className="flex gap-2 flex-wrap">
                     {['very_slow','slow','medium','fast','very_fast'].map(spd => (
                       <button key={spd} onClick={() => handleAdvertisementChange('speed', spd)} className={`py-2 px-3 rounded-lg text-sm font-bold ${advertisement.speed===spd? 'bg-red-600 text-white shadow-md': 'bg-slate-100 text-slate-700'}`}>
-                        {spd==='very_slow'? (i18n.language?.startsWith('ar')? 'بطيء جداً':'V. Slow') : spd==='slow'? (i18n.language?.startsWith('ar')? 'بطيء':'Slow') : spd==='medium'? (i18n.language?.startsWith('ar')? 'متوسط':'Medium') : spd==='fast'? (i18n.language?.startsWith('ar')? 'سريع':'Fast') : (i18n.language?.startsWith('ar')? 'سريع جداً':'V. Fast')}
+                        {getSpeedLabel(spd)}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div className="profile-card-item">
-                  <p className="text-xs font-bold text-slate-500 mb-2">{i18n.language?.startsWith('ar')? 'معاينة:' : 'Preview:'}</p>
+                  <p className="text-xs font-bold text-slate-500 mb-2">{t('settings.preview', 'Preview:')}</p>
                   <AdvertisementBanner
                     text={advertisement.text}
                     backgroundColor={advertisement.backgroundColor}
@@ -1319,7 +1330,7 @@ const Settings = () => {
 
                 <div className="profile-card-item">
                   <button onClick={handleSaveAdvertisement} disabled={isSavingAd} className="form-btn form-btn-save w-full justify-center py-3 rounded-lg">
-                    {isSavingAd ? (i18n.language?.startsWith('ar')? 'جاري الحفظ...':'Saving...') : (i18n.language?.startsWith('ar')? 'حفظ الإعلان':'Save Advertisement')}
+                    {isSavingAd ? t('settings.saving', 'Saving...') : t('settings.saveAdvertisement', 'Save Advertisement')}
                   </button>
                 </div>
               </>
@@ -1372,7 +1383,7 @@ const Settings = () => {
                               onClick={() => handleWorkingHoursChange(day, "hasBreak", !workingHours[day].hasBreak)}
                             >
                               <IoExitOutline size={14} className={workingHours[day].hasBreak ? 'rotate-180' : ''} />
-                              {workingHours[day].hasBreak ? t('settings.removeBreak', 'Remove Break') : t('settings.addBreak', 'Add Break')}
+                              {workingHours[day].hasBreak ? t('settings.removeBreak') : t('settings.addBreak')}
                             </button>
                             
                             <button
@@ -1389,7 +1400,7 @@ const Settings = () => {
                           <div className="break-inputs-row flex items-center gap-4 pl-4 border-l-2 border-orange-200 animate-in fade-in slide-in-from-left-2 duration-200">
                             <div className="flex items-center gap-2 text-orange-600">
                               <IoExitOutline size={14} className="rotate-180" />
-                              <span className="text-[10px] font-bold uppercase tracking-wider">{t('settings.breakTime', 'Break Time')}:</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider">{t('settings.breakTime')}:</span>
                             </div>
                             <div className="time-inputs break-time-inputs">
                               <input

@@ -57,6 +57,7 @@ const PageFallback = () => (
 
 function App() {
   const status = useAppointmentsStore((state) => state.Modul);
+  console.log("🔴 APP RENDER - Modul status:", status);
   const notificationModul = useNotificationsStore(
     (state) => state.notificationModul,
   );
@@ -174,7 +175,9 @@ function App() {
                     path="/appointments"
                     element={
                       <>
-                        <Appointments /> {status && <Modul />}
+                        <Appointments />
+                        {console.log("📍 Rendering /appointments, status:", status)}
+                        {status && <Modul />}
                       </>
                     }
                   />

@@ -120,7 +120,10 @@ const Navbar = () => {
           </div>
 
           <button
-            onClick={openCreateModal}
+            onClick={() => {
+              console.log("🔵 NAVBAR - openCreateModal clicked");
+              openCreateModal();
+            }}
             className="flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0"
           >
             <IoIosAdd className="icn-add" />
