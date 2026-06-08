@@ -289,4 +289,15 @@ export const analyticsService = {
       console.error("Failed to update WhatsApp templates", err);
     }
   },
+  updateUserOffers: async (uid, offers) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, uid);
+      await updateDoc(docRef, {
+        offers: offers,
+      });
+    } catch (err) {
+      console.error("Failed to update offers", err);
+    }
+  },
 };

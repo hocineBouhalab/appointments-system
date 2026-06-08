@@ -172,6 +172,11 @@ service cloud.firestore {
       allow delete: if resourceOwner();
     }
 
+    // User Settings: الإعلانات والإعدادات الأخرى - صاحب الحساب فقط
+    match /users/{userId}/settings/{documentId} {
+      allow read, write: if isOwnerByPath(userId);
+    }
+
     // حظر أي وصول لباقي المسارات
     match /{document=**} {
       allow read, write: if false;

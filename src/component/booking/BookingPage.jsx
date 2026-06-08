@@ -3,9 +3,12 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
+import { getApplicableOffer, getOfferPrice } from "../../services/offerService";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote, LuPlus, LuFileText, LuTrash2 } from "react-icons/lu";
 import { IoLogoWhatsapp, IoLogoInstagram, IoLogoTiktok } from "react-icons/io5";
 import "./booking.css";
+import AdvertisementBanner from "./AdvertisementBanner";
+import { advertisementService } from "../../services/advertisementService";
 import {
   getAvailableSlotsForMultiService,
   calculateTotalDuration,
@@ -22,6 +25,7 @@ const BookingPage = () => {
   const { t, i18n } = useTranslation();
   const { providerInfo, services, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
+  // ✅ State variables
   const [step, setStep] = useState(1);
   const [selectedServices, setSelectedServices] = useState([]);
   const [workerSelections, setWorkerSelections] = useState({}); // { serviceId: workerId | null }
@@ -36,6 +40,7 @@ const BookingPage = () => {
   const [clientNote, setClientNote] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [validationError, setValidationError] = useState(null); // ✅ For professional alert
+  const [ad, setAd] = useState(null);
 
   const toggleService = (srv) => {
     const isAdding = !selectedServices.some(s => s.id === srv.id);
@@ -94,6 +99,20 @@ const BookingPage = () => {
       fetchProviderData(uid);
     }
   }, [uid, fetchProviderData]);
+
+  useEffect(() => {
+    if (!uid) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const loaded = await advertisementService.getAdvertisement(uid);
+        if (mounted) setAd(loaded ? { ...loaded, backgroundColor: '#111827', textColor: '#FFFFFF' } : loaded);
+      } catch (e) {
+        // ignore
+      }
+    })();
+    return () => { mounted = false; };
+  }, [uid]);
 
   useEffect(() => {
     if (uid && selectedDate) {
@@ -169,9 +188,25 @@ const BookingPage = () => {
 
   const getFinalPrice = (srv) => {
     const price = parseFloat(srv.price) || 0;
-    if (!clientLoyaltyTier) return price;
-    if (!isServiceEligibleForLoyalty(srv)) return price;
-    return price - (price * (clientLoyaltyTier.discountPercentage / 100));
+    let final = price;
+    // Apply loyalty discount if available and service eligible
+    if (clientLoyaltyTier && isServiceEligibleForLoyalty(srv)) {
+      const loyaltyPrice = price - (price * (clientLoyaltyTier.discountPercentage / 100));
+      final = Math.min(final, loyaltyPrice);
+    }
+    // ✅ Apply provider offers (NEW MODEL) for selected day if present
+    if (providerInfo?.offers && Array.isArray(providerInfo.offers) && selectedDate) {
+      const applicableOffer = getApplicableOffer(
+        providerInfo.offers,
+        selectedDate,
+        srv.id
+      );
+      if (applicableOffer) {
+        const offerPrice = getOfferPrice(price, applicableOffer);
+        final = Math.min(final, offerPrice);
+      }
+    }
+    return final;
   };
 
   const hasWorkers = workers && workers.length > 0;
@@ -421,7 +456,17 @@ const BookingPage = () => {
   }
 
   return (
-    <div className="booking-page">
+    <div className="booking-page" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
+      {ad && ad.isEnabled && (
+        <AdvertisementBanner
+          text={ad.text}
+          backgroundColor={ad.backgroundColor}
+          textColor={ad.textColor}
+          speed={ad.speed}
+          fontSize={ad.fontSize}
+          fixed={true}
+        />
+      )}
       <div className="booking-container shadow-2xl rounded-2xl">
         {/* Header */}
         <div className="booking-header bg-slate-900 text-white rounded-t-2xl p-6 text-center relative">

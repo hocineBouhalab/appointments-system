@@ -437,6 +437,15 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
+  updateUserOffers: async (uid, offers) => {
+    try {
+      await analyticsService.updateUserOffers(uid, offers);
+    } catch (err) {
+      console.error("failed to update offers in service", err);
+      useUiStore.getState().showToast("Failed to update offers.", "error");
+    }
+  },
+
   updateWhatsAppTemplates: async (uid, templates) => {
     try {
       await analyticsService.updateWhatsAppTemplates(uid, templates);

@@ -1,0 +1,205 @@
+/**
+ * Unified Offer Service
+ * Handles all offer and discount logic for both internal and public bookings
+ */
+
+/**
+ * Calculate discount amount from an offer
+ * @param {Object} offer - The offer object
+ * @param {number} originalPrice - The original service price
+ * @returns {number} The discount amount
+ */
+export const getOfferDiscountAmount = (offer, originalPrice) => {
+  if (!offer) return 0;
+  
+  if (offer.discountType === 'percentage') {
+    return (originalPrice * offer.discountValue) / 100;
+  } else {
+    return offer.discountValue;
+  }
+};
+
+/**
+ * Calculate price after applying offer discount
+ * @param {number} originalPrice - The original service price
+ * @param {Object} offer - The offer object
+ * @returns {number} The discounted price
+ */
+export const getOfferPrice = (originalPrice, offer) => {
+  if (!offer) return originalPrice;
+  
+  if (offer.discountType === 'percentage') {
+    return originalPrice - (originalPrice * (offer.discountValue / 100));
+  } else {
+    return Math.max(0, originalPrice - offer.discountValue);
+  }
+};
+
+/**
+ * Find the applicable offer for a given service and date
+ * Returns the offer with the best discount if multiple matches exist
+ * @param {Array} offers - Array of offer objects
+ * @param {string} selectedDate - The selected booking date (YYYY-MM-DD format)
+ * @param {string} serviceId - The service ID
+ * @param {number} originalPrice - The original service price (used for comparing best discount)
+ * @returns {Object|null} The applicable offer or null
+ */
+export const getApplicableOffer = (offers, selectedDate, serviceId, originalPrice = null) => {
+  console.log("🎯 getApplicableOffer called with:", { 
+    offersCount: offers?.length, 
+    selectedDate, 
+    serviceId, 
+    originalPrice 
+  });
+  
+  if (!offers || !selectedDate || !serviceId) {
+    console.log("⚠️ Early return: missing params");
+    return null;
+  }
+
+  const selectedDateObj = new Date(selectedDate);
+  const dayOfWeek = selectedDateObj.toLocaleDateString('en-US', { weekday: 'long' });
+  console.log("📅 Day of week for", selectedDate, "is:", dayOfWeek);
+  
+  // Find matching offers
+  const matchingOffers = offers.filter(offer => {
+    console.log("🔍 Checking offer:", offer.name);
+    
+    if (!offer.enabled) {
+      console.log("  ❌ Disabled");
+      return false;
+    }
+    if (!offer.includedServices || !Array.isArray(offer.includedServices)) {
+      console.log("  ❌ Invalid includedServices");
+      return false;
+    }
+    if (!offer.includedServices.includes(serviceId)) {
+      console.log("  ❌ Service not in includedServices:", offer.includedServices);
+      return false;
+    }
+    
+    if (offer.dayType === 'specific' && offer.specificDate) {
+      // Check if date matches exactly
+      const offerDate = new Date(offer.specificDate).toDateString();
+      const match = selectedDateObj.toDateString() === offerDate;
+      console.log("  📅 Specific date check:", offerDate, "vs", selectedDateObj.toDateString(), "->", match ? "✅ MATCH" : "❌");
+      return match;
+    } else if (offer.dayType === 'weekly' && Array.isArray(offer.weeklyDays)) {
+      // Check if day of week matches
+      const match = offer.weeklyDays.includes(dayOfWeek);
+      console.log("  📅 Weekly check:", dayOfWeek, "in", offer.weeklyDays, "->", match ? "✅ MATCH" : "❌");
+      return match;
+    }
+    console.log("  ⚠️ Unknown dayType or missing data");
+    return false;
+  });
+  
+  console.log("📦 Matching offers found:", matchingOffers.length);
+  
+  if (!matchingOffers.length) {
+    console.log("⚠️ No matching offers");
+    return null;
+  }
+  
+  // Return offer with best discount if multiple matches
+  // Use originalPrice for comparison if available, otherwise use heuristic
+  const bestOffer = matchingOffers.reduce((best, current) => {
+    const computeScore = (offer) => {
+      if (originalPrice && originalPrice > 0) {
+        return getOfferDiscountAmount(offer, originalPrice);
+      }
+      // Heuristic: for percentage use the percentage value, for fixed use the fixed amount
+      return offer.discountType === 'percentage' ? offer.discountValue : offer.discountValue;
+    };
+
+    const bestScore = computeScore(best);
+    const currentScore = computeScore(current);
+    console.log("🏆 Score comparison:", { bestOffer: best.name, bestScore, currentOffer: current.name, currentScore });
+    return currentScore > bestScore ? current : best;
+  });
+  
+  console.log("✅ Best offer selected:", bestOffer.name);
+  return bestOffer;
+};
+
+/**
+ * Calculate final price after applying all applicable discounts
+ * Checks both offers and loyalty discounts (if applicable)
+ * Returns the best (lowest) price
+ * @param {Object} options - Configuration object
+ * @param {Array} options.offers - Array of offer objects
+ * @param {string} options.selectedDate - The selected booking date
+ * @param {string} options.serviceId - The service ID
+ * @param {number} options.originalPrice - The original service price
+ * @param {Object} options.loyaltyTier - The loyalty tier object (optional)
+ * @returns {Object} { finalPrice, discountAmount, appliedOffer, appliedTier }
+ */
+export const calculateFinalPrice = ({
+  offers = [],
+  selectedDate = null,
+  serviceId = null,
+  originalPrice = 0,
+  loyaltyTier = null,
+}) => {
+  let finalPrice = originalPrice;
+  let discountAmount = 0;
+  let appliedOffer = null;
+  let appliedTier = null;
+
+  console.log("💰 CALCULATING FINAL PRICE:");
+  console.log("  Original Price:", originalPrice);
+
+  // Check offers first
+  if (offers && Array.isArray(offers) && selectedDate && serviceId) {
+    const applicableOffer = getApplicableOffer(offers, selectedDate, serviceId, originalPrice);
+    
+    if (applicableOffer) {
+      const offerPrice = getOfferPrice(originalPrice, applicableOffer);
+      const offerDiscount = originalPrice - offerPrice;
+      
+      finalPrice = offerPrice;
+      discountAmount = offerDiscount;
+      appliedOffer = applicableOffer;
+      
+      console.log("✨ OFFER APPLIED!");
+      console.log("  Offer:", applicableOffer.name);
+      console.log("  Discount:", discountAmount);
+      console.log("  Final Price:", finalPrice);
+    } else {
+      console.log("⚠️ No applicable offer");
+    }
+  }
+
+  // Check loyalty discount (overrides offer if better)
+  if (loyaltyTier) {
+    const loyaltyPrice = originalPrice - (originalPrice * (loyaltyTier.discountPercentage / 100));
+    const loyaltyDiscount = originalPrice - loyaltyPrice;
+    
+    // Use best (largest) discount
+    if (loyaltyDiscount > discountAmount) {
+      finalPrice = loyaltyPrice;
+      discountAmount = loyaltyDiscount;
+      appliedOffer = null; // Override applied offer
+      appliedTier = loyaltyTier;
+      
+      console.log("✨ LOYALTY TIER APPLIED!");
+      console.log("  Tier:", loyaltyTier.name);
+      console.log("  Discount:", discountAmount);
+      console.log("  Final Price:", finalPrice);
+    }
+  }
+
+  console.log("🎯 FINAL PRICING RESULT:");
+  console.log("  Original Price:", originalPrice);
+  console.log("  Final Price:", finalPrice);
+  console.log("  Total Discount:", discountAmount);
+  console.log("  Applied Offer:", appliedOffer?.name || "None");
+  console.log("  Applied Tier:", appliedTier?.name || "None");
+
+  return {
+    finalPrice,
+    discountAmount,
+    appliedOffer,
+    appliedTier,
+  };
+};

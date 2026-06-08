@@ -108,7 +108,8 @@ export const publicBookingService = {
         useWorkerFilter: userData.useWorkerFilter ?? false,
         photoURL: userData.photoURL || "",
         socialMedia: userData.socialMedia || null,
-        loyaltyProgram: userData.loyaltyProgram || { enabled: false, tiers: [] }
+        loyaltyProgram: userData.loyaltyProgram || { enabled: false, tiers: [] },
+        offers: userData.offers || []
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);

@@ -36,6 +36,8 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import useNotificationsStore from "../../store/notificationsStore";
 import useUiStore from "../../store/uiStore";
 import ProSelect from "../ui/ProSelect";
+import AdvertisementBanner from "../booking/AdvertisementBanner";
+import { advertisementService } from "../../services/advertisementService";
 import { useTranslation } from "react-i18next";
 import { accountResetService } from "../../services/accountResetService";
 import { publicClientMigration } from "../../services/publicClientMigration";
@@ -196,6 +198,8 @@ const Settings = () => {
       pending: ""
     }
   );
+  // Initialize with true (enabled), will load saved state from user data
+  const [showWhatsappTemplates, setShowWhatsappTemplates] = useState(true);
 
 
   useEffect(() => {
@@ -207,6 +211,12 @@ const Settings = () => {
     if (user?.useWorkerFilter !== undefined) setUseWorkerFilter(user.useWorkerFilter);
     if (user?.socialMedia) setSocialMedia(user.socialMedia);
     if (user?.whatsappTemplates) setWhatsappTemplates(user.whatsappTemplates);
+    // Load showWhatsappTemplates from socialMedia - explicit boolean check
+    if (user?.socialMedia?.showWhatsappTemplates === false) {
+      setShowWhatsappTemplates(false);
+    } else if (user?.socialMedia?.showWhatsappTemplates === true) {
+      setShowWhatsappTemplates(true);
+    }
     if (user?.displayName) setEditFullName(user.displayName);
     if (user?.phone) setEditPhone(user.phone);
   }, [user]);
@@ -334,6 +344,87 @@ const Settings = () => {
     if (uid?.uid) {
       await updateWhatsAppTemplates(uid.uid, whatsappTemplates);
       showToast(t('settings.templatesSaved', 'Message templates saved successfully'), "success");
+    }
+  };
+
+  const handleToggleWhatsappTemplates = async (value) => {
+    setShowWhatsappTemplates(value);
+    if (uid?.uid) {
+      try {
+        // Ensure socialMedia object has all required fields
+        const updated = {
+          enabled: socialMedia?.enabled || false,
+          whatsapp: socialMedia?.whatsapp || { enabled: true, value: "" },
+          instagram: socialMedia?.instagram || { enabled: true, value: "" },
+          tiktok: socialMedia?.tiktok || { enabled: true, value: "" },
+          showWhatsappTemplates: value
+        };
+        await updateUserSocialMedia(uid.uid, updated);
+        setSocialMedia(updated);
+        showToast(t('settings.updated', 'Settings updated successfully'), "success");
+      } catch (err) {
+        console.error('Failed to update', err);
+        showToast(t('settings.error', 'Failed to update settings'), "error");
+      }
+    }
+  };
+
+  // Advertisement state
+  const [advertisement, setAdvertisement] = useState({
+    isEnabled: false,
+    text: "",
+    backgroundColor: "#111827",
+    textColor: "#FFFFFF",
+    speed: "very_slow",
+    fontSize: 18,
+  });
+  const [isSavingAd, setIsSavingAd] = useState(false);
+
+  useEffect(() => {
+    if (!uid?.uid) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const ad = await advertisementService.getAdvertisement(uid.uid);
+        if (mounted && ad) setAdvertisement(prev => ({ ...prev, ...ad }));
+      } catch (e) {}
+    })();
+    return () => { mounted = false; };
+  }, [uid?.uid]);
+
+  const handleAdvertisementChange = async (field, value) => {
+    const updated = { ...advertisement, [field]: value };
+    setAdvertisement(updated);
+    
+    // Auto-save isEnabled toggle
+    if (field === 'isEnabled' && uid?.uid) {
+      try {
+        const payload = { ...updated, backgroundColor: '#111827', textColor: '#FFFFFF' };
+        await advertisementService.saveAdvertisement(uid.uid, payload);
+        showToast(t('settings.updated', 'Settings updated successfully'), "success");
+      } catch (err) {
+        console.error('Failed to save advertisement', err);
+        showToast(t('settings.adSaveError', 'Failed to save advertisement'), "error");
+      }
+    }
+  };
+
+  const handleSaveAdvertisement = async () => {
+    if (!uid?.uid) return;
+    if (advertisement.isEnabled && !advertisement.text.trim()) {
+      showToast(t('settings.adEmptyText', 'Please enter advertisement text'), "error");
+      return;
+    }
+    setIsSavingAd(true);
+    try {
+        const payload = { ...advertisement, backgroundColor: '#111827', textColor: '#FFFFFF' };
+        await advertisementService.saveAdvertisement(uid.uid, payload);
+      showToast(t('settings.adSaved', 'Advertisement saved successfully'), "success");
+    } catch (err) {
+      console.error('Failed saving ad', err);
+      showToast(t('settings.adSaveError', 'Failed to save advertisement'), "error");
+    } finally {
+      setIsSavingAd(false);
     }
   };
 
@@ -781,7 +872,6 @@ const Settings = () => {
           </div>
         </div>
 
-
         <div className="profile-card preference-card relative overflow-hidden ring-1 ring-blue-100 shadow-sm border-blue-50/50">
           <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
           <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 relative z-10">
@@ -992,7 +1082,7 @@ const Settings = () => {
           {socialMedia.enabled && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-100 pt-4 mt-4 animate-fade-in">
               {/* WhatsApp */}
-              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative !overflow-visible">
+              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative overflow-visible!">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0">
@@ -1023,7 +1113,7 @@ const Settings = () => {
               </div>
 
               {/* Instagram */}
-              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative !overflow-visible">
+              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative overflow-visible!">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-fuchsia-100 text-fuchsia-600 flex items-center justify-center shrink-0">
@@ -1054,7 +1144,7 @@ const Settings = () => {
               </div>
 
               {/* TikTok */}
-              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative !overflow-visible">
+              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative overflow-visible!">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center shrink-0">
@@ -1088,19 +1178,34 @@ const Settings = () => {
           )}
         </div>
 
-        {/* WhatsApp Templates Section */}
+        {/* WhatsApp Templates Section - Hidden by default, enable in APP_CONFIG */}
+        {APP_CONFIG.ENABLE_WHATSAPP_TEMPLATES && (
         <div className="profile-card preference-card mt-8">
-          <div className="profile-card-head border-b border-slate-100 pb-4 mb-4">
-            <div className="profile-card-icon bg-green-50">
-              <IoLogoWhatsapp className="profile-icon text-green-600" />
+          <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-4 flex-1">
+              <div className="profile-card-icon bg-green-50">
+                <IoLogoWhatsapp className="profile-icon text-green-600" />
+              </div>
+              <div className="profile-card-text">
+                <h1 className="text-slate-800 font-bold">{t('settings.whatsappTemplatesTitle')}</h1>
+                <h4 className="text-slate-500 text-xs mt-1">{t('settings.whatsappTemplatesDesc')}</h4>
+              </div>
             </div>
-            <div className="profile-card-text">
-              <h1 className="text-slate-800 font-bold">{t('settings.whatsappTemplatesTitle')}</h1>
-              <h4 className="text-slate-500 text-xs mt-1">{t('settings.whatsappTemplatesDesc')}</h4>
+            <div>
+              <ProSelect
+                options={[
+                  { label: i18n.language?.startsWith('ar') ? 'مفعل' : 'Show', value: true },
+                  { label: i18n.language?.startsWith('ar') ? 'معطل' : 'Hide', value: false }
+                ]}
+                value={showWhatsappTemplates}
+                onChange={(v) => handleToggleWhatsappTemplates(v)}
+                buttonClassName="h-9 px-3 text-sm font-bold border-blue-200"
+              />
             </div>
           </div>
 
-          <div className="space-y-6 pt-2">
+          {showWhatsappTemplates && (
+            <div className="space-y-6 pt-2">
             {/* Legend / Guide */}
             <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100/50">
               <div className="flex items-center gap-2 mb-2 text-blue-700">
@@ -1134,7 +1239,7 @@ const Settings = () => {
                     {template.label}
                   </label>
                   <textarea
-                    className="form-input w-full min-h-[100px] py-3 px-4 bg-slate-50 border-slate-200 focus:bg-white transition-all text-sm font-bold text-slate-600 leading-relaxed"
+                    className="form-input w-full min-h-25 py-3 px-4 bg-slate-50 border-slate-200 focus:bg-white transition-all text-sm font-bold text-slate-600 leading-relaxed"
                     placeholder={t('settings.templatePlaceholder')}
                     value={whatsappTemplates[template.id] || ""}
                     onChange={(e) => handleWhatsAppTemplateChange(template.id, e.target.value)}
@@ -1143,6 +1248,82 @@ const Settings = () => {
                 </div>
               ))}
             </div>
+          </div>
+          )}
+        </div>
+        )}
+
+        {/* Advertisement Section (standalone card) */}
+        <div className="profile-card preference-card mt-8 w-full">
+          <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 relative z-10 flex items-center justify-between">
+            <div className="flex items-center gap-4 flex-1">
+              <div className="profile-card-icon bg-red-50">
+                <IoNotificationsOutline className="profile-icon text-red-600" />
+              </div>
+              <div className="profile-card-text">
+                <h1 className="text-slate-800 font-bold">{i18n.language?.startsWith('ar') ? 'الإعلانات المتحركة' : 'Moving Advertisement'}</h1>
+                <h4 className="text-slate-500 text-xs mt-1">{i18n.language?.startsWith('ar') ? 'عرض نص متحرك أعلى صفحة الحجز' : 'Show a moving ad at top of booking page'}</h4>
+              </div>
+            </div>
+            <div>
+              <ProSelect
+                options={[
+                  { label: i18n.language?.startsWith('ar') ? 'مفعل' : 'Enabled', value: true },
+                  { label: i18n.language?.startsWith('ar') ? 'معطل' : 'Disabled', value: false }
+                ]}
+                value={advertisement.isEnabled}
+                onChange={(v) => handleAdvertisementChange('isEnabled', v)}
+                buttonClassName="h-9 px-3 text-sm font-bold border-red-200"
+              />
+            </div>
+          </div>
+
+          <div className="profile-card-list p-4 space-y-6">
+            {advertisement.isEnabled && (
+              <>
+                <div className="profile-card-item">
+                  <label className="form-label block text-sm font-bold mb-2">{i18n.language?.startsWith('ar') ? 'نص الإعلان' : 'Advertisement Text'}</label>
+                  <textarea className="form-input w-full py-2 px-3 rounded-lg" value={advertisement.text} onChange={(e) => handleAdvertisementChange('text', e.target.value)} />
+                </div>
+
+                <div className="profile-card-item">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm font-bold">{i18n.language?.startsWith('ar') ? 'حجم الخط' : 'Font Size'}</label>
+                    <span className="text-xs text-slate-500">{advertisement.fontSize}px</span>
+                  </div>
+                  <input type="range" min="12" max="40" value={advertisement.fontSize} onChange={(e) => handleAdvertisementChange('fontSize', parseInt(e.target.value))} className="w-full mt-2" />
+                </div>
+
+                <div className="profile-card-item">
+                  <label className="block text-sm font-bold mb-2">{i18n.language?.startsWith('ar') ? 'سرعة الحركة' : 'Speed'}</label>
+                  <div className="flex gap-2 flex-wrap">
+                    {['very_slow','slow','medium','fast','very_fast'].map(spd => (
+                      <button key={spd} onClick={() => handleAdvertisementChange('speed', spd)} className={`py-2 px-3 rounded-lg text-sm font-bold ${advertisement.speed===spd? 'bg-red-600 text-white shadow-md': 'bg-slate-100 text-slate-700'}`}>
+                        {spd==='very_slow'? (i18n.language?.startsWith('ar')? 'بطيء جداً':'V. Slow') : spd==='slow'? (i18n.language?.startsWith('ar')? 'بطيء':'Slow') : spd==='medium'? (i18n.language?.startsWith('ar')? 'متوسط':'Medium') : spd==='fast'? (i18n.language?.startsWith('ar')? 'سريع':'Fast') : (i18n.language?.startsWith('ar')? 'سريع جداً':'V. Fast')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="profile-card-item">
+                  <p className="text-xs font-bold text-slate-500 mb-2">{i18n.language?.startsWith('ar')? 'معاينة:' : 'Preview:'}</p>
+                  <AdvertisementBanner
+                    text={advertisement.text}
+                    backgroundColor={advertisement.backgroundColor}
+                    textColor={advertisement.textColor}
+                    speed={advertisement.speed}
+                    fontSize={advertisement.fontSize}
+                    isPreview={true}
+                  />
+                </div>
+
+                <div className="profile-card-item">
+                  <button onClick={handleSaveAdvertisement} disabled={isSavingAd} className="form-btn form-btn-save w-full justify-center py-3 rounded-lg">
+                    {isSavingAd ? (i18n.language?.startsWith('ar')? 'جاري الحفظ...':'Saving...') : (i18n.language?.startsWith('ar')? 'حفظ الإعلان':'Save Advertisement')}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -1417,7 +1598,6 @@ const Settings = () => {
               </div>
               <div>
                 <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-0.5">{t('settings.whatsapp', 'WhatsApp Support')}</p>
-                <p className="text-sm font-semibold text-slate-700">+213 671 704 995</p>
               </div>
             </a>
 
@@ -1431,7 +1611,6 @@ const Settings = () => {
               </div>
               <div>
                 <p className="text-xs font-bold text-blue-700 uppercase tracking-wider mb-0.5">{t('settings.emailSupport', 'Email Support')}</p>
-                <p className="text-sm font-semibold text-slate-700">nexustec.xyz@gmail.com</p>
               </div>
             </a>
           </div>

@@ -18,7 +18,7 @@
   width: 100%;
   background: var(--nx-surface);
   border-radius: var(--nx-radius-2xl);
-  overflow: hidden;
+  overflow: visible;
   box-shadow: var(--nx-shadow-lg);
   border: 1px solid var(--nx-border);
   transition: all 0.3s var(--nx-ease);
@@ -37,7 +37,7 @@
   background: linear-gradient(135deg, var(--nx-bg) 0%, var(--nx-bg-alt) 100%);
   border-bottom: 1px solid var(--nx-border);
   position: relative;
-  overflow: hidden;
+  overflow: visible;
 }
 
 /* Subtle decorative element */
@@ -313,6 +313,93 @@
   min-width: 140px;
   flex-shrink: 0;
 }
+
+/* Header toggle switch (polished) */
+.header-toggle-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.header-toggle-switch .switch {
+  width: 56px;
+  height: 30px;
+  background: #eef2ff;
+  border-radius: 999px;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background 0.25s ease, box-shadow 0.2s ease;
+}
+.header-toggle-switch .switch .knob {
+  width: 22px;
+  height: 22px;
+  background: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 4px 10px rgba(16,24,40,0.12);
+  transform: translateX(0);
+  transition: transform 0.22s cubic-bezier(.2,.9,.2,1);
+}
+.header-toggle-switch .switch.active {
+  background: linear-gradient(90deg,#6366f1,#a78bfa);
+  box-shadow: 0 6px 18px rgba(99,102,241,0.18);
+}
+.header-toggle-switch .switch.active .knob {
+  transform: translateX(26px);
+}
+.header-toggle-switch .label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--nx-text-primary);
+}
+
+/* Pill dropdown toggle (matches requested visual) */
+.header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 2px solid #bfdbfe; /* light blue */
+  padding: 6px 12px;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(59,130,246,0.06);
+  cursor: pointer;
+  min-width: 96px;
+}
+.header-pill .pill-text { font-weight: 700; color: #0f172a; font-size: 0.95rem; }
+.header-pill .pill-caret { width: 18px; height: 18px; display:flex; align-items:center; justify-content:center; color:#0f172a; }
+.header-pill-root { position: relative; display: inline-block; }
+.pill-menu {
+  /* Overlay menu; positioned far edge; visible above all content */
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: white;
+  border: 1px solid #e6eefc;
+  box-shadow: 0 12px 30px rgba(15,23,42,0.12);
+  border-radius: 10px;
+  overflow: hidden;
+  z-index: 50000;
+  min-width: 160px;
+}
+/* RTL support: position menu to the left when Arabic */
+html[lang="ar"] .pill-menu,
+[dir="rtl"] .pill-menu {
+  right: auto;
+  left: 0;
+}
+.pill-item {
+  padding: 10px 14px;
+  font-weight: 700;
+  color: #0f172a;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  cursor: pointer;
+}
+.pill-item:hover { background: #f8fbff; }
+.pill-item .check { width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; color:#2563eb; }
+.pill-item.inactive { color: #64748b; font-weight:600; }
 
 /* ── Business / Holiday Section Icons ── */
 .mt-8 {
