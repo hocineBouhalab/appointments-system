@@ -177,7 +177,12 @@ function App() {
                       <>
                         <Appointments />
                         {console.log("📍 Rendering /appointments, status:", status)}
-                        {status && <Modul />}
+                        {status ? (
+                          <>
+                            {console.log("🎬 About to render Modul component")}
+                            <Modul />
+                          </>
+                        ) : console.log("❌ Modul not rendering because status is false")}
                       </>
                     }
                   />

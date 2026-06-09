@@ -127,9 +127,10 @@ const AppointmentsList = () => {
     const status = doc.status || 'pending';
     
     let message = "";
-    const customTemplate = userData?.whatsappTemplates?.[status];
+    const canUseTemplates = userData?.socialMedia?.showWhatsappTemplates !== false;
+    const customTemplate = canUseTemplates ? userData?.whatsappTemplates?.[status] : null;
 
-    if (customTemplate && customTemplate.trim()) {
+    if (canUseTemplates && customTemplate && customTemplate.trim()) {
       message = customTemplate
         .replace(/{name}/g, name)
         .replace(/{service}/g, service)

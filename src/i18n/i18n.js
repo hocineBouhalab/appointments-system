@@ -12,14 +12,21 @@ i18n
       en: { translation: en },
       ar: { translation: ar },
     },
-    fallbackLng: 'en',
+    // Default language set to Arabic for immediate Arabic UI
+    lng: 'ar',
+    fallbackLng: 'ar',
     interpolation: {
       escapeValue: false,
     },
     detection: {
-      order: ['localStorage', 'navigator'],
+      order: ['localStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage'],
     },
   });
+
+// Ensure Arabic is set on first load if localStorage is empty
+if (!localStorage.getItem('i18nextLng')) {
+  i18n.changeLanguage('ar');
+}
 
 export default i18n;

@@ -964,8 +964,8 @@ const Settings = () => {
               <div className="item-right">
                 <ProSelect
                   options={[
-                    { label: t('common.on'), value: "on" },
-                    { label: t('common.off'), value: "off" },
+                    { label: t('common.on', 'مفعّل'), value: "on" },
+                    { label: t('common.off', 'معطّل'), value: "off" },
                   ]}
                   value={user?.notificationsEnabled ? "on" : "off"}
                   onChange={handleNotificationsChange}
@@ -984,8 +984,8 @@ const Settings = () => {
               <div className="item-right">
                 <ProSelect
                   options={[
-                    { label: t('common.on'), value: "on" },
-                    { label: t('common.off'), value: "off" },
+                    { label: t('common.on', 'مفعّل'), value: "on" },
+                    { label: t('common.off', 'معطّل'), value: "off" },
                   ]}
                   value={useFixedInterval ? "on" : "off"}
                   onChange={handleUseFixedIntervalChange}
@@ -1005,8 +1005,8 @@ const Settings = () => {
               <div className="item-right">
                 <ProSelect
                   options={[
-                    { label: t('common.on'), value: "on" },
-                    { label: t('common.off'), value: "off" },
+                    { label: t('common.on', 'مفعّل'), value: "on" },
+                    { label: t('common.off', 'معطّل'), value: "off" },
                   ]}
                   value={use12HourFormat ? "on" : "off"}
                   onChange={handleUse12HourFormatChange}
@@ -1026,8 +1026,8 @@ const Settings = () => {
               <div className="item-right">
                 <ProSelect
                   options={[
-                    { label: t('common.on'), value: "on" },
-                    { label: t('common.off'), value: "off" },
+                    { label: t('common.on', 'مفعّل'), value: "on" },
+                    { label: t('common.off', 'معطّل'), value: "off" },
                   ]}
                   value={useWorkerFilter ? "on" : "off"}
                   onChange={handleUseWorkerFilterChange}
@@ -1104,8 +1104,8 @@ const Settings = () => {
                   <div className="shrink-0 z-20">
                     <ProSelect
                       options={[
-                        { label: t('common.on'), value: "on" },
-                        { label: t('common.off'), value: "off" },
+                        { label: t('common.on', 'مفعّل'), value: "on" },
+                        { label: t('common.off', 'معطّل'), value: "off" },
                       ]}
                       value={socialMedia.whatsapp?.enabled ? "on" : "off"}
                       onChange={(val) => handleSocialMediaToggle('whatsapp', val)}
@@ -1135,8 +1135,8 @@ const Settings = () => {
                   <div className="shrink-0 z-20">
                     <ProSelect
                       options={[
-                        { label: t('common.on'), value: "on" },
-                        { label: t('common.off'), value: "off" },
+                        { label: t('common.on', 'مفعّل'), value: "on" },
+                        { label: t('common.off', 'معطّل'), value: "off" },
                       ]}
                       value={socialMedia.instagram?.enabled ? "on" : "off"}
                       onChange={(val) => handleSocialMediaToggle('instagram', val)}
@@ -1166,8 +1166,8 @@ const Settings = () => {
                   <div className="shrink-0 z-20">
                     <ProSelect
                       options={[
-                        { label: t('common.on'), value: "on" },
-                        { label: t('common.off'), value: "off" },
+                        { label: t('common.on', 'مفعّل'), value: "on" },
+                        { label: t('common.off', 'معطّل'), value: "off" },
                       ]}
                       value={socialMedia.tiktok?.enabled ? "on" : "off"}
                       onChange={(val) => handleSocialMediaToggle('tiktok', val)}
@@ -1205,8 +1205,8 @@ const Settings = () => {
             <div>
               <ProSelect
                 options={[
-                  { label: t('common.show', 'Show'), value: true },
-                  { label: t('common.hide', 'Hide'), value: false }
+                  { label: t('common.on', 'مفعّل'), value: true },
+                  { label: t('common.off', 'معطّل'), value: false }
                 ]}
                 value={showWhatsappTemplates}
                 onChange={(v) => handleToggleWhatsappTemplates(v)}
@@ -1279,8 +1279,8 @@ const Settings = () => {
             <div>
               <ProSelect
                 options={[
-                  { label: t('settings.enabled', 'Enabled'), value: true },
-                  { label: t('settings.disabled', 'Disabled'), value: false }
+                  { label: t('common.on', 'مفعّل'), value: true },
+                  { label: t('common.off', 'معطّل'), value: false }
                 ]}
                 value={advertisement.isEnabled}
                 onChange={(v) => handleAdvertisementChange('isEnabled', v)}
