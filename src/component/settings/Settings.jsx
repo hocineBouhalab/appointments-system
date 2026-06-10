@@ -1228,7 +1228,8 @@ const Settings = () => {
                   { key: '{name}', label: t('settings.placeholderName') },
                   { key: '{service}', label: t('settings.placeholderService') },
                   { key: '{date}', label: t('settings.placeholderDate') },
-                  { key: '{time}', label: t('settings.placeholderTime') }
+                  { key: '{time}', label: t('settings.placeholderTime') },
+                  { key: '{worker}', label: t('settings.placeholderWorker', 'Worker Name') }
                 ].map((item) => (
                   <div key={item.key} className="flex flex-col gap-0.5">
                     <code className="text-[10px] font-black text-blue-600 bg-white px-1.5 py-0.5 rounded border border-blue-100 w-fit">{item.key}</code>

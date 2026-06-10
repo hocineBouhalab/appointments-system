@@ -273,6 +273,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Make the Create button use the same size/typography as the Cancel button
+   but keep its color and width (flex). */
+.offers-form .btn-primary {
+  flex: 1;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-shadow: none;
+}
 .btn-secondary {
   flex: 1;
   padding: 0.75rem 1.5rem;
@@ -306,6 +320,15 @@
 
 .btn-secondary:hover {
   background: #e5e7eb;
+}
+
+/* Only swap widths/sizes inside the Offers form: make primary expand, secondary compact. */
+.offers-form .btn-primary {
+  flex: 1;
+}
+
+.offers-form .btn-secondary {
+  flex: 0;
 }
 
 /* Empty State */

@@ -126,6 +126,14 @@ const AppointmentsList = () => {
     const time = doc.time;
     const status = doc.status || 'pending';
     
+    let worker = "";
+    if (doc.services && doc.services.length > 0) {
+      worker = doc.services.map(s => s.workerName).filter(Boolean).join(" - ");
+    }
+    if (!worker) {
+      worker = i18n.language === 'ar' ? 'غير محدد' : 'Not specified';
+    }
+    
     let message = "";
     const canUseTemplates = userData?.socialMedia?.showWhatsappTemplates !== false;
     const customTemplate = canUseTemplates ? userData?.whatsappTemplates?.[status] : null;
@@ -135,7 +143,8 @@ const AppointmentsList = () => {
         .replace(/{name}/g, name)
         .replace(/{service}/g, service)
         .replace(/{date}/g, date)
-        .replace(/{time}/g, time);
+        .replace(/{time}/g, time)
+        .replace(/{worker}/g, worker);
     } else {
       message = t(`notifications.whatsappMessages.${status}`, {
         name,

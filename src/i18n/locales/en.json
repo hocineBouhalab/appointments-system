@@ -377,6 +377,7 @@
     "templatePlaceholder": "Enter message text here...",
     "placeholdersGuide": "You can use the following variables which will be automatically replaced:",
     "placeholderName": "Client Name",
+    "placeholderWorker": "Worker Name",
     "placeholderService": "Service Name",
     "placeholderDate": "Booking Date",
     "placeholderTime": "Booking Time",

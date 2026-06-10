@@ -379,6 +379,7 @@
     "templatePlaceholder": "أدخل نص الرسالة هنا...",
     "placeholdersGuide": "يمكنك استخدام المتغيرات التالية وسيتم استبدالها تلقائياً:",
     "placeholderName": "اسم العميل",
+    "placeholderWorker": "اسم العاملة",
     "placeholderService": "اسم الخدمة",
     "placeholderDate": "تاريخ الحجز",
     "placeholderTime": "وقت الحجز",
