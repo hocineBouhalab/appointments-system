@@ -14,6 +14,7 @@ import useServiceStore from "../../store/serviceStore";
 import useAuthStore from "../../store/useAuthStore";
 import useUiStore from "../../store/uiStore";
 import { useTranslation } from "react-i18next";
+import { formatMoney } from "../../services/currencyUtils";
 import ProSelect from "../ui/ProSelect";
 
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -198,7 +199,9 @@ const Offers = () => {
     if (offer.discountType === 'percentage') {
       return `${offer.discountValue}%`;
     }
-    return `${offer.discountValue} ${t('currency.jod', 'JOD')}`;
+    // Use system/user currency when showing fixed discounts
+    const currency = user?.currency || 'JOD';
+    return formatMoney(offer.discountValue, currency);
   };
 
   const formatDays = (offer) => {
