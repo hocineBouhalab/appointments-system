@@ -47,12 +47,23 @@ body {
   border: 1px solid var(--nx-border);
   box-shadow: var(--nx-shadow-card);
   position: relative;
-  overflow: hidden;
+  position: relative;
   align-items: center;
+  z-index: 1;
+}
+
+/* Decoration wrapper to keep the corner circle clipped */
+.card-decoration {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* Decorative corner gradient */
-.card::before {
+.card-decoration::before {
   content: "";
   position: absolute;
   top: -30px;
@@ -71,7 +82,7 @@ body {
   border-color: rgba(99, 102, 241, 0.2);
 }
 
-.card:hover::before {
+.card:hover .card-decoration::before {
   opacity: 1;
   transform: scale(1.5);
 }
@@ -81,7 +92,7 @@ body {
   border-top: 3px solid var(--nx-primary);
 }
 
-.card:nth-child(1)::before {
+.card:nth-child(1) .card-decoration::before {
   background: rgba(99, 102, 241, 0.06);
 }
 
@@ -89,7 +100,7 @@ body {
   border-top: 3px solid var(--nx-success);
 }
 
-.card:nth-child(2)::before {
+.card:nth-child(2) .card-decoration::before {
   background: rgba(16, 185, 129, 0.06);
 }
 
@@ -97,7 +108,7 @@ body {
   border-top: 3px solid var(--nx-accent);
 }
 
-.card:nth-child(3)::before {
+.card:nth-child(3) .card-decoration::before {
   background: rgba(14, 165, 233, 0.06);
 }
 
@@ -105,7 +116,7 @@ body {
   border-top: 3px solid var(--nx-warning);
 }
 
-.card:nth-child(4)::before {
+.card:nth-child(4) .card-decoration::before {
   background: rgba(245, 158, 11, 0.06);
 }
 
@@ -115,7 +126,7 @@ body {
   justify-content: center;
   flex: 1;
   min-width: 0;
-  margin-inline-end: 15px;
+  margin-inline-end: 6px;
 }
 
 .card-info h4 {

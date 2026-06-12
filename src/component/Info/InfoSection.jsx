@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import "./info.css";
 import useUiStore from "../../store/uiStore";
@@ -18,6 +18,61 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import AppointmentSkeleton from "./AppointmentSkeleton";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
+
+const TwoDotsText = ({ text, className }) => {
+  const containerRef = useRef(null);
+  const textRef = useRef(null);
+  const [displayText, setDisplayText] = useState(text);
+
+  useLayoutEffect(() => {
+    const checkTruncation = () => {
+      const container = containerRef.current;
+      const textNode = textRef.current;
+      if (!container || !textNode) return;
+      
+      textNode.textContent = text;
+      
+      if (textNode.offsetWidth > container.clientWidth) {
+        let low = 0;
+        let high = text.length;
+        let best = text;
+        
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          const trial = text.slice(0, mid) + '..';
+          textNode.textContent = trial;
+          
+          if (textNode.offsetWidth <= container.clientWidth) {
+            best = trial;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+        setDisplayText(best);
+        textNode.textContent = best;
+      } else {
+        setDisplayText(text);
+      }
+    };
+
+    checkTruncation();
+    const timeoutId = setTimeout(checkTruncation, 50);
+    window.addEventListener('resize', checkTruncation);
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('resize', checkTruncation);
+    };
+  }, [text]);
+
+  return (
+    <h1 ref={containerRef} className={`w-full min-w-0 overflow-hidden ${className || ''}`}>
+      <span ref={textRef} dir="ltr" className="whitespace-nowrap inline-block max-w-none">
+        {displayText}
+      </span>
+    </h1>
+  );
+};
 
 const InfoSection = () => {
   const { t, i18n } = useTranslation();
@@ -246,6 +301,7 @@ const InfoSection = () => {
               data-aos="zoom-in"
               data-aos-delay="0"
             >
+              <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t('dashboard.totalAppointments')}</h4>
                 <h1> {data?.length || 0} </h1>
@@ -258,6 +314,7 @@ const InfoSection = () => {
               data-aos="zoom-in"
               data-aos-delay="100"
             >
+              <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t('dashboard.confirmed')}</h4>
                 <h1>{confirmeLength?.length || 0}</h1>
@@ -272,6 +329,7 @@ const InfoSection = () => {
               data-aos="zoom-in"
               data-aos-delay="200"
             >
+              <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t('dashboard.clients')}</h4>
                 <h1>{clients?.length || 0}</h1>
@@ -288,9 +346,20 @@ const InfoSection = () => {
               data-aos="zoom-in"
               data-aos-delay="300"
             >
+              <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t('dashboard.revenue')}</h4>
-                <h1>{formatMoney(total || 0, currency, i18n.language)}</h1>
+                <div className="relative group w-full min-w-0 cursor-default">
+                  <div className="absolute inset-0 z-10"></div>
+                  <TwoDotsText 
+                    text={formatMoney(total || 0, currency, i18n.language)}
+                    className="transition-all group-hover:text-blue-600 select-none block"
+                  />
+                  <div className="absolute top-full mt-2 start-0 opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-300 bg-[#1e293b] text-white text-[13px] font-black py-2.5 px-4 rounded-xl shadow-2xl z-[100] whitespace-nowrap scale-95 group-hover:scale-100 origin-top-left border border-slate-700/50 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                    <span dir="ltr">{formatMoney(total || 0, currency, i18n.language)}</span>
+                  </div>
+                </div>
                 <p>{growthPercent > 0 && "+"}{growthPercent}% {t('common.growthFromLastMonth')}</p>
               </div>
               <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-black text-xl shadow-md border border-blue-100">
@@ -399,8 +468,16 @@ const InfoSection = () => {
                     <IoCallOutline className=" w-3.5 " />
                     <h3> {doc.number || doc.phone || "No Number"} </h3>
                   </div>
-                  <div className="price font-semibold ">
-                    <h1>{formatMoney(doc.price, currency, i18n.language)}</h1>
+                  <div className="price font-semibold relative group max-w-[80px] sm:max-w-[110px] cursor-default">
+                    <div className="absolute inset-0 z-10"></div>
+                    <TwoDotsText 
+                      text={formatMoney(doc.price, currency, i18n.language)}
+                      className="transition-all group-hover:text-blue-600 select-none block"
+                    />
+                    <div className="absolute bottom-full mb-2 end-0 opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-300 bg-[#1e293b] text-white text-[13px] font-black py-2.5 px-4 rounded-xl shadow-2xl z-[100] whitespace-nowrap scale-95 group-hover:scale-100 origin-bottom-right border border-slate-700/50 flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                      <span dir="ltr">{formatMoney(doc.price, currency, i18n.language)}</span>
+                    </div>
                   </div>
                   <div className="status ">
                     <span className={`${doc.status}`}>{doc.status}</span>
