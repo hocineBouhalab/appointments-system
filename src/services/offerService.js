@@ -88,6 +88,19 @@ export const getApplicableOffer = (offers, selectedDate, serviceId, originalPric
       const match = selectedDateObj.toDateString() === offerDateObj.toDateString();
       console.log("  📅 Specific date check:", offer.specificDate, "vs", selectedDate, "->", match ? "✅ MATCH" : "❌");
       return match;
+    } else if (offer.dayType === 'dateRange' && offer.startDate && offer.endDate) {
+      // Check if date falls within the range
+      const [startYear, startMonth, startDay] = offer.startDate.split('-');
+      const startDateObj = new Date(startYear, startMonth - 1, startDay);
+      const [endYear, endMonth, endDay] = offer.endDate.split('-');
+      const endDateObj = new Date(endYear, endMonth - 1, endDay);
+      // Ensure all dates have time set to 00:00:00 for accurate comparison
+      startDateObj.setHours(0, 0, 0, 0);
+      endDateObj.setHours(0, 0, 0, 0);
+      selectedDateObj.setHours(0, 0, 0, 0);
+      const match = selectedDateObj >= startDateObj && selectedDateObj <= endDateObj;
+      console.log("  📅 Date range check:", offer.startDate, "to", offer.endDate, "vs", selectedDate, "->", match ? "✅ MATCH" : "❌");
+      return match;
     } else if (offer.dayType === 'weekly' && Array.isArray(offer.weeklyDays)) {
       // Check if day of week matches
       const match = offer.weeklyDays.includes(dayOfWeek);

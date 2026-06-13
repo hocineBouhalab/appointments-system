@@ -683,6 +683,9 @@
     "fixed": "Fixed Amount",
     "dayType": "When to Apply",
     "specificDate": "Specific Date",
+    "dateRange": "Date Range",
+    "startDate": "Start Date",
+    "endDate": "End Date",
     "everyWeek": "Every Week",
     "selectDate": "Select Date",
     "selectDays": "Select Days",
@@ -705,7 +708,9 @@
     "addError": "Failed to create offer",
     "removedSuccess": "Offer deleted successfully",
     "removeError": "Failed to delete offer",
-    "updateError": "Failed to update offer"
+    "updateError": "Failed to update offer",
+    "dateRangeRequired": "Please select both start and end dates",
+    "invalidDateRange": "End date must be after or equal to start date"
   }
 }
 

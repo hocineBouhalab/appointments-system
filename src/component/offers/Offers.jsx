@@ -41,8 +41,10 @@ const Offers = () => {
     name: "",
     discountType: "percentage", // "percentage" or "fixed"
     discountValue: 10,
-    dayType: "weekly", // "specific" or "weekly"
+    dayType: "weekly", // "specific", "weekly", or "dateRange"
     specificDate: "",
+    startDate: "",
+    endDate: "",
     weeklyDays: [],
     includedServices: [],
     enabled: true,
@@ -58,6 +60,8 @@ const Offers = () => {
       discountValue: 10,
       dayType: "weekly",
       specificDate: "",
+      startDate: "",
+      endDate: "",
       weeklyDays: [],
       includedServices: [],
       enabled: true,
@@ -108,6 +112,16 @@ const Offers = () => {
       showToast(t('offers.dateRequired', 'Please select a date'), 'error');
       return false;
     }
+    if (formData.dayType === 'dateRange') {
+      if (!formData.startDate || !formData.endDate) {
+        showToast(t('offers.dateRangeRequired', 'Please select both start and end dates'), 'error');
+        return false;
+      }
+      if (formData.startDate > formData.endDate) {
+        showToast(t('offers.invalidDateRange', 'End date must be after or equal to start date'), 'error');
+        return false;
+      }
+    }
     if (formData.dayType === 'weekly' && formData.weeklyDays.length === 0) {
       showToast(t('offers.daysRequired', 'Please select at least one day'), 'error');
       return false;
@@ -130,6 +144,8 @@ const Offers = () => {
       discountValue: parseFloat(formData.discountValue),
       dayType: formData.dayType,
       specificDate: formData.dayType === 'specific' ? formData.specificDate : null,
+      startDate: formData.dayType === 'dateRange' ? formData.startDate : null,
+      endDate: formData.dayType === 'dateRange' ? formData.endDate : null,
       weeklyDays: formData.dayType === 'weekly' ? formData.weeklyDays : [],
       includedServices: formData.includedServices,
       enabled: formData.enabled,
@@ -208,6 +224,11 @@ const Offers = () => {
     if (offer.dayType === 'specific') {
       const date = new Date(offer.specificDate);
       return date.toLocaleDateString(i18n.language === 'ar' ? 'ar-JO' : 'en-US');
+    }
+    if (offer.dayType === 'dateRange') {
+      const start = new Date(offer.startDate).toLocaleDateString(i18n.language === 'ar' ? 'ar-JO' : 'en-US');
+      const end = new Date(offer.endDate).toLocaleDateString(i18n.language === 'ar' ? 'ar-JO' : 'en-US');
+      return `${start} - ${end}`;
     }
     return (offer.weeklyDays || []).join(', ');
   };
@@ -312,6 +333,18 @@ const Offers = () => {
                     {t('offers.specificDate', 'Specific Date')}
                   </button>
                   <button
+                    className={`toggle-btn ${formData.dayType === 'dateRange' ? 'active' : ''}`}
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        dayType: 'dateRange',
+                        weeklyDays: [],
+                      })
+                    }
+                  >
+                    {t('offers.dateRange', 'Date Range')}
+                  </button>
+                  <button
                     className={`toggle-btn ${formData.dayType === 'weekly' ? 'active' : ''}`}
                     onClick={() =>
                       setFormData({
@@ -336,6 +369,30 @@ const Offers = () => {
                     onChange={(e) => setFormData({ ...formData, specificDate: e.target.value })}
                     className="form-input"
                   />
+                </div>
+              )}
+
+              {/* Date Range Selection */}
+              {formData.dayType === 'dateRange' && (
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>{t('offers.startDate', 'Start Date')} *</label>
+                    <input
+                      type="date"
+                      value={formData.startDate}
+                      onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                      className="form-input"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>{t('offers.endDate', 'End Date')} *</label>
+                    <input
+                      type="date"
+                      value={formData.endDate}
+                      onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                      className="form-input"
+                    />
+                  </div>
                 </div>
               )}
 
