@@ -6,6 +6,7 @@ import useServiceStore from "../../store/serviceStore";
 import useUiStore from "../../store/uiStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
+import { calculateFinalPrice } from "../../services/offerService";
 import { useTranslation } from "react-i18next";
 import {
   getAvailableSlotsForMultiService,
@@ -125,14 +126,27 @@ const Modul = () => {
 
     const finalPrice = selectedServices.reduce((sum, s) => {
       const price = parseFloat(s.price) || 0;
-      if (!clientLoyaltyInfo || !isServiceEligibleForLoyalty(s)) return sum + price;
-      return sum + (price - (price * (clientLoyaltyInfo.discount / 100)));
+      try {
+        const loyaltyTier = clientLoyaltyInfo && isServiceEligibleForLoyalty(s) ? clientLoyaltyInfo : null;
+        const pricing = calculateFinalPrice({
+          offers: userData?.offers || [],
+          selectedDate: value.date,
+          serviceId: s.id,
+          originalPrice: price,
+          loyaltyTier,
+        });
+        return sum + pricing.finalPrice;
+      } catch (e) {
+        console.warn('Pricing calculation failed for service', s.id, e);
+        if (!clientLoyaltyInfo || !isServiceEligibleForLoyalty(s)) return sum + price;
+        return sum + (price - (price * (clientLoyaltyInfo.discount / 100)));
+      }
     }, 0);
 
     const discountAmount = Math.max(0, Math.round(subtotal - finalPrice));
     
     return { currentSubtotal: subtotal, currentFinalPrice: finalPrice, currentDiscountAmount: discountAmount };
-  }, [selectedServices, clientLoyaltyInfo]);
+  }, [selectedServices, clientLoyaltyInfo, userData?.offers, value.date]);
 
   useEffect(() => {
     fetchService();
