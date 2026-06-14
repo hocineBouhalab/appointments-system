@@ -1,0 +1,122 @@
+import { create } from "zustand";
+import { packageService } from "../services/packageService";
+import useNotificationsStore from "./notificationsStore";
+
+const usePackageStore = create((set, get) => ({
+  packageModul: false,
+  packages: [],
+  filteredPackages: [],
+  searchFilter: "",
+
+  TogglePackageModul: () => set((state) => ({ packageModul: !state.packageModul })),
+  
+  setFilters: (filters) => {
+    set((state) => ({ ...state, ...filters }));
+    get().filterPackages();
+  },
+
+  filterPackages: () => {
+    const { packages, searchFilter } = get();
+    const filtered = packages.filter((pkg) => {
+      if (!searchFilter) return true;
+      const q = searchFilter.toLowerCase();
+      return (
+        (pkg.name && pkg.name.toLowerCase().includes(q)) ||
+        (pkg.name_ar && pkg.name_ar.toLowerCase().includes(q)) ||
+        (pkg.name_en && pkg.name_en.toLowerCase().includes(q))
+      );
+    });
+    set({ filteredPackages: filtered });
+  },
+
+  addPackage: async (packageData) => {
+    try {
+      const date = new Date().toISOString();
+      await packageService.addPackage(packageData, date);
+      useNotificationsStore.getState().addNotification({
+        title: "تم الإضافة",
+        message: "تم إضافة الباقة بنجاح",
+        type: "success",
+      });
+    } catch (err) {
+      console.error(err);
+      useNotificationsStore.getState().addNotification({
+        title: "خطأ",
+        message: "حدث خطأ أثناء إضافة الباقة",
+        type: "error",
+      });
+    }
+  },
+
+  fetchPackages: () => {
+    try {
+      const unsub = packageService.fetchPackages((data) => {
+        set({ packages: data });
+        get().filterPackages();
+      });
+      return unsub;
+    } catch (err) {
+      console.error(err);
+    }
+  },
+
+  activePackage: async (id, status) => {
+    try {
+      const newStatus = !status;
+      await packageService.activePackage(id, newStatus);
+    } catch (err) {
+      console.error(err);
+    }
+  },
+
+  editingPackage: null,
+  setEditingPackage: (pkg) => set({ editingPackage: pkg }),
+
+  updatePackage: async (id, updatedData) => {
+    try {
+      await packageService.updatePackage(id, updatedData);
+      useNotificationsStore.getState().addNotification({
+        title: "تم التعديل",
+        message: "تم تعديل الباقة بنجاح",
+        type: "success",
+      });
+    } catch (err) {
+      console.error(err);
+      useNotificationsStore.getState().addNotification({
+        title: "خطأ",
+        message: "حدث خطأ أثناء تعديل الباقة",
+        type: "error",
+      });
+    }
+  },
+
+  deletePackage: async (id) => {
+    try {
+      await packageService.deletePackage(id);
+      useNotificationsStore.getState().addNotification({
+        title: "تم الحذف",
+        message: "تم حذف الباقة بنجاح",
+        type: "success",
+      });
+    } catch (err) {
+      console.error(err);
+      useNotificationsStore.getState().addNotification({
+        title: "خطأ",
+        message: "حدث خطأ أثناء حذف الباقة",
+        type: "error",
+      });
+    }
+  },
+
+  reorderPackages: async (orderedPackages) => {
+    set({ packages: orderedPackages });
+    get().filterPackages();
+    try {
+      await packageService.updatePackagesOrder(orderedPackages);
+    } catch (err) {
+      console.error(err);
+    }
+  },
+}));
+
+export default usePackageStore;

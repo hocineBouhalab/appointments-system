@@ -57,6 +57,7 @@
     "reports": "التقارير",
     "services": "الخدمات",
     "workers": "العاملات",
+    "packages": "الباقات",
     "settings": "الإعدادات",
     "admin": "مدير"
   },
@@ -452,6 +453,25 @@
     "dateRangeRequired": "الرجاء تحديد تاريخ البدء وتاريخ الانتهاء",
     "invalidDateRange": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء"
   },
+  "packages": {
+    "title": "الباقات",
+    "subtitle": "إدارة باقات الخدمات والعروض",
+    "addPackage": "إضافة باقة",
+    "editPackage": "تعديل الباقة",
+    "packageName": "اسم الباقة بالإنجليزية",
+    "packageNameAr": "اسم الباقة بالعربية",
+    "selectServices": "اختيار الخدمات",
+    "originalPrice": "السعر الأصلي",
+    "packagePrice": "سعر الباقة",
+    "savings": "توفير",
+    "noPackages": "لا توجد باقات بعد",
+    "deleteConfirm": "هل أنت متأكد من حذف هذه الباقة؟",
+    "servicesIncluded": "الخدمات المشمولة",
+    "bookPackage": "حجز باقة",
+    "selectPackage": "اختر باقة",
+    "packageBooking": "حجز باقة",
+    "searchPackages": "ابحث عن باقات..."
+  },
   "calendar": {
     "days": {
       "monday": "الاثنين",
@@ -739,5 +759,24 @@
     "verifyPhone": "تأكيد الرقم وحساب الخصم",
     "saveSuccess": "تم حفظ إعدادات الولاء بنجاح",
     "saveError": "فشل في حفظ إعدادات الولاء"
+  },
+  "packages": {
+    "title": "الباقات",
+    "subtitle": "إدارة باقات الخدمات والعروض",
+    "addPackage": "إضافة باقة",
+    "editPackage": "تعديل الباقة",
+    "packageName": "اسم الباقة بالإنجليزية",
+    "packageNameAr": "اسم الباقة بالعربية",
+    "selectServices": "اختيار الخدمات",
+    "originalPrice": "السعر الأصلي",
+    "packagePrice": "سعر الباقة",
+    "savings": "توفير",
+    "noPackages": "لا توجد باقات بعد",
+    "deleteConfirm": "هل أنت متأكد من حذف هذه الباقة؟",
+    "servicesIncluded": "الخدمات المشمولة",
+    "bookPackage": "حجز باقة",
+    "selectPackage": "اختر باقة",
+    "packageBooking": "حجز باقة",
+    "searchPackages": "ابحث عن باقات..."
   }
 }

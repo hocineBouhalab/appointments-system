@@ -112,6 +112,14 @@ service cloud.firestore {
       allow delete: if resourceOwner();
     }
 
+    // Packages: الزوار المجهولون يمكنهم رؤية الباقات النشطة
+    match /packages/{packageId} {
+      allow read: if true;
+      allow create: if isOwnerByField();
+      allow update: if resourceOwner() && request.resource.data.uid == resource.data.uid;
+      allow delete: if resourceOwner();
+    }
+
     // Category: قراءة وكتابة للمالك فقط
     match /category/{categoryId} {
       allow read: if resourceOwner();

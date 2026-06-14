@@ -3,15 +3,16 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import BookingPage from "./BookingPage";
 import GiftCardGateway from "./GiftCardGateway";
+import PackageBooking from "./PackageBooking";
 import usePublicBookingStore from "../../store/publicBookingStore";
-import { LuLanguages, LuGift, LuCalendarCheck } from "react-icons/lu";
+import { LuLanguages, LuGift, LuCalendarCheck, LuPackage } from "react-icons/lu";
 
 const BookingGateway = () => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
   const [mode, setMode] = useState("select"); // 'select', 'regular', 'giftCards'
   
-  const { providerInfo, isLoading, error, fetchProviderData } = usePublicBookingStore();
+  const { providerInfo, packages, isLoading, error, fetchProviderData } = usePublicBookingStore();
 
   useEffect(() => {
     if (uid) {
@@ -41,6 +42,10 @@ const BookingGateway = () => {
 
   if (mode === "regular") {
     return <BookingPage />;
+  }
+
+  if (mode === "packages") {
+    return <PackageBooking onBack={() => setMode("select")} />;
   }
 
   if (mode === "giftCards") {
@@ -101,6 +106,25 @@ const BookingGateway = () => {
                 </p>
               </div>
             </button>
+
+            {packages && packages.length > 0 && (
+            <button
+              onClick={() => setMode("packages")}
+              className="w-full group relative overflow-hidden bg-white border-2 border-emerald-100 p-6 rounded-2xl hover:border-emerald-500 hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-300 text-start flex items-center gap-5 cursor-pointer"
+            >
+              <div className="w-14 h-14 bg-emerald-50 text-emerald-500 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors duration-300">
+                <LuPackage size={28} />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-800 group-hover:text-emerald-700 transition-colors">
+                  {i18n.language?.startsWith('ar') ? 'حجز باقات' : 'Packages Booking'}
+                </h3>
+                <p className="text-sm text-slate-500 mt-1 font-medium">
+                  {i18n.language?.startsWith('ar') ? 'احجز باقة خدمات بسعر مخفض' : 'Book a package of services at a discounted price'}
+                </p>
+              </div>
+            </button>
+            )}
 
             <button
               onClick={() => setMode("giftCards")}

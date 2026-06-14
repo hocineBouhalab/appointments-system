@@ -11,7 +11,7 @@ import useSidebarToggle from "./useSidebarToggle";
 import { useLocation, Link } from "react-router-dom";
 import useAuthStore from "../../store/useAuthStore";
 import { IoSettingsOutline } from "react-icons/io5";
-import { LuGift } from "react-icons/lu";
+import { LuGift, LuPackage } from "react-icons/lu";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { useTranslation } from "react-i18next";
 
@@ -138,6 +138,12 @@ const Sidebar = () => {
                 <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('/services') ? "active" : ""}`}>
                   <FaRegFolder className="icn-link" />
                   <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.services')}</span>
+                </Link>
+              </div>
+              <div className="link">
+                <Link to="/packages" className={`a ${sidestatus && "hiddd"} ${isActive('/packages') ? "active" : ""}`}>
+                  <LuPackage className="icn-link" />
+                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.packages', 'Packages')}</span>
                 </Link>
               </div>
               <div className="link">

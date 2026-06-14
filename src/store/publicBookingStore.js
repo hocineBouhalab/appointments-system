@@ -6,6 +6,7 @@ const usePublicBookingStore = create((set) => ({
   providerInfo: null,
   services: [],
   workers: [],
+  packages: [],
   bookedSlots: [],
   isLoading: false,
   error: null,
@@ -74,10 +75,14 @@ const usePublicBookingStore = create((set) => ({
       const services = await publicBookingService.fetchProviderServices(uid);
       const workers = await publicBookingService.fetchPublicWorkers(uid);
       
+      const { packageService } = await import("../services/packageService");
+      const packages = await packageService.fetchPublicPackages(uid);
+      
       set({ 
         providerInfo, 
         services,
         workers,
+        packages,
         holidays: providerInfo.holidays,
         slotInterval: providerInfo.slotInterval,
         capacity: providerInfo.capacity,

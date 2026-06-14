@@ -48,6 +48,7 @@ const BookingGateway = lazy(() => import("./component/booking/BookingGateway"));
 const PrivacyPolicy = lazy(() => import("./login/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./login/TermsOfService"));
 const GiftCards = lazy(() => import("./component/giftcards/GiftCards"));
+const Packages = lazy(() => import("./component/packages/Packages"));
 
 const PageFallback = () => (
   <div className="w-full min-h-[calc(100vh-70px)] flex items-center justify-center">
@@ -244,6 +245,14 @@ function App() {
                       <>
                         <Service /> {status && <Modul />}
                         {serviceModul && <ServiceModal />}
+                      </>
+                    }
+                  />
+                  <Route
+                    path="/packages"
+                    element={
+                      <>
+                        <Packages /> {status && <Modul />}
                       </>
                     }
                   />

@@ -54,6 +54,7 @@
     "reports": "Reports",
     "services": "Services",
     "workers": "Staff",
+    "packages": "Packages",
     "settings": "Settings",
     "admin": "Admin"
   },
@@ -646,6 +647,25 @@
     "section7Text": "These terms are governed by applicable international commercial law. Any disputes shall be resolved through appropriate legal channels.",
     "backToHome": "Back to Home"
   },
+  "packages": {
+    "title": "Packages",
+    "subtitle": "Manage service packages and offers",
+    "addPackage": "Add Package",
+    "editPackage": "Edit Package",
+    "packageName": "Package Name (English)",
+    "packageNameAr": "Package Name (Arabic)",
+    "selectServices": "Select Services",
+    "originalPrice": "Original Price",
+    "packagePrice": "Package Price",
+    "savings": "Save",
+    "noPackages": "No packages found",
+    "deleteConfirm": "Are you sure you want to delete this package?",
+    "servicesIncluded": "Services Included",
+    "bookPackage": "Book Package",
+    "selectPackage": "Select a Package",
+    "packageBooking": "Package Booking",
+    "searchPackages": "Search packages..."
+  },
   "error": {
     "report": "Error Report"
   },
@@ -711,6 +731,25 @@
     "updateError": "Failed to update offer",
     "dateRangeRequired": "Please select both start and end dates",
     "invalidDateRange": "End date must be after or equal to start date"
+  },
+  "packages": {
+    "title": "Packages",
+    "subtitle": "Manage service packages and offers",
+    "addPackage": "Add Package",
+    "editPackage": "Edit Package",
+    "packageName": "Package Name (English)",
+    "packageNameAr": "Package Name (Arabic)",
+    "selectServices": "Select Services",
+    "originalPrice": "Original Price",
+    "packagePrice": "Package Price",
+    "savings": "Save",
+    "noPackages": "No packages found",
+    "deleteConfirm": "Are you sure you want to delete this package?",
+    "servicesIncluded": "Services Included",
+    "bookPackage": "Book Package",
+    "selectPackage": "Select a Package",
+    "packageBooking": "Package Booking",
+    "searchPackages": "Search packages..."
   }
 }
 
