@@ -242,6 +242,7 @@ const Modul = () => {
         ? {
           tierName: editingAppointment.loyaltyTier || t("modal.loyaltyPreserved", "خصم محفوظ"),
           discount: discountPercentage,
+          discountPercentage: discountPercentage,
           count: 0,
         }
         : null,
@@ -464,6 +465,7 @@ const Modul = () => {
           setClientLoyaltyInfo({
             tierName: applicableTier.name,
             discount: applicableTier.discountPercentage || 0,
+            discountPercentage: applicableTier.discountPercentage || 0,
             count: confirmedCount,
             includedServiceIds: applicableTier.includedServiceIds || []
           });
@@ -897,7 +899,7 @@ const Modul = () => {
                               <div className="flex-1">
                                 <h4 className="font-black text-slate-800 text-xs flex items-center gap-1">{clientLoyaltyInfo.tierName}<Star size={10} className="fill-slate-400" /></h4>
                                 <p className="text-[10px] font-bold text-slate-500 mt-0.5">
-                                  {i18n.language?.startsWith('ar') ? 'الخدمات المختارة غير مشمولة في خصم الباقة' : 'Selected services are not eligible for the discount'}
+                                  {i18n.language?.startsWith('ar') ? 'الخدمات المختارة غير مشمولة في الخصم' : 'Selected services are not eligible for the discount'}
                                 </p>
                               </div>
                             </div>

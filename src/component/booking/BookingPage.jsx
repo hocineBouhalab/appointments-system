@@ -918,7 +918,7 @@ const BookingPage = () => {
                       <div>
                         <h4 className="font-bold text-slate-700 text-sm">{clientLoyaltyTier.name}</h4>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {i18n.language?.startsWith('ar') ? 'الخدمات المختارة غير مشمولة في خصم الباقة' : 'Selected services are not eligible for the discount'}
+                          {i18n.language?.startsWith('ar') ? 'الخدمات المختارة غير مشمولة في الخصم' : 'Selected services are not eligible for the discount'}
                         </p>
                       </div>
                     </div>
