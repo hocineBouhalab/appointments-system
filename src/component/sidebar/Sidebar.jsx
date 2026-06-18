@@ -46,26 +46,25 @@ const Sidebar = () => {
         fixed z-[1000] transition-all duration-300 lg:transition-[width,transform]`}
       >
         <div className="aside">
-          <div className={`side-head ${sidestatus && "side-hid"}`}>
+          <div className={`side-head relative ${sidestatus ? "lg:justify-center" : ""}`}>
             {sidestatus && (
-              <button onClick={toggle}>
+              <button onClick={toggle} className="hidden lg:flex absolute inset-0 items-center justify-center">
                 <GoChevronRight
-                  className={`icn-side text-xl w-9 h-9 p-2 rounded-xl  `}
+                  className={`icn-side text-xl w-9 h-9 p-2 rounded-xl`}
                 />
               </button>
             )}
-            <div className={` logo ${sidestatus && "hid-link"}`}>
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+            <div className={`logo flex gap-[10px] items-center transition-all duration-300 overflow-hidden ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 shrink-0">
                 <MdOutlineDashboard className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-bold tracking-tight text-white">
+              <h2 className="text-xl font-bold tracking-tight text-white whitespace-nowrap">
                 Nexus <span className="text-blue-500">Tech</span>
               </h2>
             </div>
-            <button onClick={toggle}>
+            <button onClick={toggle} className={`${sidestatus ? "lg:opacity-0 lg:max-w-0 overflow-hidden" : ""}`}>
               <GoChevronLeft
-                className={`icn-side text-xl w-9 h-9 p-2 rounded-xl ${sidestatus && "hid-link"
-                  } `}
+                className={`icn-side text-xl w-9 h-9 p-2 rounded-xl`}
               />
             </button>
           </div>
@@ -73,35 +72,35 @@ const Sidebar = () => {
           <div className="sid-links">
             <div className="sidebar-links-container">
               <div className="link">
-                <Link to="/dashboard" className={`a ${sidestatus && "hiddd"} ${isActive("/dashboard") ? "active" : ""}`}>
+                <Link to="/dashboard" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive("/dashboard") ? "active" : ""}`}>
                   <MdOutlineDashboard className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.dashboard')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.dashboard')}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/appointments" className={`a ${sidestatus && "hiddd"} ${isActive('/appointments') ? "active" : ""}`}>
+                <Link to="/appointments" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/appointments') ? "active" : ""}`}>
                   <CiCalendar className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.appointments')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.appointments')}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/daily-appointments" className={`a ${sidestatus && "hiddd"} ${isActive('/daily-appointments') ? "active" : ""}`}>
+                <Link to="/daily-appointments" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/daily-appointments') ? "active" : ""}`}>
                   <CiCalendar className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{i18n.language === 'ar' ? 'المواعيد اليومية' : 'Daily Schedule'}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{i18n.language === 'ar' ? 'المواعيد اليومية' : 'Daily Schedule'}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/clients" className={`a ${sidestatus && "hiddd"} ${isActive('/clients') ? "active" : ""}`}>
+                <Link to="/clients" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/clients') ? "active" : ""}`}>
                   <GoPeople className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.clients')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.clients')}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/loyalty" className={`a ${sidestatus && "hiddd"} ${isActive('/loyalty') ? "active" : ""}`}>
+                <Link to="/loyalty" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/loyalty') ? "active" : ""}`}>
                   <div className="relative">
                     <span className="absolute -top-1 -end-1 flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
@@ -109,53 +108,53 @@ const Sidebar = () => {
                     </span>
                     <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 24 24" className="icn-link" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path fill="none" d="M0 0h24v24H0V0z"></path><path d="M12 2l-5.5 9h11L12 2zm0 3.84L13.93 9h-3.87L12 5.84zM17.5 13c-2.49 0-4.5 2.01-4.5 4.5s2.01 4.5 4.5 4.5 4.5-2.01 4.5-4.5-2.01-4.5-4.5-4.5zm0 7c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5zM3 21.5h8v-8H3v8zm2-6h4v4H5v-4z"></path></svg>
                   </div>
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.loyalty')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.loyalty')}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/offers" className={`a ${sidestatus && "hiddd"} ${isActive('/offers') ? "active" : ""}`}>
+                <Link to="/offers" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/offers') ? "active" : ""}`}>
                   <IoCashOutline className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.offers') || 'Offers'}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.offers') || 'Offers'}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/giftcards" className={`a ${sidestatus && "hiddd"} ${isActive('/giftcards') ? "active" : ""}`}>
+                <Link to="/giftcards" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/giftcards') ? "active" : ""}`}>
                   <LuGift className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{i18n.language === 'ar' ? 'بطاقات الإهداء' : 'Gift Cards'}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{i18n.language === 'ar' ? 'بطاقات الإهداء' : 'Gift Cards'}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/reports" className={`a ${sidestatus && "hiddd"} ${isActive('/reports') ? "active" : ""}`}>
+                <Link to="/reports" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/reports') ? "active" : ""}`}>
                   <FaRegChartBar className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.reports')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.reports')}</span>
                 </Link>
               </div>
 
               <div className="link">
-                <Link to="/services" className={`a ${sidestatus && "hiddd"} ${isActive('/services') ? "active" : ""}`}>
+                <Link to="/services" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/services') ? "active" : ""}`}>
                   <FaRegFolder className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.services')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.services')}</span>
                 </Link>
               </div>
               <div className="link">
-                <Link to="/packages" className={`a ${sidestatus && "hiddd"} ${isActive('/packages') ? "active" : ""}`}>
+                <Link to="/packages" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/packages') ? "active" : ""}`}>
                   <LuPackage className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.packages', 'Packages')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.packages', 'Packages')}</span>
                 </Link>
               </div>
               <div className="link">
-                <Link to="/workers" className={`a ${sidestatus && "hiddd"} ${isActive('/workers') ? "active" : ""}`}>
+                <Link to="/workers" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/workers') ? "active" : ""}`}>
                   <HiOutlineUsers className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.workers')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.workers')}</span>
                 </Link>
               </div>
               <div className="link">
-                <Link to="/settings" className={`a ${sidestatus && "hiddd"} ${isActive('/settings') ? "active" : ""}`}>
+                <Link to="/settings" className={`a ${sidestatus ? "lg:justify-center lg:px-0" : ""} ${isActive('/settings') ? "active" : ""}`}>
                   <IoSettingsOutline className="icn-link" />
-                  <span className={`${sidestatus && "hid-link"}`}>{t('sidebar.settings')}</span>
+                  <span className={`transition-all duration-300 overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>{t('sidebar.settings')}</span>
                 </Link>
               </div>
             </div>
@@ -163,20 +162,20 @@ const Sidebar = () => {
         </div>
 
         <div className="user">
-          <div className={`user-profile ${sidestatus && "hiddd-user"} `}>
-            <Link to="/settings" className={`cursor-pointer ${sidestatus ? "flex items-center justify-center w-full" : ""}`}>
+          <div className={`user-profile transition-all duration-300 overflow-hidden ${sidestatus ? "lg:justify-center lg:p-0 lg:gap-0 lg:w-[50px] lg:h-[50px] lg:mx-auto" : "w-[90%] h-[80%] px-[15px] gap-[13px]"}`}>
+            <Link to="/settings" className={`cursor-pointer shrink-0 ${sidestatus ? "lg:flex lg:items-center lg:justify-center lg:w-full lg:h-full" : ""}`}>
               {userData[0]?.photoURL ? (
-                <div className={`rounded-xl overflow-hidden shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95 ring-2 ring-blue-500/30 ${sidestatus ? "w-9 h-9" : "w-10 h-10"}`}>
+                <div className={`rounded-xl overflow-hidden shadow-lg shadow-blue-500/30 transition-all ring-2 ring-blue-500/30 shrink-0 ${sidestatus ? "lg:w-9 lg:h-9 w-10 h-10" : "w-10 h-10"}`}>
                   <img src={userData[0].photoURL} alt="Profile" className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <div className={`bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 transition-transform hover:scale-105 active:scale-95 font-bold text-sm ${sidestatus ? "w-9 h-9" : "w-10 h-10"}`}>
+                <div className={`bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 transition-all shrink-0 font-bold text-sm ${sidestatus ? "lg:w-9 lg:h-9 w-10 h-10" : "w-10 h-10"}`}>
                   {userData[0]?.displayName?.charAt(0)?.toUpperCase() || user?.displayName?.charAt(0)?.toUpperCase() || "U"}
                 </div>
               )}
             </Link>
-            <div className={`user-name ${sidestatus && "hid-link"} `}>
-              <h4 className="w-full overflow-hidden">{userData[0]?.displayName ? (userData[0].displayName.charAt(0).toUpperCase() + userData[0].displayName.slice(1)) : (user?.displayName || "User")}</h4>
+            <div className={`user-name transition-all duration-300 flex flex-col justify-center overflow-hidden whitespace-nowrap ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[150px]"}`}>
+              <h4 className="w-full overflow-hidden truncate">{userData[0]?.displayName ? (userData[0].displayName.charAt(0).toUpperCase() + userData[0].displayName.slice(1)) : (user?.displayName || "User")}</h4>
               <h5>{t('sidebar.admin')}</h5>
             </div>
           </div>

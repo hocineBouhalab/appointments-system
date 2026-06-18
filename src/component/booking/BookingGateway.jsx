@@ -57,8 +57,8 @@ const BookingGateway = () => {
       <div className="booking-container shadow-2xl rounded-2xl overflow-hidden min-h-[600px] flex flex-col bg-slate-50">
         {/* Header */}
         <div className="booking-header bg-slate-900 text-white p-6 text-center relative flex-shrink-0">
-          {/* Language Switcher */}
-          <div className="absolute top-4 end-4">
+          {/* Top Actions */}
+          <div className="flex justify-end mb-4">
             <button
               onClick={() => {
                 const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
