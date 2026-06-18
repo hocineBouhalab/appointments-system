@@ -408,48 +408,64 @@ const Modul = () => {
         console.log("2. Found Client ID from DB:", clientId);
         console.log("3. Loyalty Config Enabled:", loyaltyConfig.enabled, "Tiers:", loyaltyConfig.tiers);
         
-        // Fetch ALL appointments for this provider and filter manually
-        const q = query(
-          collection(db, "appoinetments"),
-          where("uid", "==", userUid)
-        );
-        const appSnapshot = await getDocs(q);
-        console.log("4. Total appointments found for provider:", appSnapshot.size);
-        
         const uniqueAppIds = new Set();
-        appSnapshot.forEach(doc => {
-          const data = doc.data();
-          
-          // Debugging log for each appointment that matches the phone or client ID
-          const appClientId = data.clientId;
-          const appNumber = data.number;
-          const appCore = appNumber ? clientsService.getPhoneCore(appNumber) : null;
-          
-          const isClientMatch = clientId && appClientId === clientId;
-          const isPhoneMatch = appCore === targetCore;
-          
-          if (isClientMatch || isPhoneMatch) {
-            console.log(`   -> Found matching appointment! ID: ${doc.id}, Status: ${data.status}, Date: ${data.date}`);
-            
-            // Allow confirmed OR completed
-            if (data.status === "confirmed" || data.status === "completed") {
-              uniqueAppIds.add(doc.id);
-            } else {
-              console.log(`      * Ignored because status is '${data.status}' (only confirmed counts)`);
-            }
-          }
-        });
 
+        // 1. Add appointments from the client's internal history if clientData exists
         if (clientData) {
           (clientData.appointments || []).forEach(app => {
             if (app.status === 'confirmed' || app.status === 'completed') {
               const idToUse = app.id || app.createdAt || Math.random().toString();
               if (!uniqueAppIds.has(idToUse)) {
-                 console.log(`   -> Found additional confirmed appointment in client internal history! Date: ${app.date}`);
+                 console.log(`   -> Found confirmed appointment in client internal history! Date: ${app.date}`);
                  uniqueAppIds.add(idToUse);
               }
             }
           });
+        }
+
+        // 2. Fetch raw appointments directly matching the clientId or phone variations
+        // This avoids fetching ALL appointments for the provider
+        const phoneVariations = targetCore.length >= 9 ? [
+          targetCore,
+          `0${targetCore}`,
+          `966${targetCore}`
+        ] : [value.number];
+
+        const fetchPromises = [];
+
+        if (clientId) {
+          const qClient = query(
+            collection(db, "appoinetments"),
+            where("uid", "==", userUid),
+            where("clientId", "==", clientId)
+          );
+          fetchPromises.push(getDocs(qClient));
+        }
+
+        if (phoneVariations.length > 0) {
+          const qPhone = query(
+            collection(db, "appoinetments"),
+            where("uid", "==", userUid),
+            where("number", "in", phoneVariations)
+          );
+          fetchPromises.push(getDocs(qPhone));
+        }
+
+        try {
+          const snapshots = await Promise.all(fetchPromises);
+          snapshots.forEach(snapshot => {
+            snapshot.forEach(doc => {
+              const data = doc.data();
+              if (data.status === "confirmed" || data.status === "completed") {
+                if (!uniqueAppIds.has(doc.id)) {
+                  console.log(`   -> Found additional matching appointment! ID: ${doc.id}, Date: ${data.date}`);
+                  uniqueAppIds.add(doc.id);
+                }
+              }
+            });
+          });
+        } catch (err) {
+          console.error("Error fetching specific appointments:", err);
         }
 
         const confirmedCount = uniqueAppIds.size;
