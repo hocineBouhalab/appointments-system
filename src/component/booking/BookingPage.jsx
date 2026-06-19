@@ -284,23 +284,39 @@ const BookingPage = () => {
     return new Date(year, month - 1, day);
   };
 
-  const availableSlots = selectedDate && providerInfo?.workingHours && selectedServices.length > 0
-    ? getAvailableSlotsForMultiService(
-      getSafeLocalDate(selectedDate),
-      providerInfo.workingHours,
-      providerInfo.holidays || [],
-      bookedSlots, // Pass ALL booked slots for capacity checking
-      selectedServices,
-      getDayCapacities(),
-      providerInfo.slotInterval || 30,
-      providerInfo.useFixedInterval ?? true,
-      providerInfo.capacity ?? 1,
-      workers,
-      servicesMap,
-      providerInfo.useWorkerFilter ?? false,
-      workerSelections
-    )
-    : [];
+  const availableSlots = useMemo(() => {
+    if (selectedDate && providerInfo?.workingHours && selectedServices.length > 0) {
+      return getAvailableSlotsForMultiService(
+        getSafeLocalDate(selectedDate),
+        providerInfo.workingHours,
+        providerInfo.holidays || [],
+        bookedSlots, // Pass ALL booked slots for capacity checking
+        selectedServices,
+        getDayCapacities(),
+        providerInfo.slotInterval || 30,
+        providerInfo.useFixedInterval ?? true,
+        providerInfo.capacity ?? 1,
+        workers,
+        servicesMap,
+        providerInfo.useWorkerFilter ?? false,
+        workerSelections
+      );
+    }
+    return [];
+  }, [
+    selectedDate,
+    providerInfo?.workingHours,
+    providerInfo?.holidays,
+    providerInfo?.slotInterval,
+    providerInfo?.useFixedInterval,
+    providerInfo?.capacity,
+    providerInfo?.useWorkerFilter,
+    bookedSlots,
+    selectedServices,
+    workers,
+    servicesMap,
+    workerSelections
+  ]);
 
   const handleWorkerSelection = (serviceId, workerId) => {
     if (!workerId) {

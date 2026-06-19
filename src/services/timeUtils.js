@@ -553,6 +553,18 @@ export const getAvailableSlotsForMultiService = (
     });
   });
 
+  // PRE-CALCULATE available specialists per service for performance
+  const availableSpecialistsPerService = {};
+  if (useWorkerFilter && workers && workers.length > 0) {
+    selectedServices.forEach(srv => {
+      availableSpecialistsPerService[srv.id] = workers.filter(w =>
+        w.isActive &&
+        w.specializations?.includes(srv.id) &&
+        w.workingDays?.[dayName]
+      ).length;
+    });
+  }
+
   const canFitSequence = (slotStartTimeStr) => {
     const sequenceStart = new Date(`${baseDateStr}T${padTime(slotStartTimeStr)}:00`);
     const sequenceTimeline = getServiceTimeline(sequenceStart, selectedServices);
@@ -607,12 +619,7 @@ export const getAvailableSlotsForMultiService = (
         let capacity = Number(dayCapacities[srvId] ?? 1);
 
         if (useWorkerFilter && workers && workers.length > 0) {
-          const availableSpecialists = workers.filter(w =>
-            w.isActive &&
-            w.specializations?.includes(srvId) &&
-            w.workingDays?.[dayName]
-          ).length;
-
+          const availableSpecialists = availableSpecialistsPerService[srvId] || 0;
           if (availableSpecialists === 0) return false;
           capacity = Math.min(capacity, availableSpecialists);
         }
