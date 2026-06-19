@@ -668,7 +668,7 @@ const Modul = () => {
             </button>
             
             <div className="flex items-center gap-4 mb-6 mt-4 sm:mt-0">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
                 <Calendar size={28} className="text-white" />
               </div>
               <div>
@@ -689,7 +689,7 @@ const Modul = () => {
               <div className="flex items-center gap-2">
                 {[1, 2, 3, 4].map((i) => (
                   <React.Fragment key={i}>
-                    <div className={`h-1.5 rounded-full transition-all duration-500 ${step >= i ? 'bg-blue-600 w-10 sm:w-12' : 'bg-slate-700 w-3 sm:w-4'}`} />
+                    <div className={`h-1.5 rounded-full transition-all duration-500 ${step >= i ? 'bg-primary w-10 sm:w-12' : 'bg-slate-700 w-3 sm:w-4'}`} />
                     {i < 4 && <div className="w-1 h-1 rounded-full bg-slate-700" />}
                   </React.Fragment>
                 ))}
@@ -739,7 +739,7 @@ const Modul = () => {
                 <div className="space-y-6 animate-in slide-in-from-right-8 duration-300">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-black text-slate-800">{t('services.selectService')}</h3>
-                    <span className="text-[10px] sm:text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
+                    <span className="text-[10px] sm:text-xs font-bold text-primary bg-primary/10 px-3 py-1 rounded-full">
                       {t('services.selectedCount', { count: selectedServices.length })}
                     </span>
                   </div>
@@ -748,9 +748,9 @@ const Modul = () => {
                       const isSelected = selectedServices.some(s => s.id === srv.id);
                       const selectedIndex = selectedServices.findIndex(s => s.id === srv.id);
                       return (
-                        <button key={srv.id} onClick={() => toggleService(srv)} className={`group relative flex items-center justify-between p-4 sm:p-5 rounded-3xl border-2 transition-all duration-300 ${isSelected ? "bg-blue-600 border-blue-600 text-white shadow-xl shadow-blue-200 -translate-y-1" : "bg-white border-slate-100 text-slate-600 hover:border-blue-200"}`}>
+                        <button key={srv.id} onClick={() => toggleService(srv)} className={`group relative flex items-center justify-between p-4 sm:p-5 rounded-3xl border-2 transition-all duration-300 ${isSelected ? "bg-primary border-primary text-white shadow-xl shadow-primary/30 -translate-y-1" : "bg-white border-slate-100 text-slate-600 hover:border-primary-light/40"}`}>
                           <div className="flex items-center gap-3 sm:gap-4">
-                            <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center transition-colors font-bold ${isSelected ? "bg-white/20" : "bg-slate-50 group-hover:bg-blue-50"}`}>
+                            <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center transition-colors font-bold ${isSelected ? "bg-white/20" : "bg-slate-50 group-hover:bg-primary/10"}`}>
                               {isSelected ? (
                                 selectedServices.length > 1 ? (selectedIndex + 1) : <Check size={20} />
                               ) : <Plus size={20} />}
@@ -759,12 +759,12 @@ const Modul = () => {
                               <p className={`font-black text-xs sm:text-sm ${isSelected ? "text-white" : "text-slate-900"}`}>
                                 {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
                               </p>
-                              <p className={`text-[10px] sm:text-[11px] font-bold ${isSelected ? "text-blue-100" : "text-slate-400"}`}>
+                              <p className={`text-[10px] sm:text-[11px] font-bold ${isSelected ? "text-primary-light" : "text-slate-400"}`}>
                                 {srv.duration} {t('common.minutes')}
                               </p>
                             </div>
                           </div>
-                          <div className={`text-xs sm:text-sm font-black ${isSelected ? "text-white" : "text-blue-600"}`}>
+                          <div className={`text-xs sm:text-sm font-black ${isSelected ? "text-white" : "text-primary"}`}>
                             {formatMoney(srv.price, userData?.currency, i18n.language)}
                           </div>
                         </button>
@@ -779,16 +779,16 @@ const Modul = () => {
                 <div className="space-y-8 animate-in slide-in-from-right-8 duration-300">
                   <div className="space-y-4">
                     <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                      <Calendar className="text-blue-600" size={20} />
+                      <Calendar className="text-primary" size={20} />
                       {t('modal.date')}
                     </h3>
                     <div className="relative group">
-                        <input type="date" min={new Date().toISOString().split('T')[0]} className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-blue-500 outline-none transition-all appearance-none" onChange={(e) => setvalue({ ...value, date: e.target.value })} value={value.date} />
-                        <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={20} />
+                        <input type="date" min={new Date().toISOString().split('T')[0]} className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-primary outline-none transition-all appearance-none" onChange={(e) => setvalue({ ...value, date: e.target.value })} value={value.date} />
+                        <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={20} />
                       </div>
                     {value.date && (
-                      <div className="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 flex items-center justify-between">
-                        <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">{t('common.hijriDate')}</span>
+                      <div className="bg-primary/5 p-4 rounded-2xl border border-primary/15 flex items-center justify-between">
+                        <span className="text-[10px] font-black text-primary uppercase tracking-widest">{t('common.hijriDate')}</span>
                         <span className="text-xs font-black text-slate-700">{getHijriDate(value.date)}</span>
                       </div>
                     )}
@@ -797,12 +797,12 @@ const Modul = () => {
                   {value.date && (
                     <div className="space-y-4">
                       <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <Clock className="text-blue-600" size={20} />
+                        <Clock className="text-primary" size={20} />
                         {t('modal.time')}
                       </h3>
                       {isFetchingSlots ? (
                         <div className="flex flex-col items-center py-12 gap-3">
-                          <div className="w-10 h-10 border-4 border-blue-600/20 border-t-blue-600 rounded-full animate-spin" />
+                          <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
                           <p className="text-xs font-bold text-slate-400">{t('common.loading')}</p>
                         </div>
                       ) : availableSlots.length === 0 ? (
@@ -813,7 +813,7 @@ const Modul = () => {
                       ) : (
                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                           {availableSlots.map((slot) => (
-                            <button key={slot} onClick={() => setvalue({ ...value, time: slot })} className={`h-10 sm:h-12 rounded-xl font-black text-xs transition-all ${value.time === slot ? "bg-blue-600 text-white shadow-lg shadow-blue-200" : "bg-white border-2 border-slate-100 text-slate-600 hover:border-blue-200"}`}>
+                            <button key={slot} onClick={() => setvalue({ ...value, time: slot })} className={`h-10 sm:h-12 rounded-xl font-black text-xs transition-all ${value.time === slot ? "bg-primary text-white shadow-lg shadow-primary/30" : "bg-white border-2 border-slate-100 text-slate-600 hover:border-primary-light/40"}`}>
                               {userData?.use12HourFormat ? formatTimeTo12Hour(slot, i18n.language) : slot}
                             </button>
                           ))}
@@ -834,18 +834,18 @@ const Modul = () => {
                     return (
                       <div key={srv.id} className="p-4 sm:p-6 bg-white rounded-3xl border-2 border-slate-100 space-y-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-1.5 h-6 bg-blue-600 rounded-full" />
+                          <div className="w-1.5 h-6 bg-primary rounded-full" />
                           <p className="font-black text-sm sm:text-base text-slate-900">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</p>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           {!userData?.useWorkerFilter && (
-                          <button onClick={() => handleWorkerSelection(srv.id, null)} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${!selectedId ? "bg-blue-50 border-blue-600 text-blue-600" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
+                          <button onClick={() => handleWorkerSelection(srv.id, null)} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${!selectedId ? "bg-primary/10 border-primary text-primary" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
                             <User size={18} />
                             <span className="text-[10px] font-black">{t('workers.anyAvailable')}</span>
                           </button>
                           )}
                           {available.map(w => (
-                            <button key={w.id} onClick={() => handleWorkerSelection(srv.id, w.id)} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${selectedId === w.id ? "bg-blue-50 border-blue-600 text-blue-600" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
+                            <button key={w.id} onClick={() => handleWorkerSelection(srv.id, w.id)} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${selectedId === w.id ? "bg-primary/10 border-primary text-primary" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
                               <User size={18} />
                               <span className="text-[10px] font-black text-center">{i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}</span>
                             </button>
@@ -867,7 +867,7 @@ const Modul = () => {
                         <input
                           type="tel"
                           placeholder={t('modal.phonePlaceholder')}
-                          className={`w-full h-14 sm:h-16 border-2 rounded-2xl px-12 font-black text-slate-900 outline-none transition-all ${isEditMode ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed" : "bg-white border-slate-100 focus:border-blue-500"}`}
+                          className={`w-full h-14 sm:h-16 border-2 rounded-2xl px-12 font-black text-slate-900 outline-none transition-all ${isEditMode ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed" : "bg-white border-slate-100 focus:border-primary"}`}
                           value={value.number}
                           disabled={isEditMode}
                           onChange={(e) => {
@@ -878,22 +878,22 @@ const Modul = () => {
                             setCheckedClientId(null);
                           }}
                         />
-                        <Phone className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isEditMode ? "text-slate-300" : "text-slate-400 group-focus-within:text-blue-600"}`} size={20} />
+                        <Phone className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isEditMode ? "text-slate-300" : "text-slate-400 group-focus-within:text-primary"}`} size={20} />
                       </div>
                       <div className="relative group">
                         <input
                           type="text"
                           placeholder={t('modal.fullNamePlaceholder')}
-                          className={`w-full h-14 sm:h-16 border-2 rounded-2xl px-12 font-black text-slate-900 outline-none transition-all ${isEditMode ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed" : "bg-white border-slate-100 focus:border-blue-500"}`}
+                          className={`w-full h-14 sm:h-16 border-2 rounded-2xl px-12 font-black text-slate-900 outline-none transition-all ${isEditMode ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed" : "bg-white border-slate-100 focus:border-primary"}`}
                           value={value.name}
                           disabled={isEditMode}
                           onChange={(e) => setvalue({ ...value, name: e.target.value })}
                         />
-                        <User className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isEditMode ? "text-slate-300" : "text-slate-400 group-focus-within:text-blue-600"}`} size={20} />
+                        <User className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isEditMode ? "text-slate-300" : "text-slate-400 group-focus-within:text-primary"}`} size={20} />
                       </div>
                       <div className="relative group">
-                        <input type="email" placeholder={t('modal.emailPlaceholder')} className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-blue-500 outline-none transition-all" value={value.email} onChange={(e) => setvalue({ ...value, email: e.target.value })} />
-                        <Info className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={20} />
+                        <input type="email" placeholder={t('modal.emailPlaceholder')} className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-primary outline-none transition-all" value={value.email} onChange={(e) => setvalue({ ...value, email: e.target.value })} />
+                        <Info className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={20} />
                       </div>
 
                       {/* Loyalty Display */}
@@ -934,17 +934,17 @@ const Modul = () => {
                       {/* Summary */}
                       <div className="space-y-3 pt-2">
                         <div className="flex items-center gap-2 px-2">
-                          <div className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-primary" />
                           <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('services.servicesSelected')}</h3>
                         </div>
                         <div className="space-y-2">
                           {selectedServices.map((srv) => (
                             <div key={srv.id} className="flex items-center justify-between p-3 bg-slate-50/50 rounded-xl border border-slate-100">
                               <div className="flex items-center gap-3">
-                                <div className="w-2 h-2 rounded-full bg-blue-400" />
+                                <div className="w-2 h-2 rounded-full bg-primary-light" />
                                 <span className="text-xs font-bold text-slate-700">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</span>
                               </div>
-                              <div className="flex items-center gap-1 font-black text-blue-600">
+                              <div className="flex items-center gap-1 font-black text-primary">
                                 <span className="text-[9px]">{userData?.currency || "SAR"}</span>
                                 <span className="text-xs">{srv.price}</span>
                               </div>
@@ -965,7 +965,7 @@ const Modul = () => {
                             <div className="h-px bg-white/10 my-2" />
                             <div className="flex justify-between items-center">
                               <span className="text-xs font-black uppercase tracking-wider">{t('modal.totalAmount')}</span>
-                              <span className="text-lg font-black text-blue-400">
+                              <span className="text-lg font-black text-primary-light">
                                 {currentFinalPrice} {userData?.currency || "SAR"}
                               </span>
                             </div>
@@ -992,7 +992,7 @@ const Modul = () => {
                 {isCheckingPhone ? <div className="w-5 h-5 sm:w-6 sm:h-6 border-4 border-white/30 border-t-white rounded-full animate-spin" /> : <>{t('modal.checkClientLoyalty')}<Search size={18} strokeWidth={3} /></>}
               </button>
             ) : (
-              <button onClick={step === 4 ? submit : handleNextStep} disabled={isLoading || (step === 1 && selectedServices.length === 0) || (step === 2 && (!value.date || !value.time)) || (step === 4 && (!value.name || !value.number))} className="flex-1 h-12 sm:h-14 bg-blue-600 text-white rounded-2xl font-black text-sm sm:text-base shadow-lg shadow-blue-100 hover:bg-blue-700 hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50 disabled:translate-y-0 transition-all flex items-center justify-center gap-2">
+              <button onClick={step === 4 ? submit : handleNextStep} disabled={isLoading || (step === 1 && selectedServices.length === 0) || (step === 2 && (!value.date || !value.time)) || (step === 4 && (!value.name || !value.number))} className="flex-1 h-12 sm:h-14 bg-primary text-white rounded-2xl font-black text-sm sm:text-base shadow-lg shadow-primary/20 hover:bg-primary-dark hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50 disabled:translate-y-0 transition-all flex items-center justify-center gap-2">
                 {isLoading ? <div className="w-5 h-5 sm:w-6 sm:h-6 border-4 border-white/30 border-t-white rounded-full animate-spin" /> : <>{step === 4 ? (isEditMode ? t("modal.saveChanges", "حفظ التعديلات") : t('modal.confirmBooking')) : t('common.next')}{step === 4 ? <Check size={18} strokeWidth={3} /> : <ChevronRight size={18} strokeWidth={3} />}</>}
               </button>
             )}
@@ -1010,7 +1010,7 @@ const Modul = () => {
           <div className="max-h-[40vh] sm:max-h-[50vh] overflow-y-auto custom-scrollbar mb-8 sm:mb-10 text-center">
             <p className="text-slate-600 font-bold text-base sm:text-lg leading-relaxed px-2 sm:px-4">{activeServiceNote}</p>
           </div>
-          <button onClick={() => setShowNoteOverlay(false)} className="w-full h-14 sm:h-16 bg-blue-600 text-white rounded-2xl sm:rounded-[1.5rem] font-black text-lg sm:text-xl hover:bg-blue-700 transition-all active:scale-[0.98] shadow-xl shadow-blue-500/20">
+          <button onClick={() => setShowNoteOverlay(false)} className="w-full h-14 sm:h-16 bg-primary text-white rounded-2xl sm:rounded-[1.5rem] font-black text-lg sm:text-xl hover:bg-primary-dark transition-all active:scale-[0.98] shadow-xl shadow-primary/20">
             {t('modal.understood', 'فهمت')}
           </button>
         </div>

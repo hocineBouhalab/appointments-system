@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Edit3, Trash2, Package, GripVertical } from "lucide-react";
 import { IoCheckmarkCircleOutline, IoCloseOutline, IoTimeOutline } from "react-icons/io5";
 import usePackageStore from "../../store/packageStore";
@@ -144,7 +144,7 @@ const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, cur
           </span>
           <button
             onClick={() => activePackage(pkg.id, pkg.isActive)}
-            className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${pkg.isActive ? "bg-gradient-to-r from-indigo-500 to-purple-600" : "bg-gray-200"
+            className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${pkg.isActive ? "bg-gradient-primary" : "bg-gray-200"
               }`}
           >
             <span

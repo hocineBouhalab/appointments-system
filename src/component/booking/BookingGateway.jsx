@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import BookingPage from "./BookingPage";
 import GiftCardGateway from "./GiftCardGateway";
@@ -92,9 +92,9 @@ const BookingGateway = () => {
           <div className="w-full max-w-md space-y-4">
             <button
               onClick={() => setMode("regular")}
-              className="w-full group relative overflow-hidden bg-white border-2 border-blue-100 p-6 rounded-2xl hover:border-blue-600 hover:shadow-xl hover:shadow-blue-600/10 transition-all duration-300 text-start flex items-center gap-5 cursor-pointer"
+              className="w-full group relative overflow-hidden bg-white border border-blue-100 p-6 rounded-2xl hover:border-blue-300 hover:shadow-xl hover:shadow-blue-100/80 transition-all duration-300 text-start flex items-center gap-5 cursor-pointer"
             >
-              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-all duration-300">
                 <LuCalendarCheck size={28} />
               </div>
               <div>
@@ -110,9 +110,9 @@ const BookingGateway = () => {
             {packages && packages.length > 0 && (
             <button
               onClick={() => setMode("packages")}
-              className="w-full group relative overflow-hidden bg-white border-2 border-emerald-100 p-6 rounded-2xl hover:border-emerald-500 hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-300 text-start flex items-center gap-5 cursor-pointer"
+              className="w-full group relative overflow-hidden bg-white border border-emerald-100 p-6 rounded-2xl hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-100/80 transition-all duration-300 text-start flex items-center gap-5 cursor-pointer"
             >
-              <div className="w-14 h-14 bg-emerald-50 text-emerald-500 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-emerald-500 group-hover:text-white transition-colors duration-300">
+              <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300">
                 <LuPackage size={28} />
               </div>
               <div>
@@ -128,9 +128,9 @@ const BookingGateway = () => {
 
             <button
               onClick={() => setMode("giftCards")}
-              className="w-full group relative overflow-hidden bg-white border-2 border-amber-100 p-6 rounded-2xl hover:border-amber-500 hover:shadow-xl hover:shadow-amber-500/10 transition-all duration-300 text-start flex items-center gap-5 cursor-pointer"
+              className="w-full group relative overflow-hidden bg-white border border-amber-100 p-6 rounded-2xl hover:border-amber-300 hover:shadow-xl hover:shadow-amber-100/80 transition-all duration-300 text-start flex items-center gap-5 cursor-pointer"
             >
-              <div className="w-14 h-14 bg-amber-50 text-amber-500 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors duration-300">
+              <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-all duration-300">
                 <LuGift size={28} />
               </div>
               <div>

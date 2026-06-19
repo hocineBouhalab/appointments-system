@@ -55,11 +55,11 @@ const Sidebar = () => {
               </button>
             )}
             <div className={`logo flex gap-[10px] items-center transition-all duration-300 overflow-hidden ${sidestatus ? "lg:opacity-0 lg:max-w-0" : "opacity-100 max-w-[200px]"}`}>
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 shrink-0">
+              <div className="w-10 h-10 bg-gradient-primary rounded-xl flex items-center justify-center text-white shadow-glow shrink-0">
                 <MdOutlineDashboard className="w-6 h-6" />
               </div>
               <h2 className="text-xl font-bold tracking-tight text-white whitespace-nowrap">
-                Nexus <span className="text-blue-500">Tech</span>
+                Nexus <span className="text-primary-light">Tech</span>
               </h2>
             </div>
             <button onClick={toggle} className={`${sidestatus ? "lg:opacity-0 lg:max-w-0 overflow-hidden" : ""}`}>
@@ -104,7 +104,7 @@ const Sidebar = () => {
                   <div className="relative">
                     <span className="absolute -top-1 -end-1 flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-warning"></span>
                     </span>
                     <svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 24 24" className="icn-link" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path fill="none" d="M0 0h24v24H0V0z"></path><path d="M12 2l-5.5 9h11L12 2zm0 3.84L13.93 9h-3.87L12 5.84zM17.5 13c-2.49 0-4.5 2.01-4.5 4.5s2.01 4.5 4.5 4.5 4.5-2.01 4.5-4.5-2.01-4.5-4.5-4.5zm0 7c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5zM3 21.5h8v-8H3v8zm2-6h4v4H5v-4z"></path></svg>
                   </div>
@@ -165,11 +165,11 @@ const Sidebar = () => {
           <div className={`user-profile transition-all duration-300 overflow-hidden ${sidestatus ? "lg:justify-center lg:p-0 lg:gap-0 lg:w-[50px] lg:h-[50px] lg:mx-auto" : "w-[90%] h-[80%] px-[15px] gap-[13px]"}`}>
             <Link to="/settings" className={`cursor-pointer shrink-0 ${sidestatus ? "lg:flex lg:items-center lg:justify-center lg:w-full lg:h-full" : ""}`}>
               {userData[0]?.photoURL ? (
-                <div className={`rounded-xl overflow-hidden shadow-lg shadow-blue-500/30 transition-all ring-2 ring-blue-500/30 shrink-0 ${sidestatus ? "lg:w-9 lg:h-9 w-10 h-10" : "w-10 h-10"}`}>
+                <div className={`rounded-xl overflow-hidden shadow-glow transition-all ring-2 ring-primary/30 shrink-0 ${sidestatus ? "lg:w-9 lg:h-9 w-10 h-10" : "w-10 h-10"}`}>
                   <img src={userData[0].photoURL} alt="Profile" className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <div className={`bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/30 transition-all shrink-0 font-bold text-sm ${sidestatus ? "lg:w-9 lg:h-9 w-10 h-10" : "w-10 h-10"}`}>
+                <div className={`bg-gradient-primary rounded-xl flex items-center justify-center text-white shadow-glow transition-all shrink-0 font-bold text-sm ${sidestatus ? "lg:w-9 lg:h-9 w-10 h-10" : "w-10 h-10"}`}>
                   {userData[0]?.displayName?.charAt(0)?.toUpperCase() || user?.displayName?.charAt(0)?.toUpperCase() || "U"}
                 </div>
               )}

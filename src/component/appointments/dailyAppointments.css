@@ -37,3 +37,17 @@
     transform: translateY(0);
   }
 }
+
+@media (max-width: 640px) {
+  .timeline-item {
+    align-items: flex-start;
+  }
+
+  .appointment-card {
+    overflow: hidden;
+  }
+
+  .appointment-card button {
+    min-height: 36px;
+  }
+}

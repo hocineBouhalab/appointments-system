@@ -50,7 +50,7 @@ export default function ClientFilterBar() {
   }, [query, selected, loyaltyOnly, clients, applyClientFilters]);
 
   return (
-    <div className="flex w-full flex-row items-center gap-2 md:gap-4">
+    <div className="flex w-full flex-col gap-3 md:flex-row md:items-center md:gap-4">
       <div className="relative flex-1 min-w-[10px]">
         <Search
           size={18}
@@ -75,26 +75,28 @@ export default function ClientFilterBar() {
         )}
       </div>
 
-      <div className="relative w-32 md:w-36 lg:w-40 shrink-0">
-        <ProSelect
-          options={options}
-          value={selected}
-          onChange={setSelected}
-          placeholder={t('clients.sortBy')}
-        />
-      </div>
+      <div className="flex w-full gap-2 md:w-auto md:shrink-0">
+        <div className="relative flex-1 md:w-36 lg:w-40 md:flex-none">
+          <ProSelect
+            options={options}
+            value={selected}
+            onChange={setSelected}
+            placeholder={t('clients.sortBy')}
+          />
+        </div>
 
-      <button
-        type="button"
-        onClick={() => setLoyaltyOnly((prev) => !prev)}
-        className={`h-11 shrink-0 rounded-xl border px-4 text-sm font-bold transition-all ${
-          loyaltyOnly
-            ? "border-amber-300 bg-amber-50 text-amber-700 shadow-sm"
-            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
-        }`}
-      >
-        {t('clients.sortOptions.vip', 'Loyalty')}
-      </button>
+        <button
+          type="button"
+          onClick={() => setLoyaltyOnly((prev) => !prev)}
+          className={`h-11 shrink-0 rounded-xl border px-4 text-sm font-bold transition-all ${
+            loyaltyOnly
+              ? "border-amber-300 bg-amber-50 text-amber-700 shadow-sm"
+              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+          }`}
+        >
+          {t('clients.sortOptions.vip', 'Loyalty')}
+        </button>
+      </div>
     </div>
   );
 }

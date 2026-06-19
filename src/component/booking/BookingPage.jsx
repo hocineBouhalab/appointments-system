@@ -23,10 +23,11 @@ import {
 const BookingPage = () => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, services, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
+  const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
   // ✅ State variables
   const [step, setStep] = useState(1);
+  const [isNavigating, setIsNavigating] = useState(false); // Prevents double-clicks
   const [selectedServices, setSelectedServices] = useState([]);
   const [workerSelections, setWorkerSelections] = useState({}); // { serviceId: workerId | null }
   const [selectedDate, setSelectedDate] = useState("");
@@ -207,12 +208,15 @@ const BookingPage = () => {
   const hasWorkers = workers && workers.length > 0;
 
   const handleNextStep = () => {
+    if (isNavigating) return;
     if (step === 1 && selectedServices.length === 0) return;
     if (step === 2 && (!selectedDate || !selectedTime)) return;
-    if (step === 3 && hasWorkers) {
-      // Allow proceeding even if no specific workers are available, as "Any Available" is an option
-    }
-    setStep(step + 1);
+    
+    setIsNavigating(true);
+    setTimeout(() => {
+      setStep(step + 1);
+      setIsNavigating(false);
+    }, 100); // Small delay to prevent rapid clicking
   };
 
   const getWorkersForService = (serviceId) => {
@@ -337,7 +341,12 @@ const BookingPage = () => {
   const hasAvailableWorkersForAllServices = true; // Always allow proceeding to Step 4 if Step 3 is reached
 
   const handleBackStep = () => {
-    setStep(step - 1);
+    if (isNavigating) return;
+    setIsNavigating(true);
+    setTimeout(() => {
+      setStep(step - 1);
+      setIsNavigating(false);
+    }, 100);
   };
 
   const handleVerifyPhone = async (e) => {
@@ -744,6 +753,7 @@ const BookingPage = () => {
                   onChange={(e) => {
                     setSelectedDate(e.target.value);
                     setSelectedTime("");
+                    setWorkerSelections({}); // Also clear worker selections when date changes!
                   }}
                   min={(() => {
                     const now = new Date();
@@ -755,7 +765,7 @@ const BookingPage = () => {
               {selectedDate && (
                 <div className="mb-6 animate-fade-in">
                   <h3 className="text-md font-bold text-slate-700 mb-3">{t('modal.availableSlots', 'Available Slots')}</h3>
-                  {isLoading ? (
+                  {isLoadingSlots ? (
                     <div className="flex justify-center p-4"><div className="spinner-small border-blue-600"></div></div>
                   ) : availableSlots.length > 0 ? (
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -958,9 +968,9 @@ const BookingPage = () => {
                         const hasDiscount = finalPrice < originalPrice;
                         
                         return (
-                          <div key={idx} className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold text-slate-700 flex justify-between items-center">
-                            <span>{i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}</span>
-                            <div className="flex items-center gap-2">
+                          <div key={idx} className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold text-slate-700 flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center">
+                            <span className="min-w-0 break-words">{i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}</span>
+                            <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                               {hasDiscount && (
                                 <span className="text-xs text-slate-400 line-through">
                                   {formatPrice(originalPrice)}
@@ -975,21 +985,25 @@ const BookingPage = () => {
                       })}
                     </div>
                   </div>
-                  <p className="text-sm text-slate-500 flex justify-between pt-3 border-t border-slate-200 items-center">
-                    <span className="font-bold">{t('loyalty.finalPrice', 'Final Price')}:</span>
-                    <span className="font-black text-lg text-blue-600 flex items-center gap-1.5">
-                      <span className="text-[10px] px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase mt-1">{providerInfo?.currency}</span>
-                      {formatPrice(selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0))}
-                    </span>
-                  </p>
+                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+                    <span className="font-bold text-sm text-slate-500">{t('loyalty.finalPrice', 'Final Price')}:</span>
+                    <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
+                      <span className="font-black text-lg sm:text-xl text-blue-600 leading-none">
+                        {Number(selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0) || 0).toLocaleString('en-US')}
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-100 px-2 py-1 text-[11px] font-bold text-blue-700 leading-none">
+                        {providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex flex-col-reverse sm:flex-row gap-3">
                   <button
                     type="button"
                     onClick={handleBackStep}
                     disabled={isLoading}
-                    className="w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors disabled:opacity-50"
+                    className="w-full sm:w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors disabled:opacity-50"
                   >
                     {t('common.back', 'Back')}
                   </button>
@@ -999,7 +1013,7 @@ const BookingPage = () => {
                       type="button"
                       onClick={handleVerifyPhone}
                       disabled={isCheckingLoyalty || !clientPhone || clientPhone.replace(/\D/g, '').length < 8}
-                      className="w-2/3 bg-amber-500 text-white rounded-xl font-black text-[15px] hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      className="w-full sm:w-2/3 min-h-12 px-4 py-3 bg-amber-500 text-white rounded-xl font-black text-sm sm:text-[15px] text-center leading-tight hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     >
                       {isCheckingLoyalty ? (
                         <div className="spinner-small border-white"></div>
@@ -1014,7 +1028,7 @@ const BookingPage = () => {
                     <button
                       type="submit"
                       disabled={isLoading || !clientName || !clientPhone}
-                      className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold flex justify-center items-center gap-2 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-200"
+                      className="w-full sm:w-2/3 min-h-12 px-4 py-3 bg-blue-600 text-white rounded-xl font-bold text-sm sm:text-base text-center leading-tight flex justify-center items-center gap-2 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-200"
                     >
                       {isLoading ? <div className="spinner-small"></div> : t('common.submit', 'Confirm Booking')}
                     </button>

@@ -173,7 +173,7 @@ const PackageModal = () => {
           <div className="package-form-group mt-2">
             <label className="flex items-center justify-between">
               <span>{t('packages.selectServices', 'Select Services')} <span className="text-red-500">*</span></span>
-              <span className="text-xs text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full font-bold">
+              <span className="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full font-bold">
                 {selectedServices.length} {t('packages.selectServices', 'selected')}
               </span>
             </label>
@@ -185,7 +185,7 @@ const PackageModal = () => {
                 placeholder={t('services.searchServices', 'Search...')}
                 value={searchService}
                 onChange={(e) => setSearchService(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:border-blue-400"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm outline-none focus:border-primary-light"
               />
             </div>
 
@@ -201,7 +201,7 @@ const PackageModal = () => {
                       className="service-selector-item"
                       onClick={() => toggleServiceSelection(srv)}
                     >
-                      <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 border ${isSelected ? 'bg-blue-500 border-blue-500 text-white' : 'border-slate-300'}`}>
+                      <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 border ${isSelected ? 'bg-primary border-primary text-white' : 'border-slate-300'}`}>
                         {isSelected && <IoCheckmark size={14} />}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -230,13 +230,13 @@ const PackageModal = () => {
             
             <div className="flex items-center justify-between border-t border-slate-200 pt-4">
               <div className="flex-1 me-4">
-                 <label className="text-sm font-bold text-blue-600 block mb-1">{t('packages.packagePrice', 'Package Price')} <span className="text-red-500">*</span></label>
+                 <label className="text-sm font-bold text-primary block mb-1">{t('packages.packagePrice', 'Package Price')} <span className="text-red-500">*</span></label>
                  <div className="relative">
                    <input
                      type="number"
                      min="0"
                      step="0.01"
-                     className="w-full bg-white border-2 border-blue-100 focus:border-blue-500 rounded-lg py-2 px-3 outline-none text-lg font-bold text-blue-700"
+                     className="w-full bg-white border-2 border-primary/20 focus:border-primary rounded-lg py-2 px-3 outline-none text-lg font-bold text-primary-dark"
                      value={packagePrice}
                      onChange={(e) => setPackagePrice(e.target.value)}
                      required
@@ -264,7 +264,7 @@ const PackageModal = () => {
           <button
             onClick={handleSave}
             disabled={isSubmitting}
-            className="px-8 py-2.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-blue-500/20"
+            className="px-8 py-2.5 rounded-xl font-bold text-white bg-primary hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-primary/20"
           >
             {isSubmitting ? (
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>

@@ -201,18 +201,18 @@ const DailyAppointments = () => {
                         ? 'bg-amber-50/30 border-amber-100 hover:border-amber-200'
                         : 'bg-rose-50/30 border-rose-100 hover:border-rose-200'}`}
                   >
-                    <div className="flex justify-between items-start mb-2 sm:mb-3">
-                      <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-2 sm:mb-3">
+                      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                         <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-bold shrink-0
                           ${isConfirmed ? 'bg-emerald-100 text-emerald-700' : isPending ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}`}
                         >
                           <MdOutlinePersonOutline className="text-lg sm:text-xl" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <h4 className="font-bold text-slate-800 text-sm sm:text-base flex items-center">
+                            <h4 className="font-bold text-slate-800 text-sm sm:text-base flex items-center min-w-0">
                               {app.isGiftCard && <span className="me-2 inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-amber-100 text-amber-600 text-[10px]" title={i18n.language?.startsWith('ar') ? 'بطاقة إهداء' : 'Gift Card'}>🎁</span>}
-                              {app.name}
+                              <span className="truncate">{app.name}</span>
                             </h4>
                             {app.customerNote && (
                               <button 
@@ -231,35 +231,35 @@ const DailyAppointments = () => {
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-2">
                         {app.number && (
                           <button 
                             onClick={() => handleWhatsApp(app)}
-                            className="p-2 bg-green-50 text-green-600 rounded-xl hover:bg-green-100 transition-all shadow-sm border border-green-100"
+                            className="p-2 bg-green-50 text-green-600 rounded-xl hover:bg-green-100 transition-all shadow-sm border border-green-100 shrink-0"
                             title={t('common.whatsappReminder')}
                           >
                             <FaWhatsapp size={18} />
                           </button>
                         )}
-                        <div className="flex items-center gap-1.5 ml-2 border-l border-black/5 pl-2">
+                        <div className="flex flex-1 sm:flex-none flex-wrap items-center justify-end gap-2 sm:gap-1.5 sm:ms-2 sm:border-s sm:border-black/5 sm:ps-2 min-w-0">
                           {isPending && (
                             <>
                               <button
                                 onClick={() => openEditModal(app)}
-                                className="px-3 py-1.5 bg-blue-100 text-blue-700 text-[10px] font-black rounded-lg hover:bg-blue-200 transition-all flex items-center gap-1"
+                                className="flex-1 sm:flex-none min-w-[88px] px-3 py-2 bg-blue-100 text-blue-700 text-[10px] font-black rounded-lg hover:bg-blue-200 transition-all flex items-center justify-center gap-1"
                               >
                                 <MdOutlineEdit size={12} />
                                 {t('common.edit', 'تعديل')}
                               </button>
                               <button 
                                 onClick={() => handleStatusUpdate(app, 'confirm')}
-                                className="px-3 py-1.5 bg-emerald-100 text-emerald-700 text-[10px] font-black rounded-lg hover:bg-emerald-200 transition-all"
+                                className="flex-1 sm:flex-none min-w-[88px] px-3 py-2 bg-emerald-100 text-emerald-700 text-[10px] font-black rounded-lg hover:bg-emerald-200 transition-all"
                               >
                                 {t('common.confirm') || 'Confirm'}
                               </button>
                               <button 
                                 onClick={() => handleStatusUpdate(app, 'cancel')}
-                                className="px-3 py-1.5 bg-rose-100 text-rose-700 text-[10px] font-black rounded-lg hover:bg-rose-200 transition-all"
+                                className="flex-1 sm:flex-none min-w-[88px] px-3 py-2 bg-rose-100 text-rose-700 text-[10px] font-black rounded-lg hover:bg-rose-200 transition-all"
                               >
                                 {t('common.cancel') || 'Cancel'}
                               </button>
@@ -293,10 +293,10 @@ const DailyAppointments = () => {
                       </div>
 
                       {/* معلومات الخدمة */}
-                      <div className="flex flex-col gap-1.5 sm:gap-2 sm:items-end">
+                      <div className="flex flex-col gap-1.5 sm:gap-2 items-start sm:items-end min-w-0">
                         <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700">
                           <FaTag className="text-blue-500 shrink-0" size={11} />
-                          <div className="flex flex-wrap gap-1 mt-1">
+                          <div className="flex flex-wrap gap-1 mt-1 min-w-0">
                             {app.services && app.services.length > 0 ? (
                               app.services.map((s, i) => (
                                 <span key={i} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap">

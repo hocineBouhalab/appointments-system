@@ -8,7 +8,8 @@ const usePublicBookingStore = create((set) => ({
   workers: [],
   packages: [],
   bookedSlots: [],
-  isLoading: false,
+  isLoading: false, // For initial page load
+  isLoadingSlots: false, // For loading booked slots when date changes
   error: null,
   isSuccess: false,
   clientLoyaltyVisits: 0,
@@ -196,14 +197,14 @@ const usePublicBookingStore = create((set) => ({
   },
 
   fetchBookedSlotsForDate: async (uid, date) => {
-    set({ isLoading: true });
+    set({ isLoadingSlots: true });
     try {
       const bookedSlots = await publicBookingService.fetchBookedSlots(uid, date);
-      set({ bookedSlots, isLoading: false });
+      set({ bookedSlots, isLoadingSlots: false });
       return bookedSlots;
     } catch (err) {
       console.error(err);
-      set({ bookedSlots: [], isLoading: false });
+      set({ bookedSlots: [], isLoadingSlots: false });
       return [];
     }
   },

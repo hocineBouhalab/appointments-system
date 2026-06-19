@@ -147,9 +147,9 @@
 
   .Search-Form {
     padding: 12px;
-    flex-direction: row;
+    flex-direction: column;
     gap: 10px;
-    align-items: center;
+    align-items: stretch;
   }
 
   .clients-form {

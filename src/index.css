@@ -1,5 +1,31 @@
 @import "tailwindcss";
 
+@theme {
+  --color-primary-light: var(--nx-primary-light);
+  --color-primary: var(--nx-primary);
+  --color-primary-dark: var(--nx-primary-dark);
+  
+  --color-accent-light: var(--nx-accent-light);
+  --color-accent: var(--nx-accent);
+  
+  --color-success: var(--nx-success);
+  --color-warning: var(--nx-warning);
+  --color-danger: var(--nx-danger);
+  
+  --color-surface: var(--nx-surface);
+  --color-background: var(--nx-bg);
+
+  --background-image-gradient-primary: var(--nx-gradient-primary);
+  --background-image-gradient-accent: var(--nx-gradient-accent);
+  --background-image-gradient-success: var(--nx-gradient-success);
+  --background-image-gradient-warning: var(--nx-gradient-warning);
+  --background-image-gradient-danger: var(--nx-gradient-danger);
+  
+  --shadow-glow: var(--nx-shadow-glow);
+  --shadow-card: var(--nx-shadow-card);
+  --shadow-card-hover: var(--nx-shadow-card-hover);
+}
+
 /* ================================================
    NEXUS DESIGN SYSTEM — Global Tokens & Utilities
    ================================================ */
