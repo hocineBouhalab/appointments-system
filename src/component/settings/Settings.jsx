@@ -188,7 +188,7 @@ const Settings = () => {
   const [useWorkerFilter, setUseWorkerFilter] = useState(user?.useWorkerFilter ?? false);
   const [isResettingTrialData, setIsResettingTrialData] = useState(false);
   const [isMigratingClients, setIsMigratingClients] = useState(false);
-  
+
   const [socialMedia, setSocialMedia] = useState(
     user?.socialMedia || {
       enabled: false,
@@ -239,7 +239,7 @@ const Settings = () => {
     const invalidDay = Object.entries(workingHours).find(([, config]) => {
       if (config.isClosed) return false;
       if (!config.start || !config.end) return true;
-      
+
       // Basic overlap check
       if (config.end !== "00:00" && config.start >= config.end) return true;
 
@@ -394,7 +394,7 @@ const Settings = () => {
       try {
         const ad = await advertisementService.getAdvertisement(uid.uid);
         if (mounted && ad) setAdvertisement(prev => ({ ...prev, ...ad }));
-      } catch (e) {}
+      } catch (e) { }
     })();
     return () => { mounted = false; };
   }, [uid?.uid]);
@@ -402,7 +402,7 @@ const Settings = () => {
   const handleAdvertisementChange = async (field, value) => {
     const updated = { ...advertisement, [field]: value };
     setAdvertisement(updated);
-    
+
     // Auto-save isEnabled toggle
     if (field === 'isEnabled' && uid?.uid) {
       try {
@@ -424,8 +424,8 @@ const Settings = () => {
     }
     setIsSavingAd(true);
     try {
-        const payload = { ...advertisement, backgroundColor: '#111827', textColor: '#FFFFFF' };
-        await advertisementService.saveAdvertisement(uid.uid, payload);
+      const payload = { ...advertisement, backgroundColor: '#111827', textColor: '#FFFFFF' };
+      await advertisementService.saveAdvertisement(uid.uid, payload);
       showToast(t('settings.adSaved', 'Advertisement saved successfully'), "success");
     } catch (err) {
       console.error('Failed saving ad', err);
@@ -487,8 +487,8 @@ const Settings = () => {
     if (uid?.uid) {
       await updateUseWorkerFilter(uid.uid, useWorkers);
       showToast(
-        useWorkers 
-          ? t('settings.workerFilterEnabled', 'Worker availability filter enabled') 
+        useWorkers
+          ? t('settings.workerFilterEnabled', 'Worker availability filter enabled')
           : t('settings.workerFilterDisabled', 'Worker availability filter disabled'),
         "success"
       );
@@ -1191,78 +1191,78 @@ const Settings = () => {
 
         {/* WhatsApp Templates Section - Hidden by default, enable in APP_CONFIG */}
         {APP_CONFIG.ENABLE_WHATSAPP_TEMPLATES && (
-        <div className="profile-card preference-card mt-8">
-          <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-4 flex-1">
-              <div className="profile-card-icon bg-green-50">
-                <IoLogoWhatsapp className="profile-icon text-green-600" />
-              </div>
-              <div className="profile-card-text">
-                <h1 className="text-slate-800 font-bold">{t('settings.whatsappTemplatesTitle')}</h1>
-                <h4 className="text-slate-500 text-xs mt-1">{t('settings.whatsappTemplatesDesc')}</h4>
-              </div>
-            </div>
-            <div>
-              <ProSelect
-                options={[
-                  { label: t('common.on', 'مفعّل'), value: true },
-                  { label: t('common.off', 'معطّل'), value: false }
-                ]}
-                value={showWhatsappTemplates}
-                onChange={(v) => handleToggleWhatsappTemplates(v)}
-                buttonClassName="h-9 px-3 text-sm font-bold border-blue-200"
-              />
-            </div>
-          </div>
-
-          {showWhatsappTemplates && (
-            <div className="space-y-6 pt-2">
-            {/* Legend / Guide */}
-            <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100/50">
-              <div className="flex items-center gap-2 mb-2 text-blue-700">
-                <IoSettingsOutline size={16} />
-                <span className="text-xs font-black uppercase tracking-wider">{t('settings.placeholdersGuide')}</span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { key: '{name}', label: t('settings.placeholderName') },
-                  { key: '{service}', label: t('settings.placeholderService') },
-                  { key: '{date}', label: t('settings.placeholderDate') },
-                  { key: '{time}', label: t('settings.placeholderTime') },
-                  { key: '{worker}', label: t('settings.placeholderWorker', 'Worker Name') }
-                ].map((item) => (
-                  <div key={item.key} className="flex flex-col gap-0.5">
-                    <code className="text-[10px] font-black text-blue-600 bg-white px-1.5 py-0.5 rounded border border-blue-100 w-fit">{item.key}</code>
-                    <span className="text-[9px] font-bold text-slate-500">{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6">
-              {[
-                { id: 'confirmed', label: t('settings.templateConfirmed'), icon: <IoCheckmarkOutline className="text-emerald-500" /> },
-                { id: 'cancelled', label: t('settings.templateCancelled'), icon: <IoCloseOutline className="text-rose-500" /> },
-                { id: 'pending', label: t('settings.templatePending'), icon: <IoTimeOutline className="text-amber-500" /> }
-              ].map((template) => (
-                <div key={template.id} className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-black text-slate-700 px-1">
-                    {template.icon}
-                    {template.label}
-                  </label>
-                  <textarea
-                    className="form-input w-full min-h-25 py-3 px-4 bg-slate-50 border-slate-200 focus:bg-white transition-all text-sm font-bold text-slate-600 leading-relaxed"
-                    placeholder={t('settings.templatePlaceholder')}
-                    value={whatsappTemplates[template.id] || ""}
-                    onChange={(e) => handleWhatsAppTemplateChange(template.id, e.target.value)}
-                    onBlur={handleWhatsAppTemplateBlur}
-                  />
+          <div className="profile-card preference-card mt-8">
+            <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-4 flex-1">
+                <div className="profile-card-icon bg-green-50">
+                  <IoLogoWhatsapp className="profile-icon text-green-600" />
                 </div>
-              ))}
+                <div className="profile-card-text">
+                  <h1 className="text-slate-800 font-bold">{t('settings.whatsappTemplatesTitle')}</h1>
+                  <h4 className="text-slate-500 text-xs mt-1">{t('settings.whatsappTemplatesDesc')}</h4>
+                </div>
+              </div>
+              <div>
+                <ProSelect
+                  options={[
+                    { label: t('common.on', 'مفعّل'), value: true },
+                    { label: t('common.off', 'معطّل'), value: false }
+                  ]}
+                  value={showWhatsappTemplates}
+                  onChange={(v) => handleToggleWhatsappTemplates(v)}
+                  buttonClassName="h-9 px-3 text-sm font-bold border-blue-200"
+                />
+              </div>
             </div>
+
+            {showWhatsappTemplates && (
+              <div className="space-y-6 pt-2">
+                {/* Legend / Guide */}
+                <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100/50">
+                  <div className="flex items-center gap-2 mb-2 text-blue-700">
+                    <IoSettingsOutline size={16} />
+                    <span className="text-xs font-black uppercase tracking-wider">{t('settings.placeholdersGuide')}</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { key: '{name}', label: t('settings.placeholderName') },
+                      { key: '{service}', label: t('settings.placeholderService') },
+                      { key: '{date}', label: t('settings.placeholderDate') },
+                      { key: '{time}', label: t('settings.placeholderTime') },
+                      { key: '{worker}', label: t('settings.placeholderWorker', 'Worker Name') }
+                    ].map((item) => (
+                      <div key={item.key} className="flex flex-col gap-0.5">
+                        <code className="text-[10px] font-black text-blue-600 bg-white px-1.5 py-0.5 rounded border border-blue-100 w-fit">{item.key}</code>
+                        <span className="text-[9px] font-bold text-slate-500">{item.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-6">
+                  {[
+                    { id: 'confirmed', label: t('settings.templateConfirmed'), icon: <IoCheckmarkOutline className="text-emerald-500" /> },
+                    { id: 'cancelled', label: t('settings.templateCancelled'), icon: <IoCloseOutline className="text-rose-500" /> },
+                    { id: 'pending', label: t('settings.templatePending'), icon: <IoTimeOutline className="text-amber-500" /> }
+                  ].map((template) => (
+                    <div key={template.id} className="space-y-2">
+                      <label className="flex items-center gap-2 text-sm font-black text-slate-700 px-1">
+                        {template.icon}
+                        {template.label}
+                      </label>
+                      <textarea
+                        className="form-input w-full min-h-25 py-3 px-4 bg-slate-50 border-slate-200 focus:bg-white transition-all text-sm font-bold text-slate-600 leading-relaxed"
+                        placeholder={t('settings.templatePlaceholder')}
+                        value={whatsappTemplates[template.id] || ""}
+                        onChange={(e) => handleWhatsAppTemplateChange(template.id, e.target.value)}
+                        onBlur={handleWhatsAppTemplateBlur}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-          )}
-        </div>
         )}
 
         {/* Advertisement Section (standalone card) */}
@@ -1309,8 +1309,8 @@ const Settings = () => {
                 <div className="profile-card-item">
                   <label className="block text-sm font-bold mb-2">{t('settings.speedLabel', 'Speed')}</label>
                   <div className="flex gap-2 flex-wrap">
-                    {['very_slow','slow','medium','fast','very_fast'].map(spd => (
-                      <button key={spd} onClick={() => handleAdvertisementChange('speed', spd)} className={`py-2 px-3 rounded-lg text-sm font-bold ${advertisement.speed===spd? 'bg-red-600 text-white shadow-md': 'bg-slate-100 text-slate-700'}`}>
+                    {['very_slow', 'slow', 'medium', 'fast', 'very_fast'].map(spd => (
+                      <button key={spd} onClick={() => handleAdvertisementChange('speed', spd)} className={`py-2 px-3 rounded-lg text-sm font-bold ${advertisement.speed === spd ? 'bg-red-600 text-white shadow-md' : 'bg-slate-100 text-slate-700'}`}>
                         {getSpeedLabel(spd)}
                       </button>
                     ))}
@@ -1357,84 +1357,84 @@ const Settings = () => {
                 <div className="item-left">
                   <span className="day-name">{t(`settings.days.${day}`)}</span>
                 </div>
-                  <div className={`working-hours-controls ${workingHours[day].isClosed ? 'is-day-closed' : ''}`}>
-                    {!workingHours[day].isClosed && (
-                      <div className="flex flex-col gap-3 w-full">
-                        {/* Main Hours */}
-                        <div className="time-inputs-row flex items-center justify-between w-full">
-                          <div className="time-inputs">
+                <div className={`working-hours-controls ${workingHours[day].isClosed ? 'is-day-closed' : ''}`}>
+                  {!workingHours[day].isClosed && (
+                    <div className="flex flex-col gap-3 w-full">
+                      {/* Main Hours */}
+                      <div className="time-inputs-row flex items-center justify-between w-full">
+                        <div className="time-inputs">
+                          <input
+                            type="time"
+                            value={workingHours[day].start}
+                            onChange={(e) => handleWorkingHoursChange(day, "start", e.target.value)}
+                            className="time-input"
+                          />
+                          <span className="time-separator text-xs opacity-50 px-1">{t('common.to')}</span>
+                          <input
+                            type="time"
+                            value={workingHours[day].end}
+                            onChange={(e) => handleWorkingHoursChange(day, "end", e.target.value)}
+                            className="time-input"
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            className={`break-toggle-btn flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${workingHours[day].hasBreak ? 'bg-orange-50 text-orange-600 ring-1 ring-orange-200' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
+                            onClick={() => handleWorkingHoursChange(day, "hasBreak", !workingHours[day].hasBreak)}
+                          >
+                            <IoExitOutline size={14} className={workingHours[day].hasBreak ? 'rotate-180' : ''} />
+                            {workingHours[day].hasBreak ? t('settings.removeBreak') : t('settings.addBreak')}
+                          </button>
+
+                          <button
+                            className={`toggle-closed-btn ${workingHours[day].isClosed ? 'is-closed' : ''}`}
+                            onClick={() => handleWorkingHoursChange(day, "isClosed", !workingHours[day].isClosed)}
+                          >
+                            {workingHours[day].isClosed ? t('common.open') : t('common.close')}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Break Hours */}
+                      {workingHours[day].hasBreak && (
+                        <div className="break-inputs-row flex items-center gap-4 pl-4 border-l-2 border-orange-200 animate-in fade-in slide-in-from-left-2 duration-200">
+                          <div className="flex items-center gap-2 text-orange-600">
+                            <IoExitOutline size={14} className="rotate-180" />
+                            <span className="text-[10px] font-bold uppercase tracking-wider">{t('settings.breakTime')}:</span>
+                          </div>
+                          <div className="time-inputs break-time-inputs">
                             <input
                               type="time"
-                              value={workingHours[day].start}
-                              onChange={(e) => handleWorkingHoursChange(day, "start", e.target.value)}
-                              className="time-input"
+                              value={workingHours[day].breakStart}
+                              onChange={(e) => handleWorkingHoursChange(day, "breakStart", e.target.value)}
+                              className="time-input break-input"
                             />
                             <span className="time-separator text-xs opacity-50 px-1">{t('common.to')}</span>
                             <input
                               type="time"
-                              value={workingHours[day].end}
-                              onChange={(e) => handleWorkingHoursChange(day, "end", e.target.value)}
-                              className="time-input"
+                              value={workingHours[day].breakEnd}
+                              onChange={(e) => handleWorkingHoursChange(day, "breakEnd", e.target.value)}
+                              className="time-input break-input"
                             />
                           </div>
-                          
-                          <div className="flex items-center gap-2">
-                            <button
-                              className={`break-toggle-btn flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${workingHours[day].hasBreak ? 'bg-orange-50 text-orange-600 ring-1 ring-orange-200' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
-                              onClick={() => handleWorkingHoursChange(day, "hasBreak", !workingHours[day].hasBreak)}
-                            >
-                              <IoExitOutline size={14} className={workingHours[day].hasBreak ? 'rotate-180' : ''} />
-                              {workingHours[day].hasBreak ? t('settings.removeBreak') : t('settings.addBreak')}
-                            </button>
-                            
-                            <button
-                              className={`toggle-closed-btn ${workingHours[day].isClosed ? 'is-closed' : ''}`}
-                              onClick={() => handleWorkingHoursChange(day, "isClosed", !workingHours[day].isClosed)}
-                            >
-                              {workingHours[day].isClosed ? t('common.open') : t('common.close')}
-                            </button>
-                          </div>
                         </div>
+                      )}
+                    </div>
+                  )}
 
-                        {/* Break Hours */}
-                        {workingHours[day].hasBreak && (
-                          <div className="break-inputs-row flex items-center gap-4 pl-4 border-l-2 border-orange-200 animate-in fade-in slide-in-from-left-2 duration-200">
-                            <div className="flex items-center gap-2 text-orange-600">
-                              <IoExitOutline size={14} className="rotate-180" />
-                              <span className="text-[10px] font-bold uppercase tracking-wider">{t('settings.breakTime')}:</span>
-                            </div>
-                            <div className="time-inputs break-time-inputs">
-                              <input
-                                type="time"
-                                value={workingHours[day].breakStart}
-                                onChange={(e) => handleWorkingHoursChange(day, "breakStart", e.target.value)}
-                                className="time-input break-input"
-                              />
-                              <span className="time-separator text-xs opacity-50 px-1">{t('common.to')}</span>
-                              <input
-                                type="time"
-                                value={workingHours[day].breakEnd}
-                                onChange={(e) => handleWorkingHoursChange(day, "breakEnd", e.target.value)}
-                                className="time-input break-input"
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    
-                    {workingHours[day].isClosed && (
-                      <div className="flex items-center justify-between w-full">
-                        <span className="closed-label text-slate-400 italic text-sm">{t('common.closed')}</span>
-                        <button
-                          className={`toggle-closed-btn ${workingHours[day].isClosed ? 'is-closed' : ''}`}
-                          onClick={() => handleWorkingHoursChange(day, "isClosed", !workingHours[day].isClosed)}
-                        >
-                          {workingHours[day].isClosed ? t('common.open') : t('common.close')}
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  {workingHours[day].isClosed && (
+                    <div className="flex items-center justify-between w-full">
+                      <span className="closed-label text-slate-400 italic text-sm">{t('common.closed')}</span>
+                      <button
+                        className={`toggle-closed-btn ${workingHours[day].isClosed ? 'is-closed' : ''}`}
+                        onClick={() => handleWorkingHoursChange(day, "isClosed", !workingHours[day].isClosed)}
+                      >
+                        {workingHours[day].isClosed ? t('common.open') : t('common.close')}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
             <div className="profile-card-item save-section">
@@ -1516,7 +1516,7 @@ const Settings = () => {
                 <h4 className="text-slate-500 text-xs mt-1">{t('settings.dataManagementDesc', 'Tools to manage and sync your client and booking data.')}</h4>
               </div>
             </div>
-            
+
             <div className="profile-card-list">
               {APP_CONFIG.ENABLE_CLIENT_MIGRATION && (
                 <div className="profile-card-item" style={{ borderBottom: 'none' }}>

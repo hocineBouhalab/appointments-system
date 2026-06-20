@@ -50,8 +50,8 @@ export default function ClientFilterBar() {
   }, [query, selected, loyaltyOnly, clients, applyClientFilters]);
 
   return (
-    <div className="flex w-full flex-col gap-3 md:flex-row md:items-center md:gap-4">
-      <div className="relative flex-1 min-w-[10px]">
+    <div className="flex w-full flex-col gap-3 md:flex-row md:items-center md:gap-4 flex-wrap">
+      <div className="relative flex-1 min-w-[200px]">
         <Search
           size={18}
           className="absolute start-4 top-1/2 -translate-y-1/2 text-gray-400"
