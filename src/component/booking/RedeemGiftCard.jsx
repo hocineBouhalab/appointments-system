@@ -4,7 +4,7 @@ import usePublicBookingStore from "../../store/publicBookingStore";
 import { giftCardService } from "../../services/giftCardService";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
-import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGift } from "react-icons/lu";
+import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGift, LuPackage } from "react-icons/lu";
 import {
   getAvailableSlotsForMultiService,
   calculateTotalDuration,
@@ -13,6 +13,7 @@ import {
   getWorkerBusyWindowsForAppointments,
   hasValidWorkerAssignment,
   padTime,
+  formatTimeTo12Hour,
 } from "../../services/timeUtils";
 
 const RedeemGiftCard = ({ onBack }) => {
@@ -217,16 +218,18 @@ const RedeemGiftCard = ({ onBack }) => {
         workerId: workerSelections[s.id] || null,
         workerName: getWorkerName(workerSelections[s.id]) || null
       })),
-      serviceId: giftCard.services[0].id,
-      service: giftCard.services.length > 1 ? `${giftCard.services[0].name} +${giftCard.services.length - 1}` : giftCard.services[0].name,
-      service_ar: giftCard.services.length > 1 ? `${giftCard.services[0].name_ar || giftCard.services[0].name} +${giftCard.services.length - 1}` : (giftCard.services[0].name_ar || giftCard.services[0].name),
+      serviceId: giftCard.isPackage ? giftCard.packageId : giftCard.services[0].id,
+      service: giftCard.isPackage ? giftCard.packageName : (giftCard.services.length > 1 ? `${giftCard.services[0].name} +${giftCard.services.length - 1}` : giftCard.services[0].name),
+      service_ar: giftCard.isPackage ? giftCard.packageName_ar : (giftCard.services.length > 1 ? `${giftCard.services[0].name_ar || giftCard.services[0].name} +${giftCard.services.length - 1}` : (giftCard.services[0].name_ar || giftCard.services[0].name)),
       workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
       price: giftCard.totalPrice,
       duration: calculateTotalDuration(giftCard.services),
       status: "pending",
       notes: i18n.language?.startsWith('ar') ? `تم الحجز باستخدام بطاقة إهداء من: ${giftCard.senderName}` : `Booked via Gift Card from: ${giftCard.senderName}`,
       isGiftCard: true,
-      giftCardId: giftCard.id
+      giftCardId: giftCard.id,
+      isPackage: giftCard.isPackage || false,
+      packageId: giftCard.packageId || null
     };
 
     // Use regular submitBooking so it enters the same pipeline
@@ -336,8 +339,14 @@ const RedeemGiftCard = ({ onBack }) => {
                   {i18n.language?.startsWith('ar') ? `إهداء من: ${giftCard.senderName}` : `Gift from: ${giftCard.senderName}`}
                 </h3>
                 <p className="text-sm text-emerald-600 mb-4">
-                  {i18n.language?.startsWith('ar') ? `مرحباً ${giftCard.recipientName}، لقد تلقيت هذه الخدمات كهدية!` : `Hello ${giftCard.recipientName}, you received these services as a gift!`}
+                  {i18n.language?.startsWith('ar') ? `مرحباً ${giftCard.recipientName}، لقد تلقيت هذه الهدية!` : `Hello ${giftCard.recipientName}, you received this gift!`}
                 </p>
+                {giftCard.isPackage && (
+                  <div className="mb-3 text-lg font-black text-emerald-900 flex items-center gap-2">
+                    <LuPackage />
+                    {i18n.language?.startsWith('ar') && giftCard.packageName_ar ? giftCard.packageName_ar : giftCard.packageName}
+                  </div>
+                )}
                 <div className="space-y-2">
                   {giftCard.services.map((s, idx) => (
                     <div key={idx} className="bg-white/60 backdrop-blur-sm px-3 py-2 rounded-lg text-sm font-bold text-emerald-900 border border-emerald-200/50">
@@ -382,7 +391,7 @@ const RedeemGiftCard = ({ onBack }) => {
                             : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-600"
                             }`}
                         >
-                          {slot}
+                          {providerInfo?.use12HourFormat ? formatTimeTo12Hour(slot, i18n.language) : slot}
                         </button>
                       ))}
                     </div>

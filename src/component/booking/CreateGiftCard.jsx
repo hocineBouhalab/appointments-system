@@ -4,16 +4,18 @@ import usePublicBookingStore from "../../store/publicBookingStore";
 import { giftCardService } from "../../services/giftCardService";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
-import { LuCheck, LuUser, LuPhone, LuArrowRight, LuArrowLeft } from "react-icons/lu";
+import { LuCheck, LuUser, LuPhone, LuArrowRight, LuArrowLeft, LuPackage, LuSparkles } from "react-icons/lu";
 import { IoLogoWhatsapp } from "react-icons/io5";
 
 const CreateGiftCard = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, services } = usePublicBookingStore();
+  const { providerInfo, services, packages } = usePublicBookingStore();
 
   const [step, setStep] = useState(1);
+  const [giftType, setGiftType] = useState("services");
   const [selectedServices, setSelectedServices] = useState([]);
+  const [selectedPackage, setSelectedPackage] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("all");
   
   // Form state
@@ -65,13 +67,17 @@ const CreateGiftCard = ({ onBack }) => {
   }, [groupedServices, selectedCategory]);
 
   const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
-  const totalPrice = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
+  const totalPrice = giftType === "package" && selectedPackage 
+    ? (parseFloat(selectedPackage.packagePrice) || 0) 
+    : selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const senderClean = senderPhone.replace(/\D/g, "");
     const recipientClean = recipientPhone.replace(/\D/g, "");
-    if (!senderName || senderClean.length < 9 || !recipientName || recipientClean.length < 9 || selectedServices.length === 0) return;
+    if (!senderName || senderClean.length < 9 || !recipientName || recipientClean.length < 9) return;
+    if (giftType === "services" && selectedServices.length === 0) return;
+    if (giftType === "package" && !selectedPackage) return;
     
     setSubmitError("");
     setIsSubmitting(true);
@@ -82,7 +88,16 @@ const CreateGiftCard = ({ onBack }) => {
         senderPhone,
         recipientName,
         recipientPhone,
-        services: selectedServices.map(s => ({
+        services: giftType === "package" ? selectedPackage.services.map(s => ({
+          id: s.id || "",
+          name: s.name || "",
+          name_ar: s.name_ar || s.name || "",
+          price: 0,
+          duration: s.duration || 30,
+          restDuration: Number(s.restDuration || 0),
+          hasRest: !!s.hasRest,
+          allowParallel: !!s.allowParallel
+        })) : selectedServices.map(s => ({
           id: s.id || "",
           name: s.name || "",
           name_ar: s.name_ar || s.name || "",
@@ -93,6 +108,10 @@ const CreateGiftCard = ({ onBack }) => {
           allowParallel: !!s.allowParallel
         })),
         totalPrice,
+        isPackage: giftType === "package",
+        packageId: giftType === "package" ? selectedPackage.id : null,
+        packageName: giftType === "package" ? selectedPackage.name : null,
+        packageName_ar: giftType === "package" ? selectedPackage.name_ar : null,
         status: "pending",
         isUsed: false,
         providerId: uid
@@ -203,55 +222,124 @@ const CreateGiftCard = ({ onBack }) => {
                 {i18n.language?.startsWith('ar') ? 'اختر الخدمات المهداة' : 'Select Gifted Services'}
               </h2>
 
-              <div className="flex flex-wrap gap-2 mb-6">
-                {categoryOptions.map((category) => {
-                  const effectiveSelectedCategory = selectedCategory === "all" || groupedServices[selectedCategory] ? selectedCategory : "all";
-                  const isActive = effectiveSelectedCategory === category.key;
-                  return (
-                    <button
-                      key={category.key}
-                      onClick={() => setSelectedCategory(category.key)}
-                      className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${isActive ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-                    >
-                      {category.label}
-                    </button>
-                  );
-                })}
+              <div className="flex bg-slate-100 p-1 rounded-xl mb-6">
+                <button
+                  onClick={() => setGiftType("services")}
+                  className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${giftType === "services" ? "bg-white text-amber-600 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  <LuSparkles size={16} />
+                  {i18n.language?.startsWith('ar') ? 'خدمات' : 'Services'}
+                </button>
+                <button
+                  onClick={() => setGiftType("package")}
+                  className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 ${giftType === "package" ? "bg-white text-amber-600 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                >
+                  <LuPackage size={16} />
+                  {i18n.language?.startsWith('ar') ? 'باقات' : 'Packages'}
+                </button>
               </div>
 
-              <div className="space-y-6">
-                {Object.entries(filteredGroupedServices).map(([category, categoryServices]) => (
-                  <div key={category}>
-                    <h3 className="text-sm font-bold text-slate-400 mb-3 capitalize flex items-center gap-2">
-                      {category}
-                    </h3>
-                    <div className="grid grid-cols-1 gap-3">
-                      {categoryServices.map((srv) => {
-                        const isSelected = selectedServices.some(s => s.id === srv.id);
-                        return (
-                          <div
-                            key={srv.id}
-                            onClick={() => toggleService(srv)}
-                            className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-amber-500 bg-amber-50 shadow-md' : 'border-slate-100 hover:border-amber-200 hover:shadow-sm'}`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${isSelected ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 bg-white'}`}>
-                                {isSelected && <LuCheck size={14} />}
-                              </div>
-                              <div>
-                                <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</h3>
-                              </div>
-                            </div>
-                            <div className="font-bold text-amber-600">
-                              {formatPrice(srv.price)}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+              {giftType === "services" ? (
+                <>
+                  <div className="flex flex-wrap gap-2 mb-6">
+                    {categoryOptions.map((category) => {
+                      const effectiveSelectedCategory = selectedCategory === "all" || groupedServices[selectedCategory] ? selectedCategory : "all";
+                      const isActive = effectiveSelectedCategory === category.key;
+                      return (
+                        <button
+                          key={category.key}
+                          onClick={() => setSelectedCategory(category.key)}
+                          className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${isActive ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                        >
+                          {category.label}
+                        </button>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
+
+                  <div className="space-y-6">
+                    {Object.entries(filteredGroupedServices).map(([category, categoryServices]) => (
+                      <div key={category}>
+                        <h3 className="text-sm font-bold text-slate-400 mb-3 capitalize flex items-center gap-2">
+                          {category}
+                        </h3>
+                        <div className="grid grid-cols-1 gap-3">
+                          {categoryServices.map((srv) => {
+                            const isSelected = selectedServices.some(s => s.id === srv.id);
+                            return (
+                              <div
+                                key={srv.id}
+                                onClick={() => toggleService(srv)}
+                                className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-amber-500 bg-amber-50 shadow-md' : 'border-slate-100 hover:border-amber-200 hover:shadow-sm'}`}
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${isSelected ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 bg-white'}`}>
+                                    {isSelected && <LuCheck size={14} />}
+                                  </div>
+                                  <div>
+                                    <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</h3>
+                                  </div>
+                                </div>
+                                <div className="font-bold text-amber-600">
+                                  {formatPrice(srv.price)}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="services-grid gap-4 flex flex-col">
+                  {(!packages || packages.length === 0) ? (
+                    <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
+                      {i18n.language?.startsWith('ar') ? 'لا توجد باقات متاحة حالياً.' : 'No packages available.'}
+                    </div>
+                  ) : (
+                    packages.map((pkg) => {
+                      const isSelected = selectedPackage?.id === pkg.id;
+                      return (
+                         <div
+                          key={pkg.id}
+                          onClick={() => setSelectedPackage(pkg)}
+                          className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col ${isSelected ? 'border-amber-500 bg-amber-50 shadow-md' : 'border-slate-100 bg-white hover:border-amber-200 hover:shadow-sm'}`}
+                        >
+                           <div className="flex justify-between items-start mb-3">
+                             <div className="flex items-start gap-3">
+                               <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${isSelected ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 bg-white text-slate-400'}`}>
+                                 {isSelected ? <LuCheck size={14} /> : <LuPackage size={14} />}
+                               </div>
+                               <div>
+                                 <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') && pkg.name_ar ? pkg.name_ar : pkg.name}</h3>
+                                 {pkg.totalDuration && (
+                                   <div className="text-xs text-slate-500 font-medium mt-1">{pkg.totalDuration} {i18n.language?.startsWith('ar') ? 'دقيقة' : 'min'}</div>
+                                 )}
+                               </div>
+                             </div>
+                             <div className="font-bold text-amber-600">
+                               {formatPrice(pkg.packagePrice)}
+                             </div>
+                           </div>
+                           <div className={`mt-2 pt-3 border-t ${isSelected ? 'border-amber-200' : 'border-slate-100'}`}>
+                             <div className="text-[10px] font-bold text-slate-400 uppercase mb-2 text-start">
+                               {i18n.language?.startsWith('ar') ? 'الخدمات المشمولة' : 'Services Included'}
+                             </div>
+                             <div className="flex flex-wrap gap-1.5">
+                               {(pkg.services || []).map((srv, idx) => (
+                                 <span key={idx} className={`text-[11px] px-2 py-1 rounded-md font-medium border ${isSelected ? 'bg-amber-100 border-amber-200 text-amber-700' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>
+                                   {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
+                                 </span>
+                               ))}
+                             </div>
+                           </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -334,12 +422,14 @@ const CreateGiftCard = ({ onBack }) => {
         </div>
 
         {/* Sticky Footer */}
-        {selectedServices.length > 0 && (
+        {((giftType === "services" && selectedServices.length > 0) || (giftType === "package" && selectedPackage)) && (
           <div className="sticky bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] rounded-b-2xl z-20 mt-auto">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="text-xs text-slate-400 font-bold uppercase mb-1">
-                  {selectedServices.length} {i18n.language?.startsWith('ar') ? 'خدمات مختارة' : 'Services Selected'}
+                  {giftType === "package" 
+                    ? (i18n.language?.startsWith('ar') ? 'باقة مختارة' : 'Selected Package')
+                    : `${selectedServices.length} ${i18n.language?.startsWith('ar') ? 'خدمات مختارة' : 'Services Selected'}`}
                 </div>
                 <div className="text-xl font-black text-slate-900">
                   {formatPrice(totalPrice)}
