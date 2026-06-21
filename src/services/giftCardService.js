@@ -102,5 +102,34 @@ export const giftCardService = {
       console.error("Error marking gift card as used: ", error);
       throw error;
     }
+  },
+
+  // Partially redeem a gift card by marking specific service indexes as used
+  redeemPartialGiftCard: async (uid, giftCardId, usedIndexes, totalServicesCount) => {
+    try {
+      const docRef = doc(db, "users", uid, "giftCards", giftCardId);
+      // We need to fetch it first to safely append and check length, 
+      // or we can use arrayUnion but we need the current state to know if it's fully used.
+      const { getDoc } = await import("firebase/firestore");
+      const docSnap = await getDoc(docRef);
+      
+      if (!docSnap.exists()) return false;
+      const data = docSnap.data();
+      
+      const currentUsedIndexes = data.usedServiceIndexes || [];
+      const newUsedIndexes = [...new Set([...currentUsedIndexes, ...usedIndexes])];
+      
+      const isFullyUsed = newUsedIndexes.length >= (totalServicesCount || data.services?.length || 0);
+      
+      await updateDoc(docRef, { 
+        usedServiceIndexes: newUsedIndexes,
+        isUsed: isFullyUsed,
+        ...(isFullyUsed ? { usedAt: Timestamp.now() } : { lastUsedAt: Timestamp.now() })
+      });
+      return true;
+    } catch (error) {
+      console.error("Error partially redeeming gift card: ", error);
+      throw error;
+    }
   }
 };

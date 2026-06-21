@@ -26,6 +26,7 @@ const RedeemGiftCard = ({ onBack }) => {
   const [isSearching, setIsSearching] = useState(false);
   const [giftCard, setGiftCard] = useState(null);
   const [searchError, setSearchError] = useState("");
+  const [selectedServiceIndexes, setSelectedServiceIndexes] = useState([]);
 
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedTime, setSelectedTime] = useState("");
@@ -79,11 +80,16 @@ const RedeemGiftCard = ({ onBack }) => {
     return new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: 'long' });
   }, [selectedDate]);
 
+  const selectedServicesToBook = useMemo(() => {
+    if (!giftCard) return [];
+    return giftCard.services.filter((_, idx) => selectedServiceIndexes.includes(idx));
+  }, [giftCard, selectedServiceIndexes]);
+
   const currentSequenceTimeline = useMemo(() => {
-    if (!giftCard || giftCard.services.length === 0) return [];
+    if (selectedServicesToBook.length === 0) return [];
     const sequenceStart = new Date(`1970-01-01T${padTime(selectedTime || "00:00")}:00`);
-    return getServiceTimeline(sequenceStart, giftCard.services);
-  }, [giftCard, selectedTime]);
+    return getServiceTimeline(sequenceStart, selectedServicesToBook);
+  }, [selectedServicesToBook, selectedTime]);
 
   const currentWorkerBusyWindows = useMemo(
     () => getWorkerBusyWindowsForAppointments(bookedSlots, servicesMap),
@@ -91,13 +97,13 @@ const RedeemGiftCard = ({ onBack }) => {
   );
 
   const getDayCapacities = () => {
-    if (!selectedDate || !giftCard || giftCard.services.length === 0) return {};
+    if (!selectedDate || selectedServicesToBook.length === 0) return {};
     const [year, month, day] = selectedDate.split('-');
     const localDate = new Date(year, month - 1, day);
     const dayName = localDate.toLocaleDateString('en-US', { weekday: 'long' });
 
     const capacities = {};
-    giftCard.services.forEach(srv => {
+    selectedServicesToBook.forEach(srv => {
       const realSrv = servicesMap[srv.id] || srv;
       if (realSrv.capacityByDay && realSrv.capacityByDay[dayName] !== undefined) {
         capacities[srv.id] = realSrv.capacityByDay[dayName];
@@ -117,13 +123,13 @@ const RedeemGiftCard = ({ onBack }) => {
     return new Date(year, month - 1, day);
   };
 
-  const availableSlots = selectedDate && providerInfo?.workingHours && giftCard?.services.length > 0
+  const availableSlots = selectedDate && providerInfo?.workingHours && selectedServicesToBook.length > 0
     ? getAvailableSlotsForMultiService(
       getSafeLocalDate(selectedDate),
       providerInfo.workingHours,
       providerInfo.holidays || [],
       bookedSlots,
-      giftCard.services,
+      selectedServicesToBook,
       getDayCapacities(),
       providerInfo.slotInterval || 30,
       providerInfo.useFixedInterval ?? true,
@@ -137,7 +143,7 @@ const RedeemGiftCard = ({ onBack }) => {
 
   const handleNextToWorkers = () => {
     if (!selectedDate || !selectedTime) return;
-    setStep(3);
+    setStep(4);
   };
 
   const hasWorkers = workers && workers.length > 0;
@@ -193,7 +199,7 @@ const RedeemGiftCard = ({ onBack }) => {
 
   const handleConfirmBooking = async () => {
     if (providerInfo?.useWorkerFilter && hasWorkers) {
-      const servicesWithoutWorkers = giftCard.services.filter(srv => !workerSelections[srv.id]);
+      const servicesWithoutWorkers = selectedServicesToBook.filter(srv => !workerSelections[srv.id]);
       if (servicesWithoutWorkers.length > 0) {
         setValidationError(t('workers.mustSelectWorkerForEach', 'You must select a staff member for each service'));
         return;
@@ -213,17 +219,17 @@ const RedeemGiftCard = ({ onBack }) => {
       number: giftCard.recipientPhone,
       date: selectedDate,
       time: selectedTime,
-      services: giftCard.services.map(s => ({
+      services: selectedServicesToBook.map(s => ({
         ...s,
         workerId: workerSelections[s.id] || null,
         workerName: getWorkerName(workerSelections[s.id]) || null
       })),
-      serviceId: giftCard.isPackage ? giftCard.packageId : giftCard.services[0].id,
-      service: giftCard.isPackage ? giftCard.packageName : (giftCard.services.length > 1 ? `${giftCard.services[0].name} +${giftCard.services.length - 1}` : giftCard.services[0].name),
-      service_ar: giftCard.isPackage ? giftCard.packageName_ar : (giftCard.services.length > 1 ? `${giftCard.services[0].name_ar || giftCard.services[0].name} +${giftCard.services.length - 1}` : (giftCard.services[0].name_ar || giftCard.services[0].name)),
+      serviceId: giftCard.isPackage ? giftCard.packageId : selectedServicesToBook[0].id,
+      service: giftCard.isPackage ? giftCard.packageName : (selectedServicesToBook.length > 1 ? `${selectedServicesToBook[0].name} +${selectedServicesToBook.length - 1}` : selectedServicesToBook[0].name),
+      service_ar: giftCard.isPackage ? giftCard.packageName_ar : (selectedServicesToBook.length > 1 ? `${selectedServicesToBook[0].name_ar || selectedServicesToBook[0].name} +${selectedServicesToBook.length - 1}` : (selectedServicesToBook[0].name_ar || selectedServicesToBook[0].name)),
       workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
       price: giftCard.totalPrice,
-      duration: calculateTotalDuration(giftCard.services),
+      duration: calculateTotalDuration(selectedServicesToBook),
       status: "pending",
       notes: i18n.language?.startsWith('ar') ? `تم الحجز باستخدام بطاقة إهداء من: ${giftCard.senderName}` : `Booked via Gift Card from: ${giftCard.senderName}`,
       isGiftCard: true,
@@ -233,14 +239,14 @@ const RedeemGiftCard = ({ onBack }) => {
     };
 
     // Use regular submitBooking so it enters the same pipeline
-    const success = await submitBooking(appointmentData, uid, providerInfo, giftCard.services, services);
+    const success = await submitBooking(appointmentData, uid, providerInfo, selectedServicesToBook, services);
     
     if (success) {
-      // Mark gift card as used
-      await giftCardService.markGiftCardAsUsed(uid, giftCard.id);
+      // Partially redeem gift card
+      await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, giftCard.services.length);
       setIsSuccess(true);
     } else {
-      setStep(2);
+      setStep(3);
       setSelectedTime("");
     }
     setIsSubmitting(false);
@@ -284,7 +290,8 @@ const RedeemGiftCard = ({ onBack }) => {
              <div className="flex gap-2 justify-center">
                 <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 1 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
                 <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 2 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
-                {hasWorkers && <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 3 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>}
+                <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 3 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
+                {hasWorkers && <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 4 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>}
              </div>
           </div>
           <div className="w-10"></div>
@@ -332,6 +339,73 @@ const RedeemGiftCard = ({ onBack }) => {
 
           {step === 2 && giftCard && (
             <div className="animate-fade-in">
+              <h2 className="text-xl font-black text-slate-800 mb-6 text-center">
+                {i18n.language?.startsWith('ar') ? 'الخدمات المتوفرة في بطاقتك' : 'Available Services in Your Card'}
+              </h2>
+              
+              <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 mb-6">
+                <p className="text-emerald-800 font-bold text-sm text-center">
+                  {i18n.language?.startsWith('ar') ? 'يمكنك اختيار بعض الخدمات لاستخدامها الآن، والاحتفاظ بالباقي للمرات القادمة.' : 'You can select some services to use now, and keep the rest for next times.'}
+                </p>
+              </div>
+
+              <div className="space-y-3 mb-8">
+                {giftCard.services.map((s, idx) => {
+                  const isUsed = (giftCard.usedServiceIndexes || []).includes(idx);
+                  const isSelected = selectedServiceIndexes.includes(idx);
+                  
+                  return (
+                    <button
+                      key={idx}
+                      disabled={isUsed}
+                      onClick={() => {
+                        if (isSelected) {
+                          setSelectedServiceIndexes(prev => prev.filter(i => i !== idx));
+                        } else {
+                          setSelectedServiceIndexes(prev => [...prev, idx]);
+                        }
+                      }}
+                      className={`w-full p-4 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer ${
+                        isUsed 
+                          ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
+                          : isSelected 
+                            ? 'bg-emerald-50 border-emerald-500 shadow-md' 
+                            : 'bg-white border-slate-200 hover:border-emerald-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 transition-colors ${
+                          isUsed ? 'bg-slate-200 border-slate-300 text-slate-400' :
+                          isSelected ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300'
+                        }`}>
+                          {(isSelected || isUsed) && <LuCheck size={14} />}
+                        </div>
+                        <span className={`font-bold ${isUsed ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
+                          {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                        </span>
+                      </div>
+                      {isUsed && (
+                        <span className="text-xs font-bold text-slate-400 bg-slate-200 px-2 py-1 rounded-md">
+                          {i18n.language?.startsWith('ar') ? 'مستخدمة' : 'Used'}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={() => setStep(3)}
+                disabled={selectedServiceIndexes.length === 0}
+                className="w-full py-4 bg-emerald-500 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/30 cursor-pointer"
+              >
+                {i18n.language?.startsWith('ar') ? 'التالي' : 'Next'}
+              </button>
+            </div>
+          )}
+
+          {step === 3 && giftCard && (
+            <div className="animate-fade-in">
               {/* Gift Card Summary Card */}
               <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 rounded-2xl p-6 mb-8 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10"><LuGift size={100} /></div>
@@ -339,7 +413,7 @@ const RedeemGiftCard = ({ onBack }) => {
                   {i18n.language?.startsWith('ar') ? `إهداء من: ${giftCard.senderName}` : `Gift from: ${giftCard.senderName}`}
                 </h3>
                 <p className="text-sm text-emerald-600 mb-4">
-                  {i18n.language?.startsWith('ar') ? `مرحباً ${giftCard.recipientName}، لقد تلقيت هذه الهدية!` : `Hello ${giftCard.recipientName}, you received this gift!`}
+                  {i18n.language?.startsWith('ar') ? `مرحباً ${giftCard.recipientName}، الخدمات التي اخترتها:` : `Hello ${giftCard.recipientName}, the services you selected:`}
                 </p>
                 {giftCard.isPackage && (
                   <div className="mb-3 text-lg font-black text-emerald-900 flex items-center gap-2">
@@ -348,7 +422,7 @@ const RedeemGiftCard = ({ onBack }) => {
                   </div>
                 )}
                 <div className="space-y-2">
-                  {giftCard.services.map((s, idx) => (
+                  {selectedServicesToBook.map((s, idx) => (
                     <div key={idx} className="bg-white/60 backdrop-blur-sm px-3 py-2 rounded-lg text-sm font-bold text-emerald-900 border border-emerald-200/50">
                       {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
                     </div>
@@ -416,7 +490,7 @@ const RedeemGiftCard = ({ onBack }) => {
           )}
 
           {/* Workers Selection Step */}
-          {step === 3 && hasWorkers && giftCard && (
+          {step === 4 && hasWorkers && giftCard && (
             <div className="animate-fade-in">
               <h2 className="text-lg font-bold text-slate-800 mb-1">{t('workers.selectWorker')}</h2>
               
@@ -427,7 +501,7 @@ const RedeemGiftCard = ({ onBack }) => {
               )}
 
               <div className="space-y-5 mb-6">
-                {giftCard.services.map((srv) => {
+                {selectedServicesToBook.map((srv) => {
                   const available = getWorkersForService(srv.id);
                   const selectedWorkerId = workerSelections[srv.id] || null;
                   return (
