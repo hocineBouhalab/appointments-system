@@ -92,7 +92,11 @@ const usePublicBookingStore = create((set) => ({
       });
     } catch (err) {
       console.error("Store error:", err);
-      set({ error: err.message || "Failed to load booking page", isLoading: false });
+      let errorMessage = err.message || "Failed to load booking page";
+      if (typeof errorMessage === "string" && errorMessage.toLowerCase().includes("offline")) {
+        errorMessage = "عذراً، يبدو أنك غير متصل بالإنترنت. يرجى التحقق من الاتصال والمحاولة مرة أخرى.";
+      }
+      set({ error: errorMessage, isLoading: false });
     }
   },
 
