@@ -64,6 +64,7 @@ const Modul = () => {
   const [showNoteOverlay, setShowNoteOverlay] = useState(false);
   const [isCheckingPhone, setIsCheckingPhone] = useState(false);
   const [clientLoyaltyInfo, setClientLoyaltyInfo] = useState(null);
+  const [clientLoyaltyDates, setClientLoyaltyDates] = useState([]);
   const [hasCheckedLoyalty, setHasCheckedLoyalty] = useState(false);
   const [checkedClientId, setCheckedClientId] = useState(null);
 
@@ -408,16 +409,16 @@ const Modul = () => {
         console.log("2. Found Client ID from DB:", clientId);
         console.log("3. Loyalty Config Enabled:", loyaltyConfig.enabled, "Tiers:", loyaltyConfig.tiers);
         
-        const uniqueAppIds = new Set();
+        const uniqueDates = new Set();
 
         // 1. Add appointments from the client's internal history if clientData exists
         if (clientData) {
           (clientData.appointments || []).forEach(app => {
             if (app.status === 'confirmed' || app.status === 'completed') {
-              const idToUse = app.id || app.createdAt || Math.random().toString();
-              if (!uniqueAppIds.has(idToUse)) {
-                 console.log(`   -> Found confirmed appointment in client internal history! Date: ${app.date}`);
-                 uniqueAppIds.add(idToUse);
+              const dateKey = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
+              if (dateKey && !uniqueDates.has(dateKey)) {
+                 console.log(`   -> Found confirmed appointment in client internal history! Date: ${dateKey}`);
+                 uniqueDates.add(dateKey);
               }
             }
           });
@@ -457,9 +458,10 @@ const Modul = () => {
             snapshot.forEach(doc => {
               const data = doc.data();
               if (data.status === "confirmed" || data.status === "completed") {
-                if (!uniqueAppIds.has(doc.id)) {
-                  console.log(`   -> Found additional matching appointment! ID: ${doc.id}, Date: ${data.date}`);
-                  uniqueAppIds.add(doc.id);
+                const dateKey = data.date || (data.createdAt ? new Date(data.createdAt).toISOString().split('T')[0] : null);
+                if (dateKey && !uniqueDates.has(dateKey)) {
+                  console.log(`   -> Found additional matching appointment! ID: ${doc.id}, Date: ${dateKey}`);
+                  uniqueDates.add(dateKey);
                 }
               }
             });
@@ -468,8 +470,10 @@ const Modul = () => {
           console.error("Error fetching specific appointments:", err);
         }
 
-        const confirmedCount = uniqueAppIds.size;
-        console.log("5. Total Valid Confirmed Appointments:", confirmedCount);
+        const confirmedCount = uniqueDates.size;
+        const loyaltyDatesArray = Array.from(uniqueDates);
+        setClientLoyaltyDates(loyaltyDatesArray);
+        console.log("5. Total Valid Unique Visit Days:", confirmedCount, "Dates:", loyaltyDatesArray);
         
         const sortedTiers = [...(loyaltyConfig.tiers || [])]
           .sort((a, b) => Number(b.requiredBookings || 0) - Number(a.requiredBookings || 0));
@@ -874,6 +878,7 @@ const Modul = () => {
                             const val = e.target.value.replace(/\D/g, "");
                             setvalue({ ...value, number: val });
                             setClientLoyaltyInfo(null);
+                            setClientLoyaltyDates([]);
                             setHasCheckedLoyalty(false);
                             setCheckedClientId(null);
                           }}

@@ -24,7 +24,9 @@ const usePublicBookingStore = create((set) => ({
     }
     set({ isCheckingLoyalty: true });
     try {
-      const visits = await publicBookingService.checkClientLoyalty(uid, phoneNumber);
+      const visitDatesResult = await publicBookingService.checkClientLoyalty(uid, phoneNumber);
+      const visitDates = Array.isArray(visitDatesResult) ? visitDatesResult : [];
+      const visits = visitDates.length;
 
       // Ensure providerInfo is loaded before computing tier (avoid race where loyalty settings not yet available)
       let providerInfo = usePublicBookingStore.getState().providerInfo;
@@ -55,12 +57,13 @@ const usePublicBookingStore = create((set) => ({
 
       set({ 
         clientLoyaltyVisits: visits, 
+        clientLoyaltyDates: visitDates,
         clientLoyaltyTier: currentTier,
         isCheckingLoyalty: false 
       });
     } catch (err) {
       console.error(err);
-      set({ clientLoyaltyVisits: 0, clientLoyaltyTier: null, isCheckingLoyalty: false });
+      set({ clientLoyaltyVisits: 0, clientLoyaltyDates: [], clientLoyaltyTier: null, isCheckingLoyalty: false });
     }
   },
 

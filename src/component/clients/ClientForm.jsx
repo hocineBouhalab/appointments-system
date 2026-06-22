@@ -79,7 +79,16 @@ const ClientsCard = () => {
             let clientTier = null;
             if (loyaltyConfig?.enabled && loyaltyConfig?.tiers?.length > 0) {
               const sortedTiers = [...loyaltyConfig.tiers].sort((a, b) => b.requiredBookings - a.requiredBookings);
-              const confirmedCount = clientAppts.filter(app => app.status === "confirmed").length;
+              
+              const uniqueDates = new Set();
+              clientAppts.forEach(app => {
+                if (app.status === "confirmed" || app.status === "completed") {
+                  const dateKey = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
+                  if (dateKey) uniqueDates.add(dateKey);
+                }
+              });
+              const confirmedCount = uniqueDates.size;
+
               for (const tier of sortedTiers) {
                 if (confirmedCount >= tier.requiredBookings) {
                   clientTier = tier;

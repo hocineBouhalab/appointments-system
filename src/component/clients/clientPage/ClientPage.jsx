@@ -67,7 +67,7 @@ const ClientPage = () => {
     : (fetchClientbyNum(clientInfo.number, appointemnts) || []);
 
   const confirme = fetch.filter((app) => {
-    return app.status === "confirmed";
+    return app.status === "confirmed" || app.status === "completed";
   });
   const pending = fetch.filter((app) => {
     return app.status === "pending";
@@ -76,8 +76,17 @@ const ClientPage = () => {
   let clientTier = null;
   if (loyaltyConfig?.enabled && loyaltyConfig?.tiers?.length > 0) {
     const sortedTiers = [...loyaltyConfig.tiers].sort((a, b) => b.requiredBookings - a.requiredBookings);
+    
+    // Count unique visit dates for confirmed appointments
+    const uniqueDates = new Set();
+    confirme.forEach(app => {
+      const dateKey = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
+      if (dateKey) uniqueDates.add(dateKey);
+    });
+    const confirmedCount = uniqueDates.size;
+
     for (const tier of sortedTiers) {
-      if (confirme.length >= tier.requiredBookings) {
+      if (confirmedCount >= tier.requiredBookings) {
         clientTier = tier;
         break;
       }

@@ -23,7 +23,7 @@ import {
 const BookingPage = () => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
+  const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, clientLoyaltyTier, clientLoyaltyDates, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
   // ✅ State variables
   const [step, setStep] = useState(1);
@@ -916,20 +916,20 @@ const BookingPage = () => {
                         setClientPhone(e.target.value);
                         if (isPhoneVerified) {
                           setIsPhoneVerified(false);
-                          usePublicBookingStore.setState({ clientLoyaltyTier: null });
+                          usePublicBookingStore.setState({ clientLoyaltyTier: null, clientLoyaltyDates: null });
                         }
                       }}
                     />
                   </div>
                   
                   {isPhoneVerified && clientLoyaltyTier && currentDiscountAmount > 0 && (
-                    <div className="mt-3 p-3 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
+                    <div className="mt-4 p-4 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-3 animate-fade-in shadow-sm">
                       <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                         <LuCheck size={18} />
                       </div>
                       <div>
                         <h4 className="font-bold text-amber-800 text-sm">{clientLoyaltyTier.name}</h4>
-                        <p className="text-xs text-amber-700 mt-0.5">
+                        <p className="text-xs text-amber-700/80 font-medium">
                           {t('loyalty.discountApplied', { discount: clientLoyaltyTier.discountPercentage, tier: clientLoyaltyTier.name }).replace('{{discount}}', clientLoyaltyTier.discountPercentage).replace('{{tier}}', clientLoyaltyTier.name)}
                         </p>
                       </div>
@@ -937,7 +937,7 @@ const BookingPage = () => {
                   )}
 
                   {isPhoneVerified && clientLoyaltyTier && currentDiscountAmount === 0 && selectedServices.length > 0 && (
-                    <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
+                    <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-3 animate-fade-in shadow-sm">
                       <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
                         <span className="font-black text-xs">i</span>
                       </div>
@@ -951,7 +951,7 @@ const BookingPage = () => {
                   )}
 
                   {isPhoneVerified && !clientLoyaltyTier && providerInfo?.loyaltyProgram?.enabled && providerInfo?.loyaltyProgram?.tiers?.length > 0 && (
-                    <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
+                    <div className="mt-4 p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-3 animate-fade-in shadow-sm">
                       <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
                         <span className="font-black text-xs">{clientLoyaltyVisits || 0}</span>
                       </div>

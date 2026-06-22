@@ -131,7 +131,7 @@ export const clientsService = {
     const uniqueKeys = new Set();
     appointments.forEach((app) => {
       if (app?.status !== "confirmed" && app?.status !== "completed") return;
-      const key = app.id || `${app.date || ""}_${app.time || ""}_${app.createdAt || ""}`;
+      const key = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
       if (key) uniqueKeys.add(key);
     });
     return uniqueKeys.size;
@@ -145,20 +145,12 @@ export const clientsService = {
       const targetCore = getPhoneCore(normalizedNumber);
       const uniqueKeys = new Set();
 
-      // ✅ Count visits by status and source:
-      // - From internal bookings: count only "confirmed" and "completed"
-      // - From public bookings: count "pending" (unconfirmed external bookings) and "confirmed"
-      // This way, external bookings count toward loyalty status even before admin confirms them
-      const addVisitsFromAppointments = (appointments = [], isPublicSource = false) => {
+      // ✅ Count visits by status:
+      // - Count only "confirmed" and "completed" consistently across all sources
+      const addVisitsFromAppointments = (appointments = []) => {
         appointments.forEach((app) => {
-          // For public bookings: count both pending and confirmed
-          if (isPublicSource) {
-            if (app?.status === "cancelled") return;
-          } else {
-            // For internal bookings: count only confirmed and completed
-            if (app?.status !== "confirmed" && app?.status !== "completed") return;
-          }
-          const key = app.id || `${app.date || ""}_${app.time || ""}_${app.createdAt || ""}`;
+          if (app?.status !== "confirmed" && app?.status !== "completed") return;
+          const key = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
           if (key) uniqueKeys.add(key);
         });
       };
@@ -171,8 +163,7 @@ export const clientsService = {
         if (clientDoc.exists()) {
           const clientData = clientDoc.data();
           // Determine if this is from public source by checking the source field
-          const isPublic = clientData.addedBy === "Public Link";
-          addVisitsFromAppointments(clientData.appointments, isPublic);
+          addVisitsFromAppointments(clientData.appointments);
         }
       }
 
@@ -183,14 +174,13 @@ export const clientsService = {
         const clientData = docSnap.data();
         const clientCore = getPhoneCore(clientData.number);
         if (!clientCore || !targetCore || clientCore !== targetCore) return;
-        const isPublic = clientData.addedBy === "Public Link";
-        addVisitsFromAppointments(clientData.appointments, isPublic);
+        addVisitsFromAppointments(clientData.appointments);
       });
 
-      return uniqueKeys.size;
+      return Array.from(uniqueKeys);
     } catch (err) {
       console.error("getPublicLoyaltyVisitCount error:", err);
-      return 0;
+      return [];
     }
   },
 

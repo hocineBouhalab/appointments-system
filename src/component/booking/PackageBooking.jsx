@@ -22,7 +22,7 @@ import {
 const PackageBooking = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, packages, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate, services } = usePublicBookingStore();
+  const { providerInfo, packages, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyDates, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate, services } = usePublicBookingStore();
 
   // ✅ State variables
   const [step, setStep] = useState(1);
@@ -124,10 +124,10 @@ const PackageBooking = ({ onBack }) => {
   // Loyalty calculation for package
   const getFinalPackagePrice = () => {
     const basePrice = parseFloat(selectedPackage?.packagePrice) || 0;
-    if (!clientLoyaltyTier) return basePrice;
+    if (!effectiveLoyaltyTier) return basePrice;
     
     // We apply loyalty discount to the package price
-    const discountPercent = parseFloat(clientLoyaltyTier.discountPercentage) || 0;
+    const discountPercent = parseFloat(effectiveLoyaltyTier.discountPercentage) || 0;
     const finalPrice = basePrice * (1 - (discountPercent / 100));
     return finalPrice > 0 ? finalPrice : 0;
   };
@@ -779,20 +779,20 @@ const PackageBooking = ({ onBack }) => {
                         setClientPhone(e.target.value);
                         if (isPhoneVerified) {
                           setIsPhoneVerified(false);
-                          usePublicBookingStore.setState({ clientLoyaltyTier: null });
+                          usePublicBookingStore.setState({ clientLoyaltyTier: null, clientLoyaltyDates: null });
                         }
                       }}
                     />
                   </div>
                   
                   {isPhoneVerified && clientLoyaltyTier && (
-                    <div className="mt-3 p-3 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
+                    <div className="mt-4 p-4 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-3 animate-fade-in shadow-sm">
                       <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                         <LuCheck size={18} />
                       </div>
                       <div>
                         <h4 className="font-bold text-amber-800 text-sm">{clientLoyaltyTier.name}</h4>
-                        <p className="text-xs text-amber-700 mt-0.5">
+                        <p className="text-xs text-amber-700/80 font-medium">
                           {t('loyalty.discountApplied', { discount: clientLoyaltyTier.discountPercentage, tier: clientLoyaltyTier.name }).replace('{{discount}}', clientLoyaltyTier.discountPercentage).replace('{{tier}}', clientLoyaltyTier.name)}
                         </p>
                       </div>
@@ -800,7 +800,7 @@ const PackageBooking = ({ onBack }) => {
                   )}
 
                   {isPhoneVerified && !clientLoyaltyTier && providerInfo?.loyaltyProgram?.enabled && providerInfo?.loyaltyProgram?.tiers?.length > 0 && (
-                    <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3 animate-fade-in shadow-sm">
+                    <div className="mt-4 p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-3 animate-fade-in shadow-sm">
                       <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
                         <span className="font-black text-xs">{clientLoyaltyVisits || 0}</span>
                       </div>
@@ -840,7 +840,7 @@ const PackageBooking = ({ onBack }) => {
                       {formatPrice(getFinalPackagePrice())}
                     </span>
                   </p>
-                  {clientLoyaltyTier && (
+                  {effectiveLoyaltyTier && (
                     <div className="text-end text-xs font-bold text-amber-500 mt-1">
                       <span className="line-through text-slate-400 me-2">{formatPrice(selectedPackage?.packagePrice)}</span>
                       {t('packages.savings', 'Savings')}

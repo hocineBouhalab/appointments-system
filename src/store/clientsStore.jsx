@@ -9,17 +9,27 @@ const isSameDay = (firstDate, secondDate) =>
   firstDate.getDate() === secondDate.getDate();
 
 const getConfirmedCountForClient = (client, appointments) => {
-  return appointments.filter((app) => {
+  const uniqueDates = new Set();
+  appointments.forEach((app) => {
     const p1 = String(app.number || "").replace(/\D/g, "");
     const p2 = String(client.number || "").replace(/\D/g, "");
-    if (!p1 || !p2) return false;
-    if (p1 === p2) return app.status === "confirmed";
+    if (!p1 || !p2) return;
     
-    // Smart match: check if they share the same last 9 digits
-    const core1 = p1.length >= 9 ? p1.slice(-9) : p1;
-    const core2 = p2.length >= 9 ? p2.slice(-9) : p2;
-    return core1 === core2 && core1.length >= 8 && app.status === "confirmed";
-  }).length;
+    let isMatch = false;
+    if (p1 === p2) {
+      isMatch = true;
+    } else {
+      const core1 = p1.length >= 9 ? p1.slice(-9) : p1;
+      const core2 = p2.length >= 9 ? p2.slice(-9) : p2;
+      isMatch = (core1 === core2 && core1.length >= 8);
+    }
+    
+    if (isMatch && (app.status === "confirmed" || app.status === "completed")) {
+      const dateKey = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
+      if (dateKey) uniqueDates.add(dateKey);
+    }
+  });
+  return uniqueDates.size;
 };
 
 const getAppointmentsCountForClient = (client, appointments) => {
