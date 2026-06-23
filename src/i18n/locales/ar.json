@@ -560,7 +560,8 @@
     "noDiscount": "لا يوجد خصم حالياً",
     "noDiscountDesc": "العميل لا يزال في مرحلة تجميع الحجوزات لتطبيق الخصم",
     "checkClientLoyalty": "التحقق من رقم العميل والخصم",
-    "loyaltyApplied": "تم تطبيق خصم {{discount}}% تلقائياً ({{count}} موعد سابق)"
+    "loyaltyApplied": "تم تطبيق خصم {{discount}}% تلقائياً ({{count}} موعد سابق)",
+    "kidsDiscountToggle": "تفعيل خصم الأطفال"
   },
   "notifications": {
     "activityLog": "سجل النشاط",
@@ -758,7 +759,13 @@
     "finalPrice": "السعر النهائي بعد الخصم",
     "verifyPhone": "تأكيد الرقم وحساب الخصم",
     "saveSuccess": "تم حفظ إعدادات الولاء بنجاح",
-    "saveError": "فشل في حفظ إعدادات الولاء"
+    "saveError": "فشل في حفظ إعدادات الولاء",
+    "kidsDiscount": "خصم الأطفال",
+    "kidsDiscountDesc": "تفعيل خصم خاص للأطفال أثناء الحجز الداخلي",
+    "kidsDiscountLabel": "تسمية الخصم",
+    "kidsDiscountPercentage": "نسبة خصم الأطفال %",
+    "kidsDiscountApplied": "تم تطبيق خصم الأطفال ({{discount}}%)",
+    "kidsDiscountTitle": "خصومات الفئات"
   },
   "packages": {
     "title": "الباقات",

@@ -470,6 +470,7 @@
     "noDiscountDesc": "The client is still collecting bookings to apply the discount",
     "checkClientLoyalty": "Check Client & Loyalty",
     "loyaltyApplied": "Discount {{discount}}% applied ({{count}} previous appointments)",
+    "kidsDiscountToggle": "Apply Kids Discount",
     "sendUpdateReminder": "Send WhatsApp Update",
     "sendBookingConfirmation": "Send WhatsApp Confirmation",
     "editSuccessTitle": "Appointment Updated Successfully",
@@ -690,7 +691,13 @@
     "finalPrice": "Final Price after discount",
     "verifyPhone": "Verify Phone & Calculate",
     "saveSuccess": "Loyalty settings saved successfully",
-    "saveError": "Failed to save loyalty settings"
+    "saveError": "Failed to save loyalty settings",
+    "kidsDiscount": "Kids Discount",
+    "kidsDiscountDesc": "Enable a special kids discount during internal booking",
+    "kidsDiscountLabel": "Discount Label",
+    "kidsDiscountPercentage": "Kids Discount %",
+    "kidsDiscountApplied": "Kids discount applied ({{discount}}%)",
+    "kidsDiscountTitle": "Category Discounts"
   },
   "offers": {
     "title": "Offers & Discounts",

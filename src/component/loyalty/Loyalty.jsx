@@ -13,7 +13,7 @@ const Loyalty = () => {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
   
-  const { loyaltyConfig, fetchLoyaltyConfig, toggleLoyaltyProgram, addTier, updateTier, deleteTier, isLoading } = useLoyaltyStore();
+  const { loyaltyConfig, fetchLoyaltyConfig, toggleLoyaltyProgram, addTier, updateTier, deleteTier, isLoading, updateKidsDiscount } = useLoyaltyStore();
   const { services, fetchService } = useServiceStore();
   const { showConfirm } = useUiStore();
 
@@ -25,6 +25,19 @@ const Loyalty = () => {
   const [requiredBookings, setRequiredBookings] = useState(5);
   const [discountPercentage, setDiscountPercentage] = useState(10);
   const [includedServiceIds, setIncludedServiceIds] = useState([]);
+
+  // Kids Discount State
+  const [kidsDiscountEnabled, setKidsDiscountEnabled] = useState(false);
+  const [kidsDiscountPercentage, setKidsDiscountPercentage] = useState(30);
+  const [kidsDiscountLabel, setKidsDiscountLabel] = useState("");
+
+  useEffect(() => {
+    if (loyaltyConfig?.kidsDiscount) {
+      setKidsDiscountEnabled(loyaltyConfig.kidsDiscount.enabled || false);
+      setKidsDiscountPercentage(loyaltyConfig.kidsDiscount.percentage || 30);
+      setKidsDiscountLabel(loyaltyConfig.kidsDiscount.label || "");
+    }
+  }, [loyaltyConfig]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -98,6 +111,24 @@ const Loyalty = () => {
     await toggleLoyaltyProgram(user.uid, !loyaltyConfig.enabled);
   };
 
+  const handleSaveKidsDiscount = async () => {
+    await updateKidsDiscount(user.uid, {
+      enabled: kidsDiscountEnabled,
+      percentage: Number(kidsDiscountPercentage),
+      label: kidsDiscountLabel
+    });
+  };
+
+  const handleToggleKidsDiscount = async () => {
+    const newEnabled = !kidsDiscountEnabled;
+    setKidsDiscountEnabled(newEnabled);
+    await updateKidsDiscount(user.uid, {
+      enabled: newEnabled,
+      percentage: Number(kidsDiscountPercentage),
+      label: kidsDiscountLabel
+    });
+  };
+
   return (
     <div className="w-full h-full p-4 md:p-8 animate-fade-in overflow-y-auto" style={{ maxHeight: '100vh' }}>
       <div className="max-w-5xl mx-auto">
@@ -123,6 +154,59 @@ const Loyalty = () => {
         </div>
 
         <div className={`transition-opacity duration-300 ${!loyaltyConfig.enabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+          {/* Category Discounts (Kids Discount) */}
+          <div className="bg-white rounded-3xl p-6 md:p-8 mb-8 border border-slate-200 shadow-sm relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-bl-full -z-10 opacity-70"></div>
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center">👶</span>
+                  {t('loyalty.kidsDiscount', 'Kids Discount')}
+                </h2>
+                <p className="text-sm font-medium text-slate-500 mt-1">{t('loyalty.kidsDiscountDesc', 'Enable a special kids discount during internal booking')}</p>
+              </div>
+              <div className="flex items-center gap-4 bg-slate-50 p-2 rounded-2xl border border-slate-100">
+                <span className="font-bold text-slate-600 text-sm">{kidsDiscountEnabled ? t('common.on') : t('common.off')}</span>
+                <button 
+                  onClick={handleToggleKidsDiscount}
+                  disabled={isLoading}
+                  className={`w-14 h-8 rounded-full relative transition-colors ${kidsDiscountEnabled ? 'bg-indigo-500' : 'bg-slate-300'}`}
+                >
+                  <div className={`w-6 h-6 bg-white rounded-full absolute top-1 transition-all shadow-sm ${kidsDiscountEnabled ? 'start-7' : 'start-1'}`}></div>
+                </button>
+              </div>
+            </div>
+
+            <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 transition-all duration-300 ${!kidsDiscountEnabled ? 'opacity-50 pointer-events-none' : ''}`}>
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2">{t('loyalty.kidsDiscountPercentage', 'Kids Discount %')}</label>
+                <div className="relative">
+                  <input 
+                    type="number" 
+                    min="1" max="100"
+                    value={kidsDiscountPercentage}
+                    onChange={(e) => setKidsDiscountPercentage(e.target.value)}
+                    onBlur={handleSaveKidsDiscount}
+                    className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-0 outline-none font-black text-slate-800 transition-colors"
+                  />
+                  <span className="absolute top-1/2 -translate-y-1/2 end-4 font-black text-slate-400">%</span>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2">{t('loyalty.kidsDiscountLabel', 'Discount Label')}</label>
+                <input 
+                  type="text" 
+                  value={kidsDiscountLabel}
+                  onChange={(e) => setKidsDiscountLabel(e.target.value)}
+                  onBlur={handleSaveKidsDiscount}
+                  placeholder="e.g. Kids under 11"
+                  className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-0 outline-none font-medium text-slate-800 transition-colors"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Loyalty Tiers */}
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-xl font-bold text-slate-800">{t('loyalty.title', 'Loyalty Tiers')}</h2>
             <button 

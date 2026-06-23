@@ -67,6 +67,7 @@ const Modul = () => {
   const [clientLoyaltyDates, setClientLoyaltyDates] = useState([]);
   const [hasCheckedLoyalty, setHasCheckedLoyalty] = useState(false);
   const [checkedClientId, setCheckedClientId] = useState(null);
+  const [isKidsDiscountActive, setIsKidsDiscountActive] = useState(false);
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userData = useAnalyticsStore((state) => state.userData[0]);
@@ -112,9 +113,14 @@ const Modul = () => {
     [availabilityBookedSlots, servicesMap]
   );
 
-  const { currentSubtotal, currentFinalPrice, currentDiscountAmount } = useMemo(() => {
+  const { currentSubtotal, currentFinalPrice, currentDiscountAmount, appliedDiscountsList } = useMemo(() => {
     const subtotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
+    const kidsDiscountConfig = loyaltyConfig?.kidsDiscount;
+    const kidsDiscountPct = isKidsDiscountActive && kidsDiscountConfig?.enabled ? Number(kidsDiscountConfig.percentage || 0) : 0;
     
+    let appliedLoyalty = false;
+    let appliedKids = false;
+
     const isServiceEligibleForLoyalty = (srv) => {
       if (!clientLoyaltyInfo) return false;
       if (!clientLoyaltyInfo.includedServiceIds) return true;
@@ -127,27 +133,52 @@ const Modul = () => {
 
     const finalPrice = selectedServices.reduce((sum, s) => {
       const price = parseFloat(s.price) || 0;
+      
+      const loyaltyPct = clientLoyaltyInfo && isServiceEligibleForLoyalty(s) ? (clientLoyaltyInfo.discount || 0) : 0;
+      
+      // Choose the higher discount between loyalty and kids discount
+      const effectiveDiscountPct = Math.max(loyaltyPct, kidsDiscountPct);
+      
+      if (effectiveDiscountPct > 0) {
+        if (effectiveDiscountPct === kidsDiscountPct && kidsDiscountPct > 0) {
+          appliedKids = true;
+        } else if (effectiveDiscountPct === loyaltyPct && loyaltyPct > 0) {
+          appliedLoyalty = true;
+        }
+      }
+
+      // Create a simulated tier object for calculateFinalPrice if we have an effective discount
+      const effectiveTier = effectiveDiscountPct > 0 ? {
+        name: effectiveDiscountPct === kidsDiscountPct && kidsDiscountPct > loyaltyPct ? (kidsDiscountConfig.label || "Kids Discount") : clientLoyaltyInfo?.tierName,
+        discountPercentage: effectiveDiscountPct
+      } : null;
+
       try {
-        const loyaltyTier = clientLoyaltyInfo && isServiceEligibleForLoyalty(s) ? clientLoyaltyInfo : null;
         const pricing = calculateFinalPrice({
           offers: userData?.offers || [],
           selectedDate: value.date,
           serviceId: s.id,
           originalPrice: price,
-          loyaltyTier,
+          loyaltyTier: effectiveTier,
         });
         return sum + pricing.finalPrice;
       } catch (e) {
         console.warn('Pricing calculation failed for service', s.id, e);
-        if (!clientLoyaltyInfo || !isServiceEligibleForLoyalty(s)) return sum + price;
-        return sum + (price - (price * (clientLoyaltyInfo.discount / 100)));
+        if (!effectiveTier) return sum + price;
+        return sum + (price - (price * (effectiveDiscountPct / 100)));
       }
     }, 0);
 
     const discountAmount = Math.max(0, Math.round(subtotal - finalPrice));
     
-    return { currentSubtotal: subtotal, currentFinalPrice: finalPrice, currentDiscountAmount: discountAmount };
-  }, [selectedServices, clientLoyaltyInfo, userData?.offers, value.date]);
+    const discountsList = [];
+    if (appliedKids) discountsList.push({ type: 'kids', pct: kidsDiscountPct });
+    if (appliedLoyalty && (!appliedKids || (clientLoyaltyInfo.discount >= kidsDiscountPct))) {
+      discountsList.push({ type: 'loyalty', pct: clientLoyaltyInfo.discount });
+    }
+    
+    return { currentSubtotal: subtotal, currentFinalPrice: finalPrice, currentDiscountAmount: discountAmount, appliedDiscountsList: discountsList };
+  }, [selectedServices, clientLoyaltyInfo, userData?.offers, value.date, isKidsDiscountActive, loyaltyConfig]);
 
   useEffect(() => {
     fetchService();
@@ -239,7 +270,7 @@ const Modul = () => {
     setCheckedClientId(editingAppointment.clientId || null);
     setHasCheckedLoyalty(true);
     setClientLoyaltyInfo(
-      discountPercentage > 0
+      discountPercentage > 0 && !editingAppointment.kidsDiscount
         ? {
           tierName: editingAppointment.loyaltyTier || t("modal.loyaltyPreserved", "خصم محفوظ"),
           discount: discountPercentage,
@@ -248,6 +279,7 @@ const Modul = () => {
         }
         : null,
     );
+    setIsKidsDiscountActive(!!editingAppointment.kidsDiscount);
   }, [isEditMode, editingAppointment, services, t]);
 
   // Handle Note Overlay Scroll Lock
@@ -602,6 +634,9 @@ const Modul = () => {
         subtotal: subtotal,
         discount: discountAmount,
         loyaltyTier: clientLoyaltyInfo?.tierName || null,
+        kidsDiscount: isKidsDiscountActive,
+        kidsDiscountPercentage: isKidsDiscountActive && loyaltyConfig?.kidsDiscount?.percentage ? Number(loyaltyConfig.kidsDiscount.percentage) : 0,
+        appliedDiscounts: appliedDiscountsList,
         duration: totalDuration,
         addedBy: userData?.displayName || t('sidebar.admin'),
         email: value.email || null,
@@ -881,6 +916,7 @@ const Modul = () => {
                             setClientLoyaltyDates([]);
                             setHasCheckedLoyalty(false);
                             setCheckedClientId(null);
+                            setIsKidsDiscountActive(false);
                           }}
                         />
                         <Phone className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isEditMode ? "text-slate-300" : "text-slate-400 group-focus-within:text-primary"}`} size={20} />
@@ -936,6 +972,31 @@ const Modul = () => {
                         )
                       )}
 
+                      {/* Kids Discount Toggle */}
+                      {loyaltyConfig?.kidsDiscount?.enabled && hasCheckedLoyalty && (
+                        <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 flex items-center justify-between gap-3 animate-in fade-in zoom-in duration-300 mb-2 mt-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-white text-indigo-500 flex items-center justify-center shadow-sm shrink-0">👶</div>
+                            <div>
+                              <h4 className="font-black text-indigo-900 text-xs flex items-center gap-1">{loyaltyConfig.kidsDiscount.label || t('loyalty.kidsDiscount')}</h4>
+                              <p className="text-[10px] font-bold text-indigo-700/70">
+                                {t('loyalty.kidsDiscountPercentage')} ({loyaltyConfig.kidsDiscount.percentage}%)
+                              </p>
+                            </div>
+                          </div>
+                          <button 
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setIsKidsDiscountActive(!isKidsDiscountActive);
+                            }}
+                            className={`w-12 h-6 rounded-full relative transition-colors shrink-0 ${isKidsDiscountActive ? 'bg-indigo-500' : 'bg-indigo-200'}`}
+                          >
+                            <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-all shadow-sm ${isKidsDiscountActive ? 'start-6' : 'start-0.5'}`}></div>
+                          </button>
+                        </div>
+                      )}
+
                       {/* Summary */}
                       <div className="space-y-3 pt-2">
                         <div className="flex items-center gap-2 px-2">
@@ -961,12 +1022,16 @@ const Modul = () => {
                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('modal.subtotal')}</span>
                               <span className="text-xs font-bold">{currentSubtotal} {userData?.currency || "SAR"}</span>
                             </div>
-                            {clientLoyaltyInfo && currentDiscountAmount > 0 && (
-                              <div className="flex justify-between items-center mb-1 text-emerald-400">
-                                <span className="text-[10px] font-bold uppercase tracking-wider">{t('modal.discount')} ({clientLoyaltyInfo.discount}%)</span>
-                                <span className="text-xs font-bold">-{currentDiscountAmount} {userData?.currency || "SAR"}</span>
+                            {currentDiscountAmount > 0 && appliedDiscountsList?.length > 0 && appliedDiscountsList.map((disc, idx) => (
+                              <div key={idx} className={`flex justify-between items-center mb-1 ${disc.type === 'kids' ? 'text-indigo-400' : 'text-emerald-400'}`}>
+                                <span className="text-[10px] font-bold uppercase tracking-wider">
+                                  {disc.type === 'kids' ? t('loyalty.kidsDiscount') : t('modal.discount')} ({disc.pct}%)
+                                </span>
+                                {idx === 0 && (
+                                  <span className="text-xs font-bold">-{currentDiscountAmount} {userData?.currency || "SAR"}</span>
+                                )}
                               </div>
-                            )}
+                            ))}
                             <div className="h-px bg-white/10 my-2" />
                             <div className="flex justify-between items-center">
                               <span className="text-xs font-black uppercase tracking-wider">{t('modal.totalAmount')}</span>

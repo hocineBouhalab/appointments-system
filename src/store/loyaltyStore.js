@@ -54,6 +54,11 @@ const useLoyaltyStore = create((set, get) => ({
   toggleLoyaltyProgram: async (uid, enabled) => {
     const currentConfig = get().loyaltyConfig;
     await get().updateLoyaltyConfig(uid, { ...currentConfig, enabled });
+  },
+
+  updateKidsDiscount: async (uid, kidsDiscountConfig) => {
+    const currentConfig = get().loyaltyConfig;
+    await get().updateLoyaltyConfig(uid, { ...currentConfig, kidsDiscount: kidsDiscountConfig });
   }
 }));
 
