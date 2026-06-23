@@ -976,7 +976,7 @@ const Modul = () => {
                       {loyaltyConfig?.kidsDiscount?.enabled && hasCheckedLoyalty && (
                         <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 flex items-center justify-between gap-3 animate-in fade-in zoom-in duration-300 mb-2 mt-2">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-white text-indigo-500 flex items-center justify-center shadow-sm shrink-0">👶</div>
+                            <div className="w-10 h-10 rounded-xl bg-white text-indigo-500 flex items-center justify-center shadow-sm shrink-0">✨</div>
                             <div>
                               <h4 className="font-black text-indigo-900 text-xs flex items-center gap-1">{loyaltyConfig.kidsDiscount.label || t('loyalty.kidsDiscount')}</h4>
                               <p className="text-[10px] font-bold text-indigo-700/70">

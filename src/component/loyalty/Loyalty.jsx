@@ -154,16 +154,16 @@ const Loyalty = () => {
         </div>
 
         <div className={`transition-opacity duration-300 ${!loyaltyConfig.enabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
-          {/* Category Discounts (Kids Discount) */}
+          {/* Category Discounts (Custom Discount) */}
           <div className="bg-white rounded-3xl p-6 md:p-8 mb-8 border border-slate-200 shadow-sm relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-bl-full -z-10 opacity-70"></div>
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
               <div>
                 <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center">👶</span>
-                  {t('loyalty.kidsDiscount', 'Kids Discount')}
+                  <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center">✨</span>
+                  {t('loyalty.kidsDiscount', 'Custom Discount')}
                 </h2>
-                <p className="text-sm font-medium text-slate-500 mt-1">{t('loyalty.kidsDiscountDesc', 'Enable a special kids discount during internal booking')}</p>
+                <p className="text-sm font-medium text-slate-500 mt-1">{t('loyalty.kidsDiscountDesc', 'Enable a custom discount during internal booking')}</p>
               </div>
               <div className="flex items-center gap-4 bg-slate-50 p-2 rounded-2xl border border-slate-100">
                 <span className="font-bold text-slate-600 text-sm">{kidsDiscountEnabled ? t('common.on') : t('common.off')}</span>
@@ -179,7 +179,7 @@ const Loyalty = () => {
 
             <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 transition-all duration-300 ${!kidsDiscountEnabled ? 'opacity-50 pointer-events-none' : ''}`}>
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-2">{t('loyalty.kidsDiscountPercentage', 'Kids Discount %')}</label>
+                <label className="block text-sm font-bold text-slate-700 mb-2">{t('loyalty.kidsDiscountPercentage', 'Discount %')}</label>
                 <div className="relative">
                   <input 
                     type="number" 
@@ -199,7 +199,7 @@ const Loyalty = () => {
                   value={kidsDiscountLabel}
                   onChange={(e) => setKidsDiscountLabel(e.target.value)}
                   onBlur={handleSaveKidsDiscount}
-                  placeholder="e.g. Kids under 11"
+                  placeholder="e.g. VIP Discount"
                   className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-0 outline-none font-medium text-slate-800 transition-colors"
                 />
               </div>

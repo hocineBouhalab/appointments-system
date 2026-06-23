@@ -561,7 +561,7 @@
     "noDiscountDesc": "العميل لا يزال في مرحلة تجميع الحجوزات لتطبيق الخصم",
     "checkClientLoyalty": "التحقق من رقم العميل والخصم",
     "loyaltyApplied": "تم تطبيق خصم {{discount}}% تلقائياً ({{count}} موعد سابق)",
-    "kidsDiscountToggle": "تفعيل خصم الأطفال"
+    "kidsDiscountToggle": "تفعيل الخصم المخصص"
   },
   "notifications": {
     "activityLog": "سجل النشاط",
@@ -760,12 +760,12 @@
     "verifyPhone": "تأكيد الرقم وحساب الخصم",
     "saveSuccess": "تم حفظ إعدادات الولاء بنجاح",
     "saveError": "فشل في حفظ إعدادات الولاء",
-    "kidsDiscount": "خصم الأطفال",
-    "kidsDiscountDesc": "تفعيل خصم خاص للأطفال أثناء الحجز الداخلي",
+    "kidsDiscount": "الخصم المخصص",
+    "kidsDiscountDesc": "تفعيل خصم إضافي اختياري أثناء الحجز الداخلي",
     "kidsDiscountLabel": "تسمية الخصم",
-    "kidsDiscountPercentage": "نسبة خصم الأطفال %",
-    "kidsDiscountApplied": "تم تطبيق خصم الأطفال ({{discount}}%)",
-    "kidsDiscountTitle": "خصومات الفئات"
+    "kidsDiscountPercentage": "نسبة الخصم %",
+    "kidsDiscountApplied": "تم تطبيق الخصم ({{discount}}%)",
+    "kidsDiscountTitle": "الخصومات الإضافية"
   },
   "packages": {
     "title": "الباقات",
