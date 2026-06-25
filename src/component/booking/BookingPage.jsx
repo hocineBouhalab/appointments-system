@@ -19,11 +19,20 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
+import {
+  applyQuantityToService,
+  getServiceDisplayLabel,
+  getServiceMaxQuantity,
+  getServiceMinQuantity,
+  getServiceQuantityText,
+  getServiceSelectedQuantity,
+  isQuantityBasedService,
+} from "../../services/serviceQuantityUtils";
 
 const BookingPage = () => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, clientLoyaltyTier, clientLoyaltyDates, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
+  const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
   // ✅ State variables
   const [step, setStep] = useState(1);
@@ -42,23 +51,63 @@ const BookingPage = () => {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [validationError, setValidationError] = useState(null); // ✅ For professional alert
   const [ad, setAd] = useState(null);
+  const [quantityModalService, setQuantityModalService] = useState(null);
+  const [quantityValue, setQuantityValue] = useState(1);
 
-  const toggleService = (srv) => {
-    const isAdding = !selectedServices.some(s => s.id === srv.id);
+  const resetSchedulingSelection = () => {
+    setSelectedTime("");
+    setWorkerSelections({});
+    setValidationError(null);
+  };
 
-    // If adding a service with a note, show the overlay
-    if (isAdding && srv.note && srv.note.trim()) {
+  const showServiceNote = (srv) => {
+    if (srv?.note && srv.note.trim()) {
       setActiveNote(srv.note);
       setShowNoteOverlay(true);
     }
+  };
 
-    setSelectedServices(prev => {
-      const exists = prev.find(s => s.id === srv.id);
-      if (exists) {
-        return prev.filter(s => s.id !== srv.id);
-      }
-      return [...prev, srv];
+  const removeSelectedService = (serviceId) => {
+    setSelectedServices((prev) => prev.filter((s) => s.id !== serviceId));
+    setWorkerSelections((prev) => {
+      if (!(serviceId in prev)) return prev;
+      const next = { ...prev };
+      delete next[serviceId];
+      return next;
     });
+    resetSchedulingSelection();
+  };
+
+  const upsertSelectedService = (nextService) => {
+    setSelectedServices((prev) => {
+      const existingIndex = prev.findIndex((item) => item.id === nextService.id);
+      if (existingIndex === -1) return [...prev, nextService];
+      return prev.map((item, index) => (index === existingIndex ? nextService : item));
+    });
+    resetSchedulingSelection();
+  };
+
+  const openQuantityModal = (srv, existingService = null) => {
+    const source = existingService || srv;
+    setQuantityModalService(source);
+    setQuantityValue(getServiceSelectedQuantity(source));
+  };
+
+  const toggleService = (srv) => {
+    const existing = selectedServices.find((s) => s.id === srv.id);
+
+    if (isQuantityBasedService(srv)) {
+      openQuantityModal(srv, existing);
+      return;
+    }
+
+    if (existing) {
+      removeSelectedService(srv.id);
+      return;
+    }
+
+    upsertSelectedService({ ...srv });
+    showServiceNote(srv);
   };
 
   const groupedServices = useMemo(() => {
@@ -108,7 +157,7 @@ const BookingPage = () => {
       try {
         const loaded = await advertisementService.getAdvertisement(uid);
         if (mounted) setAd(loaded ? { ...loaded, backgroundColor: '#111827', textColor: '#FFFFFF' } : loaded);
-      } catch (e) {
+      } catch {
         // ignore
       }
     })();
@@ -144,35 +193,6 @@ const BookingPage = () => {
     () => getWorkerBusyWindowsForAppointments(bookedSlots, servicesMap),
     [bookedSlots, servicesMap]
   );
-
-  if (isLoading && step === 1 && !providerInfo) {
-    return (
-      <div className="booking-page loading-state">
-        <div className="spinner"></div>
-        <p>{t('common.loading') || "Loading..."}</p>
-      </div>
-    );
-  }
-
-  if (error || !providerInfo) {
-    return (
-      <div className="booking-page error-state flex flex-col items-center justify-center min-h-[400px] p-6 text-center">
-        <div className="bg-rose-50 border border-rose-100 p-8 rounded-3xl shadow-sm max-w-md w-full">
-          <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <LuPhone size={32} />
-          </div>
-          <h2 className="text-2xl font-black text-slate-800 mb-2">{t('reports.error') || "Error"}</h2>
-          <p className="text-slate-600 font-medium mb-6">{error || "Provider not found"}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-6 py-2 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-700 transition-all"
-          >
-            {t('common.retry', 'Retry')}
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
 
@@ -284,39 +304,53 @@ const BookingPage = () => {
     return new Date(year, month - 1, day);
   };
 
-  const availableSlots = useMemo(() => {
-    if (selectedDate && providerInfo?.workingHours && selectedServices.length > 0) {
-      return getAvailableSlotsForMultiService(
-        getSafeLocalDate(selectedDate),
-        providerInfo.workingHours,
-        providerInfo.holidays || [],
-        bookedSlots, // Pass ALL booked slots for capacity checking
-        selectedServices,
-        getDayCapacities(),
-        providerInfo.slotInterval || 30,
-        providerInfo.useFixedInterval ?? true,
-        providerInfo.capacity ?? 1,
-        workers,
-        servicesMap,
-        providerInfo.useWorkerFilter ?? false,
-        workerSelections
-      );
-    }
-    return [];
-  }, [
-    selectedDate,
-    providerInfo?.workingHours,
-    providerInfo?.holidays,
-    providerInfo?.slotInterval,
-    providerInfo?.useFixedInterval,
-    providerInfo?.capacity,
-    providerInfo?.useWorkerFilter,
-    bookedSlots,
-    selectedServices,
-    workers,
-    servicesMap,
-    workerSelections
-  ]);
+  const availableSlots =
+    selectedDate && providerInfo?.workingHours && selectedServices.length > 0
+      ? getAvailableSlotsForMultiService(
+          getSafeLocalDate(selectedDate),
+          providerInfo.workingHours,
+          providerInfo.holidays || [],
+          bookedSlots,
+          selectedServices,
+          getDayCapacities(),
+          providerInfo.slotInterval || 30,
+          providerInfo.useFixedInterval ?? true,
+          providerInfo.capacity ?? 1,
+          workers,
+          servicesMap,
+          providerInfo.useWorkerFilter ?? false,
+          workerSelections
+        )
+      : [];
+
+  if (isLoading && step === 1 && !providerInfo) {
+    return (
+      <div className="booking-page loading-state">
+        <div className="spinner"></div>
+        <p>{t('common.loading') || "Loading..."}</p>
+      </div>
+    );
+  }
+
+  if (error || !providerInfo) {
+    return (
+      <div className="booking-page error-state flex flex-col items-center justify-center min-h-[400px] p-6 text-center">
+        <div className="bg-rose-50 border border-rose-100 p-8 rounded-3xl shadow-sm max-w-md w-full">
+          <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <LuPhone size={32} />
+          </div>
+          <h2 className="text-2xl font-black text-slate-800 mb-2">{t('reports.error') || "Error"}</h2>
+          <p className="text-slate-600 font-medium mb-6">{error || "Provider not found"}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-6 py-2 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-700 transition-all"
+          >
+            {t('common.retry', 'Retry')}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const handleWorkerSelection = (serviceId, workerId) => {
     if (!workerId) {
@@ -416,6 +450,12 @@ const BookingPage = () => {
         price: getFinalPrice(s),
         originalPrice: parseFloat(s.price) || 0,
         duration: s.duration || 30,
+        selectedQuantity: getServiceSelectedQuantity(s),
+        unitPrice: Number(s.unitPrice ?? s.basePrice ?? s.price) || 0,
+        unitDuration: Number(s.unitDuration ?? s.baseDuration ?? s.duration) || 0,
+        useQuantitySelector: !!s.useQuantitySelector,
+        quantityLabel: s.quantityLabel || "",
+        quantityLabel_ar: s.quantityLabel_ar || "",
         restDuration: Number(s.restDuration || 0),
         hasRest: !!s.hasRest,
         allowParallel: !!s.allowParallel,
@@ -448,6 +488,20 @@ const BookingPage = () => {
   const currentTotalPrice = selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
   const currentDiscountAmount = Math.max(0, currentSubtotal - currentTotalPrice);
 
+  const handleQuantityConfirm = () => {
+    if (!quantityModalService) return;
+    const resolved = applyQuantityToService(quantityModalService, quantityValue);
+    upsertSelectedService(resolved);
+    showServiceNote(quantityModalService);
+    setQuantityModalService(null);
+  };
+
+  const handleQuantityRemove = () => {
+    if (!quantityModalService?.id) return;
+    removeSelectedService(quantityModalService.id);
+    setQuantityModalService(null);
+  };
+
   if (isSuccess) {
     return (
       <div className="booking-page success-state">
@@ -463,7 +517,7 @@ const BookingPage = () => {
               <div className="flex flex-wrap gap-2">
                 {selectedServices.map((s, idx) => (
                   <span key={idx} className="bg-slate-100 px-3 py-1 rounded-lg text-sm font-bold text-slate-700 border border-slate-200">
-                    {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                    {getServiceDisplayLabel(s, i18n.language?.startsWith('ar'))}
                   </span>
                 ))}
               </div>
@@ -597,6 +651,7 @@ const BookingPage = () => {
                         {categoryServices.map((srv) => {
                           const isSelected = selectedServices.some(s => s.id === srv.id);
                           const selectedIndex = selectedServices.findIndex(s => s.id === srv.id);
+                          const selectedService = selectedServices.find((s) => s.id === srv.id) || srv;
                           return (
                             <div
                               key={srv.id}
@@ -610,13 +665,18 @@ const BookingPage = () => {
                                   )}
                                 </div>
                                 <div>
-                                  <h3 className="font-semibold text-slate-800">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</h3>
+                                  <h3 className="font-semibold text-slate-800">{getServiceDisplayLabel(selectedService, i18n.language?.startsWith('ar'))}</h3>
+                                  {isQuantityBasedService(selectedService) && (
+                                    <p className="text-xs text-amber-600 font-bold mb-0.5">
+                                      {getServiceQuantityText(selectedService, i18n.language?.startsWith('ar'))}
+                                    </p>
+                                  )}
                                   <p className="text-sm text-slate-500 line-clamp-1">{i18n.language?.startsWith('ar') && srv.description_ar ? srv.description_ar : srv.description}</p>
                                 </div>
                               </div>
                               <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
                                 <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}</span>
-                                {formatPrice(srv.price)}
+                                {formatPrice(selectedService.price)}
                               </div>
                             </div>
                           );
@@ -691,7 +751,7 @@ const BookingPage = () => {
                     <div key={srv.id} className="bg-slate-50 rounded-xl border border-slate-200 p-4">
                       <h4 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-violet-500"></span>
-                        {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
+                        {getServiceDisplayLabel(srv, i18n.language?.startsWith('ar'))}
                       </h4>
                       <div className="grid grid-cols-2 gap-2">
                         {/* Any Available Option - Hidden if useWorkerFilter is enabled */}
@@ -769,7 +829,8 @@ const BookingPage = () => {
                   onChange={(e) => {
                     setSelectedDate(e.target.value);
                     setSelectedTime("");
-                    setWorkerSelections({}); // Also clear worker selections when date changes!
+                    setWorkerSelections({});
+                    setValidationError(null);
                   }}
                   min={(() => {
                     const now = new Date();
@@ -985,7 +1046,14 @@ const BookingPage = () => {
                         
                         return (
                           <div key={idx} className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold text-slate-700 flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center">
-                            <span className="min-w-0 break-words">{i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}</span>
+                            <div className="min-w-0">
+                              <span className="min-w-0 break-words block">{getServiceDisplayLabel(s, i18n.language?.startsWith('ar'))}</span>
+                              {isQuantityBasedService(s) && (
+                                <span className="text-[11px] font-medium text-slate-400">
+                                  {getServiceQuantityText(s, i18n.language?.startsWith('ar'))}
+                                </span>
+                              )}
+                            </div>
                             <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                               {hasDiscount && (
                                 <span className="text-xs text-slate-400 line-through">
@@ -1057,6 +1125,123 @@ const BookingPage = () => {
         </div>
       </div>
 
+
+      {quantityModalService && (
+        <div className="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-300">
+            <div className="mb-5">
+              <h3 className="text-xl font-black text-slate-800 mb-1">
+                {i18n.language?.startsWith('ar') ? 'اختيار العدد' : 'Choose Quantity'}
+              </h3>
+              <p className="text-sm text-slate-500 font-medium">
+                {getServiceDisplayLabel(quantityModalService, i18n.language?.startsWith('ar'))}
+              </p>
+            </div>
+
+            <div className="bg-amber-50/50 border border-amber-100 rounded-2xl p-4 mb-5 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  {i18n.language?.startsWith('ar') ? 'العدد' : 'Quantity'}
+                </span>
+                <span className="text-sm font-black text-amber-700">
+                  {getServiceQuantityText({ ...quantityModalService, selectedQuantity: quantityValue }, i18n.language?.startsWith('ar'))}
+                </span>
+              </div>
+
+              <input
+                type="range"
+                min={getServiceMinQuantity(quantityModalService)}
+                max={getServiceMaxQuantity(quantityModalService)}
+                step="1"
+                value={quantityValue}
+                onChange={(e) => setQuantityValue(Number(e.target.value) || getServiceMinQuantity(quantityModalService))}
+                className="w-full accent-amber-500"
+              />
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setQuantityValue((prev) => Math.max(getServiceMinQuantity(quantityModalService), prev - 1))}
+                  className="w-11 h-11 rounded-2xl bg-white border border-slate-200 text-slate-700 font-black hover:bg-slate-50 transition-colors"
+                >
+                  -
+                </button>
+                <input
+                  type="number"
+                  min={getServiceMinQuantity(quantityModalService)}
+                  max={getServiceMaxQuantity(quantityModalService)}
+                  value={quantityValue}
+                  onChange={(e) => {
+                    const min = getServiceMinQuantity(quantityModalService);
+                    const max = getServiceMaxQuantity(quantityModalService);
+                    const next = Number(e.target.value);
+                    if (!Number.isFinite(next)) {
+                      setQuantityValue(min);
+                      return;
+                    }
+                    setQuantityValue(Math.min(max, Math.max(min, next)));
+                  }}
+                  className="flex-1 h-11 px-4 text-center bg-white border border-slate-200 rounded-2xl font-black text-slate-800 outline-none focus:border-amber-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setQuantityValue((prev) => Math.min(getServiceMaxQuantity(quantityModalService), prev + 1))}
+                  className="w-11 h-11 rounded-2xl bg-white border border-slate-200 text-slate-700 font-black hover:bg-slate-50 transition-colors"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mb-6">
+              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  {i18n.language?.startsWith('ar') ? 'المدة النهائية' : 'Final Duration'}
+                </div>
+                <div className="text-lg font-black text-slate-800">
+                  {applyQuantityToService(quantityModalService, quantityValue).duration} {t('common.minutes', 'min')}
+                </div>
+              </div>
+              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  {i18n.language?.startsWith('ar') ? 'السعر النهائي' : 'Final Price'}
+                </div>
+                <div className="text-lg font-black text-blue-600">
+                  {formatPrice(applyQuantityToService(quantityModalService, quantityValue).price)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={() => setQuantityModalService(null)}
+                className="w-full sm:flex-1 py-3 bg-slate-100 text-slate-700 rounded-2xl font-bold hover:bg-slate-200 transition-colors"
+              >
+                {t('common.cancel', 'Cancel')}
+              </button>
+              {selectedServices.some((service) => service.id === quantityModalService.id) && (
+                <button
+                  type="button"
+                  onClick={handleQuantityRemove}
+                  className="w-full sm:flex-1 py-3 bg-rose-50 text-rose-700 rounded-2xl font-bold hover:bg-rose-100 transition-colors"
+                >
+                  {i18n.language?.startsWith('ar') ? 'إزالة الخدمة' : 'Remove Service'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleQuantityConfirm}
+                className="w-full sm:flex-1 py-3 bg-amber-500 text-white rounded-2xl font-black hover:bg-amber-600 transition-colors shadow-lg shadow-amber-500/20"
+              >
+                {selectedServices.some((service) => service.id === quantityModalService.id)
+                  ? (i18n.language?.startsWith('ar') ? 'تحديث العدد' : 'Update Quantity')
+                  : (i18n.language?.startsWith('ar') ? 'تأكيد العدد' : 'Confirm Quantity')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Service Note Overlay */}
       {showNoteOverlay && activeNote && (

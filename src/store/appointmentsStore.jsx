@@ -5,6 +5,31 @@ import { serviceOfService } from "../services/serviceOfService";
 import useUiStore from "./uiStore";
 import { parseLocalDate } from "../services/timeUtils";
 
+const normalizeText = (value) => (value || "").toString().trim().toLowerCase();
+
+const appointmentMatchesServiceFilter = (appointment, serviceFilter) => {
+  if (serviceFilter === "All Service") return true;
+
+  const targetService = normalizeText(serviceFilter);
+  if (!targetService) return true;
+
+  const directMatches = [
+    appointment?.service,
+    appointment?.service_ar,
+  ].some((value) => normalizeText(value) === targetService);
+
+  if (directMatches) return true;
+
+  return Array.isArray(appointment?.services) && appointment.services.some((service) =>
+    [service?.name, service?.name_ar].some((value) => normalizeText(value) === targetService)
+  );
+};
+
+const appointmentMatchesFilters = (appointment, statusFilter, serviceFilter) => {
+  const matchStatus = statusFilter === "All Status" || appointment.status === statusFilter;
+  return matchStatus && appointmentMatchesServiceFilter(appointment, serviceFilter);
+};
+
 const useAppointmentsStore = create((set, get) => ({
   Appointments: [],
   filteredData: [],
@@ -42,14 +67,9 @@ const useAppointmentsStore = create((set, get) => ({
       const { currentStatusFilter, currentServiceFilter } = get();
       
       // Apply existing filters to new data
-      const filtered = sortedData.filter((app) => {
-        const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
-        const matchService =
-          currentServiceFilter === "All Service" || 
-          (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase() ||
-          (app.services && app.services.some(s => (s.name || "").toLowerCase() === currentServiceFilter.toLowerCase()));
-        return matchStatus && matchService;
-      });
+      const filtered = sortedData.filter((app) =>
+        appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
+      );
 
       set({
         Appointments: sortedData,
@@ -81,14 +101,7 @@ const useAppointmentsStore = create((set, get) => ({
     const ser = service !== undefined ? service : get().currentServiceFilter;
     
     const all = get().Appointments;
-    const result = all.filter((app) => {
-      const matchStatus = s === "All Status" || app.status === s;
-      const matchService =
-        ser === "All Service" || 
-        (app.service || "").toLowerCase() === ser.toLowerCase() ||
-        (app.services && app.services.some(s => (s.name || "").toLowerCase() === ser.toLowerCase()));
-      return matchStatus && matchService;
-    });
+    const result = all.filter((app) => appointmentMatchesFilters(app, s, ser));
     set({ 
       filteredData: result,
       currentStatusFilter: s,
@@ -102,12 +115,9 @@ const useAppointmentsStore = create((set, get) => ({
     let result = Appointments;
 
     // Apply Status/Service Filters first
-    result = result.filter((app) => {
-      const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
-      const matchService =
-        currentServiceFilter === "All Service" || (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
-      return matchStatus && matchService;
-    });
+    result = result.filter((app) =>
+      appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
+    );
 
     // Then Apply Search
     if (query.trim()) {
@@ -171,12 +181,9 @@ const useAppointmentsStore = create((set, get) => ({
     const updatedAppointments = updateStatus(Appointments);
     const updatedAllData = updateStatus(allDataForAnalytics);
     
-    const filtered = updatedAppointments.filter((app) => {
-      const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
-      const matchService =
-        currentServiceFilter === "All Service" || (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
-      return matchStatus && matchService;
-    });
+    const filtered = updatedAppointments.filter((app) =>
+      appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
+    );
 
     set({ 
       Appointments: updatedAppointments,
@@ -205,12 +212,9 @@ const useAppointmentsStore = create((set, get) => ({
     const updatedAppointments = updateStatus(Appointments);
     const updatedAllData = updateStatus(allDataForAnalytics);
     
-    const filtered = updatedAppointments.filter((app) => {
-      const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
-      const matchService =
-        currentServiceFilter === "All Service" || (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
-      return matchStatus && matchService;
-    });
+    const filtered = updatedAppointments.filter((app) =>
+      appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
+    );
 
     set({ 
       Appointments: updatedAppointments,
@@ -300,12 +304,9 @@ const useAppointmentsStore = create((set, get) => ({
 
       // Keep current filters applied
       const { currentStatusFilter, currentServiceFilter } = get();
-      const filtered = allData.filter((app) => {
-        const matchStatus = currentStatusFilter === "All Status" || app.status === currentStatusFilter;
-        const matchService =
-          currentServiceFilter === "All Service" || (app.service || "").toLowerCase() === currentServiceFilter.toLowerCase();
-        return matchStatus && matchService;
-      });
+      const filtered = allData.filter((app) =>
+        appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
+      );
 
       set({
         Appointments: allData,

@@ -22,7 +22,7 @@ import {
 const PackageBooking = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, packages, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyDates, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate, services } = usePublicBookingStore();
+  const { providerInfo, packages, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate, services } = usePublicBookingStore();
 
   // ✅ State variables
   const [step, setStep] = useState(1);
@@ -38,7 +38,7 @@ const PackageBooking = ({ onBack }) => {
   const [validationError, setValidationError] = useState(null);
   const [ad, setAd] = useState(null);
 
-  const selectedServices = selectedPackage?.services || [];
+  const selectedServices = useMemo(() => selectedPackage?.services || [], [selectedPackage]);
 
   useEffect(() => {
     if (uid) {
@@ -53,7 +53,7 @@ const PackageBooking = ({ onBack }) => {
       try {
         const loaded = await advertisementService.getAdvertisement(uid);
         if (mounted) setAd(loaded ? { ...loaded, backgroundColor: '#111827', textColor: '#FFFFFF' } : loaded);
-      } catch (e) {
+      } catch {
         // ignore
       }
     })();
@@ -90,6 +90,39 @@ const PackageBooking = ({ onBack }) => {
     [bookedSlots, servicesMap]
   );
 
+  const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
+
+  const effectiveLoyaltyTier = useMemo(() => {
+    if (!isPhoneVerified || !clientLoyaltyTier || !selectedPackage) return null;
+
+    const includedServiceIds = Array.isArray(clientLoyaltyTier.includedServiceIds)
+      ? clientLoyaltyTier.includedServiceIds.filter(Boolean)
+      : [];
+
+    if (includedServiceIds.length === 0) return clientLoyaltyTier;
+
+    const packageServiceIds = (selectedPackage.services || [])
+      .map((service) => service?.id)
+      .filter(Boolean);
+
+    if (packageServiceIds.length === 0) return null;
+
+    return packageServiceIds.every((serviceId) => includedServiceIds.includes(serviceId))
+      ? clientLoyaltyTier
+      : null;
+  }, [isPhoneVerified, clientLoyaltyTier, selectedPackage]);
+
+  // Loyalty calculation for package
+  const getFinalPackagePrice = () => {
+    const basePrice = parseFloat(selectedPackage?.packagePrice) || 0;
+    if (!effectiveLoyaltyTier) return basePrice;
+    
+    // We apply loyalty discount to the package price
+    const discountPercent = parseFloat(effectiveLoyaltyTier.discountPercentage) || 0;
+    const finalPrice = basePrice * (1 - (discountPercent / 100));
+    return finalPrice > 0 ? finalPrice : 0;
+  };
+
   if (isLoading && step === 1 && !providerInfo) {
     return (
       <div className="booking-page loading-state">
@@ -118,19 +151,6 @@ const PackageBooking = ({ onBack }) => {
       </div>
     );
   }
-
-  const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
-
-  // Loyalty calculation for package
-  const getFinalPackagePrice = () => {
-    const basePrice = parseFloat(selectedPackage?.packagePrice) || 0;
-    if (!effectiveLoyaltyTier) return basePrice;
-    
-    // We apply loyalty discount to the package price
-    const discountPercent = parseFloat(effectiveLoyaltyTier.discountPercentage) || 0;
-    const finalPrice = basePrice * (1 - (discountPercent / 100));
-    return finalPrice > 0 ? finalPrice : 0;
-  };
 
   const hasWorkers = workers && workers.length > 0;
 
@@ -310,7 +330,7 @@ const PackageBooking = ({ onBack }) => {
       price: totalPrice,
       subtotal,
       discount: discountAmount,
-      loyaltyTier: clientLoyaltyTier?.name || null,
+      loyaltyTier: effectiveLoyaltyTier?.name || null,
       duration: totalDuration,
       status: "pending",
       notes: t('packages.packageBooking', 'Package Booking'),

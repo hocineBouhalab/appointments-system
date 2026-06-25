@@ -8,7 +8,7 @@ import { LuGift, LuSearch } from "react-icons/lu";
 import { HiOutlineCheckCircle, HiOutlineXCircle, HiOutlinePhone } from "react-icons/hi";
 
 const GiftCards = () => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const { user } = useAuthStore();
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);

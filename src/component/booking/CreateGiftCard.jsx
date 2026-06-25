@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { giftCardService } from "../../services/giftCardService";
 import { useTranslation } from "react-i18next";
-import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
+import { formatMoney } from "../../services/currencyUtils";
 import { LuCheck, LuUser, LuPhone, LuArrowRight, LuArrowLeft, LuPackage, LuSparkles } from "react-icons/lu";
 import { IoLogoWhatsapp } from "react-icons/io5";
 

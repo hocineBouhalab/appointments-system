@@ -1,12 +1,9 @@
+import { getServiceDisplayLabel } from "./serviceQuantityUtils";
+
 export const getAppointmentServicesText = (appointment, isArabic = false) => {
   if (appointment?.services && Array.isArray(appointment.services) && appointment.services.length > 0) {
     const names = appointment.services
-      .map((service) => {
-        if (isArabic) {
-          return service?.name_ar || service?.name || service?.service || "";
-        }
-        return service?.name || service?.service || service?.name_ar || "";
-      })
+      .map((service) => getServiceDisplayLabel(service, isArabic))
       .filter(Boolean);
 
     if (names.length > 0) {

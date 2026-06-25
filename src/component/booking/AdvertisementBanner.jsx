@@ -1,20 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import "./advertisement.css";
 
 const AdvertisementBanner = ({ text, backgroundColor, textColor, speed, fontSize, isPreview = false, fixed = false }) => {
-  const [animationDuration, setAnimationDuration] = useState("8s");
-
-  useEffect(() => {
-    // Durations chosen so `very_slow` is 10s and others are progressively faster
-    const speeds = {
-      very_slow: "10s",
-      slow: "6s",
-      medium: "4s",
-      fast: "2s",
-      very_fast: "1s",
-    };
-    setAnimationDuration(speeds[speed] || "4s");
-  }, [speed]);
+  const speeds = {
+    very_slow: "10s",
+    slow: "6s",
+    medium: "4s",
+    fast: "2s",
+    very_fast: "1s",
+  };
+  const animationDuration = speeds[speed] || "4s";
 
   const DEFAULT_BG = '#111827'; // slate-900
   const DEFAULT_TEXT = '#FFFFFF';

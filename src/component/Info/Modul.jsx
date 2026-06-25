@@ -25,6 +25,15 @@ import useWorkersStore from "../../store/workersStore";
 import { clientsService } from "../../services/clientsService";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
 import { FaWhatsapp } from "react-icons/fa";
+import {
+  applyQuantityToService,
+  getServiceDisplayLabel,
+  getServiceMaxQuantity,
+  getServiceMinQuantity,
+  getServiceQuantityText,
+  getServiceSelectedQuantity,
+  isQuantityBasedService,
+} from "../../services/serviceQuantityUtils";
 
 const Modul = () => {
   const { t, i18n } = useTranslation();
@@ -68,6 +77,46 @@ const Modul = () => {
   const [hasCheckedLoyalty, setHasCheckedLoyalty] = useState(false);
   const [checkedClientId, setCheckedClientId] = useState(null);
   const [isKidsDiscountActive, setIsKidsDiscountActive] = useState(false);
+  const [quantityModalService, setQuantityModalService] = useState(null);
+  const [quantityValue, setQuantityValue] = useState(1);
+
+  const showServiceNote = (service) => {
+    if (service?.note && service.note.trim()) {
+      setActiveServiceNote(service.note);
+      setShowNoteOverlay(true);
+    }
+  };
+
+  const resetSchedulingSelection = () => {
+    setvalue((prev) => ({ ...prev, time: "" }));
+    setWorkerSelections({});
+  };
+
+  const removeSelectedService = (serviceId) => {
+    setSelectedServices((prev) => prev.filter((service) => service.id !== serviceId));
+    setWorkerSelections((prev) => {
+      if (!(serviceId in prev)) return prev;
+      const next = { ...prev };
+      delete next[serviceId];
+      return next;
+    });
+    resetSchedulingSelection();
+  };
+
+  const upsertSelectedService = (nextService) => {
+    setSelectedServices((prev) => {
+      const existingIndex = prev.findIndex((item) => item.id === nextService.id);
+      if (existingIndex === -1) return [...prev, nextService];
+      return prev.map((item, index) => (index === existingIndex ? nextService : item));
+    });
+    resetSchedulingSelection();
+  };
+
+  const openQuantityModal = (service, existingService = null) => {
+    const source = existingService || service;
+    setQuantityModalService(source);
+    setQuantityValue(getServiceSelectedQuantity(source));
+  };
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userData = useAnalyticsStore((state) => state.userData[0]);
@@ -299,19 +348,20 @@ const Modul = () => {
   }, [showNoteOverlay]);
 
   const toggleService = (srv) => {
-    setSelectedServices(prev => {
-      const exists = prev.find(s => s.id === srv.id);
-      if (exists) {
-        const { [srv.id]: _, ...rest } = workerSelections;
-        setWorkerSelections(rest);
-        return prev.filter(s => s.id !== srv.id);
-      }
-      if (srv.note && srv.note.trim()) {
-        setActiveServiceNote(srv.note);
-        setShowNoteOverlay(true);
-      }
-      return [...prev, srv];
-    });
+    const existing = selectedServices.find((service) => service.id === srv.id);
+
+    if (isQuantityBasedService(srv) || isQuantityBasedService(existing)) {
+      openQuantityModal(srv, existing);
+      return;
+    }
+
+    if (existing) {
+      removeSelectedService(srv.id);
+      return;
+    }
+
+    upsertSelectedService({ ...srv });
+    showServiceNote(srv);
   };
 
   const getWorkersForService = (serviceId) => {
@@ -620,6 +670,12 @@ const Modul = () => {
           name_ar: s.name_ar || s.name,
           price: s.price || 0,
           duration: s.duration || 30,
+          selectedQuantity: getServiceSelectedQuantity(s),
+          unitPrice: Number(s.unitPrice ?? s.basePrice ?? s.price) || 0,
+          unitDuration: Number(s.unitDuration ?? s.baseDuration ?? s.duration) || 0,
+          useQuantitySelector: !!s.useQuantitySelector,
+          quantityLabel: s.quantityLabel || "",
+          quantityLabel_ar: s.quantityLabel_ar || "",
           restDuration: Number(s.restDuration || 0),
           hasRest: !!s.hasRest,
           allowParallel: !!s.allowParallel,
@@ -680,6 +736,20 @@ const Modul = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleQuantityConfirm = () => {
+    if (!quantityModalService) return;
+    const resolved = applyQuantityToService(quantityModalService, quantityValue);
+    upsertSelectedService(resolved);
+    showServiceNote(quantityModalService);
+    setQuantityModalService(null);
+  };
+
+  const handleQuantityRemove = () => {
+    if (!quantityModalService?.id) return;
+    removeSelectedService(quantityModalService.id);
+    setQuantityModalService(null);
   };
 
   const getHijriDate = (dateString) => {
@@ -786,6 +856,7 @@ const Modul = () => {
                     {serviceOptions.map((srv) => {
                       const isSelected = selectedServices.some(s => s.id === srv.id);
                       const selectedIndex = selectedServices.findIndex(s => s.id === srv.id);
+                      const selectedService = selectedServices.find((service) => service.id === srv.id) || srv;
                       return (
                         <button key={srv.id} onClick={() => toggleService(srv)} className={`group relative flex items-center justify-between p-4 sm:p-5 rounded-3xl border-2 transition-all duration-300 ${isSelected ? "bg-primary border-primary text-white shadow-xl shadow-primary/30 -translate-y-1" : "bg-white border-slate-100 text-slate-600 hover:border-primary-light/40"}`}>
                           <div className="flex items-center gap-3 sm:gap-4">
@@ -796,15 +867,20 @@ const Modul = () => {
                             </div>
                             <div className="text-right">
                               <p className={`font-black text-xs sm:text-sm ${isSelected ? "text-white" : "text-slate-900"}`}>
-                                {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
+                                {getServiceDisplayLabel(selectedService, i18n.language?.startsWith("ar"))}
                               </p>
+                              {isQuantityBasedService(selectedService) && (
+                                <p className={`text-[10px] sm:text-[11px] font-bold ${isSelected ? "text-primary-light" : "text-amber-600"}`}>
+                                  {getServiceQuantityText(selectedService, i18n.language?.startsWith("ar"))}
+                                </p>
+                              )}
                               <p className={`text-[10px] sm:text-[11px] font-bold ${isSelected ? "text-primary-light" : "text-slate-400"}`}>
-                                {srv.duration} {t('common.minutes')}
+                                {selectedService.duration} {t('common.minutes')}
                               </p>
                             </div>
                           </div>
                           <div className={`text-xs sm:text-sm font-black ${isSelected ? "text-white" : "text-primary"}`}>
-                            {formatMoney(srv.price, userData?.currency, i18n.language)}
+                            {formatMoney(selectedService.price, userData?.currency, i18n.language)}
                           </div>
                         </button>
                       );
@@ -874,7 +950,7 @@ const Modul = () => {
                       <div key={srv.id} className="p-4 sm:p-6 bg-white rounded-3xl border-2 border-slate-100 space-y-4">
                         <div className="flex items-center gap-3">
                           <div className="w-1.5 h-6 bg-primary rounded-full" />
-                          <p className="font-black text-sm sm:text-base text-slate-900">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</p>
+                          <p className="font-black text-sm sm:text-base text-slate-900">{getServiceDisplayLabel(srv, i18n.language?.startsWith("ar"))}</p>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           {!userData?.useWorkerFilter && (
@@ -1008,7 +1084,14 @@ const Modul = () => {
                             <div key={srv.id} className="flex items-center justify-between p-3 bg-slate-50/50 rounded-xl border border-slate-100">
                               <div className="flex items-center gap-3">
                                 <div className="w-2 h-2 rounded-full bg-primary-light" />
-                                <span className="text-xs font-bold text-slate-700">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</span>
+                                <div className="flex flex-col">
+                                  <span className="text-xs font-bold text-slate-700">{getServiceDisplayLabel(srv, i18n.language?.startsWith("ar"))}</span>
+                                  {isQuantityBasedService(srv) && (
+                                    <span className="text-[10px] font-medium text-slate-400">
+                                      {getServiceQuantityText(srv, i18n.language?.startsWith("ar"))}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               <div className="flex items-center gap-1 font-black text-primary">
                                 <span className="text-[9px]">{userData?.currency || "SAR"}</span>
@@ -1083,6 +1166,124 @@ const Modul = () => {
           <button onClick={() => setShowNoteOverlay(false)} className="w-full h-14 sm:h-16 bg-primary text-white rounded-2xl sm:rounded-[1.5rem] font-black text-lg sm:text-xl hover:bg-primary-dark transition-all active:scale-[0.98] shadow-xl shadow-primary/20">
             {t('modal.understood', 'فهمت')}
           </button>
+        </div>
+      </div>,
+      document.body
+    )}
+
+    {quantityModalService && createPortal(
+      <div className="fixed inset-0 bg-[#0f172a]/80 backdrop-blur-xl z-[100001] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
+        <div className="bg-white w-full max-w-md rounded-[2.5rem] p-6 sm:p-8 shadow-2xl border-2 border-white/20 animate-in zoom-in duration-300">
+          <div className="mb-5 text-center">
+            <h3 className="text-2xl font-black text-slate-900 mb-2">
+              {i18n.language?.startsWith("ar") ? "اختيار العدد" : "Choose Quantity"}
+            </h3>
+            <p className="text-sm font-bold text-slate-500">
+              {getServiceDisplayLabel(quantityModalService, i18n.language?.startsWith("ar"))}
+            </p>
+          </div>
+
+          <div className="bg-amber-50/50 border border-amber-100 rounded-3xl p-4 sm:p-5 space-y-4 mb-5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                {i18n.language?.startsWith("ar") ? "العدد" : "Quantity"}
+              </span>
+              <span className="text-sm font-black text-amber-700">
+                {getServiceQuantityText({ ...quantityModalService, selectedQuantity: quantityValue }, i18n.language?.startsWith("ar"))}
+              </span>
+            </div>
+
+            <input
+              type="range"
+              min={getServiceMinQuantity(quantityModalService)}
+              max={getServiceMaxQuantity(quantityModalService)}
+              step="1"
+              value={quantityValue}
+              onChange={(e) => setQuantityValue(Number(e.target.value) || getServiceMinQuantity(quantityModalService))}
+              className="w-full accent-amber-500"
+            />
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setQuantityValue((prev) => Math.max(getServiceMinQuantity(quantityModalService), prev - 1))}
+                className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-slate-700 font-black hover:bg-slate-50 transition-colors"
+              >
+                -
+              </button>
+              <input
+                type="number"
+                min={getServiceMinQuantity(quantityModalService)}
+                max={getServiceMaxQuantity(quantityModalService)}
+                value={quantityValue}
+                onChange={(e) => {
+                  const min = getServiceMinQuantity(quantityModalService);
+                  const max = getServiceMaxQuantity(quantityModalService);
+                  const next = Number(e.target.value);
+                  if (!Number.isFinite(next)) {
+                    setQuantityValue(min);
+                    return;
+                  }
+                  setQuantityValue(Math.min(max, Math.max(min, next)));
+                }}
+                className="flex-1 h-12 px-4 text-center bg-white border border-slate-200 rounded-2xl font-black text-slate-800 outline-none focus:border-amber-400"
+              />
+              <button
+                type="button"
+                onClick={() => setQuantityValue((prev) => Math.min(getServiceMaxQuantity(quantityModalService), prev + 1))}
+                className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-slate-700 font-black hover:bg-slate-50 transition-colors"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mb-6">
+            <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                {i18n.language?.startsWith("ar") ? "المدة النهائية" : "Final Duration"}
+              </div>
+              <div className="text-lg font-black text-slate-800">
+                {applyQuantityToService(quantityModalService, quantityValue).duration} {t("common.minutes")}
+              </div>
+            </div>
+            <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                {i18n.language?.startsWith("ar") ? "السعر النهائي" : "Final Price"}
+              </div>
+              <div className="text-lg font-black text-primary">
+                {formatMoney(applyQuantityToService(quantityModalService, quantityValue).price, userData?.currency, i18n.language)}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col-reverse sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => setQuantityModalService(null)}
+              className="w-full sm:flex-1 h-12 bg-slate-100 text-slate-700 rounded-2xl font-black hover:bg-slate-200 transition-all"
+            >
+              {t("common.cancel")}
+            </button>
+            {selectedServices.some((service) => service.id === quantityModalService.id) && (
+              <button
+                type="button"
+                onClick={handleQuantityRemove}
+                className="w-full sm:flex-1 h-12 bg-rose-50 text-rose-700 rounded-2xl font-black hover:bg-rose-100 transition-all"
+              >
+                {i18n.language?.startsWith("ar") ? "إزالة الخدمة" : "Remove Service"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleQuantityConfirm}
+              className="w-full sm:flex-1 h-12 bg-amber-500 text-white rounded-2xl font-black hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20"
+            >
+              {selectedServices.some((service) => service.id === quantityModalService.id)
+                ? (i18n.language?.startsWith("ar") ? "تحديث العدد" : "Update Quantity")
+                : (i18n.language?.startsWith("ar") ? "تأكيد العدد" : "Confirm Quantity")}
+            </button>
+          </div>
         </div>
       </div>,
       document.body

@@ -25,6 +25,11 @@ const DEFAULT_SERVICE = {
   capacity: 1,
   capacityByDay: null,
   allowParallel: false,
+  useQuantitySelector: false,
+  quantityLabel: "",
+  quantityLabel_ar: "",
+  minQuantity: 1,
+  maxQuantity: 10,
   hasRest: false,
   restDuration: 0,
   hasFixedSlots: false,
@@ -248,6 +253,13 @@ const ServiceModal = () => {
                   setService({ ...service, price: e.target.value })
                 }
               />
+              {service.useQuantitySelector && (
+                <p className="mt-1 text-[10px] font-medium text-amber-600">
+                  {i18n.language?.startsWith('ar')
+                    ? 'عند تفعيل العدد، هذا السعر يصبح سعر الوحدة الواحدة.'
+                    : 'When quantity mode is enabled, this price becomes the single-unit price.'}
+                </p>
+              )}
             </div>
 
             {/* Duration */}
@@ -265,6 +277,13 @@ const ServiceModal = () => {
                   setService({ ...service, duration: parseInt(e.target.value) || 0 })
                 }
               />
+              {service.useQuantitySelector && (
+                <p className="mt-1 text-[10px] font-medium text-amber-600">
+                  {i18n.language?.startsWith('ar')
+                    ? 'عند تفعيل العدد، هذه المدة تصبح مدة الوحدة الواحدة.'
+                    : 'When quantity mode is enabled, this duration becomes the single-unit duration.'}
+                </p>
+              )}
             </div>
 
             {/* Capacity */}
@@ -355,6 +374,24 @@ const ServiceModal = () => {
                   <span className="font-medium">{t('services.allowParallel', 'Allow Parallel')}</span>
                 </label>
 
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.useQuantitySelector ? 'bg-amber-50 text-amber-700 border-amber-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                  <input
+                    type="checkbox"
+                    checked={service.useQuantitySelector || false}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      setService({
+                        ...service,
+                        useQuantitySelector: enabled,
+                        minQuantity: enabled ? Math.max(1, Number(service.minQuantity) || 1) : 1,
+                        maxQuantity: enabled ? Math.max(Math.max(1, Number(service.minQuantity) || 1), Number(service.maxQuantity) || 10) : 10,
+                      });
+                    }}
+                    className="rounded text-amber-600 focus:ring-amber-500"
+                  />
+                  <span className="font-medium">{i18n.language?.startsWith('ar') ? 'حسب العدد' : 'By Quantity'}</span>
+                </label>
+
                 {/* Rest Duration Toggle */}
                 <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.hasRest ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
                   <input
@@ -388,6 +425,89 @@ const ServiceModal = () => {
               </div>
 
               {/* Fixed Slots Settings */}
+              {service.useQuantitySelector && (
+                <div className="p-3 bg-amber-50/40 border border-amber-100 rounded-xl space-y-3 animate-in slide-in-from-top-1 duration-200">
+                  <div className="flex items-center gap-2">
+                    <Banknote size={14} className="text-amber-600" />
+                    <span className="text-[10px] font-bold text-amber-700 uppercase tracking-widest">
+                      {i18n.language?.startsWith('ar') ? 'إعدادات الخدمة حسب العدد' : 'Quantity-Based Service'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+                        {i18n.language?.startsWith('ar') ? 'اسم الوحدة (English)' : 'Unit Label (English)'}
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="nails / sessions / pages"
+                        className="w-full px-3 py-2 bg-white border border-amber-100 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-slate-800 text-sm"
+                        value={service.quantityLabel || ""}
+                        onChange={(e) => setService({ ...service, quantityLabel: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+                        {i18n.language?.startsWith('ar') ? 'اسم الوحدة (العربية)' : 'Unit Label (Arabic)'}
+                      </label>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        placeholder="أظافر / جلسات / صفحات"
+                        className="w-full px-3 py-2 bg-white border border-amber-100 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-slate-800 text-sm"
+                        value={service.quantityLabel_ar || ""}
+                        onChange={(e) => setService({ ...service, quantityLabel_ar: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+                        {i18n.language?.startsWith('ar') ? 'أقل عدد' : 'Minimum Quantity'}
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="w-full px-3 py-2 bg-white border border-amber-100 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-slate-800 text-sm"
+                        value={service.minQuantity ?? 1}
+                        onChange={(e) => {
+                          const minValue = Math.max(1, parseInt(e.target.value, 10) || 1);
+                          setService({
+                            ...service,
+                            minQuantity: minValue,
+                            maxQuantity: Math.max(minValue, parseInt(service.maxQuantity, 10) || minValue),
+                          });
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+                        {i18n.language?.startsWith('ar') ? 'أقصى عدد' : 'Maximum Quantity'}
+                      </label>
+                      <input
+                        type="number"
+                        min={Math.max(1, Number(service.minQuantity) || 1)}
+                        className="w-full px-3 py-2 bg-white border border-amber-100 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-slate-800 text-sm"
+                        value={service.maxQuantity ?? 10}
+                        onChange={(e) => {
+                          const minValue = Math.max(1, Number(service.minQuantity) || 1);
+                          const maxValue = Math.max(minValue, parseInt(e.target.value, 10) || minValue);
+                          setService({
+                            ...service,
+                            maxQuantity: maxValue,
+                          });
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <p className="text-[10px] text-amber-700 font-medium">
+                    {i18n.language?.startsWith('ar')
+                      ? 'عند اختيار هذه الخدمة في الحجز، سيطلب النظام العدد ثم يحسب السعر والمدة تلقائيًا بناءً على سعر ومدة الوحدة الواحدة.'
+                      : 'When this service is selected during booking, the system asks for the quantity and automatically multiplies the unit price and duration.'}
+                  </p>
+                </div>
+              )}
+
               {service.hasFixedSlots && service.fixedSlots && (
                 <div className="p-3 bg-orange-50/30 border border-orange-100 rounded-xl space-y-3 animate-in slide-in-from-top-1 duration-200">
                   <div className="flex items-center gap-2 mb-2">

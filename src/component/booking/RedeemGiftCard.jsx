@@ -3,7 +3,6 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { giftCardService } from "../../services/giftCardService";
 import { useTranslation } from "react-i18next";
-import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGift, LuPackage } from "react-icons/lu";
 import {
   getAvailableSlotsForMultiService,
@@ -19,7 +18,7 @@ import {
 const RedeemGiftCard = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, bookedSlots, isLoading, error, fetchBookedSlotsForDate, submitBooking, services, workers } = usePublicBookingStore();
+  const { providerInfo, bookedSlots, isLoading, fetchBookedSlotsForDate, submitBooking, services, workers } = usePublicBookingStore();
 
   const [step, setStep] = useState(1);
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -47,7 +46,7 @@ const RedeemGiftCard = ({ onBack }) => {
     }
     
     // Add 966 logic if not present, but for now we search exactly what's entered or clean it
-    let searchNum = phoneNumber;
+    const searchNum = phoneNumber;
     
     setIsSearching(true);
     try {
@@ -58,7 +57,7 @@ const RedeemGiftCard = ({ onBack }) => {
       } else {
         setSearchError(i18n.language?.startsWith('ar') ? "عذراً، لم نتمكن من العثور على بطاقة إهداء صالحة بهذا الرقم." : "Sorry, we couldn't find a valid gift card with this number.");
       }
-    } catch (err) {
+    } catch {
       setSearchError(i18n.language?.startsWith('ar') ? "حدث خطأ أثناء البحث، يرجى المحاولة مرة أخرى." : "Error searching, please try again.");
     } finally {
       setIsSearching(false);
