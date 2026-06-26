@@ -241,8 +241,18 @@ const RedeemGiftCard = ({ onBack }) => {
     const success = await submitBooking(appointmentData, uid, providerInfo, selectedServicesToBook, services);
     
     if (success) {
-      // Partially redeem gift card
-      await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, giftCard.services.length);
+      // Partially redeem gift card — wrap in try/catch with retry so a network hiccup
+      // doesn't silently leave the card marked as available after a successful booking.
+      try {
+        await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, giftCard.services.length);
+      } catch (redeemErr) {
+        console.error("Failed to mark gift card as used, retrying…", redeemErr);
+        try {
+          await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, giftCard.services.length);
+        } catch (retryErr) {
+          console.error("Retry also failed. Gift card may still appear available:", retryErr);
+        }
+      }
       setIsSuccess(true);
     } else {
       setStep(3);

@@ -4,6 +4,7 @@ import useGiftCardStore from "../../store/giftCardStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
+import { giftCardService } from "../../services/giftCardService";
 import { LuGift, LuSearch } from "react-icons/lu";
 import { HiOutlineCheckCircle, HiOutlineXCircle, HiOutlinePhone } from "react-icons/hi";
 
@@ -30,13 +31,24 @@ const GiftCards = () => {
       card.senderName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       card.recipientName?.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesStatus = filterStatus === "all" || card.status === filterStatus;
+    let matchesStatus;
+    if (filterStatus === "all") {
+      matchesStatus = true;
+    } else if (filterStatus === "used") {
+      matchesStatus = card.isUsed || (card.usedServiceIndexes && card.usedServiceIndexes.length > 0);
+    } else {
+      matchesStatus = card.status === filterStatus;
+    }
     
     return matchesSearch && matchesStatus;
   });
 
-  const getStatusBadge = (status, isUsed) => {
-    if (isUsed) return <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-500">{i18n.language?.startsWith('ar') ? 'مستخدمة' : 'Used'}</span>;
+  const getStatusBadge = (status, isUsed, card) => {
+    if (isUsed) return <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-500">{i18n.language?.startsWith('ar') ? 'مستخدمة بالكامل' : 'Fully Used'}</span>;
+    // Check for partial usage
+    if (card?.usedServiceIndexes && card.usedServiceIndexes.length > 0) {
+      return <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-orange-100 text-orange-600">{i18n.language?.startsWith('ar') ? `مستخدمة جزئياً (${card.usedServiceIndexes.length}/${card.services?.length || '?'})` : `Partially Used (${card.usedServiceIndexes.length}/${card.services?.length || '?'})`}</span>;
+    }
     switch (status) {
       case 'confirmed': return <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-600">{i18n.language?.startsWith('ar') ? 'مؤكدة' : 'Confirmed'}</span>;
       case 'cancelled': return <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-600">{i18n.language?.startsWith('ar') ? 'ملغاة' : 'Cancelled'}</span>;
@@ -47,6 +59,18 @@ const GiftCards = () => {
   const handleUpdateStatus = async (id, status) => {
     if (window.confirm(i18n.language?.startsWith('ar') ? 'هل أنت متأكد من تغيير حالة البطاقة؟' : 'Are you sure you want to change the card status?')) {
       await updateGiftCardStatus(user.uid, id, status);
+    }
+  };
+
+  const handleMarkAsUsed = async (card) => {
+    if (window.confirm(i18n.language?.startsWith('ar') ? 'هل تريد تعليم هذه البطاقة كمستخدمة بالكامل؟' : 'Mark this card as fully used?')) {
+      try {
+        const allIndexes = card.services.map((_, idx) => idx);
+        await giftCardService.redeemPartialGiftCard(user.uid, card.id, allIndexes, card.services.length);
+        fetchGiftCards(user.uid);
+      } catch (err) {
+        console.error('Failed to mark as used:', err);
+      }
     }
   };
 
@@ -76,14 +100,14 @@ const GiftCards = () => {
           />
         </div>
         <div className="flex gap-2">
-          {['all', 'pending', 'confirmed', 'cancelled'].map(status => (
+          {['all', 'pending', 'confirmed', 'used', 'cancelled'].map(status => (
             <button
               key={status}
               onClick={() => setFilterStatus(status)}
               className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-all ${filterStatus === status ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}
             >
               {i18n.language?.startsWith('ar') 
-                ? (status === 'all' ? 'الكل' : status === 'pending' ? 'معلقة' : status === 'confirmed' ? 'مؤكدة' : 'ملغاة')
+                ? (status === 'all' ? 'الكل' : status === 'pending' ? 'معلقة' : status === 'confirmed' ? 'مؤكدة' : status === 'used' ? 'مستخدمة' : 'ملغاة')
                 : (status.charAt(0).toUpperCase() + status.slice(1))}
             </button>
           ))}
@@ -117,7 +141,7 @@ const GiftCards = () => {
                     <HiOutlinePhone size={12} /> {card.senderPhone}
                   </div>
                 </div>
-                {getStatusBadge(card.status, card.isUsed)}
+                {getStatusBadge(card.status, card.isUsed, card)}
               </div>
 
               <div className="mb-4">
@@ -133,11 +157,15 @@ const GiftCards = () => {
               <div className="bg-slate-50 rounded-xl p-3 mb-4">
                 <div className="text-xs font-bold text-slate-500 mb-2">{i18n.language?.startsWith('ar') ? 'الخدمات:' : 'Services:'}</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {card.services.map((s, idx) => (
-                    <span key={idx} className="bg-white border border-slate-200 px-2 py-1 rounded text-xs font-bold text-slate-600">
-                      {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
-                    </span>
-                  ))}
+                  {card.services.map((s, idx) => {
+                    const isServiceUsed = (card.usedServiceIndexes || []).includes(idx);
+                    return (
+                      <span key={idx} className={`px-2 py-1 rounded text-xs font-bold border ${isServiceUsed ? 'bg-slate-100 border-slate-200 text-slate-400 line-through' : 'bg-white border-slate-200 text-slate-600'}`}>
+                        {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                        {isServiceUsed && <span className="ms-1 no-underline">✓</span>}
+                      </span>
+                    );
+                  })}
                 </div>
                 <div className="mt-3 text-end font-black text-amber-600">
                   {formatMoney(card.totalPrice, userData?.currency, i18n.language)}
@@ -168,6 +196,13 @@ const GiftCards = () => {
                    <div className="flex-1 text-center text-xs font-bold text-emerald-600 bg-emerald-50 py-2 rounded-xl">
                       {i18n.language?.startsWith('ar') ? 'البطاقة جاهزة للاستخدام من قبل المستفيد' : 'Card is ready to be used by recipient'}
                    </div>
+                   <button
+                    onClick={() => handleMarkAsUsed(card)}
+                    className="px-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200 transition-colors flex items-center justify-center"
+                    title={i18n.language?.startsWith('ar') ? 'تعليم كمستخدمة' : 'Mark as Used'}
+                  >
+                    <HiOutlineCheckCircle size={16} />
+                  </button>
                    <button
                     onClick={() => handleUpdateStatus(card.id, 'cancelled')}
                     className="px-3 bg-rose-50 text-rose-600 rounded-xl font-bold text-sm hover:bg-rose-100 transition-colors flex items-center justify-center"
