@@ -1,5 +1,5 @@
 import { db } from "../firebase";
-import { collection, addDoc, doc, updateDoc, getDocs, query, where, Timestamp } from "firebase/firestore";
+import { collection, addDoc, doc, updateDoc, getDocs, query, where, Timestamp, getDoc } from "firebase/firestore";
 import { clientsService } from "./clientsService";
 
 export const giftCardService = {
@@ -110,7 +110,6 @@ export const giftCardService = {
       const docRef = doc(db, "users", uid, "giftCards", giftCardId);
       // We need to fetch it first to safely append and check length, 
       // or we can use arrayUnion but we need the current state to know if it's fully used.
-      const { getDoc } = await import("firebase/firestore");
       const docSnap = await getDoc(docRef);
       
       if (!docSnap.exists()) return false;

@@ -36,6 +36,8 @@ const GiftCards = () => {
       matchesStatus = true;
     } else if (filterStatus === "used") {
       matchesStatus = card.isUsed || (card.usedServiceIndexes && card.usedServiceIndexes.length > 0);
+    } else if (filterStatus === "confirmed") {
+      matchesStatus = card.status === filterStatus && !card.isUsed;
     } else {
       matchesStatus = card.status === filterStatus;
     }
@@ -65,8 +67,8 @@ const GiftCards = () => {
   const handleMarkAsUsed = async (card) => {
     if (window.confirm(i18n.language?.startsWith('ar') ? 'هل تريد تعليم هذه البطاقة كمستخدمة بالكامل؟' : 'Mark this card as fully used?')) {
       try {
-        const allIndexes = card.services.map((_, idx) => idx);
-        await giftCardService.redeemPartialGiftCard(user.uid, card.id, allIndexes, card.services.length);
+        const allIndexes = card.services ? card.services.map((_, idx) => idx) : [];
+        await giftCardService.redeemPartialGiftCard(user.uid, card.id, allIndexes, card.services?.length || 1);
         fetchGiftCards(user.uid);
       } catch (err) {
         console.error('Failed to mark as used:', err);
@@ -157,7 +159,7 @@ const GiftCards = () => {
               <div className="bg-slate-50 rounded-xl p-3 mb-4">
                 <div className="text-xs font-bold text-slate-500 mb-2">{i18n.language?.startsWith('ar') ? 'الخدمات:' : 'Services:'}</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {card.services.map((s, idx) => {
+                  {(card.services || []).map((s, idx) => {
                     const isServiceUsed = (card.usedServiceIndexes || []).includes(idx);
                     return (
                       <span key={idx} className={`px-2 py-1 rounded text-xs font-bold border ${isServiceUsed ? 'bg-slate-100 border-slate-200 text-slate-400 line-through' : 'bg-white border-slate-200 text-slate-600'}`}>
