@@ -98,10 +98,9 @@ service cloud.firestore {
         && request.resource.data.recipientPhone is string
         && request.resource.data.totalPrice is number;
 
-      // الزوار يمكنهم فقط تحديد البطاقة كمستخدمة عند الاسترداد
+      // الزوار يمكنهم فقط تحديد البطاقة كمستخدمة عند الاسترداد أو تحديث الاستخدام الجزئي
       allow update: if request.auth == null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["isUsed", "usedAt"])
-        && request.resource.data.isUsed == true;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["isUsed", "usedAt", "usedServiceIndexes", "lastUsedAt"]);
     }
 
     // Services: الزوار المجهولون يمكنهم رؤية قائمة الخدمات

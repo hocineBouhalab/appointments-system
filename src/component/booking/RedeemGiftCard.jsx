@@ -37,17 +37,17 @@ const RedeemGiftCard = ({ onBack }) => {
   const handleSearch = async (e) => {
     e.preventDefault();
     setSearchError("");
-    
+
     // Validation
     const cleanNumber = phoneNumber.replace(/\D/g, "");
     if (cleanNumber.length < 9) {
       setSearchError(i18n.language?.startsWith('ar') ? "الرجاء إدخال رقم هاتف صحيح" : "Please enter a valid phone number");
       return;
     }
-    
+
     // Add 966 logic if not present, but for now we search exactly what's entered or clean it
     const searchNum = phoneNumber;
-    
+
     setIsSearching(true);
     try {
       const found = await giftCardService.findGiftCardByPhone(uid, searchNum);
@@ -72,7 +72,7 @@ const RedeemGiftCard = ({ onBack }) => {
 
   // Use provider services logic for time slots
   const servicesMap = useMemo(() => Object.fromEntries(services?.map(s => [s.id, s]) || []), [services]);
-  
+
   const selectedDayName = useMemo(() => {
     if (!selectedDate) return null;
     const [year, month, day] = selectedDate.split('-');
@@ -146,7 +146,7 @@ const RedeemGiftCard = ({ onBack }) => {
   };
 
   const hasWorkers = workers && workers.length > 0;
-  
+
   const getWorkersForService = (serviceId) => {
     if (!workers || workers.length === 0) return [];
 
@@ -206,7 +206,7 @@ const RedeemGiftCard = ({ onBack }) => {
     }
 
     setIsSubmitting(true);
-    
+
     const getWorkerName = (workerId) => {
       if (!workerId) return null;
       const w = workers.find(wr => wr.id === workerId);
@@ -239,7 +239,7 @@ const RedeemGiftCard = ({ onBack }) => {
 
     // Use regular submitBooking so it enters the same pipeline
     const success = await submitBooking(appointmentData, uid, providerInfo, selectedServicesToBook, services);
-    
+
     if (success) {
       // Partially redeem gift card — wrap in try/catch with retry so a network hiccup
       // doesn't silently leave the card marked as available after a successful booking.
@@ -272,8 +272,8 @@ const RedeemGiftCard = ({ onBack }) => {
             {i18n.language?.startsWith('ar') ? 'تم تأكيد حجزك بنجاح!' : 'Booking Confirmed Successfully!'}
           </h2>
           <p className="text-slate-500 font-medium mb-8">
-            {i18n.language?.startsWith('ar') 
-              ? `بانتظارك في موعدك يوم ${selectedDate} الساعة ${selectedTime}` 
+            {i18n.language?.startsWith('ar')
+              ? `بانتظارك في موعدك يوم ${selectedDate} الساعة ${selectedTime}`
               : `We are waiting for you on ${selectedDate} at ${selectedTime}`}
           </p>
           <button
@@ -293,15 +293,15 @@ const RedeemGiftCard = ({ onBack }) => {
         {/* Header */}
         <div className="bg-slate-900 p-4 rounded-t-2xl flex items-center gap-4">
           <button onClick={() => step === 1 ? onBack() : setStep(step - 1)} className="text-white/70 hover:text-white transition-colors p-2">
-             {i18n.language?.startsWith('ar') ? <LuArrowRight size={24}/> : <LuArrowLeft size={24}/>}
+            {i18n.language?.startsWith('ar') ? <LuArrowRight size={24} /> : <LuArrowLeft size={24} />}
           </button>
           <div className="flex-1">
-             <div className="flex gap-2 justify-center">
-                <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 1 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
-                <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 2 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
-                <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 3 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
-                {hasWorkers && <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 4 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>}
-             </div>
+            <div className="flex gap-2 justify-center">
+              <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 1 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
+              <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 2 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
+              <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 3 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
+              {hasWorkers && <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 4 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>}
+            </div>
           </div>
           <div className="w-10"></div>
         </div>
@@ -351,7 +351,7 @@ const RedeemGiftCard = ({ onBack }) => {
               <h2 className="text-xl font-black text-slate-800 mb-6 text-center">
                 {i18n.language?.startsWith('ar') ? 'الخدمات المتوفرة في بطاقتك' : 'Available Services in Your Card'}
               </h2>
-              
+
               <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 mb-6">
                 <p className="text-emerald-800 font-bold text-sm text-center">
                   {i18n.language?.startsWith('ar') ? 'يمكنك اختيار بعض الخدمات لاستخدامها الآن، والاحتفاظ بالباقي للمرات القادمة.' : 'You can select some services to use now, and keep the rest for next times.'}
@@ -362,7 +362,7 @@ const RedeemGiftCard = ({ onBack }) => {
                 {giftCard.services.map((s, idx) => {
                   const isUsed = (giftCard.usedServiceIndexes || []).includes(idx);
                   const isSelected = selectedServiceIndexes.includes(idx);
-                  
+
                   return (
                     <button
                       key={idx}
@@ -374,19 +374,17 @@ const RedeemGiftCard = ({ onBack }) => {
                           setSelectedServiceIndexes(prev => [...prev, idx]);
                         }
                       }}
-                      className={`w-full p-4 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer ${
-                        isUsed 
+                      className={`w-full p-4 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer ${isUsed
                           ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
-                          : isSelected 
-                            ? 'bg-emerald-50 border-emerald-500 shadow-md' 
+                          : isSelected
+                            ? 'bg-emerald-50 border-emerald-500 shadow-md'
                             : 'bg-white border-slate-200 hover:border-emerald-300'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 transition-colors ${
-                          isUsed ? 'bg-slate-200 border-slate-300 text-slate-400' :
-                          isSelected ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300'
-                        }`}>
+                        <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 transition-colors ${isUsed ? 'bg-slate-200 border-slate-300 text-slate-400' :
+                            isSelected ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300'
+                          }`}>
                           {(isSelected || isUsed) && <LuCheck size={14} />}
                         </div>
                         <span className={`font-bold ${isUsed ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
@@ -502,7 +500,7 @@ const RedeemGiftCard = ({ onBack }) => {
           {step === 4 && hasWorkers && giftCard && (
             <div className="animate-fade-in">
               <h2 className="text-lg font-bold text-slate-800 mb-1">{t('workers.selectWorker')}</h2>
-              
+
               {validationError && (
                 <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-600 font-medium text-sm animate-in fade-in">
                   ⚠️ {validationError}
