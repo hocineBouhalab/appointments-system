@@ -101,7 +101,7 @@ const GiftCards = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {['all', 'pending', 'confirmed', 'used', 'cancelled'].map(status => (
             <button
               key={status}
@@ -194,24 +194,28 @@ const GiftCards = () => {
               )}
               
               {card.status === 'confirmed' && !card.isUsed && (
-                <div className="flex gap-2">
-                   <div className="flex-1 text-center text-xs font-bold text-emerald-600 bg-emerald-50 py-2 rounded-xl">
+                <div className="flex flex-col sm:flex-row gap-2">
+                   <div className="flex-1 text-center text-xs font-bold text-emerald-600 bg-emerald-50 p-2.5 rounded-xl flex items-center justify-center">
                       {i18n.language?.startsWith('ar') ? 'البطاقة جاهزة للاستخدام من قبل المستفيد' : 'Card is ready to be used by recipient'}
                    </div>
-                   <button
-                    onClick={() => handleMarkAsUsed(card)}
-                    className="px-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200 transition-colors flex items-center justify-center"
-                    title={i18n.language?.startsWith('ar') ? 'تعليم كمستخدمة' : 'Mark as Used'}
-                  >
-                    <HiOutlineCheckCircle size={16} />
-                  </button>
-                   <button
-                    onClick={() => handleUpdateStatus(card.id, 'cancelled')}
-                    className="px-3 bg-rose-50 text-rose-600 rounded-xl font-bold text-sm hover:bg-rose-100 transition-colors flex items-center justify-center"
-                    title={i18n.language?.startsWith('ar') ? 'إلغاء' : 'Cancel'}
-                  >
-                    <HiOutlineXCircle size={16} />
-                  </button>
+                   <div className="flex gap-2">
+                     <button
+                      onClick={() => handleMarkAsUsed(card)}
+                      className="flex-1 sm:flex-none px-4 py-2.5 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5"
+                      title={i18n.language?.startsWith('ar') ? 'تعليم كمستخدمة' : 'Mark as Used'}
+                    >
+                      <HiOutlineCheckCircle size={18} />
+                      <span className="sm:hidden">{i18n.language?.startsWith('ar') ? 'مستخدمة' : 'Used'}</span>
+                    </button>
+                     <button
+                      onClick={() => handleUpdateStatus(card.id, 'cancelled')}
+                      className="flex-1 sm:flex-none px-4 py-2.5 bg-rose-50 text-rose-600 rounded-xl font-bold text-sm hover:bg-rose-100 transition-colors flex items-center justify-center gap-1.5"
+                      title={i18n.language?.startsWith('ar') ? 'إلغاء' : 'Cancel'}
+                    >
+                      <HiOutlineXCircle size={18} />
+                      <span className="sm:hidden">{i18n.language?.startsWith('ar') ? 'إلغاء' : 'Cancel'}</span>
+                    </button>
+                   </div>
                 </div>
               )}
             </div>

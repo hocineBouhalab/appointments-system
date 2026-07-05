@@ -377,7 +377,7 @@ const AppointmentsList = () => {
               <HiOutlineChatAlt2 size={32} />
             </div>
             <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4 text-center">
-              {activeNoteType === 'customer' ? t('dashboard.customerNoteTitle') : t('modal.noteTitle')}
+              {activeNoteType === 'customer' ? t('services.customerNote') : t('modal.noteTitle')}
             </h3>
             <div className="max-h-[40vh] sm:max-h-[50vh] overflow-y-auto custom-scrollbar mb-8 sm:mb-10 text-center">
               <p className="text-slate-600 font-bold text-base sm:text-lg leading-relaxed px-2 sm:px-4">{activeNote}</p>

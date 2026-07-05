@@ -341,7 +341,7 @@ const DailyAppointments = () => {
             <div className="w-16 h-16 sm:w-20 sm:h-20 bg-amber-50 text-amber-500 rounded-2xl sm:rounded-3xl flex items-center justify-center mb-6 sm:mb-8 mx-auto shadow-inner">
               <HiOutlineChatAlt2 size={32} />
             </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4 text-center">{t('dashboard.customerNoteTitle')}</h3>
+            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4 text-center">{t('services.customerNote')}</h3>
             <div className="max-h-[40vh] sm:max-h-[50vh] overflow-y-auto custom-scrollbar mb-8 sm:mb-10 text-center">
               <p className="text-slate-600 font-bold text-base sm:text-lg leading-relaxed px-2 sm:px-4">{activeNote}</p>
             </div>
