@@ -192,7 +192,7 @@ const Reports = () => {
 
         return {
           ...service,
-          totalBookingCount: serviceAppointments.length,
+          totalBookingCount: confirmedApps.length,
           totalBookingPrice: confirmedApps.reduce((sum, app) => sum + Number(app.price || 0), 0)
         };
       });
@@ -208,8 +208,7 @@ const Reports = () => {
       // 4. Calculate Revenue Evolution for the current month (Daily)
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
       const monthDays = [...Array(daysInMonth)].map((_, i) => {
-        const d = new Date(currentYear, currentMonth, i + 1);
-        return d.toISOString().split('T')[0];
+        return `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
       });
 
       const revenueHistory = monthDays.map(dateStr => {

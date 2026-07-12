@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { formatMoney } from "../../services/currencyUtils";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useAppointmentsStore from "../../store/appointmentsStore";
+import { stringToColor } from "../../services/colorUtils";
 
 const TopServices = () => {
   const { t, i18n } = useTranslation();
@@ -17,7 +18,7 @@ const TopServices = () => {
   const servicesStats = useMemo(() => {
     if (!services || !Appointments) return [];
 
-    return services.map(service => {
+    return services.map((service, index) => {
       const serviceAppointments = Appointments.filter(app =>
         (app.serviceId === service.id || (app.service || "").toLowerCase() === (service.name || "").toLowerCase()) &&
         app.status === "confirmed"
@@ -29,7 +30,8 @@ const TopServices = () => {
       return {
         ...service,
         totalBookingPrice: totalRevenue,
-        totalBookingCount: totalCount
+        totalBookingCount: totalCount,
+        color: stringToColor(service.id || service.name)
       };
     }).sort((a, b) => b.totalBookingPrice - a.totalBookingPrice);
   }, [services, Appointments]);
@@ -74,9 +76,10 @@ const TopServices = () => {
               <div className="ts-progress">
                 <div className="ts-track" />
                 <div
-                  className={`ts-bar bar-blue`}
+                  className={`ts-bar`}
                   style={{
                     width: `${percent}%`,
+                    backgroundColor: item.color
                   }}
                 />
               </div>

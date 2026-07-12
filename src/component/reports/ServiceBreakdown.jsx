@@ -4,6 +4,7 @@ import "./servicebreakdown.css";
 import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
 import useAppointmentsStore from "../../store/appointmentsStore";
+import { stringToColor } from "../../services/colorUtils";
 
 const ServiceBreakdown = () => {
   const { t } = useTranslation();
@@ -13,7 +14,7 @@ const ServiceBreakdown = () => {
   const breakdownData = useMemo(() => {
     if (!services || !Appointments) return [];
 
-    return services.map(service => {
+    return services.map((service, index) => {
       const count = Appointments.filter(app =>
         (app.serviceId === service.id || (app.service || "").toLowerCase() === (service.name || "").toLowerCase()) &&
         app.status === "confirmed"
@@ -21,7 +22,8 @@ const ServiceBreakdown = () => {
 
       return {
         ...service,
-        totalBookingCount: count
+        totalBookingCount: count,
+        color: stringToColor(service.id || service.name)
       };
     }).filter(s => s.totalBookingCount > 0);
   }, [services, Appointments]);
