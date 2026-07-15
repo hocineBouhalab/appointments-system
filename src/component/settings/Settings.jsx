@@ -250,12 +250,12 @@ const Settings = () => {
       endDate.setHours(endH, endM, 0, 0);
 
       // If end time is before or equal to start time, we assume it crosses midnight
-      if (endDate <= startDate && config.end !== "00:00") {
+      if (endDate <= startDate) {
         endDate.setDate(endDate.getDate() + 1);
       }
 
-      // If start and end are exactly the same (e.g. 00:00 to 00:00 for a non-closed day)
-      if (startDate.getTime() === endDate.getTime()) return true;
+      // If start and end are exactly the same
+      if (config.start === config.end) return true;
 
       // Break validation
       if (config.hasBreak) {
@@ -276,7 +276,7 @@ const Settings = () => {
         bEndDate.setHours(bEndH, bEndM, 0, 0);
 
         // If break end is numerically less than or equal to break start, it crosses midnight
-        if (bEndDate <= bStartDate && config.breakEnd !== "00:00") {
+        if (bEndDate <= bStartDate) {
           bEndDate.setDate(bEndDate.getDate() + 1);
         }
 
