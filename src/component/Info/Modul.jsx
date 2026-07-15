@@ -149,8 +149,13 @@ const Modul = () => {
   const currentSequenceTimeline = useMemo(() => {
     if (selectedServices.length === 0) return [];
     const sequenceStart = new Date(`1970-01-01T${padTime(value.time || "00:00")}:00`);
+    const shiftStart = userData?.workingHours?.[selectedDayName]?.start;
+    if (shiftStart) {
+      const shiftStartTime = new Date(`1970-01-01T${padTime(shiftStart)}:00`);
+      if (sequenceStart < shiftStartTime) sequenceStart.setDate(sequenceStart.getDate() + 1);
+    }
     return getServiceTimeline(sequenceStart, selectedServices);
-  }, [selectedServices, value.time]);
+  }, [selectedServices, value.time, userData, selectedDayName]);
 
   const availabilityBookedSlots = useMemo(() => {
     if (!isEditMode || !editingAppointment?.id) return bookedSlots;
@@ -158,8 +163,11 @@ const Modul = () => {
   }, [bookedSlots, isEditMode, editingAppointment]);
 
   const currentWorkerBusyWindows = useMemo(
-    () => getWorkerBusyWindowsForAppointments(availabilityBookedSlots, servicesMap),
-    [availabilityBookedSlots, servicesMap]
+    () => {
+      const shiftStart = userData?.workingHours?.[selectedDayName]?.start;
+      return getWorkerBusyWindowsForAppointments(availabilityBookedSlots, servicesMap, shiftStart);
+    },
+    [availabilityBookedSlots, servicesMap, userData, selectedDayName]
   );
 
   const { currentSubtotal, currentFinalPrice, currentDiscountAmount, appliedDiscountsList } = useMemo(() => {

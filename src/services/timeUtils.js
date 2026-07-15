@@ -62,8 +62,8 @@ export const getAvailableSlots = (
   const endTime = new Date(d);
   endTime.setHours(endHour, endMin, 0, 0);
 
-  // If end time is "00:00" (midnight), it means end of day — push to next day's midnight
-  if (endHour === 0 && endMin === 0) {
+  // If end time is "00:00" (midnight) or before start time (overnight shift), push to next day
+  if ((endHour === 0 && endMin === 0) || endTime <= startTime) {
     endTime.setDate(endTime.getDate() + 1);
   }
 
@@ -72,12 +72,14 @@ export const getAvailableSlots = (
     const target = new Date(d);
     const [h, m] = targetTime.split(':').map(Number);
     target.setHours(h, m, 0, 0);
+    if (target < startTime) target.setDate(target.getDate() + 1);
 
     return appointments.filter(app => {
       if (app.status === 'cancelled') return false;
       const appStart = new Date(d);
       const [ah, am] = app.time.split(':').map(Number);
       appStart.setHours(ah, am, 0, 0);
+      if (appStart < startTime) appStart.setDate(appStart.getDate() + 1);
 
       const appEnd = new Date(appStart);
       const rest = Number(app.restDuration || 0);
@@ -92,6 +94,7 @@ export const getAvailableSlots = (
     const slotStart = new Date(d);
     const [sh, sm] = slotTime.split(':').map(Number);
     slotStart.setHours(sh, sm, 0, 0);
+    if (slotStart < startTime) slotStart.setDate(slotStart.getDate() + 1);
 
     const slotEnd = new Date(slotStart);
     slotEnd.setMinutes(slotEnd.getMinutes() + duration);
@@ -260,15 +263,24 @@ const addWorkerBusyWindow = (workerBusyWindows, workerId, start, end) => {
 
 export const getWorkerBusyWindowsForAppointments = (
   allAppointments = [],
-  allServicesMap = {}
+  allServicesMap = {},
+  shiftStartTimeStr = null
 ) => {
   const baseDateStr = "1970-01-01";
   const workerBusyWindows = {};
+
+  let shiftStartTime = null;
+  if (shiftStartTimeStr) {
+    shiftStartTime = new Date(`${baseDateStr}T${padTime(shiftStartTimeStr)}:00`);
+  }
 
   allAppointments.forEach((booked) => {
     if (booked.status === "cancelled") return;
 
     const bookedStart = new Date(`${baseDateStr}T${padTime(booked.time)}:00`);
+    if (shiftStartTime && bookedStart < shiftStartTime) {
+      bookedStart.setDate(bookedStart.getDate() + 1);
+    }
 
     if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
       const bookedServices = booked.services.map((service) => {
@@ -292,13 +304,13 @@ export const getWorkerBusyWindowsForAppointments = (
           workerBusyWindows,
           slot.workerId,
           slot.start,
-        getEffectiveEnd(slot)
+          getEffectiveEnd(slot)
         );
       });
 
       if (!hasPerServiceWorker) {
         const fallbackEnd = timelines.reduce((maxEnd, slot) => {
-        const effectiveEnd = getEffectiveEnd(slot);
+          const effectiveEnd = getEffectiveEnd(slot);
           return effectiveEnd > maxEnd ? effectiveEnd : maxEnd;
         }, bookedStart);
 
@@ -518,12 +530,16 @@ export const getAvailableSlotsForMultiService = (
   const serviceBusyWindows = {};
   const workerBusyWindows = getWorkerBusyWindowsForAppointments(
     allAppointments,
-    allServicesMap
+    allServicesMap,
+    dayConfig.start
   );
 
   allAppointments.forEach(booked => {
     if (booked.status === 'cancelled') return;
     const appStart = new Date(`${baseDateStr}T${padTime(booked.time)}:00`);
+    if (appStart < startTime) {
+      appStart.setDate(appStart.getDate() + 1);
+    }
 
     let timelines = [];
     if (booked.services && Array.isArray(booked.services) && booked.services.length > 0) {
@@ -567,6 +583,10 @@ export const getAvailableSlotsForMultiService = (
 
   const canFitSequence = (slotStartTimeStr) => {
     const sequenceStart = new Date(`${baseDateStr}T${padTime(slotStartTimeStr)}:00`);
+    if (sequenceStart < startTime) {
+      sequenceStart.setDate(sequenceStart.getDate() + 1);
+    }
+
     const sequenceTimeline = getServiceTimeline(sequenceStart, selectedServices);
     const occupiedDuration = calculateOccupiedDuration(selectedServices);
     const totalEndWithRest = new Date(sequenceStart.getTime() + occupiedDuration * 60000);
@@ -576,7 +596,13 @@ export const getAvailableSlotsForMultiService = (
     // Daily Break Check (Global Break for the whole shop)
     if (dayConfig.hasBreak && dayConfig.breakStart && dayConfig.breakEnd) {
       const bStart = new Date(`${baseDateStr}T${padTime(dayConfig.breakStart)}:00`);
+      if (bStart < startTime) {
+        bStart.setDate(bStart.getDate() + 1);
+      }
       const bEnd = new Date(`${baseDateStr}T${padTime(dayConfig.breakEnd)}:00`);
+      if (bEnd <= bStart && dayConfig.breakEnd !== "00:00") {
+        bEnd.setDate(bEnd.getDate() + 1);
+      }
 
       const overlapsBreak = sequenceTimeline.some(s => {
         const effectiveEnd = getEffectiveEnd(s);
@@ -636,6 +662,9 @@ export const getAvailableSlotsForMultiService = (
     if (!workers || workers.length === 0) return false; // No workers but filter enabled = no availability
 
     const sequenceStart = new Date(`${baseDateStr}T${padTime(slotStartTimeStr)}:00`);
+    if (sequenceStart < startTime) {
+      sequenceStart.setDate(sequenceStart.getDate() + 1);
+    }
     const sequenceTimeline = getServiceTimeline(sequenceStart, selectedServices);
     return hasValidWorkerAssignment({
       sequenceTimeline,
@@ -674,10 +703,10 @@ export const formatTimeTo12Hour = (timeStr, language = 'en') => {
   const suffixEn = h >= 12 ? 'PM' : 'AM';
   const suffixAr = h >= 12 ? 'مساءً' : 'صباحاً';
   const isAr = language?.startsWith('ar');
-  
+
   const hour12 = h % 12 || 12;
   const minuteStr = String(m).padStart(2, '0');
-  
+
   return `${hour12}:${minuteStr} ${isAr ? suffixAr : suffixEn}`;
 };
 

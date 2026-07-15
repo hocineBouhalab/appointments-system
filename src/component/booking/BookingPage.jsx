@@ -186,12 +186,20 @@ const BookingPage = () => {
   const currentSequenceTimeline = useMemo(() => {
     if (selectedServices.length === 0) return [];
     const sequenceStart = new Date(`1970-01-01T${padTime(selectedTime || "00:00")}:00`);
+    const shiftStart = providerInfo?.workingHours?.[selectedDayName]?.start;
+    if (shiftStart) {
+      const shiftStartTime = new Date(`1970-01-01T${padTime(shiftStart)}:00`);
+      if (sequenceStart < shiftStartTime) sequenceStart.setDate(sequenceStart.getDate() + 1);
+    }
     return getServiceTimeline(sequenceStart, selectedServices);
-  }, [selectedServices, selectedTime]);
+  }, [selectedServices, selectedTime, providerInfo, selectedDayName]);
 
   const currentWorkerBusyWindows = useMemo(
-    () => getWorkerBusyWindowsForAppointments(bookedSlots, servicesMap),
-    [bookedSlots, servicesMap]
+    () => {
+      const shiftStart = providerInfo?.workingHours?.[selectedDayName]?.start;
+      return getWorkerBusyWindowsForAppointments(bookedSlots, servicesMap, shiftStart);
+    },
+    [bookedSlots, servicesMap, providerInfo, selectedDayName]
   );
 
   const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);

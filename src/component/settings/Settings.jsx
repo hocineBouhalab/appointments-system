@@ -240,16 +240,52 @@ const Settings = () => {
       if (config.isClosed) return false;
       if (!config.start || !config.end) return true;
 
-      // Basic overlap check
-      if (config.end !== "00:00" && config.start >= config.end) return true;
+      const [startH, startM] = config.start.split(':').map(Number);
+      const [endH, endM] = config.end.split(':').map(Number);
+
+      const startDate = new Date();
+      startDate.setHours(startH, startM, 0, 0);
+
+      const endDate = new Date();
+      endDate.setHours(endH, endM, 0, 0);
+
+      // If end time is before or equal to start time, we assume it crosses midnight
+      if (endDate <= startDate && config.end !== "00:00") {
+        endDate.setDate(endDate.getDate() + 1);
+      }
+
+      // If start and end are exactly the same (e.g. 00:00 to 00:00 for a non-closed day)
+      if (startDate.getTime() === endDate.getTime()) return true;
 
       // Break validation
       if (config.hasBreak) {
         if (!config.breakStart || !config.breakEnd) return true;
-        if (config.breakStart >= config.breakEnd) return true;
-        // Break must be within working hours
-        if (config.breakStart < config.start) return true;
-        if (config.end !== "00:00" && config.breakEnd > config.end) return true;
+
+        const [bStartH, bStartM] = config.breakStart.split(':').map(Number);
+        const [bEndH, bEndM] = config.breakEnd.split(':').map(Number);
+
+        const bStartDate = new Date(startDate);
+        bStartDate.setHours(bStartH, bStartM, 0, 0);
+
+        // If break start is numerically less than shift start, it might be past midnight
+        if (bStartDate < startDate) {
+          bStartDate.setDate(bStartDate.getDate() + 1);
+        }
+
+        const bEndDate = new Date(startDate);
+        bEndDate.setHours(bEndH, bEndM, 0, 0);
+
+        // If break end is numerically less than or equal to break start, it crosses midnight
+        if (bEndDate <= bStartDate && config.breakEnd !== "00:00") {
+          bEndDate.setDate(bEndDate.getDate() + 1);
+        }
+
+        // Break start must be before break end
+        if (bStartDate >= bEndDate) return true;
+
+        // Break must be strictly within the shift
+        if (bStartDate < startDate) return true;
+        if (bEndDate > endDate) return true;
       }
 
       return false;
