@@ -66,8 +66,18 @@ const AppointmentCalendar = () => {
     const startHour = parseInt(startHourStr.split(':')[0]);
     const endHour = endHourStr === "00:00" ? 24 : parseInt(endHourStr.split(':')[0]);
 
-    for (let i = startHour; i < endHour; i++) {
-      groups[i] = [];
+    if (startHour <= endHour) {
+      for (let i = startHour; i < endHour; i++) {
+        groups[i] = [];
+      }
+    } else {
+      // Overnight shift (e.g., 14:00 to 01:00)
+      for (let i = startHour; i < 24; i++) {
+        groups[i] = [];
+      }
+      for (let i = 0; i < endHour; i++) {
+        groups[i] = [];
+      }
     }
 
     dailyAppointments.forEach(app => {
@@ -311,8 +321,24 @@ const AppointmentCalendar = () => {
                 </h3>
               </div>
             ) : (
-              Object.entries(appointmentsByHour).map(([hour, apps]) => (
-                <div key={hour} className="flex flex-col md:flex-row gap-4 md:gap-8 group">
+              Object.keys(appointmentsByHour)
+                .sort((a, b) => {
+                  const startHour = parseInt((workingHours.start || "08:00").split(':')[0]);
+                  const endHour = parseInt((workingHours.end || "20:00").split(':')[0]);
+                  const numA = parseInt(a);
+                  const numB = parseInt(b);
+                  
+                  // If it's an overnight shift, hours less than startHour should be rendered after 23:00
+                  const isOvernight = startHour > (endHour === 0 ? 24 : endHour);
+                  const adjustedA = isOvernight && numA < startHour ? numA + 24 : numA;
+                  const adjustedB = isOvernight && numB < startHour ? numB + 24 : numB;
+                  
+                  return adjustedA - adjustedB;
+                })
+                .map((hour) => {
+                  const apps = appointmentsByHour[hour];
+                  return (
+                    <div key={hour} className="flex flex-col md:flex-row gap-4 md:gap-8 group">
                   <div className="w-16 shrink-0 pt-2 md:pt-6">
                     <span className="text-lg font-black text-slate-300 group-hover:text-blue-500 transition-colors">
                       {hour.padStart(2, '0')}:00
@@ -329,7 +355,8 @@ const AppointmentCalendar = () => {
                     )}
                   </div>
                 </div>
-              ))
+              );
+            })
             )}
           </div>
         )}
