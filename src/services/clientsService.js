@@ -140,16 +140,18 @@ export const clientsService = {
   getPublicLoyaltyVisitCount: async (uid, phoneNumber) => {
     try {
       const normalizedNumber = normalizePhoneNumber(phoneNumber);
-      if (!uid || !normalizedNumber || normalizedNumber.length < 8) return 0;
+      if (!uid || !normalizedNumber || normalizedNumber.length < 8) return { visitDates: [], totalConfirmed: 0 };
 
       const targetCore = getPhoneCore(normalizedNumber);
       const uniqueKeys = new Set();
+      let totalConfirmed = 0;
 
       // ✅ Count visits by status:
       // - Count only "confirmed" and "completed" consistently across all sources
       const addVisitsFromAppointments = (appointments = []) => {
         appointments.forEach((app) => {
           if (app?.status !== "confirmed" && app?.status !== "completed") return;
+          totalConfirmed++;
           const key = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
           if (key) uniqueKeys.add(key);
         });
@@ -158,9 +160,12 @@ export const clientsService = {
       const link = await clientsService.findPublicClientLink(uid, normalizedNumber);
       let clientId = link?.clientId || await clientsService.findClientByPhone(uid, normalizedNumber);
 
+      const seenClientIds = new Set();
+
       if (clientId) {
         const clientDoc = await getDoc(doc(db, "clients", clientId));
         if (clientDoc.exists()) {
+          seenClientIds.add(clientId);
           const clientData = clientDoc.data();
           // Determine if this is from public source by checking the source field
           addVisitsFromAppointments(clientData.appointments);
@@ -171,16 +176,21 @@ export const clientsService = {
       const allSnapshot = await getDocs(allClientsQ);
 
       allSnapshot.docs.forEach((docSnap) => {
+        if (seenClientIds.has(docSnap.id)) return; // Skip already counted client
         const clientData = docSnap.data();
         const clientCore = getPhoneCore(clientData.number);
         if (!clientCore || !targetCore || clientCore !== targetCore) return;
+        seenClientIds.add(docSnap.id);
         addVisitsFromAppointments(clientData.appointments);
       });
 
-      return Array.from(uniqueKeys);
+      return {
+        visitDates: Array.from(uniqueKeys),
+        totalConfirmed: totalConfirmed
+      };
     } catch (err) {
       console.error("getPublicLoyaltyVisitCount error:", err);
-      return [];
+      return { visitDates: [], totalConfirmed: 0 };
     }
   },
 

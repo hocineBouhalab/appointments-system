@@ -22,7 +22,7 @@ import {
 const PackageBooking = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, packages, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate, services } = usePublicBookingStore();
+  const { providerInfo, packages, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, clientLoyaltyTotalConfirmed, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate, services } = usePublicBookingStore();
 
   // ✅ State variables
   const [step, setStep] = useState(1);
@@ -830,12 +830,26 @@ const PackageBooking = ({ onBack }) => {
                         </h4>
                         <p className="text-xs text-slate-500 mt-0.5">
                           {(() => {
+                            const discountApplyMode = providerInfo.loyaltyProgram.discountApplyMode || 'all_after_threshold';
                             const lowestTier = providerInfo.loyaltyProgram.tiers.reduce((min, t) => t.requiredBookings < min.requiredBookings ? t : min, providerInfo.loyaltyProgram.tiers[0]);
-                            const remaining = Math.max(0, lowestTier.requiredBookings - (clientLoyaltyVisits || 0));
-                            if (i18n.language?.startsWith('ar')) {
-                              return `تحتاج إلى ${remaining} حجز إضافي للوصول إلى مستوى ${lowestTier.name} والاستفادة من الخصومات.`;
+                            const reqBookings = Number(lowestTier.requiredBookings || 0);
+                            
+                            if (discountApplyMode === 'only_at_threshold') {
+                              const currentCount = clientLoyaltyVisits || 0;
+                              const cycleLength = reqBookings + 1;
+                              const positionInCycle = currentCount % cycleLength;
+                              const remaining = cycleLength - positionInCycle - 1;
+                              if (i18n.language?.startsWith('ar')) {
+                                return `تحتاج إلى ${remaining} حجز إضافي للحصول على خصم ${lowestTier.name}.`;
+                              }
+                              return `You need ${remaining} more bookings to get the ${lowestTier.name} discount.`;
+                            } else {
+                              const remaining = Math.max(0, reqBookings - (clientLoyaltyVisits || 0));
+                              if (i18n.language?.startsWith('ar')) {
+                                return `تحتاج إلى ${remaining} حجز إضافي للوصول إلى مستوى ${lowestTier.name} والاستفادة من الخصومات.`;
+                              }
+                              return `You need ${remaining} more bookings to reach the ${lowestTier.name} tier and get discounts.`;
                             }
-                            return `You need ${remaining} more bookings to reach the ${lowestTier.name} tier and get discounts.`;
                           })()}
                         </p>
                       </div>

@@ -766,7 +766,12 @@
     "kidsDiscountLabel": "تسمية الخصم",
     "kidsDiscountPercentage": "نسبة الخصم %",
     "kidsDiscountApplied": "تم تطبيق الخصم ({{discount}}%)",
-    "kidsDiscountTitle": "الخصومات الإضافية"
+    "kidsDiscountTitle": "الخصومات الإضافية",
+    "discountMode": "قاعدة تطبيق الخصم",
+    "modeAllAfter": "جميع الحجوزات بعد الوصول للهدف",
+    "modeAllAfterDesc": "بمجرد وصول العميل للعدد المطلوب، سيتم تطبيق الخصم على جميع حجوزاته القادمة.",
+    "modeOnlyAt": "فقط الحجز المستهدف ثم إعادة الحساب",
+    "modeOnlyAtDesc": "يتم تطبيق الخصم فقط على الحجز الذي يحقق الهدف. بعدها يعود العداد للصفر لتبدأ دورة جديدة."
   },
   "packages": {
     "title": "الباقات",

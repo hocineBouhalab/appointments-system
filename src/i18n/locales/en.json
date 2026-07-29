@@ -697,7 +697,12 @@
     "kidsDiscountLabel": "Discount Label",
     "kidsDiscountPercentage": "Discount %",
     "kidsDiscountApplied": "Custom discount applied ({{discount}}%)",
-    "kidsDiscountTitle": "Additional Discounts"
+    "kidsDiscountTitle": "Additional Discounts",
+    "discountMode": "Discount Application Rule",
+    "modeAllAfter": "All bookings after reaching target",
+    "modeAllAfterDesc": "Once the customer reaches the required number of bookings, all subsequent bookings will receive the discount.",
+    "modeOnlyAt": "Only the target booking then reset",
+    "modeOnlyAtDesc": "The discount is applied ONLY to the booking that hits the target. After that, the count resets for the next cycle."
   },
   "offers": {
     "title": "Offers & Discounts",

@@ -89,10 +89,19 @@ const ClientsCard = () => {
               });
               const confirmedCount = uniqueDates.size;
 
+              const discountApplyMode = loyaltyConfig.discountApplyMode || 'all_after_threshold';
+
               for (const tier of sortedTiers) {
-                if (confirmedCount >= tier.requiredBookings) {
-                  clientTier = tier;
-                  break;
+                if (discountApplyMode === 'all_after_threshold') {
+                  if (confirmedCount >= tier.requiredBookings) {
+                    clientTier = tier;
+                    break;
+                  }
+                } else if (discountApplyMode === 'only_at_threshold') {
+                  if (confirmedCount > 0 && (confirmedCount + 1) % (Number(tier.requiredBookings || 0) + 1) === 0) {
+                    clientTier = tier;
+                    break;
+                  }
                 }
               }
             }

@@ -13,6 +13,7 @@ const usePublicBookingStore = create((set) => ({
   error: null,
   isSuccess: false,
   clientLoyaltyVisits: 0,
+  clientLoyaltyTotalConfirmed: 0,
   clientLoyaltyTier: null,
   isCheckingLoyalty: false,
 
@@ -25,8 +26,9 @@ const usePublicBookingStore = create((set) => ({
     set({ isCheckingLoyalty: true });
     try {
       const visitDatesResult = await publicBookingService.checkClientLoyalty(uid, phoneNumber);
-      const visitDates = Array.isArray(visitDatesResult) ? visitDatesResult : [];
-      const visits = visitDates.length;
+      const visitDates = Array.isArray(visitDatesResult?.visitDates) ? visitDatesResult.visitDates : [];
+      const visits = visitDates.length; // Unique visit days
+      const totalConfirmed = visitDatesResult?.totalConfirmed || 0;
 
       // Ensure providerInfo is loaded before computing tier (avoid race where loyalty settings not yet available)
       let providerInfo = usePublicBookingStore.getState().providerInfo;
@@ -45,25 +47,34 @@ const usePublicBookingStore = create((set) => ({
       // providerInfo variable now available (from store or freshly fetched)
       providerInfo = providerInfo || usePublicBookingStore.getState().providerInfo;
       if (providerInfo?.loyaltyProgram?.enabled && providerInfo.loyaltyProgram.tiers) {
+        const discountApplyMode = providerInfo.loyaltyProgram.discountApplyMode || 'all_after_threshold';
         // Sort tiers by requiredBookings descending
         const sortedTiers = [...providerInfo.loyaltyProgram.tiers].sort((a, b) => b.requiredBookings - a.requiredBookings);
         for (const tier of sortedTiers) {
-          if (visits >= tier.requiredBookings) {
-            currentTier = tier;
-            break;
+          if (discountApplyMode === 'all_after_threshold') {
+            if (visits >= tier.requiredBookings) {
+              currentTier = tier;
+              break;
+            }
+          } else if (discountApplyMode === 'only_at_threshold') {
+            if (visits > 0 && (visits + 1) % (Number(tier.requiredBookings || 0) + 1) === 0) {
+              currentTier = tier;
+              break;
+            }
           }
         }
       }
 
       set({ 
         clientLoyaltyVisits: visits, 
+        clientLoyaltyTotalConfirmed: totalConfirmed,
         clientLoyaltyDates: visitDates,
         clientLoyaltyTier: currentTier,
         isCheckingLoyalty: false 
       });
     } catch (err) {
       console.error(err);
-      set({ clientLoyaltyVisits: 0, clientLoyaltyDates: [], clientLoyaltyTier: null, isCheckingLoyalty: false });
+      set({ clientLoyaltyVisits: 0, clientLoyaltyTotalConfirmed: 0, clientLoyaltyDates: [], clientLoyaltyTier: null, isCheckingLoyalty: false });
     }
   },
 

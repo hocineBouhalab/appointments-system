@@ -13,7 +13,7 @@ const Loyalty = () => {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
   
-  const { loyaltyConfig, fetchLoyaltyConfig, toggleLoyaltyProgram, addTier, updateTier, deleteTier, isLoading, updateKidsDiscount } = useLoyaltyStore();
+  const { loyaltyConfig, fetchLoyaltyConfig, toggleLoyaltyProgram, addTier, updateTier, deleteTier, isLoading, updateKidsDiscount, updateDiscountApplyMode } = useLoyaltyStore();
   const { services, fetchService } = useServiceStore();
   const { showConfirm } = useUiStore();
 
@@ -31,11 +31,17 @@ const Loyalty = () => {
   const [kidsDiscountPercentage, setKidsDiscountPercentage] = useState(30);
   const [kidsDiscountLabel, setKidsDiscountLabel] = useState("");
 
+  // Discount Mode State
+  const [discountApplyMode, setDiscountApplyMode] = useState("all_after_threshold");
+
   useEffect(() => {
     if (loyaltyConfig?.kidsDiscount) {
       setKidsDiscountEnabled(loyaltyConfig.kidsDiscount.enabled || false);
       setKidsDiscountPercentage(loyaltyConfig.kidsDiscount.percentage || 30);
       setKidsDiscountLabel(loyaltyConfig.kidsDiscount.label || "");
+    }
+    if (loyaltyConfig?.discountApplyMode) {
+      setDiscountApplyMode(loyaltyConfig.discountApplyMode);
     }
   }, [loyaltyConfig]);
 
@@ -129,6 +135,11 @@ const Loyalty = () => {
     });
   };
 
+  const handleModeChange = async (mode) => {
+    setDiscountApplyMode(mode);
+    await updateDiscountApplyMode(user.uid, mode);
+  };
+
   return (
     <div className="w-full h-full p-4 md:p-8 animate-fade-in overflow-y-auto" style={{ maxHeight: '100vh' }}>
       <div className="max-w-5xl mx-auto">
@@ -154,6 +165,49 @@ const Loyalty = () => {
         </div>
 
         <div className={`transition-opacity duration-300 ${!loyaltyConfig.enabled ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+          {/* Discount Mode Selector */}
+          <div className="bg-white rounded-3xl p-6 md:p-8 mb-8 border border-slate-200 shadow-sm">
+            <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+              <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center">⚙️</span>
+              {t('loyalty.discountMode', 'Discount Application Rule')}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div 
+                onClick={() => handleModeChange('all_after_threshold')}
+                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${discountApplyMode === 'all_after_threshold' ? 'border-amber-500 bg-amber-50' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className={`w-5 h-5 rounded-full border-4 flex items-center justify-center ${discountApplyMode === 'all_after_threshold' ? 'border-amber-500 bg-white' : 'border-slate-300'}`}>
+                    {discountApplyMode === 'all_after_threshold' && <div className="w-2 h-2 rounded-full bg-amber-500"></div>}
+                  </div>
+                  <span className={`font-bold ${discountApplyMode === 'all_after_threshold' ? 'text-slate-900' : 'text-slate-600'}`}>
+                    {t('loyalty.modeAllAfter', 'All bookings after reaching target')}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-500 ms-8">
+                  {t('loyalty.modeAllAfterDesc', 'Once the customer reaches the required number of bookings, all subsequent bookings will receive the discount.')}
+                </p>
+              </div>
+
+              <div 
+                onClick={() => handleModeChange('only_at_threshold')}
+                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${discountApplyMode === 'only_at_threshold' ? 'border-amber-500 bg-amber-50' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className={`w-5 h-5 rounded-full border-4 flex items-center justify-center ${discountApplyMode === 'only_at_threshold' ? 'border-amber-500 bg-white' : 'border-slate-300'}`}>
+                    {discountApplyMode === 'only_at_threshold' && <div className="w-2 h-2 rounded-full bg-amber-500"></div>}
+                  </div>
+                  <span className={`font-bold ${discountApplyMode === 'only_at_threshold' ? 'text-slate-900' : 'text-slate-600'}`}>
+                    {t('loyalty.modeOnlyAt', 'Only the target booking then reset')}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-500 ms-8">
+                  {t('loyalty.modeOnlyAtDesc', 'The discount is applied ONLY to the booking that hits the target. After that, the count resets for the next cycle.')}
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Category Discounts (Custom Discount) */}
           <div className="bg-white rounded-3xl p-6 md:p-8 mb-8 border border-slate-200 shadow-sm relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-bl-full -z-10 opacity-70"></div>

@@ -500,22 +500,11 @@ const Modul = () => {
         console.log("3. Loyalty Config Enabled:", loyaltyConfig.enabled, "Tiers:", loyaltyConfig.tiers);
         
         const uniqueDates = new Set();
+        let totalConfirmedCount = 0;
+        const seenAppointmentIds = new Set();
 
-        // 1. Add appointments from the client's internal history if clientData exists
-        if (clientData) {
-          (clientData.appointments || []).forEach(app => {
-            if (app.status === 'confirmed' || app.status === 'completed') {
-              const dateKey = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
-              if (dateKey && !uniqueDates.has(dateKey)) {
-                 console.log(`   -> Found confirmed appointment in client internal history! Date: ${dateKey}`);
-                 uniqueDates.add(dateKey);
-              }
-            }
-          });
-        }
-
-        // 2. Fetch raw appointments directly matching the clientId or phone variations
-        // This avoids fetching ALL appointments for the provider
+        // 1. Fetch raw appointments directly matching the clientId or phone variations
+        // Count these FIRST since they have reliable document IDs for deduplication
         const phoneVariations = targetCore.length >= 9 ? [
           targetCore,
           `0${targetCore}`,
@@ -546,11 +535,14 @@ const Modul = () => {
           const snapshots = await Promise.all(fetchPromises);
           snapshots.forEach(snapshot => {
             snapshot.forEach(doc => {
+              if (seenAppointmentIds.has(doc.id)) return; // Skip duplicates across queries
+              seenAppointmentIds.add(doc.id);
               const data = doc.data();
               if (data.status === "confirmed" || data.status === "completed") {
+                totalConfirmedCount++;
                 const dateKey = data.date || (data.createdAt ? new Date(data.createdAt).toISOString().split('T')[0] : null);
                 if (dateKey && !uniqueDates.has(dateKey)) {
-                  console.log(`   -> Found additional matching appointment! ID: ${doc.id}, Date: ${dateKey}`);
+                  console.log(`   -> Found matching appointment! ID: ${doc.id}, Date: ${dateKey}`);
                   uniqueDates.add(dateKey);
                 }
               }
@@ -560,15 +552,50 @@ const Modul = () => {
           console.error("Error fetching specific appointments:", err);
         }
 
+        // 2. Add from client's internal history ONLY if not already counted from raw docs
+        if (clientData) {
+          (clientData.appointments || []).forEach(app => {
+            if (app.status === 'confirmed' || app.status === 'completed') {
+              // Use createdAt or id as unique key to avoid double-counting
+              const appKey = app.id || app.createdAt || `${app.date}_${app.service}`;
+              if (!seenAppointmentIds.has(appKey)) {
+                seenAppointmentIds.add(appKey);
+                totalConfirmedCount++;
+                const dateKey = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
+                if (dateKey && !uniqueDates.has(dateKey)) {
+                   console.log(`   -> Found confirmed appointment in client internal history! Date: ${dateKey}`);
+                   uniqueDates.add(dateKey);
+                }
+              }
+            }
+          });
+        }
+
         const confirmedCount = uniqueDates.size;
         const loyaltyDatesArray = Array.from(uniqueDates);
         setClientLoyaltyDates(loyaltyDatesArray);
-        console.log("5. Total Valid Unique Visit Days:", confirmedCount, "Dates:", loyaltyDatesArray);
+        console.log("5. Total Valid Unique Visit Days:", confirmedCount, "Total Confirmed:", totalConfirmedCount);
         
         const sortedTiers = [...(loyaltyConfig.tiers || [])]
           .sort((a, b) => Number(b.requiredBookings || 0) - Number(a.requiredBookings || 0));
         
-        const applicableTier = sortedTiers.find(tier => confirmedCount >= Number(tier.requiredBookings || 0));
+        const discountApplyMode = loyaltyConfig.discountApplyMode || 'all_after_threshold';
+        let applicableTier = null;
+
+        for (const tier of sortedTiers) {
+          if (discountApplyMode === 'all_after_threshold') {
+            if (confirmedCount >= Number(tier.requiredBookings || 0)) {
+              applicableTier = tier;
+              break;
+            }
+          } else if (discountApplyMode === 'only_at_threshold') {
+            if (confirmedCount > 0 && (confirmedCount + 1) % (Number(tier.requiredBookings || 0) + 1) === 0) {
+              applicableTier = tier;
+              break;
+            }
+          }
+        }
+
         console.log("6. Applicable Tier Found:", applicableTier ? applicableTier.name : "None");
         
         if (applicableTier) {
@@ -577,7 +604,9 @@ const Modul = () => {
             discount: applicableTier.discountPercentage || 0,
             discountPercentage: applicableTier.discountPercentage || 0,
             count: confirmedCount,
-            includedServiceIds: applicableTier.includedServiceIds || []
+            includedServiceIds: applicableTier.includedServiceIds || [],
+            debugMode: discountApplyMode,
+            debugTarget: applicableTier.requiredBookings
           });
         }
         console.log("=== END LOYALTY CHECK ===");
