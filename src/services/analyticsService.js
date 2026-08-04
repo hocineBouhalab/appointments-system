@@ -300,4 +300,28 @@ export const analyticsService = {
       console.error("Failed to update offers", err);
     }
   },
+
+  updateUserCoverImage: async (uid, coverImageURL) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, uid);
+      await updateDoc(docRef, {
+        coverImageURL: coverImageURL,
+      });
+    } catch (err) {
+      console.error("Failed to update cover image", err);
+    }
+  },
+
+  updateUserBrandDescription: async (uid, brandDescription) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, uid);
+      await updateDoc(docRef, {
+        brandDescription: brandDescription,
+      });
+    } catch (err) {
+      console.error("Failed to update brand description", err);
+    }
+  },
 };

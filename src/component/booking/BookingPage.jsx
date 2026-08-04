@@ -29,12 +29,12 @@ import {
   isQuantityBasedService,
 } from "../../services/serviceQuantityUtils";
 
-const BookingPage = () => {
+const BookingPage = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
   const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, clientLoyaltyTotalConfirmed, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
-  // ✅ State variables
+  // State variables
   const [step, setStep] = useState(1);
   const [isNavigating, setIsNavigating] = useState(false); // Prevents double-clicks
   const [selectedServices, setSelectedServices] = useState([]);
@@ -49,7 +49,7 @@ const BookingPage = () => {
   const [showNoteField, setShowNoteField] = useState(false);
   const [clientNote, setClientNote] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [validationError, setValidationError] = useState(null); // ✅ For professional alert
+  const [validationError, setValidationError] = useState(null);
   const [ad, setAd] = useState(null);
   const [quantityModalService, setQuantityModalService] = useState(null);
   const [quantityValue, setQuantityValue] = useState(1);
@@ -210,7 +210,6 @@ const BookingPage = () => {
       ? clientLoyaltyTier.includedServiceIds
       : [];
 
-    // Match dashboard behavior: if no services are specified in the tier, apply discount to all services.
     if (includedServiceIds.length === 0) return true;
     return includedServiceIds.includes(srv.id);
   };
@@ -239,16 +238,15 @@ const BookingPage = () => {
     if (isNavigating) return;
     if (step === 1 && selectedServices.length === 0) return;
     if (step === 2 && (!selectedDate || !selectedTime)) return;
-    
+
     setIsNavigating(true);
     setTimeout(() => {
       setStep(step + 1);
       setIsNavigating(false);
-    }, 100); // Small delay to prevent rapid clicking
+    }, 100);
   };
 
   const getWorkersForService = (serviceId) => {
-    // ✅ CRITICAL: If useWorkerFilter is enabled and no workers exist, return empty list
     if (!workers || workers.length === 0) {
       if (providerInfo?.useWorkerFilter) return [];
       return [];
@@ -256,7 +254,6 @@ const BookingPage = () => {
 
     let filtered = workers.filter(w => w.isActive && w.specializations && w.specializations.includes(serviceId));
 
-    // ✅ If useWorkerFilter is enabled and no specialists found for this service, return empty
     if (providerInfo?.useWorkerFilter && filtered.length === 0) {
       return [];
     }
@@ -265,12 +262,10 @@ const BookingPage = () => {
       filtered = filtered.filter(w => w.workingDays?.[selectedDayName]);
     }
 
-    // ✅ If useWorkerFilter is enabled and no workers working this day, return empty
     if (providerInfo?.useWorkerFilter && filtered.length === 0) {
       return [];
     }
 
-    // Filter by busy slots if date and time are selected
     if (selectedDayName && selectedTime) {
       return getAssignableWorkersForService({
         sequenceTimeline: currentSequenceTimeline,
@@ -293,7 +288,6 @@ const BookingPage = () => {
 
     const capacities = {};
     selectedServices.forEach(srv => {
-      // Use service settings capacity as requested
       if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
         capacities[srv.id] = srv.capacityByDay[dayName];
       } else {
@@ -315,20 +309,20 @@ const BookingPage = () => {
   const availableSlots =
     selectedDate && providerInfo?.workingHours && selectedServices.length > 0
       ? getAvailableSlotsForMultiService(
-          getSafeLocalDate(selectedDate),
-          providerInfo.workingHours,
-          providerInfo.holidays || [],
-          bookedSlots,
-          selectedServices,
-          getDayCapacities(),
-          providerInfo.slotInterval || 30,
-          providerInfo.useFixedInterval ?? true,
-          providerInfo.capacity ?? 1,
-          workers,
-          servicesMap,
-          providerInfo.useWorkerFilter ?? false,
-          workerSelections
-        )
+        getSafeLocalDate(selectedDate),
+        providerInfo.workingHours,
+        providerInfo.holidays || [],
+        bookedSlots,
+        selectedServices,
+        getDayCapacities(),
+        providerInfo.slotInterval || 30,
+        providerInfo.useFixedInterval ?? true,
+        providerInfo.capacity ?? 1,
+        workers,
+        servicesMap,
+        providerInfo.useWorkerFilter ?? false,
+        workerSelections
+      )
       : [];
 
   if (isLoading && step === 1 && !providerInfo) {
@@ -396,7 +390,6 @@ const BookingPage = () => {
   const dateStep = 2;
   const detailsStep = hasWorkers ? 4 : 3;
   const totalSteps = hasWorkers ? 4 : 3;
-  const hasAvailableWorkersForAllServices = true; // Always allow proceeding to Step 4 if Step 3 is reached
 
   const handleBackStep = () => {
     if (isNavigating) return;
@@ -418,7 +411,6 @@ const BookingPage = () => {
     e.preventDefault();
     if (!clientName || !clientPhone || !selectedDate || !selectedTime || selectedServices.length === 0 || !isPhoneVerified) return;
 
-    // ✅ CRITICAL: If useWorkerFilter is enabled, validate that all services have workers selected
     if (providerInfo?.useWorkerFilter && hasWorkers) {
       const servicesWithoutWorkers = selectedServices.filter(srv => !workerSelections[srv.id]);
       if (servicesWithoutWorkers.length > 0) {
@@ -430,16 +422,9 @@ const BookingPage = () => {
     const subtotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
     const totalPrice = selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
     const discountAmount = Math.max(0, subtotal - totalPrice);
-    
-    console.log("💰 PUBLIC BOOKING - PRICE CALCULATION:");
-    console.log("  Subtotal (before discount):", subtotal);
-    console.log("  Total Price (after discount):", totalPrice);
-    console.log("  Discount Amount:", discountAmount);
-    console.log("  Loyalty Tier:", clientLoyaltyTier?.name || "None");
-    
+
     const totalDuration = calculateTotalDuration(selectedServices);
 
-    // Build worker info for each service
     const getWorkerName = (workerId) => {
       if (!workerId) return null;
       const w = workers.find(wr => wr.id === workerId);
@@ -512,33 +497,98 @@ const BookingPage = () => {
 
   if (isSuccess) {
     return (
-      <div className="booking-page success-state">
-        <div className="success-card shadow-xl">
-          <div className="success-icon">
-            <LuCheck size={40} />
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative overflow-hidden" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
+        {ad && ad.isEnabled && (
+          <AdvertisementBanner
+            text={ad.text}
+            backgroundColor={ad.backgroundColor}
+            textColor={ad.textColor}
+            speed={ad.speed}
+            fontSize={ad.fontSize}
+            fixed={true}
+          />
+        )}
+
+        {/* Background Blur Elements */}
+        <div className="absolute inset-0 z-0 bg-blue-50/50"></div>
+        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20"></div>
+
+        <div className="bg-white/80 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] rounded-3xl overflow-hidden border border-white/50 w-full max-w-md relative z-10 animate-in zoom-in-95 duration-500">
+          {/* Header */}
+          <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 p-8 flex flex-col items-center justify-center text-white relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+            <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md mb-5 shadow-inner ring-4 ring-white/30">
+              <LuCheck size={48} className="text-white drop-shadow-md" />
+            </div>
+            <h2 className="text-2xl font-black mb-2 text-center">{i18n.language?.startsWith('ar') ? 'تم الحجز بنجاح!' : 'Booking Successful!'}</h2>
+            <p className="text-emerald-50 font-medium text-sm leading-relaxed max-w-xs mx-auto text-center">
+              {i18n.language?.startsWith('ar')
+                ? 'تم إرسال موعدك إلى مزود الخدمة وهو الآن بانتظار التأكيد.'
+                : 'Your appointment has been sent to the provider and is pending confirmation.'}
+            </p>
           </div>
-          <h2>{t('appointments.bookingSuccess', 'Booking Successful!')}</h2>
-          <p>{t('appointments.bookingSuccessDesc', 'Your appointment has been sent to the provider and is pending confirmation.')}</p>
-          <div className="success-details">
-            <div className="mb-2">
-              <strong className="block text-slate-400 text-xs uppercase mb-1">{t('services.serviceName', 'Services')}:</strong>
-              <div className="flex flex-wrap gap-2">
-                {selectedServices.map((s, idx) => (
-                  <span key={idx} className="bg-slate-100 px-3 py-1 rounded-lg text-sm font-bold text-slate-700 border border-slate-200">
-                    {getServiceDisplayLabel(s, i18n.language?.startsWith('ar'))}
+
+          {/* Ticket Body */}
+          <div className="p-6 md:p-8 space-y-6">
+            <div className="bg-slate-50 border border-slate-100 rounded-2xl p-5 shadow-sm space-y-5 relative">
+              {/* Ticket cutouts */}
+              <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 bg-white rounded-full border-r border-slate-100"></div>
+              <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 bg-white rounded-full border-l border-slate-100"></div>
+
+              <div className="border-b border-dashed border-slate-200 pb-5">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 text-center">
+                  {i18n.language?.startsWith('ar') ? 'الخدمات المطلوبة' : 'Requested Services'}
+                </p>
+                <div className="flex flex-wrap gap-2 justify-center">
+                  {selectedServices.map((s, idx) => (
+                    <span key={idx} className="bg-white px-3 py-1.5 rounded-lg text-sm font-bold text-slate-700 border border-slate-200 shadow-sm flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                      {getServiceDisplayLabel(s, i18n.language?.startsWith('ar'))}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-1 text-center">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                  {i18n.language?.startsWith('ar') ? 'تاريخ ووقت الموعد' : 'Appointment Date & Time'}
+                </p>
+                <div className="flex items-center justify-center gap-2 text-slate-800 font-black text-lg mb-3">
+                  <LuCalendar className="text-blue-500" />
+                  <span>
+                    {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                   </span>
-                ))}
+                </div>
+                <div className="inline-flex items-center justify-center bg-blue-50 text-blue-700 px-5 py-2 rounded-xl font-black border border-blue-100 shadow-sm text-lg tabular-nums tracking-wide">
+                  {formatTimeTo12Hour(selectedTime, i18n.language)}
+                </div>
               </div>
             </div>
-            <p><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} - {selectedTime}</p>
+
+            <button
+              onClick={() => window.location.reload()}
+              className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl shadow-lg shadow-slate-900/20 hover:bg-slate-800 active:scale-95 transition-all"
+            >
+              {i18n.language?.startsWith('ar') ? 'العودة للصفحة الرئيسية' : 'Return to Home'}
+            </button>
           </div>
         </div>
       </div>
     );
   }
 
+  const defaultCoverImage = "/cover.png";
+  const coverImage = providerInfo.coverImageURL || defaultCoverImage;
+
   return (
-    <div className="booking-page" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans relative" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
+      {/* Dynamic Background */}
+      <div
+        className="fixed inset-0 z-0 opacity-20 bg-cover bg-center"
+        style={{ backgroundImage: `url(${coverImage})`, filter: 'blur(30px)' }}
+      />
+
       {ad && ad.isEnabled && (
         <AdvertisementBanner
           text={ad.text}
@@ -549,789 +599,584 @@ const BookingPage = () => {
           fixed={true}
         />
       )}
-      <div className="booking-container shadow-2xl rounded-2xl">
-        {/* Header */}
-        <div className="booking-header bg-slate-900 text-white rounded-t-2xl p-6 text-center relative">
-          {/* Language Switcher */}
-          <div className="absolute top-4 end-4">
-            <button
-              onClick={() => {
-                const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
-                console.info("Changing language to:", newLang);
-                i18n.changeLanguage(newLang);
-              }}
-              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border border-white/10"
-            >
-              <LuLanguages size={14} />
-              {i18n.language?.startsWith('ar') ? 'English' : 'العربية'}
-            </button>
-          </div>
 
-          {providerInfo.photoURL ? (
-            <div className="provider-logo overflow-hidden w-20 h-20 rounded-full mx-auto mb-3 shadow-lg ring-4 ring-white/20">
-              <img src={providerInfo.photoURL} alt={providerInfo.displayName} className="w-full h-full object-cover" />
-            </div>
-          ) : (
-            <div className="provider-logo bg-blue-600 text-white w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl font-bold shadow-lg ring-4 ring-white/20">
-              {providerInfo.displayName?.charAt(0).toUpperCase()}
-            </div>
+      <div className="flex-1 w-full max-w-4xl mx-auto px-4 py-6 md:py-10 relative z-10 flex flex-col">
+        {/* Top Bar Navigation */}
+        <div className="flex justify-between items-center mb-6">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40"
+            >
+              <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>←</span>
+              {t('common.back', 'Back')}
+            </button>
           )}
-          <h1 className="text-2xl font-bold">{providerInfo.displayName}</h1>
-          <p className="text-slate-300 text-sm mt-1">{i18n.language?.startsWith('ar') ? 'احجز موعدك الآن' : 'Book an Appointment'}</p>
+
+          <button
+            onClick={() => {
+              const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
+              i18n.changeLanguage(newLang);
+            }}
+            className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40 ms-auto"
+          >
+            <LuLanguages size={16} />
+            {i18n.language?.startsWith('ar') ? 'English' : 'العربية'}
+          </button>
         </div>
 
-        <div className="booking-body p-6 md:p-8">
-          {error && (
-            <div className="error-alert p-4 bg-rose-50 text-rose-600 rounded-xl mb-6 border border-rose-100 flex items-center gap-3 animate-shake font-medium text-sm">
-              <span className="text-xl">⚠️</span>
-              {error}
-            </div>
-          )}
-          
-          {/* ✅ Validation Error Alert */}
-          {validationError && (
-            <div className="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-              <div className="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl border border-slate-100 text-center animate-in zoom-in-95 duration-300">
-                <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                  <span className="text-3xl">⚠️</span>
-                </div>
-                <h3 className="text-xl font-black text-slate-800 mb-4">
-                  {t('workers.workerSelectionRequired', 'Staff Selection Required')}
-                </h3>
-                <p className="text-slate-600 font-medium mb-8 leading-relaxed">
-                  {validationError}
-                </p>
-                <button
-                  onClick={() => setValidationError(null)}
-                  className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg hover:bg-blue-700 active:scale-95 transition-all shadow-xl shadow-blue-500/20"
-                >
-                  {t('common.understood', 'Understood')}
-                </button>
-              </div>
-            </div>
-          )}
-          
-          {/* Progress Steps */}
-          <div className="steps-indicator flex justify-center mb-8 gap-2">
-            {Array.from({ length: totalSteps }, (_, i) => i + 1).map((s) => (
-              <div key={s} className={`step-dot w-3 h-3 rounded-full transition-colors ${step >= s ? 'bg-blue-600' : 'bg-slate-200'}`}></div>
-            ))}
-          </div>
+        <div className="bg-white/80 backdrop-blur-xl shadow-2xl rounded-3xl overflow-hidden border border-white/50">
+          {/* Header */}
+          <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 md:p-8 relative overflow-hidden flex items-center gap-6">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+            <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
 
-          {/* Step 1: Select Service */}
-          {step === 1 && (
-            <div className="step-content animate-fade-in">
-              <h2 className="text-lg font-bold text-slate-800 mb-4">{t('services.selectService', 'Select a Service')}</h2>
-
-              {services.length === 0 ? (
-                <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
-                  {t('services.noServices', 'No active services available.')}
+            <div className="relative z-10 shrink-0">
+              {providerInfo.photoURL ? (
+                <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden shadow-lg ring-2 ring-white/20 bg-white">
+                  <img src={providerInfo.photoURL} alt={providerInfo.displayName} className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <div className="services-grid gap-6 flex flex-col pb-24">
-                  <div className="flex flex-wrap gap-2">
-                    {categoryOptions.map((category) => {
-                      const effectiveSelectedCategory =
-                        selectedCategory === "all" || groupedServices[selectedCategory]
-                          ? selectedCategory
-                          : "all";
-                      const isActive = effectiveSelectedCategory === category.key;
-                      return (
-                        <button
-                          key={category.key}
-                          type="button"
-                          onClick={() => setSelectedCategory(category.key)}
-                          className={`px-3 py-2 rounded-full border text-sm font-bold transition-all ${isActive ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-800'}`}
-                        >
-                          {category.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {Object.entries(filteredGroupedServices).map(([category, categoryServices]) => (
-                    <div key={category} className="category-group animate-fade-in">
-                      <h3 className="text-sm font-bold text-slate-500 mb-3 capitalize flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                        {category}
-                      </h3>
-                      <div className="gap-3 flex flex-col">
-                        {categoryServices.map((srv) => {
-                          const isSelected = selectedServices.some(s => s.id === srv.id);
-                          const selectedIndex = selectedServices.findIndex(s => s.id === srv.id);
-                          const selectedService = selectedServices.find((s) => s.id === srv.id) || srv;
-                          return (
-                            <div
-                              key={srv.id}
-                              onClick={() => toggleService(srv)}
-                              className={`service-card p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-100 hover:border-slate-300'}`}
-                            >
-                              <div className="flex items-center gap-3 flex-1 me-3">
-                                <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] select-none ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200 bg-white'}`}>
-                                  {isSelected && (
-                                    selectedServices.length > 1 ? (selectedIndex + 1) : <LuCheck size={14} />
-                                  )}
-                                </div>
-                                <div>
-                                  <h3 className="font-semibold text-slate-800">{getServiceDisplayLabel(selectedService, i18n.language?.startsWith('ar'))}</h3>
-                                  {isQuantityBasedService(selectedService) && (
-                                    <p className="text-xs text-amber-600 font-bold mb-0.5">
-                                      {getServiceQuantityText(selectedService, i18n.language?.startsWith('ar'))}
-                                    </p>
-                                  )}
-                                  <p className="text-sm text-slate-500 line-clamp-1">{i18n.language?.startsWith('ar') && srv.description_ar ? srv.description_ar : srv.description}</p>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
-                                <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}</span>
-                                {formatPrice(selectedService.price)}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-
-                  {Object.keys(filteredGroupedServices).length === 0 && (
-                    <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
-                      {t('services.noServicesInCategory', 'No services available in this category.')}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Cart Summary Sticky Footer */}
-              {selectedServices.length > 0 && (
-                <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] z-50 animate-in slide-in-from-bottom duration-300">
-                  <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="text-xs text-slate-400 font-bold uppercase mb-1">
-                        {selectedServices.length} {t('services.servicesSelected', 'Services Selected')}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="text-xl font-black text-slate-900">
-                          {formatPrice(selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0))}
-                        </div>
-                        <div className="text-xs text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100 font-medium">
-                          {calculateTotalDuration(selectedServices)} {t('common.minutes', 'min')}
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={handleNextStep}
-                      className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 active:scale-95 transition-all shadow-lg shadow-blue-100"
-                    >
-                      {t('common.continue', 'Continue')}
-                    </button>
-                  </div>
+                <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-3xl font-black shadow-lg ring-2 ring-white/20">
+                  {providerInfo.displayName?.charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
-          )}
 
-          {/* Step: Select Workers (only if workers exist) */}
-          {step === 3 && hasWorkers && (
-            <div className="step-content animate-fade-in">
-              <h2 className="text-lg font-bold text-slate-800 mb-1">{t('workers.selectWorker')}</h2>
-              <p className="text-sm text-slate-400 mb-5">{t('workers.specializationsHint')}</p>
-
-              {/* Alert if useWorkerFilter is enabled */}
-              {providerInfo?.useWorkerFilter && (
-                <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2 duration-500">
-                  <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 font-bold text-lg">
-                    ⚠️
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-amber-900 text-sm mb-1">{t('workers.workerSelectionRequired', 'Staff Selection Required')}</h4>
-                    <p className="text-xs text-amber-800/80 leading-relaxed font-medium">
-                      {t('workers.workerSelectionRequiredDesc', 'You must select a staff member for each service in order to complete your booking.')}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-5 mb-6">
-                {selectedServices.map((srv) => {
-                  const available = getWorkersForService(srv.id);
-                  const selectedWorkerId = workerSelections[srv.id] || null;
-                  return (
-                    <div key={srv.id} className="bg-slate-50 rounded-xl border border-slate-200 p-4">
-                      <h4 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-violet-500"></span>
-                        {getServiceDisplayLabel(srv, i18n.language?.startsWith('ar'))}
-                      </h4>
-                      <div className="grid grid-cols-2 gap-2">
-                        {/* Any Available Option - Hidden if useWorkerFilter is enabled */}
-                        {!providerInfo?.useWorkerFilter && (
-                          <button
-                            type="button"
-                            onClick={() => handleWorkerSelection(srv.id, null)}
-                            className={`p-3 rounded-xl border-2 text-start transition-all ${!selectedWorkerId ? 'border-violet-600 bg-violet-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${!selectedWorkerId ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-400'}`}>✦</div>
-                              <span className={`text-sm font-bold ${!selectedWorkerId ? 'text-violet-700' : 'text-slate-600'}`}>
-                                {t('workers.anyAvailable')}
-                              </span>
-                            </div>
-                          </button>
-                        )}
-
-                        {available.map((w) => (
-                          <button
-                            key={w.id}
-                            type="button"
-                            onClick={() => handleWorkerSelection(srv.id, w.id)}
-                            className={`p-3 rounded-xl border-2 text-start transition-all ${selectedWorkerId === w.id ? 'border-violet-600 bg-violet-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${selectedWorkerId === w.id ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                                {(i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name))?.charAt(0)?.toUpperCase()}
-                              </div>
-                              <span className={`text-sm font-bold truncate ${selectedWorkerId === w.id ? 'text-violet-700' : 'text-slate-600'}`}>
-                                {i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}
-                              </span>
-                            </div>
-                          </button>
-                        ))}
-
-                        {available.length === 0 && (
-                          <div className="col-span-2 text-xs text-slate-400 italic text-center py-2">
-                            {t('workers.noAvailableWorkersToday')}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex gap-3">
-                <button onClick={handleBackStep} className="w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors">
-                  {t('common.back')}
-                </button>
-                <button
-                  onClick={handleNextStep}
-                  disabled={!hasAvailableWorkersForAllServices}
-                  className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {t('common.continue')}
-                </button>
-              </div>
-
+            <div className="relative z-10 flex-1">
+              <h1 className="text-2xl md:text-3xl font-black mb-1">{providerInfo.displayName}</h1>
+              <p className="text-slate-300 text-sm font-medium whitespace-pre-line">{providerInfo.brandDescription || (i18n.language?.startsWith('ar') ? 'احجز موعدك الآن' : 'Book your appointment')}</p>
             </div>
-          )}
+          </div>
 
-          {/* Step: Select Date */}
-          {step === 2 && (
-            <div className="step-content animate-fade-in">
-              <h2 className="text-lg font-bold text-slate-800 mb-4">{t('appointments.selectDate', 'Select Date & Time')}</h2>
-
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 mb-6 relative flex items-center">
-                <LuCalendar className="text-slate-400 ms-2 shrink-0" size={20} />
-                <input
-                  type="date"
-                  className="w-full bg-transparent border-none outline-none ps-3 text-slate-700 font-medium cursor-pointer"
-                  value={selectedDate}
-                  onChange={(e) => {
-                    setSelectedDate(e.target.value);
-                    setSelectedTime("");
-                    setWorkerSelections({});
-                    setValidationError(null);
-                  }}
-                  min={(() => {
-                    const now = new Date();
-                    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                  })()}
-                />
+          <div className="booking-body p-6 md:p-8">
+            {error && (
+              <div className="error-alert p-4 bg-rose-50 text-rose-600 rounded-xl mb-6 border border-rose-100 flex items-center gap-3 animate-shake font-medium text-sm">
+                <span className="text-xl">⚠️</span>
+                {error}
               </div>
+            )}
 
-              {selectedDate && (
-                <div className="mb-6 animate-fade-in">
-                  <h3 className="text-md font-bold text-slate-700 mb-3">{t('modal.availableSlots', 'Available Slots')}</h3>
-                  {isLoadingSlots ? (
-                    <div className="flex justify-center p-4"><div className="spinner-small border-blue-600"></div></div>
-                  ) : availableSlots.length > 0 ? (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {availableSlots.map(slot => (
-                        <button
-                          key={slot}
-                          type="button"
-                          onClick={() => setSelectedTime(slot)}
-                          className={`py-2 rounded-lg text-sm font-semibold transition-all border outline-none ${selectedTime === slot
-                            ? "border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-200"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600"
-                            }`}
-                        >
-                          {providerInfo?.use12HourFormat ? formatTimeTo12Hour(slot, i18n.language) : slot}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-4 bg-rose-50 text-rose-600 rounded-lg text-center text-sm font-medium border border-rose-100">
-                      {providerInfo.holidays?.includes(selectedDate)
-                        ? t('modal.holidayMsg', 'Closed on this holiday')
-                        : t('modal.noSlotsMsg', 'No available slots for this date')}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="flex gap-3">
-                <button
-                  onClick={handleBackStep}
-                  className="w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors"
-                >
-                  {t('common.back', 'Back')}
-                </button>
-                <button
-                  onClick={handleNextStep}
-                  disabled={!selectedDate}
-                  className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-                >
-                  {t('common.continue', 'Continue')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Step: Client Details */}
-          {step === detailsStep && (
-            <div className="step-content animate-fade-in">
-              <h2 className="text-lg font-bold text-slate-800 mb-4">{t('appointments.yourDetails', 'Your Details')}</h2>
-
-              {/* Professional Phone Tip */}
-              <div className="mb-6 p-4 bg-blue-50/50 border border-blue-100 rounded-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2 duration-500">
-                <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                  <LuPhone size={20} />
-                </div>
-                <div>
-                  <h4 className="font-bold text-blue-900 text-sm mb-1">{t('settings.phoneTipTitle')}</h4>
-                  <p className="text-xs text-blue-700/80 leading-relaxed font-medium">
-                    {t('settings.phoneTipDesc')}
+            {/* Validation Error Alert */}
+            {validationError && (
+              <div className="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+                <div className="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl border border-slate-100 text-center animate-in zoom-in-95 duration-300">
+                  <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <span className="text-3xl">⚠️</span>
+                  </div>
+                  <h3 className="text-xl font-black text-slate-800 mb-4">
+                    {t('workers.workerSelectionRequired', 'Staff Selection Required')}
+                  </h3>
+                  <p className="text-slate-600 font-medium mb-8 leading-relaxed">
+                    {validationError}
                   </p>
+                  <button
+                    onClick={() => setValidationError(null)}
+                    className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg hover:bg-blue-700 active:scale-95 transition-all shadow-xl shadow-blue-500/20"
+                  >
+                    {t('common.understood', 'Understood')}
+                  </button>
                 </div>
               </div>
+            )}
 
-              <form onSubmit={handleSubmit}>
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">{t('clients.infoName', 'Full Name')}</label>
-                  <div className="relative">
-                    <LuUser className="absolute top-1/2 -translate-y-1/2 start-3 text-slate-400" size={18} />
-                    <input
-                      type="text"
-                      required
-                      className="w-full p-3 ps-10 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
-                      placeholder={t('clients.infoName', 'Full Name')}
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                    />
+            {/* Progress Steps */}
+            <div className="steps-indicator flex justify-center mb-8 gap-2">
+              {Array.from({ length: totalSteps }, (_, i) => i + 1).map((s) => (
+                <div key={s} className={`step-dot w-3 h-3 rounded-full transition-colors ${step >= s ? 'bg-blue-600' : 'bg-slate-200'}`}></div>
+              ))}
+            </div>
+
+            {/* Step 1: Select Service */}
+            {step === 1 && (
+              <div className="step-content animate-fade-in">
+                <h2 className="text-lg font-bold text-slate-800 mb-4">{t('services.selectService', 'Select a Service')}</h2>
+
+                {services.length === 0 ? (
+                  <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
+                    {t('services.noServices', 'No active services available.')}
                   </div>
-
-                  {/* Customer Note Toggle */}
-                  <div className="pt-2">
-                    {!showNoteField ? (
-                      <button 
-                        type="button"
-                        onClick={() => setShowNoteField(true)}
-                        className="flex items-center gap-2 text-blue-600 font-bold text-xs hover:text-blue-700 transition-colors px-1 mt-1"
-                      >
-                        <LuPlus size={14} />
-                        {t('settings.addNote', 'Add Note')}
-                      </button>
-                    ) : (
-                      <div className="space-y-2 mt-2 animate-in fade-in slide-in-from-top-2 duration-300">
-                        <div className="flex items-center justify-between px-1">
-                          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                            <LuFileText size={12} />
-                            {t('settings.customerNote', 'Your Note')}
-                          </label>
-                          <button 
-                            type="button"
-                            onClick={() => {
-                              setShowNoteField(false);
-                              setClientNote("");
-                            }}
-                            className="text-slate-400 hover:text-rose-500 transition-colors"
-                          >
-                            <LuTrash2 size={14} />
-                          </button>
-                        </div>
-                        <textarea 
-                          placeholder={t('settings.customerNotePlaceholder', 'Any special requests?')}
-                          className="w-full min-h-[80px] bg-slate-50 border border-slate-200 rounded-xl p-3 font-medium text-slate-600 focus:bg-white focus:border-blue-500 outline-none transition-all text-sm"
-                          value={clientNote}
-                          onChange={(e) => setClientNote(e.target.value)}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">{t('modal.phone')}</label>
-                  <div className="relative">
-                    <LuPhone className="absolute top-1/2 -translate-y-1/2 start-3 text-slate-400" size={18} />
-                    <input
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      required
-                      className="w-full p-3 ps-10 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
-                      placeholder={t('modal.phonePlaceholder', '966xxxxxxxxx')}
-                      value={clientPhone}
-                      onChange={(e) => {
-                        setClientPhone(e.target.value);
-                        if (isPhoneVerified) {
-                          setIsPhoneVerified(false);
-                          usePublicBookingStore.setState({ clientLoyaltyTier: null, clientLoyaltyDates: null });
-                        }
-                      }}
-                    />
-                  </div>
-                  
-                  {isPhoneVerified && clientLoyaltyTier && currentDiscountAmount > 0 && (
-                    <div className="mt-4 p-4 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-3 animate-fade-in shadow-sm">
-                      <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                        <LuCheck size={18} />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-amber-800 text-sm">{clientLoyaltyTier.name}</h4>
-                        <p className="text-xs text-amber-700/80 font-medium">
-                          {t('loyalty.discountApplied', { discount: clientLoyaltyTier.discountPercentage, tier: clientLoyaltyTier.name }).replace('{{discount}}', clientLoyaltyTier.discountPercentage).replace('{{tier}}', clientLoyaltyTier.name)}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {isPhoneVerified && clientLoyaltyTier && currentDiscountAmount === 0 && selectedServices.length > 0 && (
-                    <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-3 animate-fade-in shadow-sm">
-                      <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
-                        <span className="font-black text-xs">i</span>
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-slate-700 text-sm">{clientLoyaltyTier.name}</h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {i18n.language?.startsWith('ar') ? 'الخدمات المختارة غير مشمولة في الخصم' : 'Selected services are not eligible for the discount'}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {isPhoneVerified && !clientLoyaltyTier && providerInfo?.loyaltyProgram?.enabled && providerInfo?.loyaltyProgram?.tiers?.length > 0 && (
-                    <div className="mt-4 p-4 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-3 animate-fade-in shadow-sm">
-                      <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
-                        <span className="font-black text-xs">{clientLoyaltyVisits || 0}</span>
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-slate-700 text-sm">
-                          {i18n.language?.startsWith('ar') ? 'لا توجد خصومات حالياً' : 'No discounts yet'}
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {(() => {
-                            const discountApplyMode = providerInfo.loyaltyProgram.discountApplyMode || 'all_after_threshold';
-                            const lowestTier = providerInfo.loyaltyProgram.tiers.reduce((min, t) => t.requiredBookings < min.requiredBookings ? t : min, providerInfo.loyaltyProgram.tiers[0]);
-                            const reqBookings = Number(lowestTier.requiredBookings || 0);
-                            
-                            if (discountApplyMode === 'only_at_threshold') {
-                              const currentCount = clientLoyaltyVisits || 0;
-                              const cycleLength = reqBookings + 1;
-                              const positionInCycle = currentCount % cycleLength;
-                              const remaining = cycleLength - positionInCycle - 1;
-                              if (i18n.language?.startsWith('ar')) {
-                                return `تحتاج إلى ${remaining} حجز إضافي للحصول على خصم ${lowestTier.name}.`;
-                              }
-                              return `You need ${remaining} more bookings to get the ${lowestTier.name} discount.`;
-                            } else {
-                              const remaining = Math.max(0, reqBookings - (clientLoyaltyVisits || 0));
-                              if (i18n.language?.startsWith('ar')) {
-                                return `تحتاج إلى ${remaining} حجز إضافي للوصول إلى مستوى ${lowestTier.name} والاستفادة من الخصومات.`;
-                              }
-                              return `You need ${remaining} more bookings to reach the ${lowestTier.name} tier and get discounts.`;
-                            }
-                          })()}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="summary-card bg-slate-50 p-4 rounded-xl border border-slate-100 mb-6">
-                  <div className="mb-3">
-                    <span className="text-xs text-slate-400 font-bold uppercase mb-2 block">{t('services.serviceName', 'Services')}:</span>
-                    <div className="flex flex-col gap-2">
-                      {selectedServices.map((s, idx) => {
-                        const originalPrice = parseFloat(s.price) || 0;
-                        const finalPrice = getFinalPrice(s);
-                        const hasDiscount = finalPrice < originalPrice;
-                        
+                ) : (
+                  <div className="services-grid gap-6 flex flex-col pb-24">
+                    <div className="flex flex-wrap gap-2">
+                      {categoryOptions.map((category) => {
+                        const effectiveSelectedCategory =
+                          selectedCategory === "all" || groupedServices[selectedCategory]
+                            ? selectedCategory
+                            : "all";
+                        const isActive = effectiveSelectedCategory === category.key;
                         return (
-                          <div key={idx} className="bg-white px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold text-slate-700 flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center">
-                            <div className="min-w-0">
-                              <span className="min-w-0 break-words block">{getServiceDisplayLabel(s, i18n.language?.startsWith('ar'))}</span>
-                              {isQuantityBasedService(s) && (
-                                <span className="text-[11px] font-medium text-slate-400">
-                                  {getServiceQuantityText(s, i18n.language?.startsWith('ar'))}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                              {hasDiscount && (
-                                <span className="text-xs text-slate-400 line-through">
-                                  {formatPrice(originalPrice)}
-                                </span>
-                              )}
-                              <span className={hasDiscount ? "text-amber-600" : ""}>
-                                {formatPrice(finalPrice)}
-                              </span>
-                            </div>
-                          </div>
+                          <button
+                            key={category.key}
+                            type="button"
+                            onClick={() => setSelectedCategory(category.key)}
+                            className={`px-3 py-2 rounded-full border text-sm font-bold transition-all ${isActive ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-800'}`}
+                          >
+                            {category.label}
+                          </button>
                         );
                       })}
                     </div>
+
+                    {Object.entries(filteredGroupedServices).map(([category, categoryServices]) => (
+                      <div key={category} className="category-group animate-fade-in">
+                        <h3 className="text-sm font-bold text-slate-500 mb-3 capitalize flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                          {category}
+                        </h3>
+                        <div className="gap-3 flex flex-col">
+                          {categoryServices.map((srv) => {
+                            const isSelected = selectedServices.some(s => s.id === srv.id);
+                            const selectedIndex = selectedServices.findIndex(s => s.id === srv.id);
+                            const selectedService = selectedServices.find((s) => s.id === srv.id) || srv;
+                            return (
+                              <div
+                                key={srv.id}
+                                onClick={() => toggleService(srv)}
+                                className={`service-card p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-100 hover:border-slate-300'}`}
+                              >
+                                <div className="flex items-center gap-3 flex-1 me-3">
+                                  <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] select-none ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200 bg-white'}`}>
+                                    {isSelected && (
+                                      selectedServices.length > 1 ? (selectedIndex + 1) : <LuCheck size={14} />
+                                    )}
+                                  </div>
+                                  <div>
+                                    <h3 className="font-semibold text-slate-800">{getServiceDisplayLabel(selectedService, i18n.language?.startsWith('ar'))}</h3>
+                                    {isQuantityBasedService(selectedService) && (
+                                      <p className="text-xs text-amber-600 font-bold mb-0.5">
+                                        {getServiceQuantityText(selectedService, i18n.language?.startsWith('ar'))}
+                                      </p>
+                                    )}
+                                    <p className="text-sm text-slate-500 line-clamp-1">{i18n.language?.startsWith('ar') && srv.description_ar ? srv.description_ar : srv.description}</p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}</span>
+                                  {formatPrice(selectedService.price)}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+
+                    {Object.keys(filteredGroupedServices).length === 0 && (
+                      <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
+                        {t('services.noServicesInCategory', 'No services available in this category.')}
+                      </div>
+                    )}
                   </div>
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
-                    <span className="font-bold text-sm text-slate-500">{t('loyalty.finalPrice', 'Final Price')}:</span>
-                    <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
-                      <span className="font-black text-lg sm:text-xl text-blue-600 leading-none">
-                        {Number(selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0) || 0).toLocaleString('en-US')}
-                      </span>
-                      <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-100 px-2 py-1 text-[11px] font-bold text-blue-700 leading-none">
-                        {providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}
-                      </span>
-                    </div>
-                  </div>
+                )}
+
+
+              </div>
+            )}
+
+            {/* Step 2: Date & Time */}
+            {step === 2 && (
+              <div className="step-content animate-fade-in pb-20">
+                <h2 className="text-lg font-bold text-slate-800 mb-4">{i18n.language?.startsWith('ar') ? 'اختر التاريخ والوقت' : 'Select Date & Time'}</h2>
+
+                <div className="mb-6">
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">{i18n.language?.startsWith('ar') ? 'التاريخ' : 'Date'}</label>
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    min={new Date().toISOString().split('T')[0]}
+                    onChange={(e) => {
+                      setSelectedDate(e.target.value);
+                      setSelectedTime("");
+                    }}
+                    className="w-full p-4 rounded-xl border border-slate-200 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
 
-                <div className="flex flex-col-reverse sm:flex-row gap-3">
+                {selectedDate && (
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">{i18n.language?.startsWith('ar') ? 'الأوقات المتاحة' : 'Available Slots'}</label>
+                    {isLoadingSlots ? (
+                      <div className="p-8 text-center"><div className="spinner mx-auto"></div></div>
+                    ) : availableSlots.length === 0 ? (
+                      <div className="p-4 bg-amber-50 text-amber-700 rounded-xl text-center text-sm font-medium border border-amber-200">
+                        {i18n.language?.startsWith('ar') ? 'لا توجد أوقات متاحة لهذا التاريخ.' : 'No slots available for the selected date.'}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-60 overflow-y-auto p-1 custom-scrollbar">
+                        {availableSlots.map((slot, index) => (
+                          <button
+                            key={index}
+                            onClick={() => setSelectedTime(slot)}
+                            className={`p-3 rounded-xl font-bold text-sm border transition-all tabular-nums flex items-center justify-center tracking-wide whitespace-nowrap ${selectedTime === slot ? 'bg-blue-600 text-white border-blue-600 shadow-md scale-105' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}
+                          >
+                            {formatTimeTo12Hour(slot, i18n.language)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex justify-between items-center mt-8 pt-4 border-t border-slate-100">
                   <button
-                    type="button"
                     onClick={handleBackStep}
-                    disabled={isLoading}
-                    className="w-full sm:w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors disabled:opacity-50"
+                    className="px-6 py-3 bg-slate-100 text-slate-700 font-bold rounded-2xl hover:bg-slate-200 transition-all"
+                  >
+                    {i18n.language?.startsWith('ar') ? 'رجوع' : 'Back'}
+                  </button>
+                  <button
+                    disabled={!selectedDate || !selectedTime}
+                    onClick={handleNextStep}
+                    className="px-6 py-3 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 disabled:opacity-50 transition-all"
+                  >
+                    {i18n.language?.startsWith('ar') ? 'التالي' : 'Next'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: Workers Selection (If Workers Exist) */}
+            {step === 3 && hasWorkers && (
+              <div className="step-content animate-fade-in pb-20">
+                <h2 className="text-lg font-bold text-slate-800 mb-1">
+                  {i18n.language?.startsWith('ar') ? 'اختيار الموظف' : 'Select Staff'}
+                </h2>
+                <p className="text-sm text-slate-400 mb-5">
+                  {i18n.language?.startsWith('ar') ? 'اختر الموظف المفضل لكل خدمة' : 'Choose your preferred staff for each service'}
+                </p>
+
+                {/* Alert if useWorkerFilter is enabled */}
+                {providerInfo?.useWorkerFilter && (
+                  <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 font-bold text-lg">
+                      ⚠️
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-amber-900 text-sm mb-1">
+                        {i18n.language?.startsWith('ar') ? 'اختيار الموظف مطلوب' : 'Staff Selection Required'}
+                      </h4>
+                      <p className="text-xs text-amber-800/80 leading-relaxed font-medium">
+                        {i18n.language?.startsWith('ar')
+                          ? 'يجب اختيار موظف لكل خدمة لإتمام الحجز.'
+                          : 'You must select a staff member for each service to complete your booking.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-5 mb-6">
+                  {selectedServices.map((srv) => {
+                    const available = getWorkersForService(srv.id);
+                    const selectedWorkerId = workerSelections[srv.id] || null;
+                    return (
+                      <div key={srv.id} className="bg-slate-50 rounded-2xl border border-slate-200 p-4">
+                        <h4 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                          {getServiceDisplayLabel(srv, i18n.language?.startsWith('ar'))}
+                        </h4>
+                        <div className="grid grid-cols-2 gap-2">
+                          {/* "Any Available" — only when useWorkerFilter is DISABLED */}
+                          {!providerInfo?.useWorkerFilter && (
+                            <button
+                              type="button"
+                              onClick={() => handleWorkerSelection(srv.id, null)}
+                              className={`p-3 rounded-xl border-2 text-start transition-all ${!selectedWorkerId ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold ${!selectedWorkerId ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'}`}>✦</div>
+                                <span className={`text-sm font-bold ${!selectedWorkerId ? 'text-blue-700' : 'text-slate-600'}`}>
+                                  {i18n.language?.startsWith('ar') ? 'أي موظف متاح' : 'Any Available'}
+                                </span>
+                              </div>
+                            </button>
+                          )}
+
+                          {available.map((w) => (
+                            <button
+                              key={w.id}
+                              type="button"
+                              onClick={() => handleWorkerSelection(srv.id, w.id)}
+                              className={`p-3 rounded-xl border-2 text-start transition-all ${selectedWorkerId === w.id ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold ${selectedWorkerId === w.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                                  {(i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name))?.charAt(0)?.toUpperCase()}
+                                </div>
+                                <span className={`text-sm font-bold truncate ${selectedWorkerId === w.id ? 'text-blue-700' : 'text-slate-600'}`}>
+                                  {i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}
+                                </span>
+                              </div>
+                            </button>
+                          ))}
+
+                          {available.length === 0 && (
+                            <div className="col-span-2 text-xs text-slate-400 italic text-center py-2">
+                              {i18n.language?.startsWith('ar') ? 'لا يوجد موظفون متاحون اليوم' : 'No available staff today'}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex justify-between items-center pt-4 border-t border-slate-100">
+                  <button
+                    onClick={handleBackStep}
+                    className="px-6 py-3 bg-slate-100 text-slate-700 font-bold rounded-2xl hover:bg-slate-200 transition-all"
                   >
                     {t('common.back', 'Back')}
                   </button>
-                  
-                  {!isPhoneVerified ? (
-                    <button
-                      type="button"
-                      onClick={handleVerifyPhone}
-                      disabled={isCheckingLoyalty || !clientPhone || clientPhone.replace(/\D/g, '').length < 8}
-                      className="w-full sm:w-2/3 min-h-12 px-4 py-3 bg-amber-500 text-white rounded-xl font-black text-sm sm:text-[15px] text-center leading-tight hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    >
-                      {isCheckingLoyalty ? (
-                        <div className="spinner-small border-white"></div>
-                      ) : (
-                        <>
-                          <LuCheck size={20} />
-                          {t('loyalty.verifyPhone', 'Verify Phone')}
-                        </>
-                      )}
-                    </button>
-                  ) : (
+                  <button
+                    onClick={handleNextStep}
+                    className="px-6 py-3 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-all"
+                  >
+                    {i18n.language?.startsWith('ar') ? 'التالي' : 'Next'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step Final: Client Information & Confirmation */}
+            {step === detailsStep && (
+              <div className="step-content animate-fade-in">
+                {!isPhoneVerified ? (
+                  <form onSubmit={handleVerifyPhone} className="space-y-5">
+                    <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+                          <LuPhone size={16} />
+                        </div>
+                        <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') ? 'التحقق من الهاتف' : 'Phone Verification'}</h3>
+                      </div>
+                      <p className="text-xs text-slate-400 mb-4">{i18n.language?.startsWith('ar') ? 'يرجى إدخال رقم هاتفك للمتابعة.' : 'Please enter your phone number to continue.'}</p>
+
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 w-12 flex items-center justify-center pointer-events-none text-slate-400">
+                          <LuPhone size={18} />
+                        </div>
+                        <input
+                          type="tel"
+                          value={clientPhone}
+                          onChange={(e) => setClientPhone(e.target.value)}
+                          placeholder="0500000000"
+                          dir="ltr"
+                          className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 bg-slate-50 font-black text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-left tracking-wider"
+                        />
+                      </div>
+                    </div>
                     <button
                       type="submit"
-                      disabled={isLoading || !clientName || !clientPhone}
-                      className="w-full sm:w-2/3 min-h-12 px-4 py-3 bg-blue-600 text-white rounded-xl font-bold text-sm sm:text-base text-center leading-tight flex justify-center items-center gap-2 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-200"
+                      disabled={!clientPhone || isCheckingLoyalty}
+                      className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl shadow-lg shadow-slate-900/20 hover:bg-slate-800 active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
                     >
-                      {isLoading ? <div className="spinner-small"></div> : t('common.submit', 'Confirm Booking')}
+                      {isCheckingLoyalty ? (i18n.language?.startsWith('ar') ? 'جاري التحقق...' : 'Checking...') : (i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue')}
+                      {!isCheckingLoyalty && <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>→</span>}
                     </button>
-                  )}
-                </div>
-              </form>
-            </div>
-          )}
+                  </form>
+                ) : (
+                  <form onSubmit={handleSubmit} className="space-y-6">
+                    {/* User Details Card */}
+                    <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4">
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                          <LuUser size={16} />
+                        </div>
+                        <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') ? 'معلومات التواصل' : 'Contact Info'}</h3>
+                      </div>
 
+                      <div className="relative">
+                        <div className="absolute inset-y-0 start-0 w-12 flex items-center justify-center pointer-events-none text-slate-400">
+                          <LuUser size={18} />
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          value={clientName}
+                          onChange={(e) => setClientName(e.target.value)}
+                          placeholder={i18n.language?.startsWith('ar') ? 'الاسم الكامل' : 'Full Name'}
+                          className="w-full ps-12 pe-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
+                        />
+                      </div>
+
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 w-12 flex items-center justify-center pointer-events-none text-emerald-500">
+                          <LuPhone size={18} />
+                        </div>
+                        <input
+                          type="tel"
+                          disabled
+                          value={clientPhone}
+                          dir="ltr"
+                          className="w-full pl-12 pr-12 py-3.5 rounded-xl border border-emerald-100 bg-emerald-50/50 font-bold text-emerald-800 opacity-90 text-left tracking-wider"
+                        />
+                        <div className="absolute inset-y-0 right-0 w-12 flex items-center justify-center pointer-events-none">
+                          <LuCheck className="text-emerald-500" size={18} />
+                        </div>
+                      </div>
+
+                      {!showNoteField ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowNoteField(true)}
+                          className="w-full py-3.5 mt-2 border-2 border-dashed border-slate-200 rounded-xl text-sm font-bold text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 flex items-center justify-center gap-2 transition-all"
+                        >
+                          <LuPlus size={16} /> {i18n.language?.startsWith('ar') ? 'إضافة ملاحظة للصالون' : 'Add Note to Salon'}
+                        </button>
+                      ) : (
+                        <div className="relative mt-2 animate-in fade-in duration-300">
+                          <textarea
+                            value={clientNote}
+                            onChange={(e) => setClientNote(e.target.value)}
+                            placeholder={i18n.language?.startsWith('ar') ? 'اكتب ملاحظاتك هنا (اختياري)...' : 'Write your notes here (optional)...'}
+                            className="w-full p-4 rounded-xl border border-blue-200 bg-blue-50/30 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all h-24 resize-none"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Receipt Card */}
+                    <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+                      <div className="absolute -right-4 -top-4 w-32 h-32 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
+                      <div className="absolute -left-4 -bottom-4 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                      <div className="relative z-10 space-y-4">
+                        <div className="flex justify-between items-center text-sm text-slate-300">
+                          <span>{i18n.language?.startsWith('ar') ? 'المجموع الفرعي' : 'Subtotal'}</span>
+                          <span className="font-semibold text-white">{formatPrice(currentSubtotal)}</span>
+                        </div>
+                        {currentDiscountAmount > 0 && (
+                          <div className="flex justify-between items-center text-sm text-emerald-400">
+                            <span>{i18n.language?.startsWith('ar') ? 'الخصم المطبق' : 'Discount Applied'}</span>
+                            <span className="font-bold bg-emerald-500/10 px-2 py-0.5 rounded">- {formatPrice(currentDiscountAmount)}</span>
+                          </div>
+                        )}
+                        <div className="pt-4 border-t border-white/10 flex justify-between items-end">
+                          <div>
+                            <p className="text-xs text-slate-400 mb-1">{i18n.language?.startsWith('ar') ? 'المبلغ الإجمالي' : 'Total Amount'}</p>
+                            <p className="text-3xl font-black text-white">{formatPrice(currentTotalPrice)}</p>
+                          </div>
+                          <LuBanknote size={28} className="text-white/20 mb-1" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between items-center pt-2">
+                      <button
+                        type="button"
+                        onClick={handleBackStep}
+                        className="px-6 py-3.5 bg-slate-100 text-slate-700 font-bold rounded-2xl hover:bg-slate-200 transition-all"
+                      >
+                        {i18n.language?.startsWith('ar') ? 'رجوع' : 'Back'}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isLoading}
+                        className="px-8 py-3.5 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2"
+                      >
+                        {isLoading ? (i18n.language?.startsWith('ar') ? 'جاري الإرسال...' : 'Submitting...') : (i18n.language?.startsWith('ar') ? 'تأكيد الحجز' : 'Confirm Booking')}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-
-      {quantityModalService && (
-        <div className="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-300">
-            <div className="mb-5">
-              <h3 className="text-xl font-black text-slate-800 mb-1">
-                {i18n.language?.startsWith('ar') ? 'اختيار العدد' : 'Choose Quantity'}
-              </h3>
-              <p className="text-sm text-slate-500 font-medium">
-                {getServiceDisplayLabel(quantityModalService, i18n.language?.startsWith('ar'))}
-              </p>
+      {/* Note Modal Overlay */}
+      {showNoteOverlay && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center">
+            <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <LuFileText size={24} />
             </div>
-
-            <div className="bg-amber-50/50 border border-amber-100 rounded-2xl p-4 mb-5 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  {i18n.language?.startsWith('ar') ? 'العدد' : 'Quantity'}
-                </span>
-                <span className="text-sm font-black text-amber-700">
-                  {getServiceQuantityText({ ...quantityModalService, selectedQuantity: quantityValue }, i18n.language?.startsWith('ar'))}
-                </span>
-              </div>
-
-              <input
-                type="range"
-                min={getServiceMinQuantity(quantityModalService)}
-                max={getServiceMaxQuantity(quantityModalService)}
-                step="1"
-                value={quantityValue}
-                onChange={(e) => setQuantityValue(Number(e.target.value) || getServiceMinQuantity(quantityModalService))}
-                className="w-full accent-amber-500"
-              />
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setQuantityValue((prev) => Math.max(getServiceMinQuantity(quantityModalService), prev - 1))}
-                  className="w-11 h-11 rounded-2xl bg-white border border-slate-200 text-slate-700 font-black hover:bg-slate-50 transition-colors"
-                >
-                  -
-                </button>
-                <input
-                  type="number"
-                  min={getServiceMinQuantity(quantityModalService)}
-                  max={getServiceMaxQuantity(quantityModalService)}
-                  value={quantityValue}
-                  onChange={(e) => {
-                    const min = getServiceMinQuantity(quantityModalService);
-                    const max = getServiceMaxQuantity(quantityModalService);
-                    const next = Number(e.target.value);
-                    if (!Number.isFinite(next)) {
-                      setQuantityValue(min);
-                      return;
-                    }
-                    setQuantityValue(Math.min(max, Math.max(min, next)));
-                  }}
-                  className="flex-1 h-11 px-4 text-center bg-white border border-slate-200 rounded-2xl font-black text-slate-800 outline-none focus:border-amber-400"
-                />
-                <button
-                  type="button"
-                  onClick={() => setQuantityValue((prev) => Math.min(getServiceMaxQuantity(quantityModalService), prev + 1))}
-                  className="w-11 h-11 rounded-2xl bg-white border border-slate-200 text-slate-700 font-black hover:bg-slate-50 transition-colors"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  {i18n.language?.startsWith('ar') ? 'المدة النهائية' : 'Final Duration'}
-                </div>
-                <div className="text-lg font-black text-slate-800">
-                  {applyQuantityToService(quantityModalService, quantityValue).duration} {t('common.minutes', 'min')}
-                </div>
-              </div>
-              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  {i18n.language?.startsWith('ar') ? 'السعر النهائي' : 'Final Price'}
-                </div>
-                <div className="text-lg font-black text-blue-600">
-                  {formatPrice(applyQuantityToService(quantityModalService, quantityValue).price)}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col-reverse sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={() => setQuantityModalService(null)}
-                className="w-full sm:flex-1 py-3 bg-slate-100 text-slate-700 rounded-2xl font-bold hover:bg-slate-200 transition-colors"
-              >
-                {t('common.cancel', 'Cancel')}
-              </button>
-              {selectedServices.some((service) => service.id === quantityModalService.id) && (
-                <button
-                  type="button"
-                  onClick={handleQuantityRemove}
-                  className="w-full sm:flex-1 py-3 bg-rose-50 text-rose-700 rounded-2xl font-bold hover:bg-rose-100 transition-colors"
-                >
-                  {i18n.language?.startsWith('ar') ? 'إزالة الخدمة' : 'Remove Service'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleQuantityConfirm}
-                className="w-full sm:flex-1 py-3 bg-amber-500 text-white rounded-2xl font-black hover:bg-amber-600 transition-colors shadow-lg shadow-amber-500/20"
-              >
-                {selectedServices.some((service) => service.id === quantityModalService.id)
-                  ? (i18n.language?.startsWith('ar') ? 'تحديث العدد' : 'Update Quantity')
-                  : (i18n.language?.startsWith('ar') ? 'تأكيد العدد' : 'Confirm Quantity')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Service Note Overlay */}
-      {showNoteOverlay && activeNote && (
-        <div className="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl border border-slate-100 text-center animate-in zoom-in-95 duration-300">
-            <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-              <LuCheck size={32} />
-            </div>
-            <h3 className="text-xl font-black text-slate-800 mb-4">
-              {t('modal.noteTitle') || 'ملاحظة الخدمة'}
-            </h3>
-            <div className="bg-slate-50 p-4 rounded-2xl mb-8 border border-slate-100">
-              <p className="text-slate-600 font-medium leading-relaxed">
-                {activeNote}
-              </p>
-            </div>
+            <h3 className="text-lg font-bold text-slate-800 mb-2">{t('services.serviceNote', 'Service Note')}</h3>
+            <p className="text-slate-600 text-sm font-medium mb-6 leading-relaxed">{activeNote}</p>
             <button
-              onClick={() => {
-                setShowNoteOverlay(false);
-                setActiveNote(null);
-              }}
-              className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg hover:bg-blue-700 active:scale-95 transition-all shadow-xl shadow-blue-500/20"
+              onClick={() => setShowNoteOverlay(false)}
+              className="w-full py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all"
             >
-              {t('modal.understood') || 'فهمت'}
+              {t('common.close', 'Close')}
             </button>
           </div>
         </div>
       )}
 
-      {/* Floating Social Media Buttons */}
-      {providerInfo?.socialMedia?.enabled && (
-        <div className="fixed bottom-6 start-6 z-[100] flex flex-col gap-3 animate-in slide-in-from-bottom-10 fade-in duration-500">
-          {providerInfo.socialMedia.whatsapp?.enabled && providerInfo.socialMedia.whatsapp?.value && (
-            <a
-              href={`https://wa.me/${providerInfo.socialMedia.whatsapp.value.replace(/\D/g, '')}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-12 h-12 md:w-14 md:h-14 bg-green-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-green-500/30 hover:-translate-y-1 hover:scale-110 transition-transform"
-              aria-label="WhatsApp"
-            >
-              <IoLogoWhatsapp size={26} />
-            </a>
-          )}
-          {providerInfo.socialMedia.instagram?.enabled && providerInfo.socialMedia.instagram?.value && (
-            <a
-              href={providerInfo.socialMedia.instagram.value.startsWith('http') ? providerInfo.socialMedia.instagram.value : `https://instagram.com/${providerInfo.socialMedia.instagram.value}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-12 h-12 md:w-14 md:h-14 bg-gradient-to-tr from-amber-500 via-pink-500 to-fuchsia-600 text-white rounded-full flex items-center justify-center shadow-lg shadow-pink-500/30 hover:-translate-y-1 hover:scale-110 transition-transform"
-              aria-label="Instagram"
-            >
-              <IoLogoInstagram size={26} />
-            </a>
-          )}
-          {providerInfo.socialMedia.tiktok?.enabled && providerInfo.socialMedia.tiktok?.value && (
-            <a
-              href={providerInfo.socialMedia.tiktok.value.startsWith('http') ? providerInfo.socialMedia.tiktok.value : `https://tiktok.com/@${providerInfo.socialMedia.tiktok.value.replace('@', '')}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-12 h-12 md:w-14 md:h-14 bg-slate-900 text-white rounded-full flex items-center justify-center shadow-lg shadow-slate-900/30 hover:-translate-y-1 hover:scale-110 transition-transform"
-              aria-label="TikTok"
-            >
-              <IoLogoTiktok size={26} />
-            </a>
-          )}
+      {/* Quantity Modal */}
+      {quantityModalService && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+            <h3 className="text-lg font-bold text-slate-800 mb-4 text-center">
+              {getServiceDisplayLabel(quantityModalService, i18n.language?.startsWith('ar'))}
+            </h3>
+
+            <div className="flex items-center justify-center gap-4 mb-6">
+              <button
+                type="button"
+                onClick={() => setQuantityValue((prev) => Math.max(getServiceMinQuantity(quantityModalService), prev - 1))}
+                className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 font-black text-xl hover:bg-slate-200 transition-all"
+              >
+                -
+              </button>
+              <span className="text-2xl font-black text-slate-900 min-w-[3rem] text-center">
+                {quantityValue}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQuantityValue((prev) => Math.min(getServiceMaxQuantity(quantityModalService), prev + 1))}
+                className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 font-black text-xl hover:bg-slate-200 transition-all"
+              >
+                +
+              </button>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleQuantityRemove}
+                className="p-3 bg-rose-50 text-rose-600 font-bold rounded-xl hover:bg-rose-100 transition-all flex items-center justify-center"
+              >
+                <LuTrash2 size={20} />
+              </button>
+              <button
+                type="button"
+                onClick={handleQuantityConfirm}
+                className="flex-1 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all"
+              >
+                {t('common.confirm', 'Confirm')}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
+      {/* Cart Summary Sticky Footer - Out of the blur container */}
+      {step === 1 && selectedServices.length > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-15px_30px_rgba(0,0,0,0.05)] z-[100] animate-in slide-in-from-bottom duration-300">
+          <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
+            <div className="flex-1">
+              <div className="text-xs text-slate-400 font-bold uppercase mb-1">
+                {selectedServices.length} {i18n.language?.startsWith('ar') ? 'خدمات محددة' : 'Services Selected'}
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="text-xl font-black text-slate-900">
+                  {formatPrice(currentTotalPrice)}
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={handleNextStep}
+              className="px-8 py-3.5 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 active:scale-95 transition-all flex items-center gap-2"
+            >
+              <span>{i18n.language?.startsWith('ar') ? 'التالي' : 'Next'}</span>
+              <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>→</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

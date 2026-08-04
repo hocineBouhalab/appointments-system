@@ -423,7 +423,14 @@
     "speedLabel": "سرعة الحركة",
     "preview": "معاينة:",
     "saving": "جاري الحفظ...",
-    "saveAdvertisement": "حفظ الإعلان"
+    "saveAdvertisement": "حفظ الإعلان",
+    "brandCustomization": "تخصيص الهوية",
+    "brandCustomizationDesc": "تخصيص مظهر صفحة الحجز العامة الخاصة بك",
+    "uploadCover": "رفع صورة الغلاف",
+    "changeCover": "تغيير الغلاف",
+    "brandDescription": "وصف الصالون (نبذة عنا)",
+    "brandDescriptionPlaceholder": "اكتب وصفاً قصيراً لصالونك أو خدماتك...",
+    "noDescription": "لم تتم إضافة وصف حتى الآن."
   },
   "offers": {
     "title": "العروض والخصومات",

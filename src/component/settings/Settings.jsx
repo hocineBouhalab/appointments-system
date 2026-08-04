@@ -70,13 +70,19 @@ const Settings = () => {
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const [isEditingFullName, setIsEditingFullName] = useState(false);
   const [isEditingPhone, setIsEditingPhone] = useState(false);
+  const [isEditingBrandDescription, setIsEditingBrandDescription] = useState(false);
   const [editFullName, setEditFullName] = useState(user?.displayName || "");
   const [editPhone, setEditPhone] = useState(user?.phone || "");
+  const [editBrandDescription, setEditBrandDescription] = useState(user?.brandDescription || "");
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
+  const coverFileInputRef = useRef(null);
 
   const updateUserDataPhoto = useAnalyticsStore((state) => state.updateUserDataPhoto);
+  const updateUserCoverImage = useAnalyticsStore((state) => state.updateUserCoverImage);
+  const updateUserBrandDescription = useAnalyticsStore((state) => state.updateUserBrandDescription);
   const updateUserDataCurrency = useAnalyticsStore((state) => state.updateUserDataCurrency);
   const updateUserDataNotifications = useAnalyticsStore(
     (state) => state.updateUserDataNotifications,
@@ -159,6 +165,40 @@ const Settings = () => {
     }
   };
 
+  const handleCoverUpload = async (file) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showToast(t('settings.invalidImage', 'Please select a valid image file.'), "error");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast(t('settings.imageTooLarge', 'Image must be less than 5MB.'), "error");
+      return;
+    }
+    setIsUploadingCover(true);
+    try {
+      const base64 = await compressImage(file, 1200, 0.8);
+      await updateUserCoverImage(uid?.uid, base64);
+      showToast(t('settings.coverUpdated', 'Cover image updated!'), "success");
+    } catch {
+      showToast(t('settings.coverError', 'Failed to upload cover.'), "error");
+    } finally {
+      setIsUploadingCover(false);
+    }
+  };
+
+  const handleRemoveCover = async () => {
+    setIsUploadingCover(true);
+    try {
+      await updateUserCoverImage(uid?.uid, "");
+      showToast(t('settings.coverRemoved', 'Cover image removed.'), "success");
+    } catch {
+      showToast(t('settings.coverError', 'Failed to remove cover.'), "error");
+    } finally {
+      setIsUploadingCover(false);
+    }
+  };
+
   const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
   const handleDragLeave = () => setIsDragging(false);
   const handleDrop = (e) => {
@@ -226,6 +266,7 @@ const Settings = () => {
     }
     if (user?.displayName) setEditFullName(user.displayName);
     if (user?.phone) setEditPhone(user.phone);
+    if (user?.brandDescription !== undefined) setEditBrandDescription(user.brandDescription);
   }, [user]);
 
   const handleWorkingHoursChange = (day, field, value) => {
@@ -559,6 +600,11 @@ const Settings = () => {
   const handleSavePhone = () => {
     updateUserDataPhone(uid?.uid, editPhone);
     setIsEditingPhone(false);
+  };
+
+  const handleSaveBrandDescription = () => {
+    updateUserBrandDescription(uid?.uid, editBrandDescription);
+    setIsEditingBrandDescription(false);
   };
 
   const handleCancelFullName = () => {
@@ -948,6 +994,121 @@ const Settings = () => {
 
 
         </div>
+
+        {/* Brand & Booking Portal Customization - Hidden by default, enable in APP_CONFIG */}
+        {APP_CONFIG.ENABLE_BRAND_CUSTOMIZATION && (
+        <div className="profile-card preference-card">
+          <div className="profile-card-head">
+            <div className="profile-card-icon">
+              <IoImageOutline className="profile-icon" />
+            </div>
+            <div className="profile-card-text">
+              <h1>{t('settings.brandCustomization', 'Brand Customization')}</h1>
+              <h4>{t('settings.brandCustomizationDesc', 'Personalize your public booking page')}</h4>
+            </div>
+          </div>
+
+          <div className="profile-photo-section">
+            <div className="profile-photo-wrapper w-full h-32 md:h-48 rounded-xl overflow-hidden relative group cursor-pointer border-2 border-dashed border-slate-300 hover:border-blue-400 transition-all bg-slate-50 flex items-center justify-center"
+                 onClick={() => coverFileInputRef.current?.click()}>
+              {user?.coverImageURL ? (
+                <img src={user.coverImageURL} alt="Cover" className="w-full h-full object-cover" />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-slate-400">
+                  <IoImageOutline size={40} className="mb-2 opacity-50" />
+                  <span className="text-sm font-medium">{t('settings.uploadCover', 'Upload Cover Image')}</span>
+                </div>
+              )}
+              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-medium">
+                <IoCameraOutline size={20} />
+                <span>{user?.coverImageURL ? t('settings.changeCover', 'Change Cover') : t('settings.uploadCover', 'Upload Cover')}</span>
+              </div>
+              {isUploadingCover && (
+                <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                  <div className="spinner-small"></div>
+                </div>
+              )}
+            </div>
+            <input
+              ref={coverFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+            />
+            {user?.coverImageURL && (
+              <div className="flex justify-end mt-2">
+                <button
+                  type="button"
+                  className="photo-action-btn remove-btn text-xs px-3 py-1.5 rounded-lg"
+                  onClick={handleRemoveCover}
+                  disabled={isUploadingCover}
+                >
+                  <IoTrashOutline size={14} />
+                  {t('common.delete', 'Remove Cover')}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="profile-card-list mt-6">
+            {isEditingBrandDescription ? (
+              <div className="profile-card-item edit-form flex-col items-start gap-3">
+                <div className="form-group w-full">
+                  <label className="form-label mb-2 block">{t('settings.brandDescription', 'Brand Description (About Us)')}</label>
+                  <textarea
+                    value={editBrandDescription}
+                    onChange={(e) => setEditBrandDescription(e.target.value)}
+                    className="form-input w-full min-h-[100px] resize-y p-3"
+                    placeholder={t('settings.brandDescriptionPlaceholder', 'Write a short description about your salon or services...')}
+                  />
+                </div>
+                <div className="form-actions w-full justify-end">
+                  <button
+                    type="button"
+                    className="form-btn form-btn-save"
+                    onClick={handleSaveBrandDescription}
+                  >
+                    <IoCheckmarkOutline /> {t('common.save', 'Save')}
+                  </button>
+                  <button
+                    type="button"
+                    className="form-btn form-btn-cancel"
+                    onClick={() => setIsEditingBrandDescription(false)}
+                  >
+                    <IoCloseOutline /> {t('common.cancel', 'Cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="profile-card-item flex-col items-start gap-2">
+                <div className="w-full flex justify-between items-center mb-1">
+                  <div className="item-left">
+                    <div className="item-icon">
+                      <IoCreateOutline />
+                    </div>
+                    <div className="item-text">
+                      <span className="item-label font-bold text-slate-700">{t('settings.brandDescription', 'Brand Description')}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="edit-btn"
+                    onClick={() => setIsEditingBrandDescription(true)}
+                  >
+                    <IoCreateOutline />
+                  </button>
+                </div>
+                <div className="w-full pl-10 pr-2">
+                  <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">
+                    {user?.brandDescription || <span className="text-slate-400 italic">{t('settings.noDescription', 'No description added yet.')}</span>}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        )}
 
         <div className="profile-card preference-card">
           <div className="profile-card-head">

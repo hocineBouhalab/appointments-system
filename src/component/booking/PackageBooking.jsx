@@ -370,8 +370,17 @@ const PackageBooking = ({ onBack }) => {
     );
   }
 
+  const defaultCoverImage = "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=2000";
+  const coverImage = providerInfo?.coverImageURL || defaultCoverImage;
+
   return (
-    <div className="booking-page" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans relative" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
+      {/* Dynamic Background */}
+      <div 
+        className="fixed inset-0 z-0 opacity-5 bg-cover bg-center"
+        style={{ backgroundImage: `url(${coverImage})`, filter: 'blur(30px)' }}
+      />
+      
       {ad && ad.isEnabled && (
         <AdvertisementBanner
           text={ad.text}
@@ -382,42 +391,53 @@ const PackageBooking = ({ onBack }) => {
           fixed={true}
         />
       )}
-      <div className="booking-container shadow-2xl rounded-2xl">
-        {/* Header */}
-        <div className="booking-header bg-slate-900 text-white rounded-t-2xl p-6 text-center relative">
+      
+      <div className="flex-1 w-full max-w-4xl mx-auto px-4 py-6 md:py-10 relative z-10 flex flex-col">
+        {/* Top Bar Navigation */}
+        <div className="flex justify-between items-center mb-6">
           <button 
             onClick={handleBackStep}
-            className="absolute top-4 start-4 flex items-center gap-2 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border border-white/10"
+            className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40"
           >
-            {i18n.language?.startsWith('ar') ? <LuArrowRight size={16} /> : <LuArrowLeft size={16} />}
+            <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>←</span>
             {t('common.back', 'Back')}
           </button>
           
-          <div className="absolute top-4 end-4">
-            <button
-              onClick={() => {
-                const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
-                i18n.changeLanguage(newLang);
-              }}
-              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border border-white/10"
-            >
-              <LuLanguages size={14} />
-              {i18n.language?.startsWith('ar') ? 'English' : 'العربية'}
-            </button>
-          </div>
-
-          {providerInfo.photoURL ? (
-            <div className="provider-logo overflow-hidden w-20 h-20 rounded-full mx-auto mb-3 shadow-lg ring-4 ring-white/20">
-              <img src={providerInfo.photoURL} alt={providerInfo.displayName} className="w-full h-full object-cover" />
-            </div>
-          ) : (
-            <div className="provider-logo bg-blue-600 text-white w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl font-bold shadow-lg ring-4 ring-white/20">
-              {providerInfo.displayName?.charAt(0).toUpperCase()}
-            </div>
-          )}
-          <h1 className="text-2xl font-bold">{providerInfo.displayName}</h1>
-          <p className="text-slate-300 text-sm mt-1">{t('packages.bookPackage', 'Book a Package')}</p>
+          <button
+            onClick={() => {
+              const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
+              i18n.changeLanguage(newLang);
+            }}
+            className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40 ms-auto"
+          >
+            <LuLanguages size={16} />
+            {i18n.language?.startsWith('ar') ? 'English' : 'العربية'}
+          </button>
         </div>
+
+        <div className="bg-white/80 backdrop-blur-xl shadow-2xl rounded-3xl overflow-hidden border border-white/50">
+          {/* Header */}
+          <div className="bg-gradient-to-br from-emerald-900 to-emerald-800 text-white p-6 md:p-8 relative overflow-hidden flex items-center gap-6">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+            <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
+            
+            <div className="relative z-10 shrink-0">
+              {providerInfo.photoURL ? (
+                <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden shadow-lg ring-2 ring-white/20 bg-white">
+                  <img src={providerInfo.photoURL} alt={providerInfo.displayName} className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-3xl font-black shadow-lg ring-2 ring-white/20">
+                  {providerInfo.displayName?.charAt(0).toUpperCase()}
+                </div>
+              )}
+            </div>
+            
+            <div className="relative z-10 flex-1">
+              <h1 className="text-2xl md:text-3xl font-black mb-1">{providerInfo.displayName}</h1>
+              <p className="text-emerald-100 text-sm font-medium">{t('packages.bookPackage', 'Book a Package')}</p>
+            </div>
+          </div>
 
         <div className="booking-body p-6 md:p-8">
           {error && (
@@ -923,6 +943,7 @@ const PackageBooking = ({ onBack }) => {
           )}
 
         </div>
+      </div>
       </div>
 
       {providerInfo?.socialMedia?.enabled && (

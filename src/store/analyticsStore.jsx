@@ -446,6 +446,31 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
+  updateUserCoverImage: async (uid, coverImageURL) => {
+    try {
+      await analyticsService.updateUserCoverImage(uid, coverImageURL);
+      set((state) => ({
+        user: state.user ? { ...state.user, coverImageURL } : null,
+      }));
+    } catch (err) {
+      console.error("failed to update cover image in service", err);
+      useUiStore.getState().showToast("Failed to update cover image.", "error");
+    }
+  },
+
+  updateUserBrandDescription: async (uid, brandDescription) => {
+    try {
+      await analyticsService.updateUserBrandDescription(uid, brandDescription);
+      set((state) => ({
+        user: state.user ? { ...state.user, brandDescription } : null,
+      }));
+      useUiStore.getState().showToast("تم حفظ الوصف بنجاح", "success");
+    } catch (err) {
+      console.error("failed to update brand description in service", err);
+      useUiStore.getState().showToast("Failed to update brand description.", "error");
+    }
+  },
+
   updateWhatsAppTemplates: async (uid, templates) => {
     try {
       await analyticsService.updateWhatsAppTemplates(uid, templates);

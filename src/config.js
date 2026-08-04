@@ -5,4 +5,5 @@ export const APP_CONFIG = {
   ENABLE_CLIENT_MIGRATION: false, // Set to true to show the client sync/migration button in account settings
   ENABLE_WHATSAPP_TEMPLATES: true, // Set to true to show WhatsApp templates section in settings
   ENABLE_SERVICE_REST_TIME: false, // Set to true to enable rest time configuration in service settings
+  ENABLE_BRAND_CUSTOMIZATION: false, // Set to true to show cover image & brand description in settings
 };
