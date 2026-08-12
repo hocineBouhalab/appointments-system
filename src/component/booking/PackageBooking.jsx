@@ -18,6 +18,7 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
+import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
 
 const PackageBooking = ({ onBack }) => {
   const { uid } = useParams();
@@ -43,6 +44,7 @@ const PackageBooking = ({ onBack }) => {
   useEffect(() => {
     if (uid) {
       fetchProviderData(uid);
+      initServerTime(); // Initialize server time offset
     }
   }, [uid, fetchProviderData]);
 
@@ -215,7 +217,7 @@ const PackageBooking = ({ onBack }) => {
 
   const getSafeLocalDate = (dateStr) => {
     if (!dateStr) {
-      const now = new Date();
+      const now = getServerNow();
       return new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
     const [year, month, day] = dateStr.split('-').map(Number);
@@ -676,10 +678,7 @@ const PackageBooking = ({ onBack }) => {
                     setSelectedDate(e.target.value);
                     setSelectedTime("");
                   }}
-                  min={(() => {
-                    const now = new Date();
-                    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                  })()}
+                  min={getServerTodayStr()}
                 />
               </div>
 

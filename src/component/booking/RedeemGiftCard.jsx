@@ -14,6 +14,7 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
+import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
 
 const RedeemGiftCard = ({ onBack }) => {
   const { uid } = useParams();
@@ -65,6 +66,7 @@ const RedeemGiftCard = ({ onBack }) => {
   };
 
   useEffect(() => {
+    initServerTime(); // Initialize server time offset
     if (uid && selectedDate && giftCard) {
       fetchBookedSlotsForDate(uid, selectedDate);
     }
@@ -115,7 +117,7 @@ const RedeemGiftCard = ({ onBack }) => {
 
   const getSafeLocalDate = (dateStr) => {
     if (!dateStr) {
-      const now = new Date();
+      const now = getServerNow();
       return new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
     const [year, month, day] = dateStr.split('-').map(Number);
@@ -449,10 +451,7 @@ const RedeemGiftCard = ({ onBack }) => {
                     setSelectedDate(e.target.value);
                     setSelectedTime("");
                   }}
-                  min={(() => {
-                    const now = new Date();
-                    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-                  })()}
+                  min={getServerTodayStr()}
                 />
               </div>
 

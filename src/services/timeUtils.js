@@ -1,5 +1,5 @@
 export const parseLocalDate = (dateVal) => {
-  if (!dateVal) return new Date();
+  if (!dateVal) return getServerNow();
   if (dateVal instanceof Date) return new Date(dateVal);
   if (typeof dateVal === 'string') {
     if (dateVal.includes('-')) {
@@ -12,6 +12,8 @@ export const parseLocalDate = (dateVal) => {
   }
   return new Date(dateVal);
 };
+
+import { getServerNow } from './serverTimeService';
 
 /**
  * Generates available time slots based on business hours, holidays, existing appointments,
@@ -113,7 +115,7 @@ export const getAvailableSlots = (
 
   const slots = [];
   let current = new Date(startTime);
-  const now = new Date();
+  const now = getServerNow();
   const step = useFixedInterval ? fixedInterval : 5; // Smaller steps for dynamic slots
 
   while (current < endTime) {
@@ -679,8 +681,8 @@ export const getAvailableSlotsForMultiService = (
   const step = useFixedInterval ? Number(fixedInterval || 30) : 5;
   const current = new Date(startTime);
 
-  const now = new Date();
-  const todayStr = now.toLocaleDateString('en-CA'); // 'YYYY-MM-DD' format
+  const now = getServerNow();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const isToday = dateStr === todayStr;
   const nowInBase = new Date(`${baseDateStr}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:00`);
 

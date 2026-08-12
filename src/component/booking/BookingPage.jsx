@@ -28,6 +28,7 @@ import {
   getServiceSelectedQuantity,
   isQuantityBasedService,
 } from "../../services/serviceQuantityUtils";
+import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
 
 const BookingPage = ({ onBack }) => {
   const { uid } = useParams();
@@ -147,6 +148,7 @@ const BookingPage = ({ onBack }) => {
   useEffect(() => {
     if (uid) {
       fetchProviderData(uid);
+      initServerTime(); // Initialize server time offset
     }
   }, [uid, fetchProviderData]);
 
@@ -299,7 +301,7 @@ const BookingPage = ({ onBack }) => {
 
   const getSafeLocalDate = (dateStr) => {
     if (!dateStr) {
-      const now = new Date();
+      const now = getServerNow();
       return new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
     const [year, month, day] = dateStr.split('-').map(Number);
@@ -784,7 +786,7 @@ const BookingPage = ({ onBack }) => {
                   <input
                     type="date"
                     value={selectedDate}
-                    min={new Date().toISOString().split('T')[0]}
+                    min={getServerTodayStr()}
                     onChange={(e) => {
                       setSelectedDate(e.target.value);
                       setSelectedTime("");
