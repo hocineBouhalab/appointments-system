@@ -4,6 +4,7 @@ import { LuGift, LuSearch, LuLanguages } from "react-icons/lu";
 import CreateGiftCard from "./CreateGiftCard";
 import RedeemGiftCard from "./RedeemGiftCard";
 import usePublicBookingStore from "../../store/publicBookingStore";
+import SocialMediaLinks from "./SocialMediaLinks";
 
 const GiftCardGateway = ({ onBack }) => {
   const { t, i18n } = useTranslation();
@@ -102,6 +103,7 @@ const GiftCardGateway = ({ onBack }) => {
           </div>
         </div>
       </div>
+      <SocialMediaLinks socialMedia={providerInfo?.socialMedia} />
     </div>
   );
 };

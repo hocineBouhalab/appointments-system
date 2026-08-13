@@ -8,6 +8,7 @@ import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote, LuPlus, 
 import { IoLogoWhatsapp, IoLogoInstagram, IoLogoTiktok } from "react-icons/io5";
 import "./booking.css";
 import AdvertisementBanner from "./AdvertisementBanner";
+import SocialMediaLinks from "./SocialMediaLinks";
 import { advertisementService } from "../../services/advertisementService";
 import {
   getAvailableSlotsForMultiService,
@@ -1179,6 +1180,8 @@ const BookingPage = ({ onBack }) => {
           </div>
         </div>
       )}
+
+      <SocialMediaLinks socialMedia={providerInfo?.socialMedia} />
     </div>
   );
 };

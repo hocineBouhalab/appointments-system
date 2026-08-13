@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { formatMoney } from "../../services/currencyUtils";
 import { LuCheck, LuUser, LuPhone, LuArrowRight, LuArrowLeft, LuPackage, LuSparkles } from "react-icons/lu";
 import { IoLogoWhatsapp } from "react-icons/io5";
+import SocialMediaLinks from "./SocialMediaLinks";
 
 const CreateGiftCard = ({ onBack }) => {
   const { uid } = useParams();
@@ -134,7 +135,8 @@ const CreateGiftCard = ({ onBack }) => {
     let url = "https://wa.me/";
     if (whatsappNumber) {
         whatsappNumber = whatsappNumber.replace(/\D/g, ''); // Extract only digits
-        url = `https://wa.me/${whatsappNumber}`;
+        const last9 = whatsappNumber.slice(-9);
+        url = `https://wa.me/966${last9}`;
     }
 
     const isArabic = i18n.language?.startsWith('ar');
@@ -456,6 +458,8 @@ const CreateGiftCard = ({ onBack }) => {
           </div>
         )}
       </div>
+
+      <SocialMediaLinks socialMedia={providerInfo?.socialMedia} />
     </div>
   );
 };

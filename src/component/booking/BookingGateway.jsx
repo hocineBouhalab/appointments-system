@@ -6,6 +6,7 @@ import GiftCardGateway from "./GiftCardGateway";
 import PackageBooking from "./PackageBooking";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { LuLanguages, LuGift, LuCalendarCheck, LuPackage } from "react-icons/lu";
+import SocialMediaLinks from "./SocialMediaLinks";
 
 const BookingGateway = () => {
   const { uid } = useParams();
@@ -187,6 +188,8 @@ const BookingGateway = () => {
             </div>
           </div>
         </div>
+
+        <SocialMediaLinks socialMedia={providerInfo?.socialMedia} />
       </div>
     </div>
   );

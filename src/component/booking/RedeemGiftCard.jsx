@@ -4,6 +4,7 @@ import usePublicBookingStore from "../../store/publicBookingStore";
 import { giftCardService } from "../../services/giftCardService";
 import { useTranslation } from "react-i18next";
 import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGift, LuPackage } from "react-icons/lu";
+import SocialMediaLinks from "./SocialMediaLinks";
 import {
   getAvailableSlotsForMultiService,
   calculateTotalDuration,
@@ -555,6 +556,8 @@ const RedeemGiftCard = ({ onBack }) => {
 
         </div>
       </div>
+
+      <SocialMediaLinks socialMedia={providerInfo?.socialMedia} />
     </div>
   );
 };
