@@ -73,8 +73,12 @@ const WorkerCard = () => {
           {/* Header */}
           <div className="flex justify-between items-start mb-3 relative">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-violet-500/20">
-                {(w.name || "?").charAt(0).toUpperCase()}
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-violet-500/20 overflow-hidden shrink-0">
+                {w.photo ? (
+                  <img src={w.photo} alt={w.name} className="w-full h-full object-cover" />
+                ) : (
+                  (w.name || "?").charAt(0).toUpperCase()
+                )}
               </div>
               <div>
                 <h3 className="font-bold text-slate-800 text-base">

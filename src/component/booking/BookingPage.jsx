@@ -884,14 +884,14 @@ const BookingPage = ({ onBack }) => {
                             <button
                               type="button"
                               onClick={() => handleWorkerSelection(srv.id, null)}
-                              className={`p-3 rounded-xl border-2 text-start transition-all ${!selectedWorkerId ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                              className={`p-3 sm:p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-3 ${!selectedWorkerId ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}
                             >
-                              <div className="flex items-center gap-2">
-                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold ${!selectedWorkerId ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'}`}>✦</div>
-                                <span className={`text-sm font-bold ${!selectedWorkerId ? 'text-blue-700' : 'text-slate-600'}`}>
-                                  {i18n.language?.startsWith('ar') ? 'أي موظف متاح' : 'Any Available'}
-                                </span>
+                              <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center shadow-inner ${!selectedWorkerId ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                               </div>
+                              <span className={`text-xs sm:text-sm font-black text-center ${!selectedWorkerId ? 'text-blue-700' : 'text-slate-600'}`}>
+                                {i18n.language?.startsWith('ar') ? 'أي موظف متاح' : 'Any Available'}
+                              </span>
                             </button>
                           )}
 
@@ -900,16 +900,18 @@ const BookingPage = ({ onBack }) => {
                               key={w.id}
                               type="button"
                               onClick={() => handleWorkerSelection(srv.id, w.id)}
-                              className={`p-3 rounded-xl border-2 text-start transition-all ${selectedWorkerId === w.id ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                              className={`p-3 sm:p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-3 ${selectedWorkerId === w.id ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}
                             >
-                              <div className="flex items-center gap-2">
-                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold ${selectedWorkerId === w.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                              {w.photo ? (
+                                <img src={w.photo} alt={w.name} className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-sm border-4 border-white" />
+                              ) : (
+                                <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-2xl font-black shadow-inner border-4 border-transparent ${selectedWorkerId === w.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
                                   {(i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name))?.charAt(0)?.toUpperCase()}
                                 </div>
-                                <span className={`text-sm font-bold truncate ${selectedWorkerId === w.id ? 'text-blue-700' : 'text-slate-600'}`}>
-                                  {i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}
-                                </span>
-                              </div>
+                              )}
+                              <span className={`text-xs sm:text-sm font-black text-center ${selectedWorkerId === w.id ? 'text-blue-700' : 'text-slate-600'}`}>
+                                {i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}
+                              </span>
                             </button>
                           ))}
 

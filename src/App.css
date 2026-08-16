@@ -10,7 +10,6 @@
 .nav-info {
   display: flex;
   flex-direction: column;
-  width: 100%;
   flex: 1;
   margin-inline-start: 0;
   transition: margin-inline-start 0.3s var(--nx-ease);

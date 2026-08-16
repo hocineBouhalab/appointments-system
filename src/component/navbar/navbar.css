@@ -12,21 +12,26 @@
   border-bottom: 1px solid rgba(226, 232, 240, 0.6);
   position: fixed;
   top: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   z-index: 999;
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-sizing: border-box;
-  transition: inset-inline-start 0.3s var(--nx-ease), width 0.3s var(--nx-ease);
+  overflow: hidden;
+  transition: all 0.3s var(--nx-ease);
 }
 
 .nav-side .sidebar+.nav-info .navbar {
   inset-inline-start: 260px;
-  width: calc(100% - 260px);
+  inset-inline-end: 0;
+  width: auto;
 }
 
 .nav-side .sidebar.hid+.nav-info .navbar {
   inset-inline-start: 70px;
-  width: calc(100% - 70px);
+  inset-inline-end: 0;
+  width: auto;
 }
 
 /* ── Search Bar ── */
@@ -275,7 +280,8 @@
 @media (max-width: 1023px) {
   .navbar {
     inset-inline-start: 0 !important;
-    width: 100% !important;
+    inset-inline-end: 0 !important;
+    width: auto !important;
     padding-inline: 15px !important;
     z-index: 998 !important;
   }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
-import { X, Users, Briefcase } from "lucide-react";
+import { X, Users, Briefcase, Camera, Image as ImageIcon } from "lucide-react";
 import useWorkersStore from "../../store/workersStore";
 import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,7 @@ const createWorkerState = (editingWorker = null) => ({
     Saturday: true,
     Sunday: false,
   },
+  photo: editingWorker?.photo || "",
 });
 
 const WorkerModal = () => {
@@ -36,10 +37,63 @@ const WorkerModal = () => {
   const activeServices = services.filter((s) => s.isActive === true);
 
   const [worker, setWorker] = useState(() => createWorkerState(editingWorker));
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const fileInputRef = React.useRef(null);
 
   useEffect(() => {
     fetchService();
   }, [fetchService]);
+
+  const compressImage = (file, maxWidth = 512, quality = 0.85) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = (height * maxWidth) / width;
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/webp", quality));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      alert(i18n.language?.startsWith('ar') ? 'الرجاء اختيار صورة صحيحة.' : 'Please select a valid image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert(i18n.language?.startsWith('ar') ? 'حجم الصورة يجب أن يكون أقل من 5 ميجابايت.' : 'Image must be less than 5MB.');
+      return;
+    }
+    
+    setIsUploadingPhoto(true);
+    try {
+      const base64 = await compressImage(file);
+      setWorker((prev) => ({ ...prev, photo: base64 }));
+    } catch (err) {
+      console.error("Failed to compress image", err);
+      alert(i18n.language?.startsWith('ar') ? 'فشل في رفع الصورة' : 'Failed to upload photo');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
 
   const handleClose = () => {
     setEditingWorker(null);
@@ -99,6 +153,44 @@ const WorkerModal = () => {
 
         {/* Body */}
         <form className="p-6 space-y-5" onSubmit={handleSubmit}>
+          
+          {/* Photo Upload */}
+          <div className="flex flex-col items-center justify-center mb-6">
+            <div className="relative group">
+              <div 
+                onClick={() => !isUploadingPhoto && fileInputRef.current?.click()}
+                className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-slate-50 flex items-center justify-center bg-slate-100 cursor-pointer overflow-hidden shadow-lg transition-all ${isUploadingPhoto ? 'opacity-50' : 'group-hover:border-violet-100 group-hover:shadow-violet-200/50'}`}
+              >
+                {worker.photo ? (
+                  <img src={worker.photo} alt="Worker Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  <ImageIcon size={32} className="text-slate-300 group-hover:text-violet-400 transition-colors" />
+                )}
+                
+                {/* Overlay on hover */}
+                <div className="absolute inset-0 bg-slate-900/40 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Camera size={24} className="text-white mb-1" />
+                  <span className="text-[10px] font-bold text-white uppercase tracking-wider">
+                    {i18n.language?.startsWith('ar') ? 'تغيير الصورة' : 'Change'}
+                  </span>
+                </div>
+
+                {isUploadingPhoto && (
+                  <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center backdrop-blur-sm">
+                    <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  </div>
+                )}
+              </div>
+              <input 
+                type="file" 
+                ref={fileInputRef} 
+                onChange={handlePhotoChange} 
+                accept="image/*" 
+                className="hidden" 
+              />
+            </div>
+          </div>
+
           {/* Names */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

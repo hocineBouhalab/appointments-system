@@ -991,15 +991,23 @@ const Modul = () => {
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           {!userData?.useWorkerFilter && (
-                          <button onClick={() => handleWorkerSelection(srv.id, null)} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${!selectedId ? "bg-primary/10 border-primary text-primary" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
-                            <User size={18} />
-                            <span className="text-[10px] font-black">{t('workers.anyAvailable')}</span>
+                          <button onClick={() => handleWorkerSelection(srv.id, null)} className={`p-3 sm:p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-3 ${!selectedId ? "bg-primary/10 border-primary text-primary shadow-md" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100 hover:border-slate-200"}`}>
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-200 flex items-center justify-center shadow-inner">
+                              <User size={32} className={!selectedId ? "text-primary" : "text-slate-400"} />
+                            </div>
+                            <span className="text-xs sm:text-sm font-black">{t('workers.anyAvailable')}</span>
                           </button>
                           )}
                           {available.map(w => (
-                            <button key={w.id} onClick={() => handleWorkerSelection(srv.id, w.id)} className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${selectedId === w.id ? "bg-primary/10 border-primary text-primary" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100"}`}>
-                              <User size={18} />
-                              <span className="text-[10px] font-black text-center">{i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}</span>
+                            <button key={w.id} onClick={() => handleWorkerSelection(srv.id, w.id)} className={`p-3 sm:p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-3 ${selectedId === w.id ? "bg-primary/10 border-primary text-primary shadow-md" : "bg-slate-50 border-transparent text-slate-500 hover:bg-slate-100 hover:border-slate-200"}`}>
+                              {w.photo ? (
+                                <img src={w.photo} alt={w.name} className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-sm border-4 border-white" />
+                              ) : (
+                                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-200 flex items-center justify-center shadow-inner border-4 border-transparent">
+                                  <User size={32} className={selectedId === w.id ? "text-primary" : "text-slate-400"} />
+                                </div>
+                              )}
+                              <span className="text-xs sm:text-sm font-black text-center">{i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}</span>
                             </button>
                           ))}
                         </div>

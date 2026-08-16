@@ -60,9 +60,7 @@ const Navbar = () => {
   return (
     <>
       <div
-        className={`navbar flex items-center justify-between gap-2 md:gap-6 transition-all duration-300
-        ${sidestatus ? "w-full lg:w-[calc(100%-70px)] lg:start-[70px]" : "w-full lg:w-[calc(100%-260px)] lg:start-[260px]"}
-      `}
+        className="navbar flex items-center justify-between gap-2 md:gap-6 transition-all duration-300"
       >
         <div className="flex items-center gap-2 md:gap-4 flex-none">
           <button
