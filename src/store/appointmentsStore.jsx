@@ -56,37 +56,71 @@ const useAppointmentsStore = create((set, get) => ({
   }),
   closeModal: () => set({ Modul: false, modalMode: "create", editingAppointment: null }),
 
+  listenerCount: 0,
+  unsubListeners: null,
+  currentUid: null,
+
   fetchAppoint: (uid) => {
     if (!uid) return;
     
-    // 1. Fetch Paginated UI Data
-    const unsubUI = appointmentsService.fetchAppointments(uid, (data, snapshot) => {
-      const sortedData = data; // Already sorted by Firestore
-      const lastVisible = snapshot.docs[snapshot.docs.length - 1];
-      
-      const { currentStatusFilter, currentServiceFilter } = get();
-      
-      // Apply existing filters to new data
-      const filtered = sortedData.filter((app) =>
-        appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
-      );
+    let { listenerCount, unsubListeners, currentUid } = get();
+
+    // Reset if user changes
+    if (currentUid !== uid) {
+      if (unsubListeners) unsubListeners();
+      set({ Appointments: [], filteredData: [], allDataForAnalytics: [], listenerCount: 0, currentUid: uid, unsubListeners: null });
+      listenerCount = 0;
+    }
+
+    const newCount = listenerCount + 1;
+    set({ listenerCount: newCount, currentUid: uid });
+
+    if (newCount === 1) {
+      // 1. Fetch Paginated UI Data
+      const unsubUI = appointmentsService.fetchAppointments(uid, (data, snapshot) => {
+        const sortedData = data; // Already sorted by Firestore
+        const lastVisible = snapshot.docs[snapshot.docs.length - 1];
+        
+        const { currentStatusFilter, currentServiceFilter } = get();
+        
+        // Apply existing filters to new data
+        const filtered = sortedData.filter((app) =>
+          appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
+        );
+
+        set({
+          Appointments: sortedData,
+          filteredData: filtered,
+          lastDoc: lastVisible,
+          hasMore: data.length === 50
+        });
+      });
+
+      // 2. Fetch ALL Data for Analytics (Counters/Charts)
+      const unsubAnalytics = appointmentsService.fetchAllData(uid, (allData) => {
+        set({ allDataForAnalytics: allData });
+      });
 
       set({
-        Appointments: sortedData,
-        filteredData: filtered,
-        lastDoc: lastVisible,
-        hasMore: data.length === 50
+        unsubListeners: () => {
+          unsubUI();
+          unsubAnalytics();
+        }
       });
-    });
-
-    // 2. Fetch ALL Data for Analytics (Counters/Charts)
-    const unsubAnalytics = appointmentsService.fetchAllData(uid, (allData) => {
-      set({ allDataForAnalytics: allData });
-    });
+    }
 
     return () => {
-      unsubUI();
-      unsubAnalytics();
+      // Use setTimeout to prevent immediate unmount/remount glitches in React Strict Mode or fast navigation
+      setTimeout(() => {
+        const currentCount = get().listenerCount - 1;
+        set({ listenerCount: Math.max(0, currentCount) });
+        
+        if (currentCount <= 0) {
+          const unsub = get().unsubListeners;
+          if (unsub) unsub();
+          set({ unsubListeners: null, listenerCount: 0, currentUid: null });
+        }
+      }, 0);
     };
   },
 

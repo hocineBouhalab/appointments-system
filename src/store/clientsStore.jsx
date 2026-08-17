@@ -131,22 +131,55 @@ const useClientsStore = create((set, get) => ({
   clientsFiltred: [],
   clientInfo: [],
 
+  listenerCount: 0,
+  unsubListeners: null,
+  currentUid: null,
+
   fetchClient: (uid) => {
     if (!uid) return;
-    const unsub = clientsService.fetchClients(uid, (data) => {
-      set({ clients: data });
+    
+    let { listenerCount, unsubListeners, currentUid } = get();
 
-      const currentSort = localStorage.getItem("clients-sort-option") || "Date Added";
-      const currentQuery = localStorage.getItem("clients-search-query") || "";
-      const loyaltyOnly = localStorage.getItem("clients-loyalty-only") === "true";
+    // Reset if user changes
+    if (currentUid !== uid) {
+      if (unsubListeners) unsubListeners();
+      set({ clients: [], filteredClients: [], clientsFiltred: [], listenerCount: 0, currentUid: uid, unsubListeners: null });
+      listenerCount = 0;
+    }
 
-      get().applyClientFilters({
-        query: currentQuery,
-        sortName: currentSort,
-        loyaltyOnly,
+    const newCount = listenerCount + 1;
+    set({ listenerCount: newCount, currentUid: uid });
+
+    if (newCount === 1) {
+      const unsub = clientsService.fetchClients(uid, (data) => {
+        set({ clients: data });
+
+        const currentSort = localStorage.getItem("clients-sort-option") || "Date Added";
+        const currentQuery = localStorage.getItem("clients-search-query") || "";
+        const loyaltyOnly = localStorage.getItem("clients-loyalty-only") === "true";
+
+        get().applyClientFilters({
+          query: currentQuery,
+          sortName: currentSort,
+          loyaltyOnly,
+        });
       });
-    });
-    return unsub;
+
+      set({ unsubListeners: unsub });
+    }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().listenerCount - 1;
+        set({ listenerCount: Math.max(0, currentCount) });
+        
+        if (currentCount <= 0) {
+          const unsub = get().unsubListeners;
+          if (unsub) unsub();
+          set({ unsubListeners: null, listenerCount: 0, currentUid: null });
+        }
+      }, 0);
+    };
   },
 
   applyClientFilters: ({ query = "", sortName = "Date Added", loyaltyOnly = false } = {}) => {

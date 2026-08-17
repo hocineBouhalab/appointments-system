@@ -48,16 +48,36 @@ const usePackageStore = create((set, get) => ({
     }
   },
 
+  packageListenerCount: 0,
+  unsubPackages: null,
   fetchPackages: () => {
-    try {
-      const unsub = packageService.fetchPackages((data) => {
-        set({ packages: data });
-        get().filterPackages();
-      });
-      return unsub;
-    } catch (err) {
-      console.error(err);
+    let { packageListenerCount, unsubPackages } = get();
+    const newCount = packageListenerCount + 1;
+    set({ packageListenerCount: newCount });
+
+    if (newCount === 1) {
+      try {
+        const unsub = packageService.fetchPackages((data) => {
+          set({ packages: data });
+          get().filterPackages();
+        });
+        set({ unsubPackages: unsub });
+      } catch (err) {
+        console.error(err);
+      }
     }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().packageListenerCount - 1;
+        set({ packageListenerCount: Math.max(0, currentCount) });
+        if (currentCount <= 0) {
+          const unsub = get().unsubPackages;
+          if (unsub) unsub();
+          set({ unsubPackages: null, packageListenerCount: 0 });
+        }
+      }, 0);
+    };
   },
 
   activePackage: async (id, status) => {

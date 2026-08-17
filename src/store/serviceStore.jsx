@@ -24,16 +24,35 @@ const useServiceStore = create((set, get) => ({
     }
   },
 
+  serviceListenerCount: 0,
+  unsubService: null,
   fetchService: () => {
-    try {
-      const unsub = serviceOfService.fetchService((data) => {
-        set({ services: data });
-      });
+    let { serviceListenerCount, unsubService } = get();
+    const newCount = serviceListenerCount + 1;
+    set({ serviceListenerCount: newCount });
 
-      return unsub;
-    } catch {
-      // Fetch services error handled
+    if (newCount === 1) {
+      try {
+        const unsub = serviceOfService.fetchService((data) => {
+          set({ services: data });
+        });
+        set({ unsubService: unsub });
+      } catch {
+        // Fetch services error handled
+      }
     }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().serviceListenerCount - 1;
+        set({ serviceListenerCount: Math.max(0, currentCount) });
+        if (currentCount <= 0) {
+          const unsub = get().unsubService;
+          if (unsub) unsub();
+          set({ unsubService: null, serviceListenerCount: 0 });
+        }
+      }, 0);
+    };
   },
 
   activeService: async (id, status) => {
@@ -54,16 +73,35 @@ const useServiceStore = create((set, get) => ({
     }
   },
 
+  categoryListenerCount: 0,
+  unsubCategory: null,
   fetchCategory: () => {
-    try {
-      const unsub = serviceOfService.fetchCategory((cat) => {
-        set({ category: cat });
-      });
+    let { categoryListenerCount, unsubCategory } = get();
+    const newCount = categoryListenerCount + 1;
+    set({ categoryListenerCount: newCount });
 
-      return unsub;
-    } catch {
-      // Fetch category error handled
+    if (newCount === 1) {
+      try {
+        const unsub = serviceOfService.fetchCategory((cat) => {
+          set({ category: cat });
+        });
+        set({ unsubCategory: unsub });
+      } catch {
+        // Fetch category error handled
+      }
     }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().categoryListenerCount - 1;
+        set({ categoryListenerCount: Math.max(0, currentCount) });
+        if (currentCount <= 0) {
+          const unsub = get().unsubCategory;
+          if (unsub) unsub();
+          set({ unsubCategory: null, categoryListenerCount: 0 });
+        }
+      }, 0);
+    };
   },
 
   deleteCategory: async (id) => {
@@ -96,15 +134,35 @@ const useServiceStore = create((set, get) => ({
     set({ filteredService: filtredData });
   },
 
+  totalServicesActiveListenerCount: 0,
+  unsubTotalServicesActive: null,
   totalServicesActive: () => {
-    try {
-      const unsub = serviceOfService.totalServicesActive((data) => {
-        set({ total: data });
-      });
-      return unsub;
-    } catch {
-      // Fetch total error handled
+    let { totalServicesActiveListenerCount, unsubTotalServicesActive } = get();
+    const newCount = totalServicesActiveListenerCount + 1;
+    set({ totalServicesActiveListenerCount: newCount });
+
+    if (newCount === 1) {
+      try {
+        const unsub = serviceOfService.totalServicesActive((data) => {
+          set({ total: data });
+        });
+        set({ unsubTotalServicesActive: unsub });
+      } catch {
+        // Fetch total error handled
+      }
     }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().totalServicesActiveListenerCount - 1;
+        set({ totalServicesActiveListenerCount: Math.max(0, currentCount) });
+        if (currentCount <= 0) {
+          const unsub = get().unsubTotalServicesActive;
+          if (unsub) unsub();
+          set({ unsubTotalServicesActive: null, totalServicesActiveListenerCount: 0 });
+        }
+      }, 0);
+    };
   },
 
   avgPriceServices: (allServices) => {

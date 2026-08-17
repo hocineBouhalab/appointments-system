@@ -18,12 +18,46 @@ const useAnalyticsStore = create((set, get) => ({
   currency: "usd", // ✅ العملة الحالية للحساب
 
 
+  revenueListenerCount: 0,
+  unsubRevenue: null,
+  currentUid: null,
+
   totalRevenu: (uid) => {
     if (!uid) return;
-    const unsub = analyticsService.fetchTotalRevenue(uid, (total) => {
-      set({ total: total });
-    });
-    return unsub;
+
+    let { revenueListenerCount, unsubRevenue, currentUid } = get();
+
+    if (currentUid !== uid && currentUid !== null) {
+      if (unsubRevenue) unsubRevenue();
+      set({ total: 0, revenueListenerCount: 0, unsubRevenue: null });
+      revenueListenerCount = 0;
+    }
+
+    const newCount = revenueListenerCount + 1;
+    set({ revenueListenerCount: newCount, currentUid: uid });
+
+    if (newCount === 1) {
+      try {
+        const unsub = analyticsService.fetchTotalRevenue(uid, (total) => {
+          set({ total: total });
+        });
+        set({ unsubRevenue: unsub });
+      } catch (err) {
+        console.error("failed to fetch total revenue", err);
+      }
+    }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().revenueListenerCount - 1;
+        set({ revenueListenerCount: Math.max(0, currentCount) });
+        if (currentCount <= 0) {
+          const unsub = get().unsubRevenue;
+          if (unsub) unsub();
+          set({ unsubRevenue: null, revenueListenerCount: 0, currentUid: null });
+        }
+      }, 0);
+    };
   },
 
   getAvgOrderValue: (appointments) => {
@@ -65,20 +99,50 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
-  fetchTotalUser: (uid) => {
-    try {
-      const unsub = analyticsService.fetchTotalUser(uid, (data) => {
-        set({ 
-          userData: data,
-          currency: data[0]?.currency || "usd" 
-        });
-      });
+  userListenerCount: 0,
+  unsubUser: null,
+  userUid: null,
 
-      return unsub;
-    } catch (err) {
-      console.error("failed to load total from service", err);
-      useUiStore.getState().showToast("Failed to load user analytics.", "error");
+  fetchTotalUser: (uid) => {
+    if (!uid) return;
+
+    let { userListenerCount, unsubUser, userUid } = get();
+
+    if (userUid !== uid && userUid !== null) {
+      if (unsubUser) unsubUser();
+      set({ userData: [], currency: "usd", userListenerCount: 0, unsubUser: null });
+      userListenerCount = 0;
     }
+
+    const newCount = userListenerCount + 1;
+    set({ userListenerCount: newCount, userUid: uid });
+
+    if (newCount === 1) {
+      try {
+        const unsub = analyticsService.fetchTotalUser(uid, (data) => {
+          set({ 
+            userData: data,
+            currency: data[0]?.currency || "usd" 
+          });
+        });
+        set({ unsubUser: unsub });
+      } catch (err) {
+        console.error("failed to load total from service", err);
+        useUiStore.getState().showToast("Failed to load user analytics.", "error");
+      }
+    }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().userListenerCount - 1;
+        set({ userListenerCount: Math.max(0, currentCount) });
+        if (currentCount <= 0) {
+          const unsub = get().unsubUser;
+          if (unsub) unsub();
+          set({ unsubUser: null, userListenerCount: 0, userUid: null });
+        }
+      }, 0);
+    };
   },
 
   updateUserDataName: async (uid, newName) => {

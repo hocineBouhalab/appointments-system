@@ -16,18 +16,38 @@ const useWorkersStore = create((set, get) => ({
 
   setFilters: (filters) => set((state) => ({ ...state, ...filters })),
 
+  workersListenerCount: 0,
+  unsubWorkers: null,
   fetchWorkers: () => {
-    try {
-      const unsub = workersService.fetchWorkers((data) => {
-        set({ workers: data });
-        // Re-apply filters when data changes
-        const { searchFilter, statusFilter } = get();
-        get().filterWorkers(searchFilter, statusFilter);
-      });
-      return unsub;
-    } catch {
-      console.error("Failed to fetch workers in store");
+    let { workersListenerCount, unsubWorkers } = get();
+    const newCount = workersListenerCount + 1;
+    set({ workersListenerCount: newCount });
+
+    if (newCount === 1) {
+      try {
+        const unsub = workersService.fetchWorkers((data) => {
+          set({ workers: data });
+          // Re-apply filters when data changes
+          const { searchFilter, statusFilter } = get();
+          get().filterWorkers(searchFilter, statusFilter);
+        });
+        set({ unsubWorkers: unsub });
+      } catch {
+        console.error("Failed to fetch workers in store");
+      }
     }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().workersListenerCount - 1;
+        set({ workersListenerCount: Math.max(0, currentCount) });
+        if (currentCount <= 0) {
+          const unsub = get().unsubWorkers;
+          if (unsub) unsub();
+          set({ unsubWorkers: null, workersListenerCount: 0 });
+        }
+      }, 0);
+    };
   },
 
   addWorker: async (worker) => {

@@ -7,15 +7,46 @@ const useLoyaltyStore = create((set, get) => ({
   loyaltyConfig: { enabled: false, tiers: [] },
   isLoading: false,
 
+  loyaltyListenerCount: 0,
+  unsubLoyalty: null,
+  currentUid: null,
+
   fetchLoyaltyConfig: (uid) => {
-    try {
-      const unsub = loyaltyService.fetchLoyaltyConfig(uid, (data) => {
-        set({ loyaltyConfig: data });
-      });
-      return unsub;
-    } catch (err) {
-      console.error("Store error:", err);
+    if (!uid) return;
+
+    let { loyaltyListenerCount, unsubLoyalty, currentUid } = get();
+
+    if (currentUid !== uid) {
+      if (unsubLoyalty) unsubLoyalty();
+      set({ loyaltyConfig: { enabled: false, tiers: [] }, loyaltyListenerCount: 0, currentUid: uid, unsubLoyalty: null });
+      loyaltyListenerCount = 0;
     }
+
+    const newCount = loyaltyListenerCount + 1;
+    set({ loyaltyListenerCount: newCount, currentUid: uid });
+
+    if (newCount === 1) {
+      try {
+        const unsub = loyaltyService.fetchLoyaltyConfig(uid, (data) => {
+          set({ loyaltyConfig: data });
+        });
+        set({ unsubLoyalty: unsub });
+      } catch (err) {
+        console.error("Store error:", err);
+      }
+    }
+
+    return () => {
+      setTimeout(() => {
+        const currentCount = get().loyaltyListenerCount - 1;
+        set({ loyaltyListenerCount: Math.max(0, currentCount) });
+        if (currentCount <= 0) {
+          const unsub = get().unsubLoyalty;
+          if (unsub) unsub();
+          set({ unsubLoyalty: null, loyaltyListenerCount: 0, currentUid: null });
+        }
+      }, 0);
+    };
   },
 
   updateLoyaltyConfig: async (uid, updatedConfig) => {
