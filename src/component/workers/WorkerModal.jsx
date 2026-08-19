@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom";
-import { X, Users, Briefcase, Camera, Image as ImageIcon } from "lucide-react";
+import { X, Users, Briefcase, Camera, Image as ImageIcon, Trash2 } from "lucide-react";
 import useWorkersStore from "../../store/workersStore";
 import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
@@ -181,6 +181,21 @@ const WorkerModal = () => {
                   </div>
                 )}
               </div>
+
+              {worker.photo && !isUploadingPhoto && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setWorker((prev) => ({ ...prev, photo: "" }));
+                  }}
+                  className="absolute -top-1 -right-1 bg-red-100 hover:bg-red-200 text-red-600 p-2 rounded-full shadow-sm transition-all z-10 cursor-pointer"
+                  title={i18n.language?.startsWith('ar') ? 'حذف الصورة' : 'Remove Photo'}
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
+
               <input 
                 type="file" 
                 ref={fileInputRef} 
