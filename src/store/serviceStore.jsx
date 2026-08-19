@@ -51,7 +51,7 @@ const useServiceStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubService: null, serviceListenerCount: 0 });
         }
-      }, 0);
+      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
     };
   },
 
@@ -100,7 +100,7 @@ const useServiceStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubCategory: null, categoryListenerCount: 0 });
         }
-      }, 0);
+      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
     };
   },
 
@@ -134,35 +134,14 @@ const useServiceStore = create((set, get) => ({
     set({ filteredService: filtredData });
   },
 
-  totalServicesActiveListenerCount: 0,
-  unsubTotalServicesActive: null,
-  totalServicesActive: () => {
-    let { totalServicesActiveListenerCount, unsubTotalServicesActive } = get();
-    const newCount = totalServicesActiveListenerCount + 1;
-    set({ totalServicesActiveListenerCount: newCount });
-
-    if (newCount === 1) {
-      try {
-        const unsub = serviceOfService.totalServicesActive((data) => {
-          set({ total: data });
-        });
-        set({ unsubTotalServicesActive: unsub });
-      } catch {
-        // Fetch total error handled
-      }
+  // ✅ حساب مجموع أسعار الخدمات محلياً بدون listener إضافي
+  computeTotalServicesPrice: (services) => {
+    if (!services || !Array.isArray(services)) {
+      set({ total: 0 });
+      return;
     }
-
-    return () => {
-      setTimeout(() => {
-        const currentCount = get().totalServicesActiveListenerCount - 1;
-        set({ totalServicesActiveListenerCount: Math.max(0, currentCount) });
-        if (currentCount <= 0) {
-          const unsub = get().unsubTotalServicesActive;
-          if (unsub) unsub();
-          set({ unsubTotalServicesActive: null, totalServicesActiveListenerCount: 0 });
-        }
-      }, 0);
-    };
+    const totalSum = services.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    set({ total: totalSum });
   },
 
   avgPriceServices: (allServices) => {

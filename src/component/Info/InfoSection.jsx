@@ -110,7 +110,7 @@ const InfoSection = () => {
   const year = date.getFullYear();
   const month = date.getMonth();
 
-  const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
+  const computeTotal = useAnalyticsStore((state) => state.computeTotalFromAppointments);
   const total = useAnalyticsStore((state) => state.total);
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currency = useAnalyticsStore((state) => state.currency);
@@ -143,11 +143,10 @@ const InfoSection = () => {
   }, [month, year, data, monthlyRevenu, updateTotal, user?.uid]);
 
   useEffect(() => {
-    if (user?.uid && total !== undefined) {
-      const unsub = fetchTotalUser(user.uid);
-      return () => unsub && unsub();
+    if (data) {
+      computeTotal(data);
     }
-  }, [user?.uid, total, fetchTotalUser]);
+  }, [data, computeTotal]);
 
   useEffect(() => {
     if (data && user?.uid) {
@@ -166,7 +165,6 @@ const InfoSection = () => {
     if (user?.uid) {
       const unsubTrigger = trigger(user.uid);
       const unsubfetchClient = fetchClient(user.uid);
-      const unsubTotalRevenu = totalRevenu(user.uid);
 
       // Show professional welcome warning immediately once per session
       const hasSeenWarning = sessionStorage.getItem('nexus_welcome_warning');
@@ -185,10 +183,9 @@ const InfoSection = () => {
       return () => {
         unsubTrigger && unsubTrigger();
         unsubfetchClient && unsubfetchClient();
-        unsubTotalRevenu && unsubTotalRevenu();
       };
     }
-  }, [user?.uid, fetchClient, totalRevenu, trigger, showConfirm, t]);
+  }, [user?.uid, fetchClient, trigger, showConfirm, t]);
 
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);

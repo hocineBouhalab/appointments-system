@@ -12,6 +12,9 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import { useTranslation } from "react-i18next";
 import { IoLanguageOutline } from "react-icons/io5";
 import { IoMenuOutline } from "react-icons/io5";
+import useClientsStore from "../../store/clientsStore";
+import useServiceStore from "../../store/serviceStore";
+import useWorkersStore from "../../store/workersStore";
 
 const Navbar = () => {
   const openCreateModal = useAppointmentsStore((state) => state.openCreateModal)
@@ -50,6 +53,33 @@ const Navbar = () => {
       document.body.style.overflow = "";
     };
   }, [scroll]);
+
+  const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
+  const fetchClient = useClientsStore((state) => state.fetchClient);
+  const fetchService = useServiceStore((state) => state.fetchService);
+  const fetchCategory = useServiceStore((state) => state.fetchCategory);
+  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
+  const fetchWorkers = useWorkersStore((state) => state.fetchWorkers);
+
+  useEffect(() => {
+    if (user?.uid) {
+      const unsubApp = fetchAppoint(user.uid);
+      const unsubCli = fetchClient(user.uid);
+      const unsubSer = fetchService();
+      const unsubCat = fetchCategory();
+      const unsubUser = fetchTotalUser(user.uid);
+      const unsubWorkers = fetchWorkers();
+      
+      return () => {
+        if (unsubApp) unsubApp();
+        if (unsubCli) unsubCli();
+        if (unsubSer) unsubSer();
+        if (unsubCat) unsubCat();
+        if (unsubUser) unsubUser();
+        if (unsubWorkers) unsubWorkers();
+      };
+    }
+  }, [user?.uid, fetchAppoint, fetchClient, fetchService, fetchCategory, fetchTotalUser, fetchWorkers]);
 
   const toggleLanguage = () => {
     const newLang = i18n.language === 'ar' ? 'en' : 'ar';

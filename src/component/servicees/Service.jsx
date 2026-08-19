@@ -37,8 +37,8 @@ const Service = () => {
 
   const services = useServiceStore((state) => state.services);
   const total = useServiceStore((state) => state.total);
-  const totalServicesActiveFN = useServiceStore(
-    (state) => state.totalServicesActive,
+  const computeTotalServicesPrice = useServiceStore(
+    (state) => state.computeTotalServicesPrice,
   );
   const avrPrice = useServiceStore((state) => state.avrPrice);
   const avgPriceServicesFN = useServiceStore((state) => state.avgPriceServices);
@@ -61,14 +61,27 @@ const Service = () => {
   }, [appointments, calcMonthlyAppointments, user?.uid]);
 
   useEffect(() => {
+    let unsubAppoint, unsubUser;
     if (user) {
-      fetchAppoint(user.uid);
-      fetchTotalUser(user.uid);
+      unsubAppoint = fetchAppoint(user.uid);
+      unsubUser = fetchTotalUser(user.uid);
     }
-    fetchCategory();
-    fetchService();
-    totalServicesActiveFN();
-  }, [user, fetchAppoint, fetchTotalUser, fetchCategory, fetchService, totalServicesActiveFN]);
+    const unsubCategory = fetchCategory();
+    const unsubService = fetchService();
+    return () => {
+      unsubAppoint?.();
+      unsubUser?.();
+      unsubCategory?.();
+      unsubService?.();
+    };
+  }, [user, fetchAppoint, fetchTotalUser, fetchCategory, fetchService]);
+
+  // ✅ حساب مجموع أسعار الخدمات محلياً بدل listener منفصل
+  useEffect(() => {
+    if (services?.length > 0) {
+      computeTotalServicesPrice(services);
+    }
+  }, [services, computeTotalServicesPrice]);
 
   useEffect(() => {
     filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);

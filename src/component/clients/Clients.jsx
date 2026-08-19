@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 const Clients = () => {
   const { t, i18n } = useTranslation();
   const clients = useClientsStore((state) => state.clients);
-  const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
+  const computeTotal = useAnalyticsStore((state) => state.computeTotalFromAppointments);
   const total = useAnalyticsStore((state) => state.total);
   const user = useAuthStore((state) => state.user);
   const appointments = useAppointmentsStore((state) => state.allDataForAnalytics);
@@ -31,12 +31,12 @@ const Clients = () => {
     }
   }, [appointments, calcMonthlyAppointments, user?.uid]);
 
+  // ✅ حساب الإيرادات محلياً من بيانات المواعيد بدل listener منفصل
   useEffect(() => {
-    if (user?.uid) {
-      const unsub = totalRevenu(user.uid);
-      return () => unsub && unsub();
+    if (appointments) {
+      computeTotal(appointments);
     }
-  }, [totalRevenu, user?.uid]);
+  }, [appointments, computeTotal]);
 
   useEffect(() => {
     if (user?.uid) {

@@ -22,7 +22,8 @@ const AppointmentHistory = ({ number , appLength }) => {
   
   useEffect(() => {
     if (user) {
-      fetchAppoint(user.uid);
+      const unsub = fetchAppoint(user.uid);
+      return () => unsub?.();
     }
   }, [user, fetchAppoint]);
   

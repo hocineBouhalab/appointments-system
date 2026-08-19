@@ -28,7 +28,7 @@ const Reports = () => {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
   const fetchClient = useClientsStore((state) => state.fetchClient);
-  const totalRevenu = useAnalyticsStore((state) => state.totalRevenu);
+  const computeTotal = useAnalyticsStore((state) => state.computeTotalFromAppointments);
   const getAvgOrderValue = useAnalyticsStore((state) => state.getAvgOrderValue);
   const user = useAuthStore((state) => state.user);
 
@@ -107,14 +107,19 @@ const Reports = () => {
     if (user?.uid) {
       const unsubAppointments = fetchAppoint(user.uid);
       const unsubClients = fetchClient(user.uid);
-      const unsubRevenue = totalRevenu(user.uid);
       return () => {
         unsubAppointments?.();
         unsubClients?.();
-        unsubRevenue?.();
       };
     }
-  }, [user, fetchAppoint, fetchClient, totalRevenu]);
+  }, [user, fetchAppoint, fetchClient]);
+
+  // ✅ حساب الإيرادات محلياً من بيانات المواعيد بدل listener منفصل
+  useEffect(() => {
+    if (data) {
+      computeTotal(data);
+    }
+  }, [data, computeTotal]);
 
   useEffect(() => {
     if (data && total) {

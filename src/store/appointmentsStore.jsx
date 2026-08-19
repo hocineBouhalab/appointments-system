@@ -120,7 +120,7 @@ const useAppointmentsStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubListeners: null, listenerCount: 0, currentUid: null });
         }
-      }, 0);
+      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
     };
   },
 

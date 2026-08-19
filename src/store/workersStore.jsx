@@ -46,7 +46,7 @@ const useWorkersStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubWorkers: null, workersListenerCount: 0 });
         }
-      }, 0);
+      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
     };
   },
 

@@ -18,46 +18,18 @@ const useAnalyticsStore = create((set, get) => ({
   currency: "usd", // ✅ العملة الحالية للحساب
 
 
-  revenueListenerCount: 0,
-  unsubRevenue: null,
   currentUid: null,
 
-  totalRevenu: (uid) => {
-    if (!uid) return;
-
-    let { revenueListenerCount, unsubRevenue, currentUid } = get();
-
-    if (currentUid !== uid && currentUid !== null) {
-      if (unsubRevenue) unsubRevenue();
-      set({ total: 0, revenueListenerCount: 0, unsubRevenue: null });
-      revenueListenerCount = 0;
+  // ✅ حساب الإيرادات محلياً من بيانات المواعيد بدون listener إضافي
+  // هذا يوفر آلاف القراءات - كان fetchTotalRevenue يقرأ كل المواعيد في listener منفصل
+  computeTotalFromAppointments: (appointments) => {
+    if (!appointments || !Array.isArray(appointments)) {
+      set({ total: 0 });
+      return;
     }
-
-    const newCount = revenueListenerCount + 1;
-    set({ revenueListenerCount: newCount, currentUid: uid });
-
-    if (newCount === 1) {
-      try {
-        const unsub = analyticsService.fetchTotalRevenue(uid, (total) => {
-          set({ total: total });
-        });
-        set({ unsubRevenue: unsub });
-      } catch (err) {
-        console.error("failed to fetch total revenue", err);
-      }
-    }
-
-    return () => {
-      setTimeout(() => {
-        const currentCount = get().revenueListenerCount - 1;
-        set({ revenueListenerCount: Math.max(0, currentCount) });
-        if (currentCount <= 0) {
-          const unsub = get().unsubRevenue;
-          if (unsub) unsub();
-          set({ unsubRevenue: null, revenueListenerCount: 0, currentUid: null });
-        }
-      }, 0);
-    };
+    const confirmedData = appointments.filter(item => item.status === "confirmed");
+    const total = confirmedData.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    set({ total });
   },
 
   getAvgOrderValue: (appointments) => {
@@ -141,7 +113,7 @@ const useAnalyticsStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubUser: null, userListenerCount: 0, userUid: null });
         }
-      }, 0);
+      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
     };
   },
 
