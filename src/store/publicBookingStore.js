@@ -12,6 +12,7 @@ const usePublicBookingStore = create((set) => ({
   isLoadingSlots: false, // For loading booked slots when date changes
   error: null,
   isSuccess: false,
+  lastBooking: null,
   clientLoyaltyVisits: 0,
   clientLoyaltyTotalConfirmed: 0,
   clientLoyaltyTier: null,
@@ -198,7 +199,7 @@ const usePublicBookingStore = create((set) => ({
           console.warn("Failed to sync client record after public booking:", clientErr);
         }
 
-        set({ isSuccess: true, isLoading: false });
+        set({ isSuccess: true, isLoading: false, lastBooking: appointmentData });
         return true;
       } else {
         set({ 
@@ -227,7 +228,7 @@ const usePublicBookingStore = create((set) => ({
     }
   },
   
-  resetBooking: () => set({ isSuccess: false, error: null, bookedSlots: [] })
+  resetBooking: () => set({ isSuccess: false, error: null, bookedSlots: [], lastBooking: null })
 }));
 
 export default usePublicBookingStore;

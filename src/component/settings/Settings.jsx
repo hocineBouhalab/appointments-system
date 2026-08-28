@@ -46,6 +46,7 @@ import { publicClientMigration } from "../../services/publicClientMigration";
 
 const Settings = () => {
   const { t, i18n } = useTranslation();
+  const isAR = i18n.language?.startsWith("ar");
   const { showToast } = useUiStore();
   const uid = useAuthStore((state) => state.user);
   const user = useAnalyticsStore((state) => state.userData[0]);
@@ -1318,6 +1319,70 @@ const Settings = () => {
                   onBlur={handleSocialMediaBlur}
                   dir="ltr"
                 />
+
+                <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="flex items-start gap-2 flex-1 min-w-0">
+                    <div className="w-5 h-5 rounded-full bg-green-50 flex items-center justify-center shrink-0 mt-0.5">
+                      <IoLogoWhatsapp size={12} className="text-green-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-700 leading-tight">
+                        {isAR
+                          ? 'إظهار زر الدفع عبر الواتساب بعد الحجز'
+                          : 'Show WhatsApp payment button after booking'}
+                      </p>
+                      <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">
+                        {isAR
+                          ? 'يكمل العميلة الدفع عبر الواتساب مع رسالة الحجز كاملة (الخدمات، الوقت، السعر والعاملات)'
+                          : 'Client completes payment on WhatsApp with full booking details'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="shrink-0 z-20">
+                    <ProSelect
+                      options={[
+                        { label: t('common.on', 'مفعّل'), value: "on" },
+                        { label: t('common.off', 'معطّل'), value: "off" },
+                      ]}
+                      value={socialMedia.whatsapp?.paymentAfterBooking ? "on" : "off"}
+                      onChange={(val) => {
+                        const enabled = val === "on";
+                        const updated = {
+                          ...socialMedia,
+                          whatsapp: {
+                            ...(socialMedia.whatsapp || { enabled: true, value: "" }),
+                            paymentAfterBooking: enabled,
+                          },
+                        };
+                        setSocialMedia(updated);
+                        if (uid?.uid) {
+                          updateUserSocialMedia(uid.uid, updated).then(() => {
+                            showToast(
+                              t('settings.updated', 'Settings updated successfully'),
+                              "success"
+                            );
+                          }).catch(() => {
+                            showToast(
+                              t('settings.error', 'Failed to update settings'),
+                              "error"
+                            );
+                          });
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {socialMedia.whatsapp?.paymentAfterBooking && socialMedia.whatsapp?.value && (
+                  <div className="mt-2 p-2.5 rounded-lg bg-green-50 border border-green-100 flex items-start gap-2">
+                    <IoCheckmarkOutline size={14} className="text-green-600 mt-0.5 shrink-0" />
+                    <p className="text-[11px] text-green-800 font-semibold leading-relaxed">
+                      {isAR
+                        ? `جاهز ✔️ سيتم تحويل: ${socialMedia.whatsapp.value} إلى رقم سعودي (966 + آخر 9 أرقام) تلقائياً عند الضغط على زر الدفع`
+                        : `Ready ✔️ "${socialMedia.whatsapp.value}" will auto-format to Saudi format (966 + last 9 digits) on the payment button click`}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Instagram */}

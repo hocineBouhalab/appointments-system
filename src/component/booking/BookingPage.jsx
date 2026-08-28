@@ -4,12 +4,18 @@ import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { calculateFinalPrice } from "../../services/offerService";
-import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote, LuPlus, LuFileText, LuTrash2 } from "react-icons/lu";
-import { IoLogoWhatsapp, IoLogoInstagram, IoLogoTiktok } from "react-icons/io5";
+import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote, LuPlus, LuFileText, LuTrash2, LuArrowRight } from "react-icons/lu";
+import { IoLogoWhatsapp } from "react-icons/io5";
 import "./booking.css";
 import AdvertisementBanner from "./AdvertisementBanner";
 import SocialMediaLinks from "./SocialMediaLinks";
 import { advertisementService } from "../../services/advertisementService";
+import {
+  buildWhatsAppPaymentURL,
+  getWhatsAppPaymentEnabled,
+  getWhatsAppNumberFromProvider,
+  normalizeSaudiWhatsAppNumber,
+} from "../../services/whatsappUtils";
 import {
   getAvailableSlotsForMultiService,
   calculateTotalDuration,
@@ -31,10 +37,47 @@ import {
 } from "../../services/serviceQuantityUtils";
 import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
 
+const CheckCircle2Compat = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="shrink-0 mt-0.5 text-green-600"
+  >
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <polyline points="22 4 12 14.01 9 11.01" />
+  </svg>
+);
+
+const WarnIconCompat = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="shrink-0 mt-0.5 text-amber-600"
+  >
+    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+    <line x1="12" y1="9" x2="12" y2="13" />
+    <line x1="12" y1="17" x2="12.01" y2="17" />
+  </svg>
+);
+
 const BookingPage = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, clientLoyaltyTotalConfirmed, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
+  const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, lastBooking, clientLoyaltyTier, clientLoyaltyVisits, clientLoyaltyTotalConfirmed, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
 
   // State variables
   const [step, setStep] = useState(1);
@@ -499,6 +542,44 @@ const BookingPage = ({ onBack }) => {
   };
 
   if (isSuccess) {
+    const isAR = i18n.language?.startsWith('ar');
+    const appointmentData = lastBooking || {
+      name: clientName,
+      number: clientPhone,
+      date: selectedDate,
+      time: selectedTime,
+      services: selectedServices.map((s, idx) => ({
+        ...s,
+        name: s.name,
+        name_ar: s.name_ar || s.name,
+        price: getFinalPrice(s),
+        workerName: workers.find(w => w.id === (workerSelections[s.id]))?.name || null,
+        selectedQuantity: getServiceSelectedQuantity(s),
+      })),
+      price: selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0),
+      subtotal: selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0),
+      discount: 0,
+      loyaltyTier: clientLoyaltyTier?.name || null,
+      duration: calculateTotalDuration(selectedServices),
+      customerNote: clientNote || null,
+    };
+
+    const paymentEnabled = getWhatsAppPaymentEnabled(providerInfo);
+    const waNumberFormatted = getWhatsAppNumberFromProvider(providerInfo);
+    const paymentNumberValid = paymentEnabled && waNumberFormatted && waNumberFormatted.length >= 11;
+
+    const waUrl = paymentNumberValid
+      ? buildWhatsAppPaymentURL({
+          providerInfo,
+          clientName: clientName || appointmentData.name,
+          appointment: appointmentData,
+          isArabic: isAR,
+        })
+      : "";
+
+    const totalAmount = Number(appointmentData.price || 0);
+    const currencyCode = providerInfo?.currency || "sar";
+
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative overflow-hidden" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
         {ad && ad.isEnabled && (
@@ -524,9 +605,9 @@ const BookingPage = ({ onBack }) => {
             <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md mb-5 shadow-inner ring-4 ring-white/30">
               <LuCheck size={48} className="text-white drop-shadow-md" />
             </div>
-            <h2 className="text-2xl font-black mb-2 text-center">{i18n.language?.startsWith('ar') ? 'تم الحجز بنجاح!' : 'Booking Successful!'}</h2>
+            <h2 className="text-2xl font-black mb-2 text-center">{isAR ? 'تم الحجز بنجاح!' : 'Booking Successful!'}</h2>
             <p className="text-emerald-50 font-medium text-sm leading-relaxed max-w-xs mx-auto text-center">
-              {i18n.language?.startsWith('ar')
+              {isAR
                 ? 'تم إرسال موعدك إلى مزود الخدمة وهو الآن بانتظار التأكيد.'
                 : 'Your appointment has been sent to the provider and is pending confirmation.'}
             </p>
@@ -541,39 +622,141 @@ const BookingPage = ({ onBack }) => {
 
               <div className="border-b border-dashed border-slate-200 pb-5">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 text-center">
-                  {i18n.language?.startsWith('ar') ? 'الخدمات المطلوبة' : 'Requested Services'}
+                  {isAR ? 'الخدمات المطلوبة' : 'Requested Services'}
                 </p>
                 <div className="flex flex-wrap gap-2 justify-center">
-                  {selectedServices.map((s, idx) => (
+                  {(appointmentData.services || []).map((s, idx) => (
                     <span key={idx} className="bg-white px-3 py-1.5 rounded-lg text-sm font-bold text-slate-700 border border-slate-200 shadow-sm flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                      {getServiceDisplayLabel(s, i18n.language?.startsWith('ar'))}
+                      {getServiceDisplayLabel(s, isAR)}
                     </span>
                   ))}
                 </div>
               </div>
 
-              <div className="pt-1 text-center">
+              <div className="pt-1 text-center space-y-3">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  {i18n.language?.startsWith('ar') ? 'تاريخ ووقت الموعد' : 'Appointment Date & Time'}
+                  {isAR ? 'تاريخ ووقت الموعد' : 'Appointment Date & Time'}
                 </p>
-                <div className="flex items-center justify-center gap-2 text-slate-800 font-black text-lg mb-3">
+                <div className="flex items-center justify-center gap-2 text-slate-800 font-black text-lg">
                   <LuCalendar className="text-blue-500" />
                   <span>
-                    {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    {new Date((appointmentData.date || selectedDate) + 'T00:00:00').toLocaleDateString(isAR ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                   </span>
                 </div>
                 <div className="inline-flex items-center justify-center bg-blue-50 text-blue-700 px-5 py-2 rounded-xl font-black border border-blue-100 shadow-sm text-lg tabular-nums tracking-wide">
-                  {formatTimeTo12Hour(selectedTime, i18n.language)}
+                  {formatTimeTo12Hour(appointmentData.time || selectedTime, i18n.language)}
                 </div>
               </div>
+
+              {(appointmentData.services || []).some(s => s.workerName) && (
+                <div className="pt-2 border-t border-dashed border-slate-200 text-center">
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                    {isAR ? 'العاملات المختارات' : 'Assigned Staff'}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 justify-center">
+                    {[...new Set((appointmentData.services || []).map(s => s.workerName).filter(Boolean))].map((wn, idx) => (
+                      <span key={idx} className="inline-flex items-center px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
+                        💁 {wn}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-dashed border-slate-200 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  {isAR ? 'المبلغ الإجمالي' : 'TOTAL'}
+                </span>
+                <span className="inline-flex items-center gap-1 text-xl font-black text-emerald-700 bg-emerald-50 px-4 py-1.5 rounded-xl border border-emerald-200">
+                  <LuBanknote size={18} className="text-emerald-600" />
+                  {formatMoney(totalAmount, currencyCode)}
+                </span>
+              </div>
             </div>
+
+            {/* WhatsApp Payment Section */}
+            {paymentEnabled && (
+              <div className={`rounded-2xl overflow-hidden border-2 transition-all ${paymentNumberValid ? 'border-green-200 shadow-lg shadow-green-900/5' : 'border-amber-200'}`}>
+                <div className={`px-5 py-3 flex items-center gap-3 ${paymentNumberValid ? 'bg-gradient-to-r from-green-500 to-emerald-600' : 'bg-amber-500'}`}>
+                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
+                    <IoLogoWhatsapp size={22} className="text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0 text-white">
+                    <h3 className="font-black text-sm">
+                      {isAR ? '🏦 اكمل الدفع عبر الواتساب' : '🏦 Complete Payment via WhatsApp'}
+                    </h3>
+                    <p className="text-[11px] text-white/90 font-medium leading-tight mt-0.5">
+                      {isAR
+                        ? 'أرسل الإيصال بعد الدفع لتأكيد الحجز فوراً'
+                        : 'Send the receipt after payment to confirm immediately'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={`p-4 ${paymentNumberValid ? 'bg-green-50/70' : 'bg-amber-50/70'}`}>
+                  {paymentNumberValid ? (
+                    <div className="space-y-3">
+                      <div className="flex items-start gap-2 bg-white border border-green-100 rounded-xl px-3 py-2.5 text-xs text-green-800 font-semibold leading-relaxed">
+                        <CheckCircle2Compat />
+                        <div className="flex-1">
+                          {isAR
+                            ? `سيتم فتح الواتساب مباشرة لرقم: +${waNumberFormatted} مع إرفاق تفاصيل الحجز كاملة (الخدمات، الوقت، العاملات، السعر الإجمالي، تاريخ الموعد بالضبط).`
+                            : `Will open WhatsApp for: +${waNumberFormatted} with the FULL booking details (services, time, staff, exact total, date).`}
+                        </div>
+                      </div>
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          // Optional: send analytics event (non-blocking)
+                          try {
+                            fetch('/__health', { method: 'HEAD', mode: 'no-cors' }).catch(() => {});
+                          } catch (_) {}
+                        }}
+                        className="w-full cursor-pointer group relative overflow-hidden flex items-center justify-center gap-2.5 py-4 px-5 rounded-2xl text-white font-black text-base shadow-lg shadow-green-900/20 hover:shadow-xl hover:shadow-green-900/30 active:scale-[0.98] transition-all"
+                        style={{ background: "linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%)" }}
+                      >
+                        <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                          <IoLogoWhatsapp size={20} />
+                        </div>
+                        <span className="tracking-wide">
+                          {isAR ? 'إكمال الدفع عبر الواتساب' : 'Complete Payment on WhatsApp'}
+                        </span>
+                        <LuArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
+                      </a>
+                      <p className="text-center text-[10px] text-green-700/80 font-semibold mt-1">
+                        {isAR
+                          ? 'بعد الدفع — يأكد إدارة المتجر الحجز من لوحة التحكم ✓'
+                          : 'After payment — salon staff confirms from dashboard ✓'}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2 bg-white border border-amber-100 rounded-xl px-3 py-3 text-xs text-amber-800 font-semibold leading-relaxed">
+                      <WarnIconCompat />
+                      <div>
+                        <p className="font-black text-sm mb-1">
+                          {isAR ? '⚠️ رقم الواتساب غير مُعرف!' : '⚠️ WhatsApp number missing!'}
+                        </p>
+                        <p className="text-[11px] text-amber-700 leading-relaxed">
+                          {isAR
+                            ? 'يرجى من إدارة المتجر إضافة رقم الواتساب في الإعدادات / مواقع التواصل ليتم تفعيل الدفع.'
+                            : 'Please ask the store to add their WhatsApp number in Settings / Social to enable payment.'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             <button
               onClick={() => window.location.reload()}
               className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl shadow-lg shadow-slate-900/20 hover:bg-slate-800 active:scale-95 transition-all"
             >
-              {i18n.language?.startsWith('ar') ? 'العودة للصفحة الرئيسية' : 'Return to Home'}
+              {isAR ? 'العودة للصفحة الرئيسية' : 'Return to Home'}
             </button>
           </div>
         </div>
