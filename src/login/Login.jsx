@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../firebase";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "../firebase";
 import { Link, useNavigate } from "react-router-dom";
 import { FiNavigation2 } from "react-icons/fi";
 import { HiArrowRight, HiOutlineMail, HiEye, HiEyeOff } from "react-icons/hi";
@@ -23,6 +24,15 @@ const LoginUI = () => {
     setError("");
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
+      const profileSnap = await getDoc(doc(db, "users", result.user.uid));
+      const profile = profileSnap.exists() ? profileSnap.data() : {};
+
+      if (profile.isActive === false || profile.accountStatus === "disabled") {
+        await signOut(auth);
+        setError("هذا الحساب تم تعطيله من قبل الإدارة.");
+        return;
+      }
+
       console.info("SUCCESS:", result.user.uid);
       navigate("/dashboard");
     } catch (err) {
