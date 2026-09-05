@@ -382,11 +382,16 @@ export const clientsService = {
       throw new Error("Invalid phone number");
     }
 
+    const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
+    if (!businessUid) {
+      throw new Error("Invalid business context");
+    }
+
     const clientCollection = collection(db, "clients");
     const normalizedNumber = normalizePhoneNumber(info.number);
     
     // Use the smart findClientByPhone instead of simple query to prevent duplicates
-    let clientId = await clientsService.findClientByPhone(user.uid, normalizedNumber);
+    let clientId = await clientsService.findClientByPhone(businessUid, normalizedNumber);
     let resultType = "updated";
 
     const historyEntry = buildAppointmentHistoryEntry(info, now);
@@ -405,11 +410,11 @@ export const clientsService = {
       });
     } else {
       console.log("=== CREATING NEW CLIENT ===");
-      console.log("Phone number didn't match any existing client. Creating new client for uid:", user.uid, "Phone:", normalizedNumber);
+      console.log("Phone number didn't match any existing client. Creating new client for uid:", businessUid, "Phone:", normalizedNumber);
       const clientsInfo = {
         name: info.name,
         number: normalizedNumber,
-        uid: user.uid,
+        uid: businessUid,
         joinedAt: now,
         lastVisit: now,
         totalSpent: Number(info.price || 0),
@@ -424,12 +429,12 @@ export const clientsService = {
     }
 
     // Ensure public index is updated
-    const publicIndexId = await clientsService.buildPublicClientIndexId(user.uid, normalizedNumber);
+    const publicIndexId = await clientsService.buildPublicClientIndexId(businessUid, normalizedNumber);
     if (publicIndexId && clientId) {
       await setDoc(
         doc(db, "publicClientIndex", publicIndexId),
         {
-          uid: user.uid,
+          uid: businessUid,
           clientId: clientId,
           source: "internal_booking",
           updatedAt: now,
@@ -442,7 +447,7 @@ export const clientsService = {
   },
 
   syncClientAfterAppointmentEdit: async (previousAppointment, updatedAppointment, user, now) => {
-    const uid = user?.uid || updatedAppointment?.uid || previousAppointment?.uid;
+    const uid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid || updatedAppointment?.uid || previousAppointment?.uid;
     if (!uid || !updatedAppointment) {
       return { clientId: updatedAppointment?.clientId || previousAppointment?.clientId || null };
     }

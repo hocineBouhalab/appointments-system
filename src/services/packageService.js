@@ -10,19 +10,19 @@ import {
   deleteDoc,
   writeBatch,
 } from "firebase/firestore";
-import useNotificationsStore from "../store/notificationsStore";
 import useAuthStore from "../store/useAuthStore";
 
 export const packageService = {
   addPackage: async (packageData, date) => {
     try {
       const user = useAuthStore.getState().user;
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
       const myCollection = collection(db, "packages");
       await addDoc(myCollection, {
         ...packageData,
         createdAt: date,
-        uid: user.uid,
+        uid: businessUid,
         totalBookingCount: 0,
       });
       console.info("add package successful");
@@ -36,9 +36,10 @@ export const packageService = {
     try {
       const user = useAuthStore.getState().user;
       if (!user) return;
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
       const myCollection = collection(db, "packages");
-      const q = query(myCollection, where("uid", "==", user.uid));
+      const q = query(myCollection, where("uid", "==", businessUid));
       const unsub = onSnapshot(
         q,
         (snapshot) => {

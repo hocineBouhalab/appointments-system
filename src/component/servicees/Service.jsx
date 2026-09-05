@@ -44,6 +44,7 @@ const Service = () => {
   const avgPriceServicesFN = useServiceStore((state) => state.avgPriceServices);
 
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
   const currency = useAnalyticsStore((state) => state.currency);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
@@ -53,18 +54,18 @@ const Service = () => {
   );
 
   useEffect(() => {
-    if (appointments && user?.uid) {
-      calcMonthlyAppointments(appointments, user?.uid);
+    if (appointments && businessUid) {
+      calcMonthlyAppointments(appointments, businessUid);
     } else {
       console.info("data still loading");
     }
-  }, [appointments, calcMonthlyAppointments, user?.uid]);
+  }, [appointments, calcMonthlyAppointments, businessUid]);
 
   useEffect(() => {
     let unsubAppoint, unsubUser;
-    if (user) {
-      unsubAppoint = fetchAppoint(user.uid);
-      unsubUser = fetchTotalUser(user.uid);
+    if (businessUid) {
+      unsubAppoint = fetchAppoint(businessUid);
+      unsubUser = fetchTotalUser(businessUid);
     }
     const unsubCategory = fetchCategory();
     const unsubService = fetchService();
@@ -74,7 +75,7 @@ const Service = () => {
       unsubCategory?.();
       unsubService?.();
     };
-  }, [user, fetchAppoint, fetchTotalUser, fetchCategory, fetchService]);
+  }, [businessUid, fetchAppoint, fetchTotalUser, fetchCategory, fetchService]);
 
   // ✅ حساب مجموع أسعار الخدمات محلياً بدل listener منفصل
   useEffect(() => {

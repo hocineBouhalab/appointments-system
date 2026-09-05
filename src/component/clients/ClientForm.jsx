@@ -23,6 +23,7 @@ const ClientsCard = () => {
   const [visibleCount, setVisibleCount] = useState(50);
   const { showConfirm, showToast } = useUiStore();
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
   const fetchClient = useClientsStore((state) => state.fetchClient);
   const deleteClient = useClientsStore((state) => state.deleteClient);
   const filteredClients = useClientsStore((state) => state.filteredClients);
@@ -44,17 +45,17 @@ const ClientsCard = () => {
   };
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsub = fetchClient(user.uid);
-      const unsubAppoint = fetchAppoint(user.uid);
-      const unsubLoyalty = fetchLoyaltyConfig(user.uid);
+    if (businessUid) {
+      const unsub = fetchClient(businessUid);
+      const unsubAppoint = fetchAppoint(businessUid);
+      const unsubLoyalty = fetchLoyaltyConfig(businessUid);
       return () => {
         unsub && unsub();
         unsubAppoint && unsubAppoint();
         unsubLoyalty && unsubLoyalty();
       };
     }
-  }, [fetchClient, fetchAppoint, fetchLoyaltyConfig, user?.uid]);
+  }, [fetchClient, fetchAppoint, fetchLoyaltyConfig, businessUid]);
 
   return (
     <>

@@ -43,7 +43,7 @@ const Modul = () => {
   const serviceFiltred = services.filter((sr) => sr.isActive === true);
 
   const user = useAuthStore((state) => state.user);
-  const userUid = useAuthStore((state) => state.user?.uid);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
   const closeModal = useAppointmentsStore((state) => state.closeModal);
   const modalMode = useAppointmentsStore((state) => state.modalMode);
@@ -73,7 +73,6 @@ const Modul = () => {
   const [showNoteOverlay, setShowNoteOverlay] = useState(false);
   const [isCheckingPhone, setIsCheckingPhone] = useState(false);
   const [clientLoyaltyInfo, setClientLoyaltyInfo] = useState(null);
-  const [clientLoyaltyDates, setClientLoyaltyDates] = useState([]);
   const [hasCheckedLoyalty, setHasCheckedLoyalty] = useState(false);
   const [checkedClientId, setCheckedClientId] = useState(null);
   const [isKidsDiscountActive, setIsKidsDiscountActive] = useState(false);
@@ -242,22 +241,22 @@ const Modul = () => {
   }, [fetchService]);
 
   useEffect(() => {
-    if (userUid) {
-      const unsubscribeUser = fetchTotalUser(userUid);
-      fetchWorkers(userUid);
+    if (businessUid) {
+      const unsubscribeUser = fetchTotalUser(businessUid);
+      fetchWorkers(businessUid);
       return unsubscribeUser;
     }
-  }, [userUid, fetchTotalUser, fetchWorkers]);
+  }, [businessUid, fetchTotalUser, fetchWorkers]);
 
   // Fetch booked slots
   useEffect(() => {
-    if (userUid && value.date) {
+    if (businessUid && value.date) {
       const fetchBooked = async () => {
         setIsFetchingSlots(true);
         try {
           const q = query(
             collection(db, "publicBookedSlots"),
-            where("uid", "==", userUid),
+            where("uid", "==", businessUid),
             where("date", "==", value.date),
             limit(100)
           );
@@ -272,7 +271,7 @@ const Modul = () => {
       };
       fetchBooked();
     }
-  }, [userUid, value.date]);
+  }, [businessUid, value.date]);
 
   useEffect(() => {
     if (!isEditMode || !editingAppointment) return;
@@ -461,7 +460,7 @@ const Modul = () => {
       userData.useWorkerFilter ?? false,
       workerSelections
     );
-  }, [value.date, userData, availabilityBookedSlots, selectedServices, workers, servicesMap, workerSelections]);
+  }, [value.date, userData, availabilityBookedSlots, selectedServices, workers, services, servicesMap, workerSelections]);
 
   const checkClientByPhone = async () => {
     if (!value.number || value.number.length < 8) return;
@@ -471,7 +470,7 @@ const Modul = () => {
       setHasCheckedLoyalty(true);
       setCheckedClientId(null);
       
-      const clientId = await clientsService.findClientByPhone(userUid, value.number);
+      const clientId = await clientsService.findClientByPhone(businessUid, value.number);
       
       let clientData = null;
       if (clientId) {
@@ -516,7 +515,7 @@ const Modul = () => {
         if (clientId) {
           const qClient = query(
             collection(db, "appoinetments"),
-            where("uid", "==", userUid),
+            where("uid", "==", businessUid),
             where("clientId", "==", clientId)
           );
           fetchPromises.push(getDocs(qClient));
@@ -525,7 +524,7 @@ const Modul = () => {
         if (phoneVariations.length > 0) {
           const qPhone = query(
             collection(db, "appoinetments"),
-            where("uid", "==", userUid),
+            where("uid", "==", businessUid),
             where("number", "in", phoneVariations)
           );
           fetchPromises.push(getDocs(qPhone));
@@ -572,8 +571,6 @@ const Modul = () => {
         }
 
         const confirmedCount = uniqueDates.size;
-        const loyaltyDatesArray = Array.from(uniqueDates);
-        setClientLoyaltyDates(loyaltyDatesArray);
         console.log("5. Total Valid Unique Visit Days:", confirmedCount, "Total Confirmed:", totalConfirmedCount);
         
         const sortedTiers = [...(loyaltyConfig.tiers || [])]
@@ -699,7 +696,7 @@ const Modul = () => {
 
       const appointmentInfo = {
         ...value,
-        uid: userUid,
+        uid: businessUid,
         clientId: checkedClientId,
         services: selectedServices.map(s => ({
           id: s.id,
@@ -743,7 +740,7 @@ const Modul = () => {
           amount: finalPrice,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           icon: "✏️",
-          uid: userUid,
+          uid: businessUid,
         }, services);
         if (result?.data) {
           setEditSuccessData({ id: editingAppointment.id, ...result.data });
@@ -756,7 +753,7 @@ const Modul = () => {
           amount: finalPrice,
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           icon: "👤",
-          uid: userUid,
+          uid: businessUid,
         }, services);
       }
 
@@ -1034,7 +1031,6 @@ const Modul = () => {
                             const val = e.target.value.replace(/\D/g, "");
                             setvalue({ ...value, number: val });
                             setClientLoyaltyInfo(null);
-                            setClientLoyaltyDates([]);
                             setHasCheckedLoyalty(false);
                             setCheckedClientId(null);
                             setIsKidsDiscountActive(false);

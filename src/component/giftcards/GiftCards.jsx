@@ -17,12 +17,14 @@ const GiftCards = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all"); // 'all', 'pending', 'confirmed', 'cancelled'
 
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
+
   useEffect(() => {
-    if (user?.uid) {
-      fetchGiftCards(user.uid);
-      fetchTotalUser(user.uid);
+    if (businessUid) {
+      fetchGiftCards(businessUid);
+      fetchTotalUser(businessUid);
     }
-  }, [user?.uid, fetchGiftCards, fetchTotalUser]);
+  }, [businessUid, fetchGiftCards, fetchTotalUser]);
 
   const filteredCards = giftCards.filter((card) => {
     const matchesSearch = 
@@ -60,7 +62,7 @@ const GiftCards = () => {
 
   const handleUpdateStatus = async (id, status) => {
     if (window.confirm(i18n.language?.startsWith('ar') ? 'هل أنت متأكد من تغيير حالة البطاقة؟' : 'Are you sure you want to change the card status?')) {
-      await updateGiftCardStatus(user.uid, id, status);
+      await updateGiftCardStatus(businessUid, id, status);
     }
   };
 
@@ -68,8 +70,8 @@ const GiftCards = () => {
     if (window.confirm(i18n.language?.startsWith('ar') ? 'هل تريد تعليم هذه البطاقة كمستخدمة بالكامل؟' : 'Mark this card as fully used?')) {
       try {
         const allIndexes = card.services ? card.services.map((_, idx) => idx) : [];
-        await giftCardService.redeemPartialGiftCard(user.uid, card.id, allIndexes, card.services?.length || 1);
-        fetchGiftCards(user.uid);
+        await giftCardService.redeemPartialGiftCard(businessUid, card.id, allIndexes, card.services?.length || 1);
+        fetchGiftCards(businessUid);
       } catch (err) {
         console.error('Failed to mark as used:', err);
       }

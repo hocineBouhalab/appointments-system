@@ -49,6 +49,7 @@ const Settings = () => {
   const isAR = i18n.language?.startsWith("ar");
   const { showToast } = useUiStore();
   const uid = useAuthStore((state) => state.user);
+  const businessUid = uid?.businessUid || uid?.uid;
   const user = useAnalyticsStore((state) => state.userData[0]);
 
   // Helper: Firestore fields may have trailing spaces in keys/values
@@ -145,7 +146,7 @@ const Settings = () => {
     setIsUploadingPhoto(true);
     try {
       const base64 = await compressImage(file);
-      await updateUserDataPhoto(uid?.uid, base64);
+      await updateUserDataPhoto(businessUid, base64);
       showToast(t('settings.photoUpdated', 'Profile photo updated!'), "success");
     } catch {
       showToast(t('settings.photoError', 'Failed to upload photo.'), "error");
@@ -157,7 +158,7 @@ const Settings = () => {
   const handleRemovePhoto = async () => {
     setIsUploadingPhoto(true);
     try {
-      await updateUserDataPhoto(uid?.uid, "");
+      await updateUserDataPhoto(businessUid, "");
       showToast(t('settings.photoRemoved', 'Profile photo removed.'), "success");
     } catch {
       showToast(t('settings.photoError', 'Failed to remove photo.'), "error");
@@ -179,7 +180,7 @@ const Settings = () => {
     setIsUploadingCover(true);
     try {
       const base64 = await compressImage(file, 1200, 0.8);
-      await updateUserCoverImage(uid?.uid, base64);
+      await updateUserCoverImage(businessUid, base64);
       showToast(t('settings.coverUpdated', 'Cover image updated!'), "success");
     } catch {
       showToast(t('settings.coverError', 'Failed to upload cover.'), "error");
@@ -191,7 +192,7 @@ const Settings = () => {
   const handleRemoveCover = async () => {
     setIsUploadingCover(true);
     try {
-      await updateUserCoverImage(uid?.uid, "");
+      await updateUserCoverImage(businessUid, "");
       showToast(t('settings.coverRemoved', 'Cover image removed.'), "success");
     } catch {
       showToast(t('settings.coverError', 'Failed to remove cover.'), "error");
@@ -338,8 +339,8 @@ const Settings = () => {
       return;
     }
 
-    if (uid?.uid) {
-      await updateWorkingHours(uid.uid, workingHours);
+    if (businessUid) {
+      await updateWorkingHours(businessUid, workingHours);
       showToast(t('settings.hoursUpdated') || "Hours updated successfully", "success");
     }
   };
@@ -372,8 +373,8 @@ const Settings = () => {
   };
 
   const saveHolidays = async () => {
-    if (uid?.uid) {
-      await updateHolidays(uid.uid, holidays);
+    if (businessUid) {
+      await updateHolidays(businessUid, holidays);
       showToast(t('settings.holidaysUpdated') || "Holidays updated successfully", "success");
     }
   };
@@ -398,8 +399,8 @@ const Settings = () => {
       updated[platform] = { ...updated[platform], enabled: value === "on" };
     }
     setSocialMedia(updated);
-    if (uid?.uid) {
-      await updateUserSocialMedia(uid.uid, updated);
+    if (businessUid) {
+      await updateUserSocialMedia(businessUid, updated);
       showToast(t('settings.socialMediaSaved', 'Social media updated successfully'), "success");
     }
   };
@@ -412,8 +413,8 @@ const Settings = () => {
   };
 
   const handleSocialMediaBlur = async () => {
-    if (uid?.uid) {
-      await updateUserSocialMedia(uid.uid, socialMedia);
+    if (businessUid) {
+      await updateUserSocialMedia(businessUid, socialMedia);
       showToast(t('settings.socialMediaSaved', 'Social media updated successfully'), "success");
     }
   };
@@ -426,15 +427,15 @@ const Settings = () => {
   };
 
   const handleWhatsAppTemplateBlur = async () => {
-    if (uid?.uid) {
-      await updateWhatsAppTemplates(uid.uid, whatsappTemplates);
+    if (businessUid) {
+      await updateWhatsAppTemplates(businessUid, whatsappTemplates);
       showToast(t('settings.templatesSaved', 'Message templates saved successfully'), "success");
     }
   };
 
   const handleToggleWhatsappTemplates = async (value) => {
     setShowWhatsappTemplates(value);
-    if (uid?.uid) {
+    if (businessUid) {
       try {
         // Ensure socialMedia object has all required fields
         const updated = {
@@ -444,7 +445,7 @@ const Settings = () => {
           tiktok: socialMedia?.tiktok || { enabled: true, value: "" },
           showWhatsappTemplates: value
         };
-        await updateUserSocialMedia(uid.uid, updated);
+        await updateUserSocialMedia(businessUid, updated);
         setSocialMedia(updated);
         showToast(t('settings.updated', 'Settings updated successfully'), "success");
       } catch (err) {
@@ -466,26 +467,26 @@ const Settings = () => {
   const [isSavingAd, setIsSavingAd] = useState(false);
 
   useEffect(() => {
-    if (!uid?.uid) return;
+    if (!businessUid) return;
     let mounted = true;
     (async () => {
       try {
-        const ad = await advertisementService.getAdvertisement(uid.uid);
+        const ad = await advertisementService.getAdvertisement(businessUid);
         if (mounted && ad) setAdvertisement(prev => ({ ...prev, ...ad }));
       } catch (e) { }
     })();
     return () => { mounted = false; };
-  }, [uid?.uid]);
+  }, [businessUid]);
 
   const handleAdvertisementChange = async (field, value) => {
     const updated = { ...advertisement, [field]: value };
     setAdvertisement(updated);
 
     // Auto-save isEnabled toggle
-    if (field === 'isEnabled' && uid?.uid) {
+    if (field === 'isEnabled' && businessUid) {
       try {
         const payload = { ...updated, backgroundColor: '#111827', textColor: '#FFFFFF' };
-        await advertisementService.saveAdvertisement(uid.uid, payload);
+        await advertisementService.saveAdvertisement(businessUid, payload);
         showToast(t('settings.updated', 'Settings updated successfully'), "success");
       } catch (err) {
         console.error('Failed to save advertisement', err);
@@ -495,7 +496,7 @@ const Settings = () => {
   };
 
   const handleSaveAdvertisement = async () => {
-    if (!uid?.uid) return;
+    if (!businessUid) return;
     if (advertisement.isEnabled && !advertisement.text.trim()) {
       showToast(t('settings.adEmptyText', 'Please enter advertisement text'), "error");
       return;
@@ -503,7 +504,7 @@ const Settings = () => {
     setIsSavingAd(true);
     try {
       const payload = { ...advertisement, backgroundColor: '#111827', textColor: '#FFFFFF' };
-      await advertisementService.saveAdvertisement(uid.uid, payload);
+      await advertisementService.saveAdvertisement(businessUid, payload);
       showToast(t('settings.adSaved', 'Advertisement saved successfully'), "success");
     } catch (err) {
       console.error('Failed saving ad', err);
@@ -516,8 +517,8 @@ const Settings = () => {
 
 
   const handleCurrencyChange = async (value) => {
-    if (uid?.uid) {
-      await updateUserDataCurrency(uid.uid, value);
+    if (businessUid) {
+      await updateUserDataCurrency(businessUid, value);
     }
   };
 
@@ -526,16 +527,16 @@ const Settings = () => {
     if (!notificationsValue) {
       closeNotificationPanel();
     }
-    if (uid?.uid) {
-      await updateUserDataNotifications(uid.uid, notificationsValue);
+    if (businessUid) {
+      await updateUserDataNotifications(businessUid, notificationsValue);
     }
   };
 
   const handleSlotIntervalChange = async (value) => {
     const val = parseInt(value);
     setSlotInterval(val);
-    if (uid?.uid) {
-      await updateSlotInterval(uid.uid, val);
+    if (businessUid) {
+      await updateSlotInterval(businessUid, val);
       showToast(t('settings.slotIntervalUpdated') || "Booking interval updated", "success");
     }
   };
@@ -544,8 +545,8 @@ const Settings = () => {
   const handleUseFixedIntervalChange = async (value) => {
     const isFixed = value === "on";
     setUseFixedInterval(isFixed);
-    if (uid?.uid) {
-      await updateUseFixedInterval(uid.uid, isFixed);
+    if (businessUid) {
+      await updateUseFixedInterval(businessUid, isFixed);
       showToast(t('settings.intervalModeUpdated', 'Interval mode updated'), "success");
     }
   };
@@ -553,8 +554,8 @@ const Settings = () => {
   const handleUse12HourFormatChange = async (value) => {
     const use12H = value === "on";
     setUse12HourFormat(use12H);
-    if (uid?.uid) {
-      await updateUse12HourFormat(uid.uid, use12H);
+    if (businessUid) {
+      await updateUse12HourFormat(businessUid, use12H);
       showToast(t('settings.timeFormatUpdated', 'Time format updated'), "success");
     }
   };
@@ -562,8 +563,8 @@ const Settings = () => {
   const handleUseWorkerFilterChange = async (value) => {
     const useWorkers = value === "on";
     setUseWorkerFilter(useWorkers);
-    if (uid?.uid) {
-      await updateUseWorkerFilter(uid.uid, useWorkers);
+    if (businessUid) {
+      await updateUseWorkerFilter(businessUid, useWorkers);
       showToast(
         useWorkers
           ? t('settings.workerFilterEnabled', 'Worker availability filter enabled')
@@ -578,7 +579,7 @@ const Settings = () => {
 
 
   const handleCopyLink = () => {
-    const bookingUrl = `${window.location.origin}/book/${uid?.uid}`;
+    const bookingUrl = `${window.location.origin}/book/${businessUid}`;
     navigator.clipboard.writeText(bookingUrl);
     showToast(t('settings.linkCopied', 'Booking link copied to clipboard.'), "success");
   };
@@ -594,17 +595,17 @@ const Settings = () => {
   };
 
   const handleSaveFullName = () => {
-    updateUserDataName(uid?.uid, editFullName);
+    if (businessUid) updateUserDataName(businessUid, editFullName);
     setIsEditingFullName(false);
   };
 
   const handleSavePhone = () => {
-    updateUserDataPhone(uid?.uid, editPhone);
+    if (businessUid) updateUserDataPhone(businessUid, editPhone);
     setIsEditingPhone(false);
   };
 
   const handleSaveBrandDescription = () => {
-    updateUserBrandDescription(uid?.uid, editBrandDescription);
+    if (businessUid) updateUserBrandDescription(businessUid, editBrandDescription);
     setIsEditingBrandDescription(false);
   };
 
@@ -617,7 +618,7 @@ const Settings = () => {
   };
 
   const handleResetTrialAccount = async () => {
-    if (!uid?.uid || isResettingTrialData) return;
+    if (!businessUid || isResettingTrialData) return;
 
     const firstConfirm = window.confirm(
       t(
@@ -639,7 +640,7 @@ const Settings = () => {
 
     setIsResettingTrialData(true);
     try {
-      const result = await accountResetService.resetTrialAccount(uid.uid);
+      const result = await accountResetService.resetTrialAccount(businessUid);
       clearNotification();
       closeNotificationPanel();
 
@@ -666,11 +667,11 @@ const Settings = () => {
   };
 
   const handleMigratePublicClients = async () => {
-    if (!uid?.uid || isMigratingClients) return;
+    if (!businessUid || isMigratingClients) return;
 
     setIsMigratingClients(true);
     try {
-      const result = await publicClientMigration.migrateProviderClients(uid.uid);
+      const result = await publicClientMigration.migrateProviderClients(businessUid);
       const message = i18n.language?.startsWith("ar")
         ? `تمت مزامنة العملاء بنجاح. تم ربط ${result.linkedCount} عميل بالمؤشر العام، وإنشاء ${result.createdCount} عميل، وتحديث ${result.updatedCount} عميل.`
         : `Client sync completed. Linked ${result.linkedCount} clients, created ${result.createdCount}, and updated ${result.updatedCount}.`;
@@ -701,15 +702,15 @@ const Settings = () => {
 
 
   useEffect(() => {
-    if (!uid?.uid) return;
+    if (!businessUid) return;
 
-    const unsubscribe = fetchTotalUser(uid.uid);
+    const unsubscribe = fetchTotalUser(businessUid);
     return () => {
       if (typeof unsubscribe === "function") {
         unsubscribe();
       }
     };
-  }, [fetchTotalUser, uid?.uid]);
+  }, [fetchTotalUser, businessUid]);
 
 
   // Helper: Return translated speed label
@@ -981,7 +982,7 @@ const Settings = () => {
           <div className="w-full px-1 relative z-10">
             <div className="bg-slate-50 rounded-xl border border-slate-200/60 p-1 flex items-center justify-between shadow-inner">
               <div className="flex-1 overflow-hidden px-3 text-slate-600 font-mono text-sm tracking-tight truncate" dir="ltr">
-                {`${window.location.origin}/book/${uid?.uid}`}
+                {`${window.location.origin}/book/${businessUid}`}
               </div>
               <button
                 onClick={handleCopyLink}
@@ -998,117 +999,117 @@ const Settings = () => {
 
         {/* Brand & Booking Portal Customization - Hidden by default, enable in APP_CONFIG */}
         {APP_CONFIG.ENABLE_BRAND_CUSTOMIZATION && (
-        <div className="profile-card preference-card">
-          <div className="profile-card-head">
-            <div className="profile-card-icon">
-              <IoImageOutline className="profile-icon" />
+          <div className="profile-card preference-card">
+            <div className="profile-card-head">
+              <div className="profile-card-icon">
+                <IoImageOutline className="profile-icon" />
+              </div>
+              <div className="profile-card-text">
+                <h1>{t('settings.brandCustomization', 'Brand Customization')}</h1>
+                <h4>{t('settings.brandCustomizationDesc', 'Personalize your public booking page')}</h4>
+              </div>
             </div>
-            <div className="profile-card-text">
-              <h1>{t('settings.brandCustomization', 'Brand Customization')}</h1>
-              <h4>{t('settings.brandCustomizationDesc', 'Personalize your public booking page')}</h4>
-            </div>
-          </div>
 
-          <div className="profile-photo-section">
-            <div className="profile-photo-wrapper w-full h-32 md:h-48 rounded-xl overflow-hidden relative group cursor-pointer border-2 border-dashed border-slate-300 hover:border-blue-400 transition-all bg-slate-50 flex items-center justify-center"
-                 onClick={() => coverFileInputRef.current?.click()}>
-              {user?.coverImageURL ? (
-                <img src={user.coverImageURL} alt="Cover" className="w-full h-full object-cover" />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-slate-400">
-                  <IoImageOutline size={40} className="mb-2 opacity-50" />
-                  <span className="text-sm font-medium">{t('settings.uploadCover', 'Upload Cover Image')}</span>
-                </div>
-              )}
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-medium">
-                <IoCameraOutline size={20} />
-                <span>{user?.coverImageURL ? t('settings.changeCover', 'Change Cover') : t('settings.uploadCover', 'Upload Cover')}</span>
-              </div>
-              {isUploadingCover && (
-                <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
-                  <div className="spinner-small"></div>
-                </div>
-              )}
-            </div>
-            <input
-              ref={coverFileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleCoverUpload(e.target.files?.[0])}
-            />
-            {user?.coverImageURL && (
-              <div className="flex justify-end mt-2">
-                <button
-                  type="button"
-                  className="photo-action-btn remove-btn text-xs px-3 py-1.5 rounded-lg"
-                  onClick={handleRemoveCover}
-                  disabled={isUploadingCover}
-                >
-                  <IoTrashOutline size={14} />
-                  {t('common.delete', 'Remove Cover')}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="profile-card-list mt-6">
-            {isEditingBrandDescription ? (
-              <div className="profile-card-item edit-form flex-col items-start gap-3">
-                <div className="form-group w-full">
-                  <label className="form-label mb-2 block">{t('settings.brandDescription', 'Brand Description (About Us)')}</label>
-                  <textarea
-                    value={editBrandDescription}
-                    onChange={(e) => setEditBrandDescription(e.target.value)}
-                    className="form-input w-full min-h-[100px] resize-y p-3"
-                    placeholder={t('settings.brandDescriptionPlaceholder', 'Write a short description about your salon or services...')}
-                  />
-                </div>
-                <div className="form-actions w-full justify-end">
-                  <button
-                    type="button"
-                    className="form-btn form-btn-save"
-                    onClick={handleSaveBrandDescription}
-                  >
-                    <IoCheckmarkOutline /> {t('common.save', 'Save')}
-                  </button>
-                  <button
-                    type="button"
-                    className="form-btn form-btn-cancel"
-                    onClick={() => setIsEditingBrandDescription(false)}
-                  >
-                    <IoCloseOutline /> {t('common.cancel', 'Cancel')}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="profile-card-item flex-col items-start gap-2">
-                <div className="w-full flex justify-between items-center mb-1">
-                  <div className="item-left">
-                    <div className="item-icon">
-                      <IoCreateOutline />
-                    </div>
-                    <div className="item-text">
-                      <span className="item-label font-bold text-slate-700">{t('settings.brandDescription', 'Brand Description')}</span>
-                    </div>
+            <div className="profile-photo-section">
+              <div className="profile-photo-wrapper w-full h-32 md:h-48 rounded-xl overflow-hidden relative group cursor-pointer border-2 border-dashed border-slate-300 hover:border-blue-400 transition-all bg-slate-50 flex items-center justify-center"
+                onClick={() => coverFileInputRef.current?.click()}>
+                {user?.coverImageURL ? (
+                  <img src={user.coverImageURL} alt="Cover" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-slate-400">
+                    <IoImageOutline size={40} className="mb-2 opacity-50" />
+                    <span className="text-sm font-medium">{t('settings.uploadCover', 'Upload Cover Image')}</span>
                   </div>
+                )}
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-medium">
+                  <IoCameraOutline size={20} />
+                  <span>{user?.coverImageURL ? t('settings.changeCover', 'Change Cover') : t('settings.uploadCover', 'Upload Cover')}</span>
+                </div>
+                {isUploadingCover && (
+                  <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                    <div className="spinner-small"></div>
+                  </div>
+                )}
+              </div>
+              <input
+                ref={coverFileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+              />
+              {user?.coverImageURL && (
+                <div className="flex justify-end mt-2">
                   <button
                     type="button"
-                    className="edit-btn"
-                    onClick={() => setIsEditingBrandDescription(true)}
+                    className="photo-action-btn remove-btn text-xs px-3 py-1.5 rounded-lg"
+                    onClick={handleRemoveCover}
+                    disabled={isUploadingCover}
                   >
-                    <IoCreateOutline />
+                    <IoTrashOutline size={14} />
+                    {t('common.delete', 'Remove Cover')}
                   </button>
                 </div>
-                <div className="w-full pl-10 pr-2">
-                  <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">
-                    {user?.brandDescription || <span className="text-slate-400 italic">{t('settings.noDescription', 'No description added yet.')}</span>}
-                  </p>
+              )}
+            </div>
+
+            <div className="profile-card-list mt-6">
+              {isEditingBrandDescription ? (
+                <div className="profile-card-item edit-form flex-col items-start gap-3">
+                  <div className="form-group w-full">
+                    <label className="form-label mb-2 block">{t('settings.brandDescription', 'Brand Description (About Us)')}</label>
+                    <textarea
+                      value={editBrandDescription}
+                      onChange={(e) => setEditBrandDescription(e.target.value)}
+                      className="form-input w-full min-h-[100px] resize-y p-3"
+                      placeholder={t('settings.brandDescriptionPlaceholder', 'Write a short description about your salon or services...')}
+                    />
+                  </div>
+                  <div className="form-actions w-full justify-end">
+                    <button
+                      type="button"
+                      className="form-btn form-btn-save"
+                      onClick={handleSaveBrandDescription}
+                    >
+                      <IoCheckmarkOutline /> {t('common.save', 'Save')}
+                    </button>
+                    <button
+                      type="button"
+                      className="form-btn form-btn-cancel"
+                      onClick={() => setIsEditingBrandDescription(false)}
+                    >
+                      <IoCloseOutline /> {t('common.cancel', 'Cancel')}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="profile-card-item flex-col items-start gap-2">
+                  <div className="w-full flex justify-between items-center mb-1">
+                    <div className="item-left">
+                      <div className="item-icon">
+                        <IoCreateOutline />
+                      </div>
+                      <div className="item-text">
+                        <span className="item-label font-bold text-slate-700">{t('settings.brandDescription', 'Brand Description')}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="edit-btn"
+                      onClick={() => setIsEditingBrandDescription(true)}
+                    >
+                      <IoCreateOutline />
+                    </button>
+                  </div>
+                  <div className="w-full pl-10 pr-2">
+                    <p className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">
+                      {user?.brandDescription || <span className="text-slate-400 italic">{t('settings.noDescription', 'No description added yet.')}</span>}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
         )}
 
         <div className="profile-card preference-card">
@@ -1355,8 +1356,8 @@ const Settings = () => {
                           },
                         };
                         setSocialMedia(updated);
-                        if (uid?.uid) {
-                          updateUserSocialMedia(uid.uid, updated).then(() => {
+                        if (businessUid) {
+                          updateUserSocialMedia(businessUid, updated).then(() => {
                             showToast(
                               t('settings.updated', 'Settings updated successfully'),
                               "success"

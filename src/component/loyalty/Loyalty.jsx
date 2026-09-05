@@ -12,6 +12,7 @@ import { LuCheck } from "react-icons/lu";
 const Loyalty = () => {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
   
   const { loyaltyConfig, fetchLoyaltyConfig, toggleLoyaltyProgram, addTier, updateTier, deleteTier, isLoading, updateKidsDiscount, updateDiscountApplyMode } = useLoyaltyStore();
   const { services, fetchService } = useServiceStore();
@@ -46,8 +47,8 @@ const Loyalty = () => {
   }, [loyaltyConfig]);
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsubLoyalty = fetchLoyaltyConfig(user.uid);
+    if (businessUid) {
+      const unsubLoyalty = fetchLoyaltyConfig(businessUid);
       const unsubServices = fetchService();
       
       return () => {
@@ -55,7 +56,7 @@ const Loyalty = () => {
         if (typeof unsubServices === "function") unsubServices();
       };
     }
-  }, [user?.uid, fetchLoyaltyConfig, fetchService]);
+  }, [businessUid, fetchLoyaltyConfig, fetchService]);
 
   const handleToggleService = (serviceId) => {
     setIncludedServiceIds(prev => 
@@ -94,9 +95,9 @@ const Loyalty = () => {
     };
 
     if (editingTierId) {
-      await updateTier(user.uid, editingTierId, tierData);
+      await updateTier(businessUid, editingTierId, tierData);
     } else {
-      await addTier(user.uid, tierData);
+      await addTier(businessUid, tierData);
     }
     setIsModalOpen(false);
   };
@@ -108,17 +109,17 @@ const Loyalty = () => {
       confirmButtonText: t('common.yes', 'Yes'),
       cancelButtonText: t('common.no', 'No'),
       onConfirm: async () => {
-        await deleteTier(user.uid, tierId);
+        await deleteTier(businessUid, tierId);
       }
     });
   };
 
   const toggleProgram = async () => {
-    await toggleLoyaltyProgram(user.uid, !loyaltyConfig.enabled);
+    await toggleLoyaltyProgram(businessUid, !loyaltyConfig.enabled);
   };
 
   const handleSaveKidsDiscount = async () => {
-    await updateKidsDiscount(user.uid, {
+    await updateKidsDiscount(businessUid, {
       enabled: kidsDiscountEnabled,
       percentage: Number(kidsDiscountPercentage),
       label: kidsDiscountLabel
@@ -128,7 +129,7 @@ const Loyalty = () => {
   const handleToggleKidsDiscount = async () => {
     const newEnabled = !kidsDiscountEnabled;
     setKidsDiscountEnabled(newEnabled);
-    await updateKidsDiscount(user.uid, {
+    await updateKidsDiscount(businessUid, {
       enabled: newEnabled,
       percentage: Number(kidsDiscountPercentage),
       label: kidsDiscountLabel
@@ -137,7 +138,7 @@ const Loyalty = () => {
 
   const handleModeChange = async (mode) => {
     setDiscountApplyMode(mode);
-    await updateDiscountApplyMode(user.uid, mode);
+    await updateDiscountApplyMode(businessUid, mode);
   };
 
   return (

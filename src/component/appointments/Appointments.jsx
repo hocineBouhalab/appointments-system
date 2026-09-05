@@ -14,6 +14,7 @@ const Appointments = () => {
   const data = useAppointmentsStore((state) => state.allDataForAnalytics);
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
   const confirmed = data.filter((app) => app.status === "confirmed");
   const pending = data.filter((app) => app.status === "pending");
   const cancelled = data.filter((app) => app.status === "cancelled");
@@ -25,17 +26,17 @@ const Appointments = () => {
   );
 
   useEffect(() => {
-    if (data && user?.uid) {
-      calcMonthlyAppointments(data, user?.uid);
+    if (data && businessUid) {
+      calcMonthlyAppointments(data, businessUid);
     }
-  }, [data, user?.uid, calcMonthlyAppointments]);
+  }, [data, businessUid, calcMonthlyAppointments]);
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsub = trigger(user.uid);
+    if (businessUid) {
+      const unsub = trigger(businessUid);
       return () => unsub && unsub();
     }
-  }, [user?.uid, trigger]);
+  }, [businessUid, trigger]);
 
   return (
     <>

@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 const AppointmentHistory = ({ number , appLength }) => {
   const { t, i18n } = useTranslation();
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const appointemnts = useAppointmentsStore((state) => state.allDataForAnalytics);
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
@@ -21,11 +22,11 @@ const AppointmentHistory = ({ number , appLength }) => {
 
   
   useEffect(() => {
-    if (user) {
-      const unsub = fetchAppoint(user.uid);
+    if (businessUid) {
+      const unsub = fetchAppoint(businessUid);
       return () => unsub?.();
     }
-  }, [user, fetchAppoint]);
+  }, [businessUid, fetchAppoint]);
   
   const fetch = !number || !appointemnts
     ? []

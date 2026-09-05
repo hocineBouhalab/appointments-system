@@ -45,6 +45,7 @@ const Reports = () => {
   const AvgOrderValue = useAnalyticsStore((state) => state.AvgOrderValue);
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
   const calcGrowth = useAnalyticsStore((state) => state.calcGrowth);
   const growthPercent = useAnalyticsStore((state) => state.growthPercent);
@@ -83,12 +84,12 @@ const Reports = () => {
 
   useEffect(() => {
     const updateMonthlyAvg = async () => {
-      if (data && user?.uid) {
-        await calcMonthlyAvg(data, user.uid);
+      if (data && businessUid) {
+        await calcMonthlyAvg(data, businessUid);
       }
     };
     updateMonthlyAvg();
-  }, [data, user, calcMonthlyAvg]);
+  }, [data, businessUid, calcMonthlyAvg]);
 
   useEffect(() => {
     const sendMonthlyRevenu = async () => {
@@ -97,22 +98,22 @@ const Reports = () => {
 
       const monthlyKey = `${year}-${month}`;
       if ((monthlyKey && revenue) || revenue === 0) {
-        await updateTotal(monthlyKey, revenue, user?.uid);
+        await updateTotal(monthlyKey, revenue, businessUid);
       }
     };
     sendMonthlyRevenu();
-  }, [month, year, data, monthlyRevenu, updateTotal, user?.uid]);
+  }, [month, year, data, monthlyRevenu, updateTotal, businessUid]);
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsubAppointments = fetchAppoint(user.uid);
-      const unsubClients = fetchClient(user.uid);
+    if (businessUid) {
+      const unsubAppointments = fetchAppoint(businessUid);
+      const unsubClients = fetchClient(businessUid);
       return () => {
         unsubAppointments?.();
         unsubClients?.();
       };
     }
-  }, [user, fetchAppoint, fetchClient]);
+  }, [businessUid, fetchAppoint, fetchClient]);
 
   // ✅ حساب الإيرادات محلياً من بيانات المواعيد بدل listener منفصل
   useEffect(() => {
@@ -128,19 +129,19 @@ const Reports = () => {
   }, [data, total, getAvgOrderValue]);
 
   useEffect(() => {
-    if (clients && user?.uid) {
-      calcMonthlyClients(clients, user.uid);
+    if (clients && businessUid) {
+      calcMonthlyClients(clients, businessUid);
     } else {
       console.info("there is no clients");
     }
-  }, [clients, user?.uid, calcMonthlyClients]);
+  }, [clients, businessUid, calcMonthlyClients]);
 
   useEffect(() => {
-    if (user?.uid && total !== undefined) {
-      const unsub = fetchTotalUser(user.uid);
+    if (businessUid && total !== undefined) {
+      const unsub = fetchTotalUser(businessUid);
       return () => unsub && unsub();
     }
-  }, [user?.uid, total, fetchTotalUser]);
+  }, [businessUid, total, fetchTotalUser]);
 
   useEffect(() => {
     if (clients.length > 0 && userData) {
@@ -149,22 +150,22 @@ const Reports = () => {
   }, [clients, userData, calcClientsGrowth]);
 
   useEffect(() => {
-    if (data && user?.uid) {
-      calcMonthlyAppointments(data, user?.uid);
+    if (data && businessUid) {
+      calcMonthlyAppointments(data, businessUid);
     } else {
       console.info("data still loading");
     }
-  }, [data, user?.uid, calcMonthlyAppointments]);
+  }, [data, businessUid, calcMonthlyAppointments]);
 
   useEffect(() => {
-    if (data && user?.uid && userData) {
+    if (data && businessUid && userData) {
       calcGrowth(data);
       calcAppointmentsGrowth(data);
       calcAvgGrowth(data);
     } else {
       console.info("data still loading");
     }
-  }, [data, user?.uid, userData, calcGrowth, calcAppointmentsGrowth, calcAvgGrowth]);
+  }, [data, businessUid, userData, calcGrowth, calcAppointmentsGrowth, calcAvgGrowth]);
 
   const handleExportPdf = async () => {
     // Open window synchronously on click to avoid pop-up blocker

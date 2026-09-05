@@ -29,19 +29,19 @@ const TwoDotsText = ({ text, className }) => {
       const container = containerRef.current;
       const textNode = textRef.current;
       if (!container || !textNode) return;
-      
+
       textNode.textContent = text;
-      
+
       if (textNode.offsetWidth > container.clientWidth) {
         let low = 0;
         let high = text.length;
         let best = text;
-        
+
         while (low <= high) {
           const mid = Math.floor((low + high) / 2);
           const trial = text.slice(0, mid) + '..';
           textNode.textContent = trial;
-          
+
           if (textNode.offsetWidth <= container.clientWidth) {
             best = trial;
             low = mid + 1;
@@ -83,6 +83,7 @@ const InfoSection = () => {
   const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
   const data2 = useAppointmentsStore((state) => state.filteredData); // القائمة المرئية (المفلترة والمجزأة)
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
@@ -128,19 +129,19 @@ const InfoSection = () => {
   let Revenu = monthlyRevenu(month, data);
 
   useEffect(() => {
-    if (!user?.uid) return;
+    if (!businessUid) return;
 
     const sendMonthlyRevenu = async () => {
       const revenue = monthlyRevenu(month, data);
       const monthlyKey = `${year}-${month}`;
 
       if ((monthlyKey && revenue) || revenue === 0) {
-        await updateTotal(monthlyKey, revenue, user.uid);
+        await updateTotal(monthlyKey, revenue, businessUid);
       }
     };
 
     sendMonthlyRevenu();
-  }, [month, year, data, monthlyRevenu, updateTotal, user?.uid]);
+  }, [month, year, data, monthlyRevenu, updateTotal, businessUid]);
 
   useEffect(() => {
     if (data) {
@@ -149,10 +150,10 @@ const InfoSection = () => {
   }, [data, computeTotal]);
 
   useEffect(() => {
-    if (data && user?.uid) {
-      calcMonthlyAppointments(data, user?.uid);
+    if (data && businessUid) {
+      calcMonthlyAppointments(data, businessUid);
     }
-  }, [data, user?.uid, calcMonthlyAppointments]);
+  }, [data, businessUid, calcMonthlyAppointments]);
 
   useEffect(() => {
     if (data && user?.uid && userData) {
@@ -162,9 +163,9 @@ const InfoSection = () => {
   }, [data, user?.uid, userData, calcGrowth, calcAppointmentsGrowth]);
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsubTrigger = trigger(user.uid);
-      const unsubfetchClient = fetchClient(user.uid);
+    if (businessUid) {
+      const unsubTrigger = trigger(businessUid);
+      const unsubfetchClient = fetchClient(businessUid);
 
       // Show professional welcome warning immediately once per session
       const hasSeenWarning = sessionStorage.getItem('nexus_welcome_warning');
@@ -185,7 +186,7 @@ const InfoSection = () => {
         unsubfetchClient && unsubfetchClient();
       };
     }
-  }, [user?.uid, fetchClient, trigger, showConfirm, t]);
+  }, [businessUid, fetchClient, trigger, showConfirm, t]);
 
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -198,7 +199,7 @@ const InfoSection = () => {
 
   const handleLoadMore = async () => {
     setIsLoadingMore(true);
-    await fetchMore(user.uid);
+    await fetchMore(businessUid);
     setIsLoadingMore(false);
   };
 
@@ -348,7 +349,7 @@ const InfoSection = () => {
                 <h4>{t('dashboard.revenue')}</h4>
                 <div className="relative group w-full min-w-0 cursor-default">
                   <div className="absolute inset-0 z-10"></div>
-                  <TwoDotsText 
+                  <TwoDotsText
                     text={formatMoney(total || 0, currency, i18n.language)}
                     className="transition-all group-hover:text-blue-600 select-none block"
                   />
@@ -467,7 +468,7 @@ const InfoSection = () => {
                   </div>
                   <div className="price font-semibold relative group max-w-[80px] sm:max-w-[110px] cursor-default">
                     <div className="absolute inset-0 z-10"></div>
-                    <TwoDotsText 
+                    <TwoDotsText
                       text={formatMoney(doc.price, currency, i18n.language)}
                       className="transition-all group-hover:text-blue-600 select-none block"
                     />

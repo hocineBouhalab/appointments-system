@@ -27,6 +27,7 @@ const ClientPage = () => {
   console.info(clientId);
 
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
   const appointemnts = useAppointmentsStore((state) => state.allDataForAnalytics);
   const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
   const fetchClientbyNum = useClientsStore((state) => state.fetchClientbyNum);
@@ -49,18 +50,18 @@ const ClientPage = () => {
   }, [clientId, fetchClientInfo]);
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsubLoyalty = fetchLoyaltyConfig(user.uid);
+    if (businessUid) {
+      const unsubLoyalty = fetchLoyaltyConfig(businessUid);
       return () => unsubLoyalty && unsubLoyalty();
     }
-  }, [user?.uid, fetchLoyaltyConfig]);
+  }, [businessUid, fetchLoyaltyConfig]);
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsubAppoint = fetchAppoint(user.uid);
+    if (businessUid) {
+      const unsubAppoint = fetchAppoint(businessUid);
       return () => unsubAppoint && unsubAppoint();
     }
-  }, [user?.uid, fetchAppoint]);
+  }, [businessUid, fetchAppoint]);
 
   const fetch = !clientInfo || !appointemnts
     ? []

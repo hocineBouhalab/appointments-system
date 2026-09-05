@@ -19,12 +19,13 @@ export const serviceOfService = {
   addService: async (service, notification, date) => {
     try {
       const user = useAuthStore.getState().user;
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
       const myCollection = collection(db, "services");
       await addDoc(myCollection, {
         ...service,
         createdAt: date,
-        uid: user.uid,
+        uid: businessUid,
         totalBookingCount: 0,
         totalBookingPrice: 0,
       });
@@ -39,9 +40,10 @@ export const serviceOfService = {
     try {
       const user = useAuthStore.getState().user;
       if (!user) return;
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
       const myCollection = collection(db, "services");
-      const q = query(myCollection, where("uid", "==", user.uid));
+      const q = query(myCollection, where("uid", "==", businessUid));
       const unsub = onSnapshot(q, (snapshot) => {
         const data = snapshot.docs.map((app) => ({
           id: app.id,
@@ -76,12 +78,13 @@ export const serviceOfService = {
   addCategory: async (category, date) => {
     try {
       const user = useAuthStore.getState().user;
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
       const myCollection = collection(db, "category");
 
       await addDoc(myCollection, {
         ...category,
         createdAt: date,
-        uid: user.uid,
+        uid: businessUid,
       });
       console.info("add category done");
     } catch {
@@ -93,7 +96,8 @@ export const serviceOfService = {
     try {
       const myCollection = collection(db, "category");
       const user = useAuthStore.getState().user;
-      const q = query(myCollection, where("uid", "==", user.uid));
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
+      const q = query(myCollection, where("uid", "==", businessUid));
 
       const unsub = onSnapshot(q, (snapshot) => {
         const data = snapshot.docs.map((app) => ({
@@ -125,11 +129,12 @@ export const serviceOfService = {
     try {
       const user = useAuthStore.getState().user;
       if (!user) return;
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
       const myCollection = collection(db, "services");
       const q = query(
         myCollection,
-        where("uid", "==", user.uid)
+        where("uid", "==", businessUid)
       );
 
       const unsub = onSnapshot(q, (snapshot) => {

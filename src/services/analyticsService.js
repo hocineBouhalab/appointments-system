@@ -95,16 +95,59 @@ export const analyticsService = {
 
   fetchTotalUser: (uid, ondata) => {
     try {
-      const docRef = doc(db, "users", uid);
-      const unsub = onSnapshot(docRef, (docSnap) => {
-        if (docSnap.exists()) {
-          const data = { id: docSnap.id, ...docSnap.data() };
-          ondata([data]);
-        } else {
-          ondata([]);
-        }
-      });
-      return unsub;
+      let currentUnsub = null;
+      let businessUnsub = null;
+
+      const loadProfile = () => {
+        const currentRef = doc(db, "users", uid);
+        currentUnsub = onSnapshot(currentRef, (currentSnap) => {
+          if (!currentSnap.exists()) {
+            ondata([]);
+            return;
+          }
+
+          const currentData = { id: currentSnap.id, ...currentSnap.data() };
+          const businessUid =
+            currentData.primaryAccountUid ||
+            currentData.linkedAccountUid ||
+            currentData.managedBy ||
+            currentData.businessUid ||
+            uid;
+
+          if (businessUnsub) {
+            businessUnsub();
+            businessUnsub = null;
+          }
+
+          businessUnsub = onSnapshot(doc(db, "users", businessUid), (businessSnap) => {
+            const businessData = businessSnap.exists()
+              ? { id: businessSnap.id, ...businessSnap.data() }
+              : {};
+
+            const mergedData = {
+              ...businessData,
+              ...currentData,
+              id: businessData.id || currentData.id || businessUid,
+              uid: businessUid,
+              authUid: currentData.uid || uid,
+              businessUid,
+              role: currentData.role || businessData.role || "admin",
+              primaryAccountUid: currentData.primaryAccountUid || businessData.primaryAccountUid || businessUid,
+              linkedAccountUid: currentData.linkedAccountUid || businessData.linkedAccountUid || null,
+              managedBy: currentData.managedBy || businessData.managedBy || null,
+            };
+
+            ondata([mergedData]);
+          });
+        });
+      };
+
+      loadProfile();
+
+      return () => {
+        if (currentUnsub) currentUnsub();
+        if (businessUnsub) businessUnsub();
+      };
     } catch (err) {
       console.error("Error in fetchTotalUser service:", err);
     }

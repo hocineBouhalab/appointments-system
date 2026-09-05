@@ -25,11 +25,13 @@ const Clients = () => {
     (state) => state.calcMonthlyAppointments,
   );
 
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
+
   useEffect(() => {
-    if (appointments && user?.uid) {
-      calcMonthlyAppointments(appointments, user.uid);
+    if (appointments && businessUid) {
+      calcMonthlyAppointments(appointments, businessUid);
     }
-  }, [appointments, calcMonthlyAppointments, user?.uid]);
+  }, [appointments, calcMonthlyAppointments, businessUid]);
 
   // ✅ حساب الإيرادات محلياً من بيانات المواعيد بدل listener منفصل
   useEffect(() => {
@@ -39,11 +41,11 @@ const Clients = () => {
   }, [appointments, computeTotal]);
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsub = fetchTotalUser(user.uid);
+    if (businessUid) {
+      const unsub = fetchTotalUser(businessUid);
       return () => unsub && unsub();
     }
-  }, [fetchTotalUser, user?.uid]);
+  }, [fetchTotalUser, businessUid]);
 
   return (
     <>

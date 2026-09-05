@@ -13,10 +13,31 @@ service cloud.firestore {
     function resourceOwner() {
       return isSignedIn() && resource.data.uid == request.auth.uid;
     }
+    function getCurrentProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function currentPrimaryBusinessUid() {
+      return isSignedIn() ? (
+        getCurrentProfile().data.primaryAccountUid ||
+        getCurrentProfile().data.linkedAccountUid ||
+        getCurrentProfile().data.managedBy ||
+        request.auth.uid
+      ) : null;
+    }
+    function isStaffOfBusiness(businessUid) {
+      return isSignedIn() && (
+        getCurrentProfile().data.primaryAccountUid == businessUid ||
+        getCurrentProfile().data.linkedAccountUid == businessUid ||
+        getCurrentProfile().data.managedBy == businessUid ||
+        (getCurrentProfile().data.role == "receptionist" && getCurrentProfile().data.primaryAccountUid == businessUid)
+      );
+    }
+    function canAccessBusinessDocuments(businessUid) {
+      return isOwnerByPath(businessUid) || isStaffOfBusiness(businessUid);
+    }
 
-    function isValidPublicAppointment() {
-      return request.auth == null
-        && request.resource.data.keys().hasAll(["uid", "date", "time", "name", "number", "status", "source", "createdAt", "createdAtNum", "price"])
+    function hasValidPublicAppointmentData() {
+      return request.resource.data.keys().hasAll(["uid", "date", "time", "name", "number", "status", "source", "createdAt", "createdAtNum", "price"])
         && request.resource.data.uid is string
         && request.resource.data.date is string
         && request.resource.data.time is string
@@ -29,9 +50,12 @@ service cloud.firestore {
         && request.resource.data.price is number;
     }
 
-    function isValidPublicClientCreate() {
-      return request.auth == null
-        && request.resource.data.keys().hasAll(["addedBy", "uid", "number", "name", "joinedAt"])
+    function isValidPublicAppointment() {
+      return hasValidPublicAppointmentData();
+    }
+
+    function hasValidPublicClientCreateData() {
+      return request.resource.data.keys().hasAll(["addedBy", "uid", "number", "name", "joinedAt"])
         && request.resource.data.addedBy == "Public Link"
         && request.resource.data.uid is string
         && request.resource.data.number is string
@@ -39,28 +63,37 @@ service cloud.firestore {
         && request.resource.data.joinedAt is string;
     }
 
-    function isValidPublicClientUpdate() {
-      // Allow anonymous updates that only modify appointment history, totals, lastVisit, or source tracking.
-      // Support partial updates where the client may not include `uid`/`number` in the request payload.
-      return request.auth == null
-        // If the request includes `uid` or `number`, they must remain unchanged.
-        && ( !request.resource.data.keys().hasAny(["uid", "number"]) || (resource.data.uid == request.resource.data.uid && resource.data.number == request.resource.data.number) )
+    function isValidPublicClientCreate() {
+      return hasValidPublicClientCreateData();
+    }
+
+    function hasValidPublicClientUpdateData() {
+      // If the request includes `uid` or `number`, they must remain unchanged.
+      return ( !request.resource.data.keys().hasAny(["uid", "number"]) || (resource.data.uid == request.resource.data.uid && resource.data.number == request.resource.data.number) )
         // Allow changing these fields: appointments, totalSpent, lastVisit, and addedBy (for source tracking)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["appointments", "totalSpent", "lastVisit", "addedBy"]);
     }
 
-    function isValidPublicClientIndexWrite() {
-      return request.auth == null
-        && request.resource.data.keys().hasAll(["uid", "clientId", "source", "updatedAt"])
+    function isValidPublicClientUpdate() {
+      // Allow anonymous OR owner updates that only modify appointment history, totals, lastVisit, or source tracking.
+      // Support partial updates where the client may not include `uid`/`number` in the request payload.
+      return hasValidPublicClientUpdateData();
+    }
+
+    function hasValidPublicClientIndexWriteData() {
+      return request.resource.data.keys().hasAll(["uid", "clientId", "source", "updatedAt"])
         && request.resource.data.uid is string
         && request.resource.data.clientId is string
         && request.resource.data.source == "public_booking"
         && request.resource.data.updatedAt is string;
     }
 
-    function isValidPublicBookedSlotCreate() {
-      return request.auth == null
-        && request.resource.data.keys().hasAll(["uid", "date", "time", "duration", "serviceId", "services", "workerIds", "status", "source", "appointmentId"])
+    function isValidPublicClientIndexWrite() {
+      return hasValidPublicClientIndexWriteData();
+    }
+
+    function hasValidPublicBookedSlotData() {
+      return request.resource.data.keys().hasAll(["uid", "date", "time", "duration", "serviceId", "services", "workerIds", "status", "source", "appointmentId"])
         && request.resource.data.uid is string
         && request.resource.data.date is string
         && request.resource.data.time is string
@@ -72,24 +105,29 @@ service cloud.firestore {
         && request.resource.data.appointmentId is string;
     }
 
+    function isValidPublicBookedSlotCreate() {
+      return hasValidPublicBookedSlotData();
+    }
+
     // Users: الزوار المجهولون يمكنهم القراءة (لرؤية اسم المتجر وساعات العمل)
     match /users/{userId} {
       allow read: if true;
       allow create: if isOwnerByPath(userId) && isOwnerByField();
-      allow update, delete: if isOwnerByPath(userId);
+      allow update, delete: if isOwnerByPath(userId)
+        || (isSignedIn() && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.primaryAccountUid == userId ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedAccountUid == userId ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.managedBy == userId
+        ));
     }
 
     // Gift Cards: تأمين بطاقات الإهداء
     match /users/{userId}/giftCards/{giftCardId} {
-      // القراءة متاحة للبحث عن البطاقة عبر رقم الهاتف
       allow read: if true;
+      allow write: if isOwnerByPath(userId) || isStaffOfBusiness(userId);
 
-      // صاحب الحساب يمكنه إدارة كل شيء (تأكيد، إلغاء، حذف)
-      allow write: if isOwnerByPath(userId);
-
-      // الزوار يمكنهم إنشاء بطاقة إهداء جديدة بشروط صارمة
-      allow create: if request.auth == null
-        && request.resource.data.status == "pending"
+      // الزوار يمكنهم إنشاء بطاقة إهداء جديدة بشروط صارمة (أو المستخدم المسجل بصفة عامة)
+      allow create: if request.resource.data.status == "pending"
         && request.resource.data.isUsed == false
         && request.resource.data.providerId is string
         && request.resource.data.senderName is string
@@ -99,46 +137,62 @@ service cloud.firestore {
         && request.resource.data.totalPrice is number;
 
       // الزوار يمكنهم فقط تحديد البطاقة كمستخدمة عند الاسترداد أو تحديث الاستخدام الجزئي
-      allow update: if request.auth == null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["isUsed", "usedAt", "usedServiceIndexes", "lastUsedAt"]);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(["isUsed", "usedAt", "usedServiceIndexes", "lastUsedAt"]);
     }
 
     // Services: الزوار المجهولون يمكنهم رؤية قائمة الخدمات
     match /services/{serviceId} {
       allow read: if true;
-      allow create: if isOwnerByField();
-      allow update: if resourceOwner() && request.resource.data.uid == resource.data.uid;
-      allow delete: if resourceOwner();
+      allow create: if isSignedIn() && (
+        request.resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(request.resource.data.uid)
+      );
+      allow update: if isSignedIn() && (
+        (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid()) ||
+        isStaffOfBusiness(resource.data.uid)
+      );
+      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid() || isStaffOfBusiness(resource.data.uid));
     }
 
     // Packages: الزوار المجهولون يمكنهم رؤية الباقات النشطة
     match /packages/{packageId} {
       allow read: if true;
-      allow create: if isOwnerByField();
-      allow update: if resourceOwner() && request.resource.data.uid == resource.data.uid;
-      allow delete: if resourceOwner();
+      allow create: if isSignedIn() && (
+        request.resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(request.resource.data.uid)
+      );
+      allow update: if isSignedIn() && (
+        (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid()) ||
+        isStaffOfBusiness(resource.data.uid)
+      );
+      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid() || isStaffOfBusiness(resource.data.uid));
     }
 
     // Category: قراءة وكتابة للمالك فقط
     match /category/{categoryId} {
-      allow read: if resourceOwner();
-      allow create: if isOwnerByField();
-      allow update, delete: if resourceOwner();
+      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid() || isStaffOfBusiness(resource.data.uid));
+      allow create: if isSignedIn() && (
+        request.resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(request.resource.data.uid)
+      );
+      allow update, delete: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid() || isStaffOfBusiness(resource.data.uid));
     }
 
     // Clients: تأمين بيانات العملاء
     match /clients/{clientId} {
-      // القراءة متاحة (للبحث عن العميل بالرقم أثناء الحجز العام)
       allow read: if true;
-
-      // صاحب الحساب يمكنه إنشاء عملاء جدد، والزوار بشروط صارمة
-      allow create: if isOwnerByField() || isValidPublicClientCreate();
-
-      // صاحب الحساب يمكنه تعديل عملائه، والزوار يحدثون فقط الحجوزات والمبالغ
-      allow update: if resourceOwner() || isValidPublicClientUpdate();
-
-      // صاحب الحساب فقط يمكنه حذف العملاء
-      allow delete: if resourceOwner();
+      allow create: if isSignedIn() && (
+        request.resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(request.resource.data.uid) ||
+        isOwnerByField() ||
+        isValidPublicClientCreate()
+      );
+      allow update: if isSignedIn() && (
+        (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid()) ||
+        isStaffOfBusiness(resource.data.uid) ||
+        isValidPublicClientUpdate()
+      );
+      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid() || isStaffOfBusiness(resource.data.uid));
     }
 
     // فهرس العملاء العام: لربط أرقام الهواتف بمعرفات العملاء
@@ -150,15 +204,38 @@ service cloud.firestore {
     
     // Appointments (appoinetments): تفاصيل الموعد الكاملة خاصة بالمالك فقط
     match /appoinetments/{appointmentId} {
-      allow read, update, delete: if resourceOwner();
-      allow create: if isOwnerByField() || isValidPublicAppointment();
+      allow read: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(resource.data.uid)
+      );
+      allow update, delete: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(resource.data.uid)
+      );
+      allow create: if isSignedIn() && (
+        request.resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(request.resource.data.uid) ||
+        request.resource.data.uid == request.auth.uid ||
+        isValidPublicAppointment()
+      );
     }
 
     // Public Booked Slots: بيانات مختصرة وآمنة لاحتساب الإتاحة في صفحة الحجز العامة
     match /publicBookedSlots/{appointmentId} {
       allow read: if true;
-      allow create: if isOwnerByField() || isValidPublicBookedSlotCreate();
-      allow update, delete: if resourceOwner();
+      allow create: if isSignedIn() && (
+        request.resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(request.resource.data.uid) ||
+        request.resource.data.uid == request.auth.uid ||
+        isValidPublicBookedSlotCreate()
+      );
+      allow update, delete: if isSignedIn() && (
+        resource.data.uid == request.auth.uid ||
+        resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(resource.data.uid)
+      );
     }
 
     // Locks: السماح بالقراءة العامة فقط، والكتابة المقيدة بشكل الوثيقة لتنسيق الحجز
@@ -166,7 +243,7 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if request.resource.data.providerId is string
         && request.resource.data.date is string
-        && request.resource.data.version is int
+        && request.resource.data.version is number
         && lockId == request.resource.data.providerId + "_" + request.resource.data.date;
       allow delete: if false;
     }
@@ -174,9 +251,15 @@ service cloud.firestore {
     // Workers: الزوار يمكنهم رؤية العاملات للحجز، المالك يدير
     match /workers/{workerId} {
       allow read: if true;
-      allow create: if isOwnerByField();
-      allow update: if resourceOwner() && request.resource.data.uid == resource.data.uid;
-      allow delete: if resourceOwner();
+      allow create: if isSignedIn() && (
+        request.resource.data.uid == currentPrimaryBusinessUid() ||
+        isStaffOfBusiness(request.resource.data.uid)
+      );
+      allow update: if isSignedIn() && (
+        (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid()) ||
+        isStaffOfBusiness(resource.data.uid)
+      );
+      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid() || isStaffOfBusiness(resource.data.uid));
     }
 
     // User Settings: الإعلانات والإعدادات الأخرى - صاحب الحساب فقط

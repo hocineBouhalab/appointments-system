@@ -19,6 +19,7 @@ const DailyAppointments = () => {
   const data = useAppointmentsStore((state) => state.allDataForAnalytics);
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
   const userData = useAnalyticsStore((state) => state.userData[0]);
 
   const [showNoteOverlay, setShowNoteOverlay] = useState(false);
@@ -33,11 +34,11 @@ const DailyAppointments = () => {
   const [selectedDate, setSelectedDate] = React.useState(new Date());
 
   useEffect(() => {
-    if (user?.uid) {
-      const unsub = trigger(user.uid);
+    if (businessUid) {
+      const unsub = trigger(businessUid);
       return () => unsub && unsub();
     }
-  }, [user?.uid, trigger]);
+  }, [businessUid, trigger]);
 
   const dateStr = selectedDate.toLocaleDateString("en-CA");
 

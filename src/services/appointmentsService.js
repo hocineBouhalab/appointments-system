@@ -76,7 +76,10 @@ export const appointmentsService = {
 
   addAppointment: async (appointmentData, user, now, item, allServices = []) => {
     try {
-      const uid = user.uid;
+      const uid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
+      if (!uid) {
+        throw new Error("APPOINTMENT_NOT_FOUND");
+      }
       const appCollection = collection(db, "appoinetments");
       const publicSlotsCollection = collection(db, "publicBookedSlots");
       const nowString = now;
@@ -366,7 +369,7 @@ export const appointmentsService = {
 
   updateAppointment: async (appointmentId, appointmentData, user, now, item, allServices = []) => {
     try {
-      const uid = user?.uid;
+      const uid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
       if (!appointmentId || !uid) {
         throw new Error("APPOINTMENT_NOT_FOUND");
       }

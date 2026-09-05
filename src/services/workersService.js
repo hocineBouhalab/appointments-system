@@ -16,11 +16,12 @@ export const workersService = {
   addWorker: async (worker, date) => {
     try {
       const user = useAuthStore.getState().user;
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
       const myCollection = collection(db, "workers");
       await addDoc(myCollection, {
         ...worker,
         createdAt: date,
-        uid: user.uid,
+        uid: businessUid,
       });
       console.info("Worker added successfully");
     } catch (err) {
@@ -33,9 +34,10 @@ export const workersService = {
     try {
       const user = useAuthStore.getState().user;
       if (!user) return;
+      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
       const myCollection = collection(db, "workers");
-      const q = query(myCollection, where("uid", "==", user.uid));
+      const q = query(myCollection, where("uid", "==", businessUid));
       const unsub = onSnapshot(q, (snapshot) => {
         const data = snapshot.docs.map((doc) => ({
           id: doc.id,

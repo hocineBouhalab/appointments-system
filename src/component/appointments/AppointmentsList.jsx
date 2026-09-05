@@ -40,6 +40,7 @@ const AppointmentsList = () => {
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const openEditModal = useAppointmentsStore((state) => state.openEditModal);
   const user = useAuthStore((state) => state.user);
+  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
   const userData = useAnalyticsStore((state) => state.userData[0]);
 
   const deleteAppointment = useAppointmentsStore(
@@ -67,7 +68,7 @@ const AppointmentsList = () => {
 
   const handleLoadMore = async () => {
     setIsLoadingMore(true);
-    await fetchMore(user.uid);
+    await fetchMore(businessUid);
     setIsLoadingMore(false);
   };
 
