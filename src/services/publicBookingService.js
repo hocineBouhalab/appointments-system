@@ -214,7 +214,7 @@ export const publicBookingService = {
       const now = new Date();
       const nowString = now.toISOString();
 
-      const { getServiceTimeline, calculateOccupiedDuration, getEffectiveEnd, hasValidWorkerAssignment, padTime } = await import("./timeUtils");
+      const { getServiceTimeline, calculateOccupiedDuration, getEffectiveEnd, hasValidWorkerAssignment, padTime, parseLocalDate } = await import("./timeUtils");
       const appointmentTime = padTime(appointmentData.time);
       const appointmentDate = appointmentData.date;
       const sequenceStart = new Date(`1970-01-01T${appointmentTime}:00`);
@@ -256,7 +256,9 @@ export const publicBookingService = {
         const providerRef = doc(db, "users", uid);
         const providerSnap = await transaction.get(providerRef);
         const workingHours = providerSnap.data()?.workingHours || {};
-        const dayName = new Date(appointmentDate).toLocaleDateString('en-US', { weekday: 'long' });
+        // Use local-date parsing to avoid timezone shifts when deriving weekday names
+        const safeDate = parseLocalDate(appointmentDate);
+        const dayName = safeDate.toLocaleDateString('en-US', { weekday: 'long' });
         const dayConfig = workingHours[dayName];
 
         const serviceBusyWindows = {};
@@ -472,11 +474,30 @@ export const publicBookingService = {
     } catch (err) {
       console.error("Booking error:", err);
 
+      // Map known errors to user-friendly messages
       if (err.message === "CAPACITY_CONFLICT") {
         return { success: false, message: "عذراً، هذا الوقت تم حجزه للتو. يرجى اختيار وقت آخر." };
       }
       if (err.message === "WORKER_CONFLICT") {
         return { success: false, message: "عذراً، الموظفة المختارة تم حجزها للتو من قبل شخص آخر. يرجى اختيار موظفة أخرى أو وقت آخر." };
+      }
+      if (err.message === "BREAK_TIME_CONFLICT") {
+        return { success: false, message: "عذراً، وقت الحجز يتداخل مع فترة الاستراحة للمزود. يرجى اختيار وقت آخر." };
+      }
+      if (err.message === "SERVICE_HOURS_CONFLICT") {
+        return { success: false, message: "عذراً، لا يتوفر هذا الوقت حسب جدول الخدمة. يرجى اختيار وقت آخر." };
+      }
+      if (err.message === "ASSIGNED_WORKER_INACTIVE") {
+        return { success: false, message: "عذراً، الموظفة المختارة غير متاحة الآن. يرجى اختيار موظفة أخرى." };
+      }
+      if (err.message === "WORKER_NOT_SPECIALIZED") {
+        return { success: false, message: "عذراً، الموظفة المختارة لا تقدم هذه الخدمة. يرجى اختيار موظفة أخرى." };
+      }
+      if (err.message === "WORKER_NOT_AVAILABLE_TODAY") {
+        return { success: false, message: "عذراً، الموظفة المختارة غير متاحة في هذا اليوم. يرجى اختيار يوم آخر." };
+      }
+      if (err.message === "NO_AVAILABLE_WORKER") {
+        return { success: false, message: "عذراً، لا يتوفر موظف مناسب لهذا التوقيت والخدمات المحددة." };
       }
 
       return { success: false, message: "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى." };
