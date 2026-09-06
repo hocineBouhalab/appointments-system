@@ -35,6 +35,20 @@ service cloud.firestore {
     function canAccessBusinessDocuments(businessUid) {
       return isOwnerByPath(businessUid) || isStaffOfBusiness(businessUid);
     }
+    function isManagingLinkedProfile(userId) {
+      return isSignedIn() && (
+        request.auth.uid == userId ||
+        getCurrentProfile().data.primaryAccountUid == userId ||
+        getCurrentProfile().data.linkedAccountUid == userId ||
+        getCurrentProfile().data.managedBy == userId ||
+        (resource != null && (
+          resource.data.managedBy == request.auth.uid ||
+          resource.data.primaryAccountUid == request.auth.uid ||
+          resource.data.linkedAccountUid == request.auth.uid ||
+          resource.data.uid == request.auth.uid
+        ))
+      );
+    }
 
     function hasValidPublicAppointmentData() {
       return request.resource.data.keys().hasAll(["uid", "date", "time", "name", "number", "status", "source", "createdAt", "createdAtNum", "price"])
@@ -113,12 +127,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if true;
       allow create: if isOwnerByPath(userId) && isOwnerByField();
-      allow update, delete: if isOwnerByPath(userId)
-        || (isSignedIn() && (
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.primaryAccountUid == userId ||
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedAccountUid == userId ||
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.managedBy == userId
-        ));
+      allow update, delete: if isManagingLinkedProfile(userId);
     }
 
     // Gift Cards: تأمين بطاقات الإهداء
@@ -181,11 +190,13 @@ service cloud.firestore {
     // Clients: تأمين بيانات العملاء
     match /clients/{clientId} {
       allow read: if true;
-      allow create: if isSignedIn() && (
-        request.resource.data.uid == currentPrimaryBusinessUid() ||
-        isStaffOfBusiness(request.resource.data.uid) ||
-        isOwnerByField() ||
-        isValidPublicClientCreate()
+      // Allow create when signed-in and authorized OR when payload matches public client create contract
+      allow create: if (
+        (isSignedIn() && (
+          request.resource.data.uid == currentPrimaryBusinessUid() ||
+          isStaffOfBusiness(request.resource.data.uid) ||
+          isOwnerByField()
+        )) || isValidPublicClientCreate()
       );
       allow update: if isSignedIn() && (
         (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid()) ||
@@ -214,22 +225,26 @@ service cloud.firestore {
         resource.data.uid == currentPrimaryBusinessUid() ||
         isStaffOfBusiness(resource.data.uid)
       );
-      allow create: if isSignedIn() && (
-        request.resource.data.uid == currentPrimaryBusinessUid() ||
-        isStaffOfBusiness(request.resource.data.uid) ||
-        request.resource.data.uid == request.auth.uid ||
-        isValidPublicAppointment()
+      // Allow create when signed-in and authorized OR allow anonymous public appointment writes
+      allow create: if (
+        (isSignedIn() && (
+          request.resource.data.uid == currentPrimaryBusinessUid() ||
+          isStaffOfBusiness(request.resource.data.uid) ||
+          request.resource.data.uid == request.auth.uid
+        )) || isValidPublicAppointment()
       );
     }
 
     // Public Booked Slots: بيانات مختصرة وآمنة لاحتساب الإتاحة في صفحة الحجز العامة
     match /publicBookedSlots/{appointmentId} {
       allow read: if true;
-      allow create: if isSignedIn() && (
-        request.resource.data.uid == currentPrimaryBusinessUid() ||
-        isStaffOfBusiness(request.resource.data.uid) ||
-        request.resource.data.uid == request.auth.uid ||
-        isValidPublicBookedSlotCreate()
+      // Allow create when signed-in and authorized OR allow anonymous public slot creation if payload valid
+      allow create: if (
+        (isSignedIn() && (
+          request.resource.data.uid == currentPrimaryBusinessUid() ||
+          isStaffOfBusiness(request.resource.data.uid) ||
+          request.resource.data.uid == request.auth.uid
+        )) || isValidPublicBookedSlotCreate()
       );
       allow update, delete: if isSignedIn() && (
         resource.data.uid == request.auth.uid ||
