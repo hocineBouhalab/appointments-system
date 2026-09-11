@@ -180,14 +180,6 @@
     "serviceBreakdownSubtitle": "الحجوزات حسب نوع الخدمة",
     "error": "تنبيه"
   },
-  "settings": {
-    "salonCountry": "دولة الصالون",
-    "countries": {
-      "sa": "المملكة العربية السعودية",
-      "ma": "المغرب"
-    },
-    "countryUpdated": "تم تحديث بلد الصالون"
-  },
   "services": {
     "title": "الخدمات",
     "subtitle": "إدارة عروض الخدمات والأسعار",
@@ -270,6 +262,12 @@
   "settings": {
     "title": "الإعدادات",
     "subtitle": "إدارة تفضيلاتك ومعلومات حسابك",
+    "salonCountry": "دولة الصالون",
+    "countries": {
+      "sa": "المملكة العربية السعودية",
+      "ma": "المغرب"
+    },
+    "countryUpdated": "تم تحديث بلد الصالون",
     "profileInfo": "معلومات الملف الشخصي",
     "accountDetails": "تفاصيل حسابك",
     "fullName": "الاسم الكامل",

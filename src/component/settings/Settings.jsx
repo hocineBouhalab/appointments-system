@@ -1146,12 +1146,8 @@ const Settings = () => {
               <div className="item-right">
                 <ProSelect
                   options={[
-                    { label: "USD ($)", value: "usd" },
-                    { label: "EUR (€)", value: "eur" },
-                    { label: "GBP (£)", value: "gbp" },
-                    { label: "DZD (DA)", value: "dzd" },
                     { label: "SAR (﷼)", value: "sar" },
-                    { label: "AED (د.إ)", value: "aed" },
+                    { label: "MAD (د.م)", value: "mad" },
                   ]}
                   value={user?.currency}
                   onChange={handleCurrencyChange}

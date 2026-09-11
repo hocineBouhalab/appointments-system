@@ -185,14 +185,6 @@
     "serviceBreakdownSubtitle": "Bookings by service type",
     "error": "Error"
   },
-  "settings": {
-    "salonCountry": "Salon Country",
-    "countries": {
-      "sa": "Saudi Arabia",
-      "ma": "Morocco"
-    },
-    "countryUpdated": "Salon country updated"
-  },
   "services": {
     "title": "Services",
     "subtitle": "Manage your service offerings and pricing",
@@ -269,6 +261,12 @@
   "settings": {
     "title": "Settings",
     "subtitle": "Manage your preferences and account information",
+    "salonCountry": "Salon Country",
+    "countries": {
+      "sa": "Saudi Arabia",
+      "ma": "Morocco"
+    },
+    "countryUpdated": "Salon country updated",
     "profileInfo": "Profile Information",
     "accountDetails": "Your account details",
     "fullName": "Full Name",
