@@ -267,6 +267,109 @@ const Service = () => {
         createdServices += 1;
       }
 
+      // After adding services, create packages from the "Special Offers" definitions
+      try {
+        const pkgCollection = collection(db, "packages");
+        const existingPkgsSnap = await getDocs(query(pkgCollection, where("uid", "==", businessUid)));
+        const existingPkgKeys = new Set(
+          existingPkgsSnap.docs.map((d) => normalizeCatalogKey(d.data().name_ar || d.data().name || ""))
+        );
+
+        // re-fetch services to get their document ids
+        const servicesSnapAfter = await getDocs(query(collection(db, "services"), where("uid", "==", businessUid)));
+        const servicesByNameAr = new Map();
+        servicesSnapAfter.docs.forEach((d) => {
+          const data = d.data();
+          const key = normalizeCatalogKey(data.name_ar || data.name || "");
+          servicesByNameAr.set(key, { id: d.id, ...data });
+        });
+
+        const packageDefs = [
+          {
+            name: "Hair + Beard + Face Massage + Wash + Blow Dry",
+            name_ar: "شعر + لحية + مسك + غسيل + سشوار",
+            packagePrice: 150,
+            components_ar: ["قص الشعر", "حلاقة اللحية", "مسك الوجه", "غسيل الشعر", "سشوار"],
+            description: "",
+            description_ar: "",
+          },
+          {
+            name: "Haircut + Wash + Nose Cleaning",
+            name_ar: "حلاقة الشعر + غسيل + تنظيف/لصقة الأنف",
+            packagePrice: 50,
+            components_ar: ["قص الشعر", "غسيل الشعر", "شمع الأنف"],
+            description: "",
+            description_ar: "",
+          },
+          {
+            name: "Full Face Wax",
+            name_ar: "الوجه كامل بالشمع",
+            packagePrice: 50,
+            components_ar: ["الوجه كامل بالشمع"],
+            description: "",
+            description_ar: "",
+          },
+        ];
+
+        let createdPackages = 0;
+
+        for (const pkgDef of packageDefs) {
+          const pkgKey = normalizeCatalogKey(pkgDef.name_ar || pkgDef.name || "");
+          if (!pkgKey || existingPkgKeys.has(pkgKey)) continue;
+
+          const selectedServices = [];
+          let totalOriginalPrice = 0;
+          let totalDuration = 0;
+
+          for (const compAr of pkgDef.components_ar) {
+            const svc = servicesByNameAr.get(normalizeCatalogKey(compAr));
+            if (svc) {
+              selectedServices.push({
+                id: svc.id,
+                name: svc.name || svc.name_en || "",
+                name_ar: svc.name_ar || svc.name || "",
+                price: svc.price || 0,
+                duration: svc.duration || 30,
+                restDuration: svc.restDuration || 0,
+                hasRest: svc.hasRest || false,
+                allowParallel: svc.allowParallel || false,
+                capacity: svc.capacity || 1,
+                capacityByDay: svc.capacityByDay || null,
+                hasFixedSlots: svc.hasFixedSlots || false,
+                fixedSlots: svc.fixedSlots || null,
+              });
+              totalOriginalPrice += parseFloat(svc.price || 0);
+              totalDuration += parseInt(svc.duration || 0);
+            }
+          }
+
+          // create package even if some services were not found; packages can contain what exists
+          const packageDoc = {
+            name: pkgDef.name,
+            name_ar: pkgDef.name_ar,
+            description: pkgDef.description || "",
+            description_ar: pkgDef.description_ar || "",
+            packagePrice: parseFloat(pkgDef.packagePrice || 0),
+            totalOriginalPrice,
+            totalDuration,
+            services: selectedServices,
+            isActive: true,
+            createdAt: date,
+            uid: businessUid,
+          };
+
+          await addDoc(pkgCollection, packageDoc);
+          createdPackages += 1;
+          existingPkgKeys.add(pkgKey);
+        }
+
+        if (createdPackages > 0) {
+          alert(`Added ${createdPackages} packages from Special Offers.`);
+        }
+      } catch (pkgErr) {
+        console.error("Failed to create packages from catalog", pkgErr);
+      }
+
       alert(
         `Service catalog imported successfully. Added ${createdCategories} categories and ${createdServices} services.`
       );
@@ -307,14 +410,16 @@ const Service = () => {
                 <span className="lg:inline">Import Services</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={handleSeedCatalog}
-              disabled={isImportingCatalog}
-              className="service-add-btn flex items-center justify-center w-auto px-4 cursor-pointer bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <span className="lg:inline">{isImportingCatalog ? "Adding..." : "Add Price List"}</span>
-            </button>
+            {APP_CONFIG.ENABLE_PRICE_LIST_SEED && (
+              <button
+                type="button"
+                onClick={handleSeedCatalog}
+                disabled={isImportingCatalog}
+                className="service-add-btn flex items-center justify-center w-auto px-4 cursor-pointer bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span className="lg:inline">{isImportingCatalog ? "Adding..." : "Add Price List"}</span>
+              </button>
+            )}
             <button
               onClick={() => toggleModul()}
               className="service-add-btn flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0 cursor-pointer"
