@@ -4,6 +4,7 @@ import { X, Users, Briefcase, Camera, Image as ImageIcon, Trash2 } from "lucide-
 import useWorkersStore from "../../store/workersStore";
 import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
+import useAnalyticsStore from "../../store/analyticsStore";
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const createWorkerState = (editingWorker = null) => ({
@@ -244,7 +245,11 @@ const WorkerModal = () => {
             </label>
             <input
               type="number"
-              placeholder="966xxxxxxxxx"
+              placeholder={(() => {
+                const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+                const prefix = country === 'MA' ? '212' : '966';
+                return `${prefix}xxxxxxxxx`;
+              })()}
               className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-600 outline-none text-slate-800"
               value={worker.phone}
               onChange={(e) => setWorker({ ...worker, phone: e.target.value })}

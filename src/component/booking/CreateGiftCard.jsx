@@ -7,6 +7,7 @@ import { formatMoney } from "../../services/currencyUtils";
 import { LuCheck, LuUser, LuPhone, LuArrowRight, LuArrowLeft, LuPackage, LuSparkles } from "react-icons/lu";
 import { IoLogoWhatsapp } from "react-icons/io5";
 import SocialMediaLinks from "./SocialMediaLinks";
+import useAnalyticsStore from "../../store/analyticsStore";
 
 const CreateGiftCard = ({ onBack }) => {
   const { uid } = useParams();
@@ -136,7 +137,9 @@ const CreateGiftCard = ({ onBack }) => {
     if (whatsappNumber) {
         whatsappNumber = whatsappNumber.replace(/\D/g, ''); // Extract only digits
         const last9 = whatsappNumber.slice(-9);
-        url = `https://wa.me/966${last9}`;
+        const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+        const prefix = country === 'MA' ? '212' : '966';
+        url = `https://wa.me/${prefix}${last9}`;
     }
 
     const isArabic = i18n.language?.startsWith('ar');
@@ -375,7 +378,11 @@ const CreateGiftCard = ({ onBack }) => {
                       <input
                         type="tel" required
                         className="w-full p-3 ps-10 border border-slate-200 rounded-xl focus:border-amber-500 outline-none"
-                        placeholder="966xxxxxxxxx"
+                        placeholder={(() => {
+                          const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+                          const prefix = country === 'MA' ? '212' : '966';
+                          return `${prefix}xxxxxxxxx`;
+                        })()}
                         value={senderPhone} onChange={(e) => setSenderPhone(e.target.value)}
                       />
                     </div>
@@ -405,7 +412,11 @@ const CreateGiftCard = ({ onBack }) => {
                       <input
                         type="tel" required
                         className="w-full p-3 ps-10 border border-amber-200 bg-white rounded-xl focus:border-amber-500 outline-none"
-                        placeholder="966xxxxxxxxx"
+                        placeholder={(() => {
+                          const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+                          const prefix = country === 'MA' ? '212' : '966';
+                          return `${prefix}xxxxxxxxx`;
+                        })()}
                         value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)}
                       />
                     </div>

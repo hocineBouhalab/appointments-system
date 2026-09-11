@@ -1,12 +1,16 @@
 import { formatMoney, getCurrencySymbol } from "./currencyUtils";
 import { formatTimeTo12Hour, padTime } from "./timeUtils";
+import useAnalyticsStore from "../store/analyticsStore";
+import { clientsService } from "./clientsService";
 
-export const normalizeSaudiWhatsAppNumber = (rawInput) => {
+export const normalizeWhatsAppNumber = (rawInput) => {
   if (!rawInput) return "";
   const digitsOnly = String(rawInput).replace(/\D/g, "");
   const last9 = digitsOnly.slice(-9);
   if (last9.length < 7) return "";
-  return "966" + last9;
+  // Use clientsService helper to get default prefix mapping
+  const prefix = clientsService && typeof clientsService.getPhoneCore === 'function' ? (useAnalyticsStore.getState().userData?.[0]?.phoneCountry === 'MA' ? '212' : '966') : '966';
+  return prefix + last9;
 };
 
 export const getWhatsAppPaymentEnabled = (providerInfo) => {
@@ -21,7 +25,7 @@ export const getWhatsAppNumberFromProvider = (providerInfo) => {
   const socialMedia = providerInfo.socialMedia || {};
   const whatsappConfig = socialMedia.whatsapp || {};
   const rawValue = whatsappConfig.value || "";
-  return normalizeSaudiWhatsAppNumber(rawValue);
+  return normalizeWhatsAppNumber(rawValue);
 };
 
 const buildArabicMessage = ({

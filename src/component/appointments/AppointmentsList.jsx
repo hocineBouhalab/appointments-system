@@ -155,7 +155,7 @@ const AppointmentsList = () => {
       });
     }
     
-    const phone = clientsService.formatWhatsAppSaudiFallback(doc.number);
+    const phone = clientsService.formatWhatsAppWithDefaultPrefix(doc.number);
     
     // Simple fix for local numbers starting with 0 (Common in GCC)
     // If it starts with 0 and has 10 digits, it's likely a local Saudi/UAE number.

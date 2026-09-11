@@ -5,6 +5,7 @@ import { giftCardService } from "../../services/giftCardService";
 import { useTranslation } from "react-i18next";
 import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGift, LuPackage } from "react-icons/lu";
 import SocialMediaLinks from "./SocialMediaLinks";
+import useAnalyticsStore from "../../store/analyticsStore";
 import {
   getAvailableSlotsForMultiService,
   calculateTotalDuration,
@@ -329,7 +330,11 @@ const RedeemGiftCard = ({ onBack }) => {
                     <input
                       type="tel" required
                       className="w-full p-4 ps-12 text-lg border-2 border-slate-200 rounded-2xl focus:border-emerald-500 outline-none transition-all"
-                      placeholder="966xxxxxxxxx"
+                      placeholder={(() => {
+                        const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+                        const prefix = country === 'MA' ? '212' : '966';
+                        return `${prefix}xxxxxxxxx`;
+                      })()}
                       value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)}
                     />
                   </div>

@@ -504,10 +504,12 @@ const Modul = () => {
 
         // 1. Fetch raw appointments directly matching the clientId or phone variations
         // Count these FIRST since they have reliable document IDs for deduplication
+        const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+        const prefix = country === 'MA' ? '212' : '966';
         const phoneVariations = targetCore.length >= 9 ? [
           targetCore,
           `0${targetCore}`,
-          `966${targetCore}`
+          `${prefix}${targetCore}`
         ] : [value.number];
 
         const fetchPromises = [];
@@ -638,7 +640,7 @@ const Modul = () => {
     };
     if (!data?.number) return;
     
-    const phone = clientsService.formatWhatsAppSaudiFallback(data.number);
+    const phone = clientsService.formatWhatsAppWithDefaultPrefix(data.number);
     const messageType = isEditMode ? "updated" : "confirmed";
     
     const message = t(`notifications.whatsappMessages.${messageType}`, {

@@ -153,6 +153,7 @@ service cloud.firestore {
     match /services/{serviceId} {
       allow read: if true;
       allow create: if isSignedIn() && (
+        request.resource.data.uid == request.auth.uid ||
         request.resource.data.uid == currentPrimaryBusinessUid() ||
         isStaffOfBusiness(request.resource.data.uid)
       );
@@ -181,6 +182,7 @@ service cloud.firestore {
     match /category/{categoryId} {
       allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid() || isStaffOfBusiness(resource.data.uid));
       allow create: if isSignedIn() && (
+        request.resource.data.uid == request.auth.uid ||
         request.resource.data.uid == currentPrimaryBusinessUid() ||
         isStaffOfBusiness(request.resource.data.uid)
       );
@@ -198,10 +200,11 @@ service cloud.firestore {
           isOwnerByField()
         )) || isValidPublicClientCreate()
       );
-      allow update: if isSignedIn() && (
-        (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid()) ||
-        isStaffOfBusiness(resource.data.uid) ||
-        isValidPublicClientUpdate()
+      allow update: if (
+        (isSignedIn() && (
+          (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid()) ||
+          isStaffOfBusiness(resource.data.uid)
+        )) || isValidPublicClientUpdate()
       );
       allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid() || isStaffOfBusiness(resource.data.uid));
     }
@@ -266,10 +269,16 @@ service cloud.firestore {
     // Workers: الزوار يمكنهم رؤية العاملات للحجز، المالك يدير
     match /workers/{workerId} {
       allow read: if true;
-      allow create: if isSignedIn() && (
-        request.resource.data.uid == currentPrimaryBusinessUid() ||
-        isStaffOfBusiness(request.resource.data.uid)
-      );
+      // Allow create when signed-in and the payload `uid` matches the business
+      // (covers owner, receptionist-managed businessUid, or explicit user-owned uid)
+      allow create: if isSignedIn()
+        && request.resource.data.uid is string
+        && (
+          request.resource.data.uid == currentPrimaryBusinessUid() ||
+          request.resource.data.uid == getCurrentProfile().data.businessUid ||
+          request.resource.data.uid == request.auth.uid ||
+          isStaffOfBusiness(request.resource.data.uid)
+        );
       allow update: if isSignedIn() && (
         (resource.data.uid == request.auth.uid || resource.data.uid == currentPrimaryBusinessUid()) ||
         isStaffOfBusiness(resource.data.uid)

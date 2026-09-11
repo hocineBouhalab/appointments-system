@@ -177,6 +177,18 @@ export const analyticsService = {
     }
   },
 
+  updateUserDataPhoneCountry: async (uid, newCountry) => {
+    try {
+      const myCollection = collection(db, "users");
+      const docRef = doc(myCollection, uid);
+      await updateDoc(docRef, {
+        phoneCountry: newCountry,
+      });
+    } catch {
+      // Update phone country error handled
+    }
+  },
+
   updateUserDataLanguage: async (uid, newLanguage) => {
     try {
       const myCollection = collection(db, "users");

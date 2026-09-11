@@ -86,6 +86,7 @@ const Settings = () => {
   const updateUserCoverImage = useAnalyticsStore((state) => state.updateUserCoverImage);
   const updateUserBrandDescription = useAnalyticsStore((state) => state.updateUserBrandDescription);
   const updateUserDataCurrency = useAnalyticsStore((state) => state.updateUserDataCurrency);
+  const updateUserDataPhoneCountry = useAnalyticsStore((state) => state.updateUserDataPhoneCountry);
   const updateUserDataNotifications = useAnalyticsStore(
     (state) => state.updateUserDataNotifications,
   );
@@ -519,6 +520,13 @@ const Settings = () => {
   const handleCurrencyChange = async (value) => {
     if (businessUid) {
       await updateUserDataCurrency(businessUid, value);
+    }
+  };
+
+  const handlePhoneCountryChange = async (value) => {
+    if (businessUid) {
+      await updateUserDataPhoneCountry(businessUid, value);
+      showToast(t('settings.countryUpdated', 'Salon country updated'), 'success');
     }
   };
 
@@ -1154,6 +1162,27 @@ const Settings = () => {
             <div className="profile-card-item">
               <div className="item-left">
                 <div className="item-icon">
+                  <IoLanguageOutline />
+                </div>
+                <div className="item-text">
+                  <span className="item-label">{t('settings.salonCountry', 'Salon Country')}</span>
+                </div>
+              </div>
+              <div className="item-right">
+                <ProSelect
+                  options={[
+                    { label: t('settings.countries.sa', 'Saudi Arabia'), value: 'SA' },
+                    { label: t('settings.countries.ma', 'Morocco'), value: 'MA' },
+                  ]}
+                  value={user?.phoneCountry || 'SA'}
+                  onChange={handlePhoneCountryChange}
+                />
+              </div>
+            </div>
+
+            <div className="profile-card-item">
+              <div className="item-left">
+                <div className="item-icon">
                   <IoNotificationsOutline />
                 </div>
                 <div className="item-text">
@@ -1378,9 +1407,13 @@ const Settings = () => {
                   <div className="mt-2 p-2.5 rounded-lg bg-green-50 border border-green-100 flex items-start gap-2">
                     <IoCheckmarkOutline size={14} className="text-green-600 mt-0.5 shrink-0" />
                     <p className="text-[11px] text-green-800 font-semibold leading-relaxed">
-                      {isAR
-                        ? `جاهز ✔️ سيتم تحويل: ${socialMedia.whatsapp.value} إلى رقم سعودي (966 + آخر 9 أرقام) تلقائياً عند الضغط على زر الدفع`
-                        : `Ready ✔️ "${socialMedia.whatsapp.value}" will auto-format to Saudi format (966 + last 9 digits) on the payment button click`}
+                      {(() => {
+                        const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+                        const prefix = country === 'MA' ? '212' : '966';
+                        return isAR
+                          ? `جاهز ✔️ سيتم تحويل: ${socialMedia.whatsapp.value} إلى رقم بصيغة (${prefix} + آخر 9 أرقام) تلقائياً عند الضغط على زر الدفع`
+                          : `Ready ✔️ "${socialMedia.whatsapp.value}" will auto-format to phone format (${prefix} + last 9 digits) on the payment button click`;
+                      })()}
                     </p>
                   </div>
                 )}

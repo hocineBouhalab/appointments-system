@@ -162,7 +162,7 @@ const AppointmentCalendar = () => {
       time
     });
     
-    const phone = clientsService.formatWhatsAppSaudiFallback(doc.number);
+    const phone = clientsService.formatWhatsAppWithDefaultPrefix(doc.number);
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${phone}?text=${encodedMessage}`;
     window.open(whatsappUrl, '_blank');

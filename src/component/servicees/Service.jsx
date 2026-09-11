@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import "./service.css";
 import { IoIosAdd } from "react-icons/io";
 import { IoCashOutline } from "react-icons/io5";
@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { db } from "../../firebase";
 import { collection, addDoc, getDocs, updateDoc, doc, query, where } from "firebase/firestore";
 import { APP_CONFIG } from "../../config";
+import { SERVICE_CATALOG, normalizeCatalogKey } from "../../services/serviceCatalogSeed";
 
 const Service = () => {
   const { t, i18n } = useTranslation();
@@ -52,6 +53,7 @@ const Service = () => {
   const calcMonthlyAppointments = useAnalyticsStore(
     (state) => state.calcMonthlyAppointments,
   );
+  const [isImportingCatalog, setIsImportingCatalog] = useState(false);
 
   useEffect(() => {
     if (appointments && businessUid) {
@@ -195,7 +197,89 @@ const Service = () => {
     }
   };
 
+  const handleSeedCatalog = async () => {
+    if (!user?.uid) {
+      alert("You must be logged in first.");
+      return;
+    }
 
+    if (!businessUid) {
+      alert("Your account is not linked to a valid business profile. Please log in with the business owner account.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "This will add the service catalog from the uploaded price list if it is missing. Existing items will be kept. Continue?"
+    );
+
+    if (!confirmed) return;
+
+    setIsImportingCatalog(true);
+    const date = new Date().toISOString();
+
+    try {
+      const categorySnap = await getDocs(query(collection(db, "category"), where("uid", "==", businessUid)));
+      const servicesSnap = await getDocs(query(collection(db, "services"), where("uid", "==", businessUid)));
+
+      const categoryKeys = new Set(
+        categorySnap.docs.map((docSnap) => normalizeCatalogKey(docSnap.data().categoryName || ""))
+      );
+
+      const serviceKeys = new Set(
+        servicesSnap.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return normalizeCatalogKey(`${data.name_ar || data.name || ""}|${data.category || ""}`);
+        })
+      );
+
+      let createdCategories = 0;
+      let createdServices = 0;
+
+      for (const catalogItem of SERVICE_CATALOG) {
+        const categoryKey = normalizeCatalogKey(catalogItem.category || "");
+        if (!categoryKey || categoryKeys.has(categoryKey)) continue;
+
+        await addDoc(collection(db, "category"), {
+          categoryName: catalogItem.category,
+          color: catalogItem.color || "#3b82f6",
+          createdAt: date,
+          uid: businessUid,
+        });
+
+        categoryKeys.add(categoryKey);
+        createdCategories += 1;
+      }
+
+      for (const serviceItem of SERVICE_CATALOG) {
+        const serviceKey = normalizeCatalogKey(`${serviceItem.name_ar || serviceItem.name}|${serviceItem.category}`);
+        if (!serviceKey || serviceKeys.has(serviceKey)) continue;
+
+        await addDoc(collection(db, "services"), {
+          ...serviceItem,
+          lastUse: "",
+          totalBookingCount: 0,
+          totalBookingPrice: 0,
+          createdAt: date,
+          uid: businessUid,
+        });
+
+        serviceKeys.add(serviceKey);
+        createdServices += 1;
+      }
+
+      alert(
+        `Service catalog imported successfully. Added ${createdCategories} categories and ${createdServices} services.`
+      );
+    } catch (error) {
+      console.error("Failed to import service catalog", error);
+      const message = error?.message?.includes("permission")
+        ? "Permission denied: this account cannot write to the selected business. Please log in with the business owner account."
+        : "Failed to import the service catalog. Please review the console and try again.";
+      alert(message);
+    } finally {
+      setIsImportingCatalog(false);
+    }
+  };
 
   return (
     <>
@@ -223,6 +307,14 @@ const Service = () => {
                 <span className="lg:inline">Import Services</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={handleSeedCatalog}
+              disabled={isImportingCatalog}
+              className="service-add-btn flex items-center justify-center w-auto px-4 cursor-pointer bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <span className="lg:inline">{isImportingCatalog ? "Adding..." : "Add Price List"}</span>
+            </button>
             <button
               onClick={() => toggleModul()}
               className="service-add-btn flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0 cursor-pointer"

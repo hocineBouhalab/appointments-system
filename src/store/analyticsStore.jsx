@@ -135,6 +135,15 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
+  updateUserDataPhoneCountry: async (uid, newCountry) => {
+    try {
+      await analyticsService.updateUserDataPhoneCountry(uid, newCountry);
+    } catch (err) {
+      console.error("failed to update phone country in service", err);
+      useUiStore.getState().showToast("Failed to update phone country.", "error");
+    }
+  },
+
   updateUserDataLanguage: async (uid, newLanguage) => {
     try {
       await analyticsService.updateUserDataLanguage(uid, newLanguage);

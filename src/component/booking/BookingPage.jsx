@@ -14,7 +14,7 @@ import {
   buildWhatsAppPaymentURL,
   getWhatsAppPaymentEnabled,
   getWhatsAppNumberFromProvider,
-  normalizeSaudiWhatsAppNumber,
+  normalizeWhatsAppNumber,
 } from "../../services/whatsappUtils";
 import {
   getAvailableSlotsForMultiService,

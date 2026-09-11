@@ -1,5 +1,6 @@
 import React from "react";
 import { IoLogoWhatsapp, IoLogoInstagram, IoLogoTiktok } from "react-icons/io5";
+import useAnalyticsStore from "../../store/analyticsStore";
 
 /**
  * Reusable floating social media links component for all booking pages.
@@ -14,9 +15,11 @@ const SocialMediaLinks = ({ socialMedia }) => {
       data: socialMedia.whatsapp,
       icon: <IoLogoWhatsapp size={26} />,
       getHref: (val) => {
-        const digits = val.replace(/\D/g, '');
+        const digits = String(val || "").replace(/\D/g, '');
         const last9 = digits.slice(-9);
-        return `https://wa.me/966${last9}`;
+        const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+        const prefix = country === 'MA' ? '212' : '966';
+        return `https://wa.me/${prefix}${last9}`;
       },
       className: "bg-green-500 shadow-green-500/30",
       label: "WhatsApp",

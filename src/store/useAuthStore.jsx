@@ -7,10 +7,11 @@ const normalizeActiveUser = (client, profile = {}) => {
   const derivedBusinessUid =
     profile.primaryAccountUid ||
     profile.linkedAccountUid ||
+    profile.businessUid ||
     profile.managedBy ||
     (profile.role === "receptionist" ? null : client?.uid || null);
 
-  const businessUid = derivedBusinessUid || (profile.role === "admin" ? client?.uid || null : null);
+  const businessUid = derivedBusinessUid || (profile.role === "admin" ? client?.uid || null : null) || client?.uid || null;
 
   return {
     ...client,

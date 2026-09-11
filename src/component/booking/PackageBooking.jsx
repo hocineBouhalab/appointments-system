@@ -4,6 +4,7 @@ import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuPlus, LuFileText, LuTrash2, LuPackage, LuArrowRight, LuArrowLeft } from "react-icons/lu";
+import useAnalyticsStore from "../../store/analyticsStore";
 import "./booking.css";
 import SocialMediaLinks from "./SocialMediaLinks";
 import AdvertisementBanner from "./AdvertisementBanner";
@@ -812,7 +813,11 @@ const PackageBooking = ({ onBack }) => {
                       autoComplete="tel"
                       required
                       className="w-full p-3 ps-10 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
-                      placeholder={t('modal.phonePlaceholder', '966xxxxxxxxx')}
+                      placeholder={(() => {
+                        const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
+                        const prefix = country === 'MA' ? '212' : '966';
+                        return `${prefix}xxxxxxxxx`;
+                      })()}
                       value={clientPhone}
                       onChange={(e) => {
                         setClientPhone(e.target.value);

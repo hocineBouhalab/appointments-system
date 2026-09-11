@@ -180,6 +180,14 @@
     "serviceBreakdownSubtitle": "الحجوزات حسب نوع الخدمة",
     "error": "تنبيه"
   },
+  "settings": {
+    "salonCountry": "دولة الصالون",
+    "countries": {
+      "sa": "المملكة العربية السعودية",
+      "ma": "المغرب"
+    },
+    "countryUpdated": "تم تحديث بلد الصالون"
+  },
   "services": {
     "title": "الخدمات",
     "subtitle": "إدارة عروض الخدمات والأسعار",

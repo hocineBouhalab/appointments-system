@@ -15,34 +15,46 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { validateName, validatePhone } from "./validationUtils";
+import useAnalyticsStore from "../store/analyticsStore";
 
 const normalizePhoneNumber = (phoneNumber) => String(phoneNumber || "").replace(/\D/g, "");
 
 // Extract the core part of the phone number to handle variations (05..., 9665..., 5...)
+const getDefaultPhonePrefix = () => {
+  try {
+    const user = useAnalyticsStore.getState().userData?.[0] || {};
+    const country = (user.phoneCountry || user.country || "SA").toString().toUpperCase();
+    return country === "MA" ? "212" : "966";
+  } catch (err) {
+    return "966";
+  }
+};
+
 const getPhoneCore = (phoneNumber) => {
   let normalized = String(phoneNumber || "").replace(/\D/g, "");
-  // Remove leading zeros and country code prefixes if they exist
-  // We remove common prefixes like 0, 00, or a leading 966 (Saudi) if it's followed by a mobile start (5)
+  // Remove leading zeros and common zero prefixes
   normalized = normalized.replace(/^0+/, "");
-  
-  // If it's a typical Saudi/Gulf number (starts with 9665 or similar)
-  if (normalized.startsWith("966") && normalized.length > 9) {
-    normalized = normalized.substring(3);
+
+  // Remove configured country prefix if present
+  const defaultPrefix = getDefaultPhonePrefix();
+  if (defaultPrefix && normalized.startsWith(defaultPrefix) && normalized.length > 9) {
+    normalized = normalized.substring(defaultPrefix.length);
   }
-  
+
   // Return the last 9 digits as the ultimate "core" for mobile numbers
   return normalized.length >= 9 ? normalized.slice(-9) : normalized;
 };
 
 // Fallback for WhatsApp links:
 // take the last 9 mobile digits and prepend Saudi country code 966.
-const formatWhatsAppSaudiFallback = (phoneNumber) => {
+const formatWhatsAppWithDefaultPrefix = (phoneNumber) => {
   const normalized = normalizePhoneNumber(phoneNumber);
   if (!normalized) return "";
 
   const core = getPhoneCore(normalized);
+  const prefix = getDefaultPhonePrefix();
   if (core.length === 9) {
-    return `966${core}`;
+    return `${prefix}${core}`;
   }
 
   return normalized;
@@ -118,7 +130,7 @@ const calculateClientLastVisit = (appointments = [], fallback = null) => {
 export const clientsService = {
   normalizePhoneNumber,
   getPhoneCore,
-  formatWhatsAppSaudiFallback,
+  formatWhatsAppWithDefaultPrefix,
 
   buildPublicClientIndexId: async (uid, phoneNumber) => {
     const normalizedNumber = normalizePhoneNumber(phoneNumber);
