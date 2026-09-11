@@ -20,10 +20,11 @@ const LoginUI = () => {
 
   const handelLogin = async (e) => {
     e.preventDefault();
-    console.info("Attempting login with:", email);
+    const cleanEmail = email.trim().toLowerCase();
+    console.info("Attempting login with:", cleanEmail);
     setError("");
     try {
-      const result = await signInWithEmailAndPassword(auth, email, password);
+      const result = await signInWithEmailAndPassword(auth, cleanEmail, password);
       const profileSnap = await getDoc(doc(db, "users", result.user.uid));
       const profile = profileSnap.exists() ? profileSnap.data() : {};
 
@@ -121,6 +122,9 @@ const LoginUI = () => {
                 <input
                   type="email"
                   placeholder="admin@nexus.com"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck="false"
                   className="w-full pl-10 pr-4 py-3.5 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-blue-50/50 focus:border-blue-200 outline-none transition-all"
                   onChange={(e) => setEmail(e.target.value)}
                 />

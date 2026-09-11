@@ -24,10 +24,11 @@ const SignUp = () => {
   const handleSignUp = async (e) => {
     e.preventDefault();
     setError("");
+    const cleanEmail = email.trim().toLowerCase();
     try {
       const userCredential = await createUserWithEmailAndPassword(
         auth,
-        email,
+        cleanEmail,
         password,
       );
       console.info(userCredential);
@@ -156,6 +157,9 @@ const SignUp = () => {
                 <input
                   type="email"
                   placeholder="name@company.com"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck="false"
                   className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-sm font-bold text-slate-900 focus:ring-4 focus:ring-blue-50 focus:border-blue-200 outline-none transition-all"
                   onChange={(e) => setEmail(e.target.value)}
                 />
