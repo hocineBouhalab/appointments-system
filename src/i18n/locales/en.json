@@ -529,6 +529,7 @@
     "networkError": "Network error. Check your connection.",
     "noPassword": "Access Denied. Please enter a valid password.",
     "internalError": "Access Denied. Internal security error.",
+    "tooManyRequests": "Too many failed login attempts. Account temporarily locked, please try again in 30 minutes.",
     "signUp": "Sign Up",
     "createAccount": "Create your Account",
     "signUpDesc": "Set up your professional dashboard in seconds.",

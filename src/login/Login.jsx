@@ -39,6 +39,8 @@ const LoginUI = () => {
     } catch (err) {
       if (err.code === "auth/invalid-credential") {
         setError(t('auth.emailOrPassword'));
+      } else if (err.code === "auth/too-many-requests") {
+        setError(t('auth.tooManyRequests'));
       } else if (err.code === "auth/network-request-failed") {
         setError(t('auth.networkError'));
       } else if(!password){
