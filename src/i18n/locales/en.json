@@ -45,6 +45,11 @@
     "next": "Next",
     "more": "More"
   },
+  "currency": {
+    "sar": "SAR (﷼)",
+    "mad": "MAD (د.م)",
+    "jod": "JOD (د.ا)"
+  },
   "sidebar": {
     "dashboard": "Dashboard",
     "appointments": "Appointments",
