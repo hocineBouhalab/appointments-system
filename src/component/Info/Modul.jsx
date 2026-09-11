@@ -5,7 +5,7 @@ import useAuthStore from "../../store/useAuthStore";
 import useServiceStore from "../../store/serviceStore";
 import useUiStore from "../../store/uiStore";
 import useAnalyticsStore from "../../store/analyticsStore";
-import { formatMoney } from "../../services/currencyUtils";
+import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { calculateFinalPrice } from "../../services/offerService";
 import { useTranslation } from "react-i18next";
 import {
@@ -1137,7 +1137,7 @@ const Modul = () => {
                                 </div>
                               </div>
                               <div className="flex items-center gap-1 font-black text-primary">
-                                <span className="text-[9px]">{userData?.currency || "SAR"}</span>
+                                <span className="text-[9px]">{getCurrencySymbol(userData?.currency)}</span>
                                 <span className="text-xs">{srv.price}</span>
                               </div>
                             </div>
@@ -1146,7 +1146,7 @@ const Modul = () => {
                           <div className="mt-4 p-4 bg-[#1a2235] rounded-2xl text-white shadow-lg">
                             <div className="flex justify-between items-center mb-1">
                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('modal.subtotal')}</span>
-                              <span className="text-xs font-bold">{currentSubtotal} {userData?.currency || "SAR"}</span>
+                              <span className="text-xs font-bold">{currentSubtotal} {getCurrencySymbol(userData?.currency)}</span>
                             </div>
                             {currentDiscountAmount > 0 && appliedDiscountsList?.length > 0 && appliedDiscountsList.map((disc, idx) => (
                               <div key={idx} className={`flex justify-between items-center mb-1 ${disc.type === 'kids' ? 'text-indigo-400' : 'text-emerald-400'}`}>
@@ -1154,7 +1154,7 @@ const Modul = () => {
                                   {disc.type === 'kids' ? t('loyalty.kidsDiscount') : t('modal.discount')} ({disc.pct}%)
                                 </span>
                                 {idx === 0 && (
-                                  <span className="text-xs font-bold">-{currentDiscountAmount} {userData?.currency || "SAR"}</span>
+                                  <span className="text-xs font-bold">-{currentDiscountAmount} {getCurrencySymbol(userData?.currency)}</span>
                                 )}
                               </div>
                             ))}
@@ -1162,7 +1162,7 @@ const Modul = () => {
                             <div className="flex justify-between items-center">
                               <span className="text-xs font-black uppercase tracking-wider">{t('modal.totalAmount')}</span>
                               <span className="text-lg font-black text-primary-light">
-                                {currentFinalPrice} {userData?.currency || "SAR"}
+                                {currentFinalPrice} {getCurrencySymbol(userData?.currency)}
                               </span>
                             </div>
                           </div>

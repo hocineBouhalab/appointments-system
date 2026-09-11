@@ -938,7 +938,7 @@ const BookingPage = ({ onBack }) => {
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
-                                  <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}</span>
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{getCurrencySymbol(providerInfo?.currency)}</span>
                                   {formatPrice(selectedService.price)}
                                 </div>
                               </div>

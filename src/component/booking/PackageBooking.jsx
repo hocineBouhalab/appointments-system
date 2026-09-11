@@ -516,7 +516,7 @@ const PackageBooking = ({ onBack }) => {
                           <div className="flex flex-col items-end shrink-0">
                             <div className="flex items-center gap-1.5 font-bold text-blue-600">
                               <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">
-                                {providerInfo?.currency?.toUpperCase() || getCurrencySymbol(providerInfo?.currency)}
+                                {getCurrencySymbol(providerInfo?.currency)}
                               </span>
                               {formatPrice(pkg.packagePrice)}
                             </div>
@@ -894,7 +894,7 @@ const PackageBooking = ({ onBack }) => {
                   <p className="text-sm text-slate-500 flex justify-between items-center">
                     <span className="font-bold">{t('loyalty.finalPrice', 'Final Price')}:</span>
                     <span className="font-black text-xl text-blue-600 flex items-center gap-1.5">
-                      <span className="text-xs px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase mt-1">{providerInfo?.currency}</span>
+                      <span className="text-xs px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase mt-1">{getCurrencySymbol(providerInfo?.currency)}</span>
                       {formatPrice(getFinalPackagePrice())}
                     </span>
                   </p>

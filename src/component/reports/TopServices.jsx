@@ -2,7 +2,7 @@ import React, { useEffect, useMemo } from "react";
 import "./topservices.css";
 import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
-import { formatMoney } from "../../services/currencyUtils";
+import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import { stringToColor } from "../../services/colorUtils";
@@ -65,7 +65,7 @@ const TopServices = () => {
                 </div>
                 <div className="ts-right">
                   <div className="ts-amount flex items-center gap-1.5">
-                    <span className="text-[10px] px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase">{currency}</span>
+                    <span className="text-[10px] px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase">{getCurrencySymbol(currency)}</span>
                     {formatMoney(item.totalBookingPrice, currency, i18n.language)}
                   </div>
                   <div className="ts-book">

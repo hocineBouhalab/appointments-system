@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { giftCardService } from "../../services/giftCardService";
 import { useTranslation } from "react-i18next";
-import { formatMoney } from "../../services/currencyUtils";
+import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { LuCheck, LuUser, LuPhone, LuArrowRight, LuArrowLeft, LuPackage, LuSparkles } from "react-icons/lu";
 import { IoLogoWhatsapp } from "react-icons/io5";
 import SocialMediaLinks from "./SocialMediaLinks";
@@ -153,7 +153,7 @@ const CreateGiftCard = ({ onBack }) => {
                 `*معلومات المهدى إليه:*%0a` +
                 `الاسم: ${recipientName}%0a` +
                 `الرقم: ${recipientPhone}%0a%0a` +
-                `*المبلغ الإجمالي:* ${totalPrice} ${providerInfo?.currency}`;
+                `*المبلغ الإجمالي:* ${totalPrice} ${getCurrencySymbol(providerInfo?.currency)}`;
     } else {
       message = `Hello, I would like to pay for a gift card I just created.%0a%0a` +
                 `*Sender Info:*%0a` +
@@ -162,7 +162,7 @@ const CreateGiftCard = ({ onBack }) => {
                 `*Recipient Info:*%0a` +
                 `Name: ${recipientName}%0a` +
                 `Phone: ${recipientPhone}%0a%0a` +
-                `*Total Amount:* ${totalPrice} ${providerInfo?.currency}`;
+                `*Total Amount:* ${totalPrice} ${getCurrencySymbol(providerInfo?.currency)}`;
     }
 
     window.open(`${url}?text=${message}`, "_blank");

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { MoreHorizontal, Clock, TrendingUp, Trash2, Edit3, GripVertical } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
-import { formatMoney } from "../../services/currencyUtils";
+import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import useUiStore from "../../store/uiStore";
 import useAppointmentsStore from "../../store/appointmentsStore";
@@ -86,7 +86,7 @@ const SortableServiceCard = ({ s, openMenuId, setOpenMenuId, handleEdit, handleD
       {/* Price and Duration */}
       <div className="flex items-center gap-4 mb-4">
         <div className="flex items-center gap-2 text-green-600 font-bold text-base">
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 border border-green-100 uppercase">{currency}</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 border border-green-100 uppercase">{getCurrencySymbol(currency)}</span>
           <span>{formatMoney(s.price, currency, i18n.language)}</span>
         </div>
         <div className="flex items-center text-slate-500 text-sm gap-1 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">

@@ -23,6 +23,11 @@ export const getCurrencySymbol = (currencyCode) => {
     "ر.س": "﷼",
     aed: "د.إ",
     "د.إ": "د.إ",
+    mad: "درهم",
+    "د.م": "درهم",
+    "د.م.": "درهم",
+    dh: "درهم",
+    درهم: "درهم",
   };
 
   if (map[normalized]) return map[normalized];
