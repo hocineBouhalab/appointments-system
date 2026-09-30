@@ -466,7 +466,12 @@
     "services": "الخدمات",
     "createFirst": "أنشئ عرضك الأول للبدء",
     "dateRangeRequired": "الرجاء تحديد تاريخ البدء وتاريخ الانتهاء",
-    "invalidDateRange": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء"
+    "invalidDateRange": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء",
+    "promoCode": "كود الخصم",
+    "promoCodeTitle": "كود الخصم",
+    "enterPromoCode": "أدخل كود الخصم (مثل: STUDENT15)",
+    "promoCodeHint": "يمكن للعملاء إدخال هذا الكود عند الدفع لتطبيق الخصم",
+    "promoCodeRequired": "الرجاء إدخال كود الخصم"
   },
   "packages": {
     "title": "الباقات",
