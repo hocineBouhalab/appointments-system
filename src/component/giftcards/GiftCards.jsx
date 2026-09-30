@@ -7,6 +7,7 @@ import { formatMoney } from "../../services/currencyUtils";
 import { giftCardService } from "../../services/giftCardService";
 import { LuGift, LuSearch } from "react-icons/lu";
 import { HiOutlineCheckCircle, HiOutlineXCircle, HiOutlinePhone } from "react-icons/hi";
+import { APP_CONFIG } from "../../config";
 
 const GiftCards = () => {
   const { i18n } = useTranslation();
@@ -159,16 +160,46 @@ const GiftCards = () => {
               </div>
 
               <div className="bg-slate-50 rounded-xl p-3 mb-4">
-                <div className="text-xs font-bold text-slate-500 mb-2">{i18n.language?.startsWith('ar') ? 'الخدمات:' : 'Services:'}</div>
+                {APP_CONFIG.ENABLE_GIFT_CARD_USAGE_TOGGLE ? (
+                  <div className="text-xs font-bold text-slate-500 mb-2 flex items-center justify-between">
+                    <span>{i18n.language?.startsWith('ar') ? 'الخدمات (انقر لتغيير حالة الاستخدام):' : 'Services (Click to toggle usage):'}</span>
+                  </div>
+                ) : (
+                  <div className="text-xs font-bold text-slate-500 mb-2">{i18n.language?.startsWith('ar') ? 'الخدمات:' : 'Services:'}</div>
+                )}
+                
                 <div className="flex flex-wrap gap-1.5">
                   {(card.services || []).map((s, idx) => {
                     const isServiceUsed = (card.usedServiceIndexes || []).includes(idx);
-                    return (
-                      <span key={idx} className={`px-2 py-1 rounded text-xs font-bold border ${isServiceUsed ? 'bg-slate-100 border-slate-200 text-slate-400 line-through' : 'bg-white border-slate-200 text-slate-600'}`}>
-                        {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
-                        {isServiceUsed && <span className="ms-1 no-underline">✓</span>}
-                      </span>
-                    );
+                    if (APP_CONFIG.ENABLE_GIFT_CARD_USAGE_TOGGLE) {
+                      return (
+                        <button 
+                          key={idx} 
+                          onClick={async () => {
+                            if (window.confirm(i18n.language?.startsWith('ar') ? 'هل تريد تغيير حالة استخدام هذه الخدمة؟' : 'Change the usage status of this service?')) {
+                              try {
+                                await giftCardService.toggleServiceUsage(businessUid, card.id, idx, card.services?.length || 1);
+                                fetchGiftCards(businessUid);
+                              } catch (err) {
+                                console.error('Failed to toggle service usage:', err);
+                              }
+                            }
+                          }}
+                          className={`px-2 py-1 rounded text-xs font-bold border cursor-pointer hover:opacity-80 transition-opacity ${isServiceUsed ? 'bg-slate-100 border-slate-300 text-slate-400 line-through' : 'bg-white border-emerald-200 text-emerald-600 hover:bg-emerald-50'}`}
+                          title={i18n.language?.startsWith('ar') ? 'انقر لتغيير حالة الاستخدام' : 'Click to toggle usage status'}
+                        >
+                          {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                          {isServiceUsed && <span className="ms-1 no-underline">✓</span>}
+                        </button>
+                      );
+                    } else {
+                      return (
+                        <span key={idx} className={`px-2 py-1 rounded text-xs font-bold border ${isServiceUsed ? 'bg-slate-100 border-slate-200 text-slate-400 line-through' : 'bg-white border-slate-200 text-slate-600'}`}>
+                          {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                          {isServiceUsed && <span className="ms-1 no-underline">✓</span>}
+                        </span>
+                      );
+                    }
                   })}
                 </div>
                 <div className="mt-3 text-end font-black text-amber-600">

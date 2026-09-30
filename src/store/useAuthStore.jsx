@@ -47,11 +47,14 @@ const useAuthStore = create((set) => ({
   },
   logout: async () => {
     try {
-      await authService.logout();
       set({ user: null });
-      window.location.href = "/";
+      const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 1500));
+      await Promise.race([authService.logout(), timeoutPromise]).catch(() => {});
     } catch {
       // Logout handled silently
+    } finally {
+      set({ user: null, loading: false });
+      window.location.href = "/";
     }
   },
 

@@ -44,7 +44,7 @@ export const getOfferPrice = (originalPrice, offer) => {
  * @param {number} originalPrice - The original service price (used for comparing best discount)
  * @returns {Object|null} The applicable offer or null
  */
-export const getApplicableOffer = (offers, selectedDate, serviceId, originalPrice = null) => {
+export const getApplicableOffer = (offers, selectedDate, serviceId, originalPrice = null, enteredPromoCode = null) => {
   console.log("🎯 getApplicableOffer called with:", { 
     offersCount: offers?.length, 
     selectedDate, 
@@ -106,6 +106,14 @@ export const getApplicableOffer = (offers, selectedDate, serviceId, originalPric
       const match = offer.weeklyDays.includes(dayOfWeek);
       console.log("  📅 Weekly check:", dayOfWeek, "in", offer.weeklyDays, "->", match ? "✅ MATCH" : "❌");
       return match;
+    } else if (offer.dayType === 'promoCode' && offer.promoCode) {
+      if (!enteredPromoCode) {
+        console.log("  ❌ Promo code required but none entered");
+        return false;
+      }
+      const match = offer.promoCode.toUpperCase() === enteredPromoCode.toUpperCase();
+      console.log("  🎫 Promo code check:", offer.promoCode, "vs", enteredPromoCode, "->", match ? "✅ MATCH" : "❌");
+      return match;
     }
     console.log("  ⚠️ Unknown dayType or missing data");
     return false;
@@ -157,6 +165,7 @@ export const calculateFinalPrice = ({
   serviceId = null,
   originalPrice = 0,
   loyaltyTier = null,
+  enteredPromoCode = null,
 }) => {
   let finalPrice = originalPrice;
   let discountAmount = 0;
@@ -168,7 +177,7 @@ export const calculateFinalPrice = ({
 
   // Check offers first
   if (offers && Array.isArray(offers) && selectedDate && serviceId) {
-    const applicableOffer = getApplicableOffer(offers, selectedDate, serviceId, originalPrice);
+    const applicableOffer = getApplicableOffer(offers, selectedDate, serviceId, originalPrice, enteredPromoCode);
     
     if (applicableOffer) {
       const offerPrice = getOfferPrice(originalPrice, applicableOffer);

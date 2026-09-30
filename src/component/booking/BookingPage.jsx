@@ -98,6 +98,8 @@ const BookingPage = ({ onBack }) => {
   const [ad, setAd] = useState(null);
   const [quantityModalService, setQuantityModalService] = useState(null);
   const [quantityValue, setQuantityValue] = useState(1);
+  const [promoCodeInput, setPromoCodeInput] = useState("");
+  const [appliedPromoCode, setAppliedPromoCode] = useState("");
 
   const resetSchedulingSelection = () => {
     setSelectedTime("");
@@ -270,6 +272,7 @@ const BookingPage = ({ onBack }) => {
         serviceId: srv.id,
         originalPrice: price,
         loyaltyTier,
+        enteredPromoCode: appliedPromoCode,
       });
       return pricing.finalPrice;
     } catch (e) {
@@ -1221,6 +1224,37 @@ const BookingPage = ({ onBack }) => {
                             className="w-full p-4 rounded-xl border border-blue-200 bg-blue-50/30 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all h-24 resize-none"
                           />
                         </div>
+                      )}
+                    </div>
+
+                    {/* Promo Code Input */}
+                    <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4">
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                          <LuBanknote size={16} />
+                        </div>
+                        <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') ? 'كود الخصم' : 'Promo Code'}</h3>
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={promoCodeInput}
+                          onChange={(e) => setPromoCodeInput(e.target.value)}
+                          placeholder={i18n.language?.startsWith('ar') ? 'أدخل كود الخصم' : 'Enter promo code'}
+                          className="flex-1 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all uppercase"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setAppliedPromoCode(promoCodeInput.trim())}
+                          className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all"
+                        >
+                          {i18n.language?.startsWith('ar') ? 'تطبيق' : 'Apply'}
+                        </button>
+                      </div>
+                      {appliedPromoCode && (
+                        <p className="text-xs text-emerald-600 font-bold mt-2">
+                          {i18n.language?.startsWith('ar') ? `كود الخصم: ${appliedPromoCode}` : `Promo Code: ${appliedPromoCode}`}
+                        </p>
                       )}
                     </div>
 

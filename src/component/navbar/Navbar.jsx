@@ -179,7 +179,10 @@ const Navbar = () => {
             </p>
             <div className="flex gap-4">
               <button
-                onClick={() => logout()}
+                onClick={async () => {
+                  setIsLogoutModalOpen(false);
+                  await logout();
+                }}
                 className="flex-1 px-6 py-3 rounded-2xl border-2 cursor-pointer border-slate-100 font-semibold"
               >
                 {t('common.yes')}

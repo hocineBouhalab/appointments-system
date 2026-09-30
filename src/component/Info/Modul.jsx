@@ -78,6 +78,8 @@ const Modul = () => {
   const [isKidsDiscountActive, setIsKidsDiscountActive] = useState(false);
   const [quantityModalService, setQuantityModalService] = useState(null);
   const [quantityValue, setQuantityValue] = useState(1);
+  const [promoCodeInput, setPromoCodeInput] = useState("");
+  const [appliedPromoCode, setAppliedPromoCode] = useState("");
 
   const showServiceNote = (service) => {
     if (service?.note && service.note.trim()) {
@@ -216,6 +218,7 @@ const Modul = () => {
           serviceId: s.id,
           originalPrice: price,
           loyaltyTier: effectiveTier,
+          enteredPromoCode: appliedPromoCode,
         });
         return sum + pricing.finalPrice;
       } catch (e) {
@@ -232,9 +235,12 @@ const Modul = () => {
     if (appliedLoyalty && (!appliedKids || (clientLoyaltyInfo.discount >= kidsDiscountPct))) {
       discountsList.push({ type: 'loyalty', pct: clientLoyaltyInfo.discount });
     }
+    if (appliedPromoCode) {
+      discountsList.push({ type: 'promo', code: appliedPromoCode });
+    }
     
     return { currentSubtotal: subtotal, currentFinalPrice: finalPrice, currentDiscountAmount: discountAmount, appliedDiscountsList: discountsList };
-  }, [selectedServices, clientLoyaltyInfo, userData?.offers, value.date, isKidsDiscountActive, loyaltyConfig]);
+  }, [selectedServices, clientLoyaltyInfo, userData?.offers, value.date, isKidsDiscountActive, loyaltyConfig, appliedPromoCode]);
 
   useEffect(() => {
     fetchService();
@@ -1115,6 +1121,40 @@ const Modul = () => {
                           </button>
                         </div>
                       )}
+
+                      {/* Promo Code Toggle/Input */}
+                      <div className="p-4 bg-white rounded-2xl border border-slate-200 flex flex-col gap-3 animate-in fade-in zoom-in duration-300 mb-2 mt-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-slate-50 text-blue-500 flex items-center justify-center shadow-sm shrink-0">🎫</div>
+                          <div className="flex-1">
+                            <h4 className="font-black text-slate-800 text-xs">{i18n.language?.startsWith('ar') ? 'كود الخصم' : 'Promo Code'}</h4>
+                            <div className="flex gap-2 mt-2">
+                              <input
+                                type="text"
+                                value={promoCodeInput}
+                                onChange={(e) => setPromoCodeInput(e.target.value)}
+                                placeholder={i18n.language?.startsWith('ar') ? 'أدخل الكود' : 'Enter code'}
+                                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold focus:outline-none focus:border-blue-500 uppercase"
+                              />
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  setAppliedPromoCode(promoCodeInput.trim());
+                                }}
+                                className="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-all"
+                              >
+                                {i18n.language?.startsWith('ar') ? 'تطبيق' : 'Apply'}
+                              </button>
+                            </div>
+                            {appliedPromoCode && (
+                              <p className="text-[10px] font-bold text-emerald-600 mt-2">
+                                {i18n.language?.startsWith('ar') ? `تم التطبيق: ${appliedPromoCode}` : `Applied: ${appliedPromoCode}`}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
 
                       {/* Summary */}
                       <div className="space-y-3 pt-2">

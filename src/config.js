@@ -8,4 +8,5 @@ export const APP_CONFIG = {
   ENABLE_WHATSAPP_TEMPLATES: true, // Set to true to show WhatsApp templates section in settings
   ENABLE_SERVICE_REST_TIME: false, // Set to true to enable rest time configuration in service settings
   ENABLE_BRAND_CUSTOMIZATION: false, // Set to true to show cover image & brand description in settings
+  ENABLE_GIFT_CARD_USAGE_TOGGLE: true, // Set to true to allow toggling individual services in gift cards
 };

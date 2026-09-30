@@ -46,6 +46,7 @@ const Offers = () => {
     startDate: "",
     endDate: "",
     weeklyDays: [],
+    promoCode: "",
     includedServices: [],
     enabled: true,
   });
@@ -63,6 +64,7 @@ const Offers = () => {
       startDate: "",
       endDate: "",
       weeklyDays: [],
+      promoCode: "",
       includedServices: [],
       enabled: true,
     });
@@ -126,6 +128,10 @@ const Offers = () => {
       showToast(t('offers.daysRequired', 'Please select at least one day'), 'error');
       return false;
     }
+    if (formData.dayType === 'promoCode' && !formData.promoCode.trim()) {
+      showToast(t('offers.promoCodeRequired', 'Please enter a promo code'), 'error');
+      return false;
+    }
     if (formData.includedServices.length === 0) {
       showToast(t('offers.servicesRequired', 'Please select at least one service'), 'error');
       return false;
@@ -147,6 +153,7 @@ const Offers = () => {
       startDate: formData.dayType === 'dateRange' ? formData.startDate : null,
       endDate: formData.dayType === 'dateRange' ? formData.endDate : null,
       weeklyDays: formData.dayType === 'weekly' ? formData.weeklyDays : [],
+      promoCode: formData.dayType === 'promoCode' ? formData.promoCode.trim().toUpperCase() : null,
       includedServices: formData.includedServices,
       enabled: formData.enabled,
       createdAt: new Date().toISOString(),
@@ -229,6 +236,9 @@ const Offers = () => {
       const start = new Date(offer.startDate).toLocaleDateString(i18n.language === 'ar' ? 'ar-JO' : 'en-US');
       const end = new Date(offer.endDate).toLocaleDateString(i18n.language === 'ar' ? 'ar-JO' : 'en-US');
       return `${start} - ${end}`;
+    }
+    if (offer.dayType === 'promoCode') {
+      return `${t('offers.promoCodeTitle', 'Promo Code')}: ${offer.promoCode}`;
     }
     return (offer.weeklyDays || []).join(', ');
   };
@@ -356,6 +366,19 @@ const Offers = () => {
                   >
                     {t('offers.everyWeek', 'Every Week')}
                   </button>
+                  <button
+                    className={`toggle-btn ${formData.dayType === 'promoCode' ? 'active' : ''}`}
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        dayType: 'promoCode',
+                        specificDate: '',
+                        weeklyDays: [],
+                      })
+                    }
+                  >
+                    {t('offers.promoCode', 'Promo Code')}
+                  </button>
                 </div>
               </div>
 
@@ -413,6 +436,23 @@ const Offers = () => {
                       </button>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* Promo Code Selection */}
+              {formData.dayType === 'promoCode' && (
+                <div className="form-group">
+                  <label>{t('offers.enterPromoCode', 'Enter Promo Code')} *</label>
+                  <input
+                    type="text"
+                    value={formData.promoCode}
+                    onChange={(e) => setFormData({ ...formData, promoCode: e.target.value.toUpperCase() })}
+                    className="form-input"
+                    placeholder="e.g. STUDENT15"
+                  />
+                  <p className="form-hint" style={{ marginTop: '0.5rem', color: '#64748b', fontSize: '0.85rem' }}>
+                    {t('offers.promoCodeHint', 'Customers can enter this code during checkout to apply the discount')}
+                  </p>
                 </div>
               )}
 

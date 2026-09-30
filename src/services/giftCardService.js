@@ -130,5 +130,34 @@ export const giftCardService = {
       console.error("Error partially redeeming gift card: ", error);
       throw error;
     }
+  },
+
+  // Toggle usage of a specific service index (useful for undoing usage when appointments are cancelled)
+  toggleServiceUsage: async (uid, giftCardId, serviceIndex, totalServicesCount) => {
+    try {
+      const docRef = doc(db, "users", uid, "giftCards", giftCardId);
+      const docSnap = await getDoc(docRef);
+      if (!docSnap.exists()) return false;
+      
+      const data = docSnap.data();
+      let currentUsedIndexes = data.usedServiceIndexes || [];
+      
+      if (currentUsedIndexes.includes(serviceIndex)) {
+        currentUsedIndexes = currentUsedIndexes.filter(i => i !== serviceIndex);
+      } else {
+        currentUsedIndexes.push(serviceIndex);
+      }
+      
+      const isFullyUsed = currentUsedIndexes.length >= (totalServicesCount || data.services?.length || 0);
+      
+      await updateDoc(docRef, {
+        usedServiceIndexes: currentUsedIndexes,
+        isUsed: isFullyUsed
+      });
+      return true;
+    } catch (error) {
+      console.error("Error toggling service usage: ", error);
+      throw error;
+    }
   }
 };
