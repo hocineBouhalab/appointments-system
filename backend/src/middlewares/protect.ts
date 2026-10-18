@@ -12,33 +12,70 @@ export const protect = async (
   next: NextFunction,
 ) => {
   try {
-    const token = req.cookies.access_token;
-    if (!token) {
-      throw new appError("You are not logged in", 401);
+    let token = req.cookies?.access_token;
+    if (!token && req.headers.authorization?.startsWith("Bearer ")) {
+      token = req.headers.authorization.split(" ")[1];
     }
-    const isTokenBlocked = await redis.exists(`blocked:${token}`);
-    if (isTokenBlocked) {
-      throw new appError("Your session has expired", 401);
+
+    if (!token) {
+      throw new appError("You are not logged in. Please log in to get access.", 401);
+    }
+
+    // Check if token was blacklisted/blocked via Redis
+    try {
+      const isTokenBlocked = await redis.exists(`blocked:${token}`);
+      if (isTokenBlocked) {
+        throw new appError("Your session has expired. Please log in again.", 401);
+      }
+    } catch (redisErr) {
+      logger.warn({ redisErr }, "Redis check skipped or unavailable");
     }
 
     let decodedToken: DecodedToken;
     try {
       decodedToken = verifyAccessToken(token) as DecodedToken;
-    } catch (error) {
-      throw new appError("Invalid token", 401);
+    } catch {
+      throw new appError("Invalid or expired token. Please log in again.", 401);
     }
+
     const user = await prisma.user.findUnique({
       where: {
         id: decodedToken.userId,
       },
+      include: {
+        ownedBusiness: true,
+        business: true,
+      },
     });
+
     if (!user) {
-      throw new appError("User not found", 404);
+      throw new appError("User belonging to this token no longer exists.", 404);
     }
-    req.user = user;
+
+    if (!user.isActive || user.accountStatus !== "active") {
+      throw new appError("This user account is suspended or inactive.", 403);
+    }
+
+    const effectiveBusinessId = user.businessId || user.ownedBusiness?.id;
+    req.user = { ...user, effectiveBusinessId };
+    req.businessId = effectiveBusinessId;
     next();
-  } catch (error) {
+  } catch (error: any) {
+    if (error instanceof appError) {
+      return next(error);
+    }
     logger.error(error, "Error in protect middleware");
     next(new appError("Authentication error", 401));
   }
+};
+
+export const restrictTo = (...roles: string[]) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return next(
+        new appError("You do not have permission to perform this action", 403),
+      );
+    }
+    next();
+  };
 };

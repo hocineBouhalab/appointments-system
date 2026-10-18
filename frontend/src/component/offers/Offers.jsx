@@ -103,7 +103,12 @@ const Offers = () => {
       return false;
     }
     if (formData.discountValue <= 0) {
-      showToast(t('offers.discountValueRequired', 'Discount must be greater than 0'), 'error');
+      showToast(
+        formData.discountType === 'fixed_price'
+          ? t('offers.fixedPriceRequired', 'Please enter a fixed price greater than 0')
+          : t('offers.discountValueRequired', 'Discount must be greater than 0'),
+        'error'
+      );
       return false;
     }
     if (formData.discountType === 'percentage' && formData.discountValue > 100) {
@@ -222,8 +227,8 @@ const Offers = () => {
     if (offer.discountType === 'percentage') {
       return `${offer.discountValue}%`;
     }
-    // Use system/user currency when showing fixed discounts
-    const currency = user?.currency || 'JOD';
+    // Use system/user currency when showing fixed discounts or fixed prices
+    const currency = user?.currency || 'SAR';
     return formatMoney(offer.discountValue, currency);
   };
 
@@ -309,11 +314,16 @@ const Offers = () => {
                     className="form-input"
                   >
                     <option value="percentage">{t('offers.percentage', 'Percentage (%)')}</option>
-                    <option value="fixed">{t('offers.fixed', 'Fixed Amount')}</option>
+                    <option value="fixed">{t('offers.fixed', 'Fixed Discount')}</option>
+                    <option value="fixed_price">{t('offers.fixedPrice', 'Fixed Price')}</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label>{t('offers.discountValue', 'Discount Value')} *</label>
+                  <label>
+                    {formData.discountType === 'fixed_price'
+                      ? t('offers.fixedPriceLabel', 'Fixed Price')
+                      : t('offers.discountValue', 'Discount Value')} *
+                  </label>
                   <input
                     type="number"
                     min="0"
@@ -321,8 +331,13 @@ const Offers = () => {
                     value={formData.discountValue}
                     onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })}
                     className="form-input"
-                    placeholder="10"
+                    placeholder={formData.discountType === 'fixed_price' ? '40' : '10'}
                   />
+                  {formData.discountType === 'fixed_price' && (
+                    <p className="form-hint" style={{ marginTop: '0.4rem', color: '#64748b', fontSize: '0.82rem' }}>
+                      {t('offers.fixedPriceHint', 'Selected services will be priced at this exact amount during the offer (e.g. 50 becomes 40).')}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -542,8 +557,12 @@ const Offers = () => {
                   <div className="offer-card-body">
                     {/* Discount Display */}
                     <div className="offer-item">
-                      <span className="label">{t('offers.discount', 'Discount')}:</span>
-                      <span className="value discount-badge">
+                      <span className="label">
+                        {offer.discountType === 'fixed_price'
+                          ? t('offers.fixedPriceShort', 'Fixed Price')
+                          : t('offers.discount', 'Discount')}:
+                      </span>
+                      <span className={`value discount-badge ${offer.discountType === 'fixed_price' ? 'fixed-price-badge' : ''}`}>
                         {formatDiscount(offer)}
                       </span>
                     </div>

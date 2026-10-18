@@ -6,11 +6,580 @@ datasource db {
   provider = "postgresql"
 }
 
+// ─────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────
+
+enum UserRole {
+  admin
+  receptionist
+}
+
+enum AccountStatus {
+  active
+  suspended
+  disabled
+}
+
+enum AppointmentStatus {
+  pending
+  confirmed
+  cancelled
+  completed
+  no_show
+}
+
+enum BookingSource {
+  dashboard
+  public
+}
+
+enum DiscountType {
+  percentage
+  fixed
+}
+
+enum OfferDayType {
+  all
+  specific
+  weekly
+  dateRange
+  promoCode
+  weekdays
+  weekends
+}
+
+enum GiftCardStatus {
+  pending
+  confirmed
+  cancelled
+  used
+}
+
+enum AdSpeed {
+  slow
+  medium
+  fast
+}
+
+enum SubscriptionPlan {
+  trial
+  monthly
+  yearly
+}
+
+enum ClientType {
+  vip
+}
+
+// ─────────────────────────────────────────────────────
+// USER & BUSINESS
+// ─────────────────────────────────────────────────────
+
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  role      String
+  id                   String            @id @default(uuid())
+  email                String            @unique
+  password             String
+  role                 UserRole          @default(admin)
+  displayName          String?
+  phone                String?
+  phoneCountry         String?           @default("SA")
+  photoURL             String?           @db.Text
+  language             String?           @default("ar")
+  currency             String?           @default("SAR")
+  accountStatus        AccountStatus     @default(active)
+  isActive             Boolean           @default(true)
+  subscriptionPlan     SubscriptionPlan? @default(trial)
+  notificationsEnabled Boolean           @default(true)
+  clientType           ClientType?       @default(vip)
+
+  // Business relationship
+  // Admin owns a business, receptionist links to one
+  businessId    String?
+  business      Business? @relation("BusinessStaff", fields: [businessId], references: [id])
+  ownedBusiness Business? @relation("BusinessOwner")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([businessId])
+  @@index([email])
+}
+
+model Business {
+  id      String @id @default(uuid())
+  ownerId String @unique
+  owner   User   @relation("BusinessOwner", fields: [ownerId], references: [id])
+  staff   User[] @relation("BusinessStaff")
+
+  // Profile
+  name             String?
+  brandDescription String? @db.Text
+  coverImageURL    String? @db.Text
+  logoURL          String? @db.Text
+
+  // Settings
+  slotInterval         Int     @default(30)
+  useFixedInterval     Boolean @default(false)
+  use12HourFormat      Boolean @default(false)
+  useWorkerFilter      Boolean @default(false)
+  notificationsEnabled Boolean @default(true)
+  country              String? @default("SA")
+
+  // Working hours stored as JSON: { Monday: { start, end, isOpen, hasBreak, breakStart, breakEnd }, ... }
+  workingHours Json?
+  // Holidays: array of date strings ["2024-09-23", ...]
+  holidays     Json?
+
+  // Social media: { whatsapp, instagram, tiktok, snapchat, ... }
+  socialMedia       Json?
+  // WhatsApp templates: { confirmation, reminder, ... }
+  whatsappTemplates Json?
+  // Loyalty program config: { enabled, tiers: [...] }
+  loyaltyProgram    Json?
+
+  // Relations
+  services      Service[]
+  categories    Category[]
+  workers       Worker[]
+  clients       Client[]
+  appointments  Appointment[]
+  giftCards     GiftCard[]
+  packages      Package[]
+  offers        Offer[]
+  notifications Notification[]
+  advertisement Advertisement?
+  publicSlots   PublicBookedSlot[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────────────
+// SERVICES & CATEGORIES
+// ─────────────────────────────────────────────────────
+
+model Category {
+  id           String   @id @default(uuid())
+  businessId   String
+  business     Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  categoryName String
+  createdAt    DateTime @default(now())
+
+  services Service[]
+
+  @@index([businessId])
+}
+
+model Service {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  name          String
+  nameAr        String?
+  description   String? @db.Text
+  descriptionAr String? @db.Text
+  price         Decimal @default(0) @db.Decimal(10, 2)
+  duration      Int     @default(30) // minutes
+  color         String  @default("#3b82f6")
+  isActive      Boolean @default(false)
+  order         Int     @default(0)
+  note          String? @db.Text
+
+  // Capacity
+  capacity      Int     @default(1)
+  // Capacity by day: { Monday: 2, Tuesday: 1, ... }
+  capacityByDay Json?
+  allowParallel Boolean @default(false)
+
+  // Quantity selector
+  useQuantitySelector Boolean @default(false)
+  quantityLabel       String?
+  quantityLabelAr     String?
+  minQuantity         Int     @default(1)
+  maxQuantity         Int     @default(10)
+
+  // Rest time between appointments
+  hasRest      Boolean @default(false)
+  restDuration Int     @default(0) // minutes
+
+  // Fixed time slots
+  hasFixedSlots Boolean @default(false)
+  // fixedSlots: { Monday: ["09:00", "10:30", ...], ... }
+  fixedSlots    Json?
+
+  // Stats (denormalized for performance)
+  totalBookingCount Int     @default(0)
+  totalBookingPrice Decimal @default(0) @db.Decimal(12, 2)
+
+  // Category
+  categoryId   String?
+  category     Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryName String? // denormalized for quick access
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  appointmentServices   AppointmentService[]
+  workerSpecializations WorkerSpecialization[]
+  packageServices       PackageService[]
+
+  @@index([businessId])
+  @@index([businessId, isActive])
+  @@index([categoryId])
+}
+
+// ─────────────────────────────────────────────────────
+// WORKERS
+// ─────────────────────────────────────────────────────
+
+model Worker {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  name     String
+  nameEn   String?
+  phone    String?
+  photo    String? @db.Text // base64 or URL
+  isActive Boolean @default(true)
+
+  // Working days: { Monday: true, Tuesday: true, ... }
+  workingDays Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  specializations     WorkerSpecialization[]
+  appointmentServices AppointmentService[]
+
+  @@index([businessId])
+  @@index([businessId, isActive])
+}
+
+model WorkerSpecialization {
+  id        String  @id @default(uuid())
+  workerId  String
+  worker    Worker  @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([workerId, serviceId])
+  @@index([workerId])
+  @@index([serviceId])
+}
+
+// ─────────────────────────────────────────────────────
+// CLIENTS
+// ─────────────────────────────────────────────────────
+
+model Client {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  name      String
+  phone     String
+  phoneCore String? // last 9 digits for smart matching
+  notes     String? @db.Text
+  source    String? @default("dashboard") // "dashboard" or "public"
+
+  // Denormalized stats
+  totalSpent Decimal   @default(0) @db.Decimal(12, 2)
+  visitCount Int       @default(0)
+  lastVisit  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  appointments Appointment[]
+
+  @@unique([businessId, phoneCore])
+  @@index([businessId])
+  @@index([businessId, phone])
+  @@index([phoneCore])
+}
+
+// ─────────────────────────────────────────────────────
+// APPOINTMENTS
+// ─────────────────────────────────────────────────────
+
+model Appointment {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  // Client info
+  clientId    String?
+  client      Client? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  clientName  String
+  clientPhone String?
+
+  // Scheduling
+  date     String // "YYYY-MM-DD"
+  time     String // "HH:mm"
+  duration Int    @default(30) // total duration in minutes
+
+  // Pricing
+  price         Decimal  @default(0) @db.Decimal(10, 2)
+  originalPrice Decimal? @db.Decimal(10, 2)
+  discount      Decimal? @db.Decimal(10, 2)
+
+  // Status
+  status   AppointmentStatus @default(pending)
+  source   BookingSource     @default(dashboard)
+  notes    String?           @db.Text
+  quantity Int               @default(1)
+
+  // Promo / Offer / Gift
+  promoCode  String?
+  offerId    String?
+  giftCardId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  services   AppointmentService[]
+  publicSlot PublicBookedSlot?
+
+  @@index([businessId])
+  @@index([businessId, date])
+  @@index([businessId, status])
+  @@index([businessId, date, status])
+  @@index([clientId])
+}
+
+model AppointmentService {
+  id            String      @id @default(uuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  serviceId     String
+  service       Service     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  // Worker assigned to this specific service in the appointment
+  workerId String?
+  worker   Worker? @relation(fields: [workerId], references: [id], onDelete: SetNull)
+
+  // Service details at time of booking (snapshot)
+  serviceName String
+  price       Decimal @default(0) @db.Decimal(10, 2)
+  duration    Int     @default(30)
+  quantity    Int     @default(1)
+
+  @@index([appointmentId])
+  @@index([serviceId])
+  @@index([workerId])
+}
+
+// ─────────────────────────────────────────────────────
+// PUBLIC BOOKED SLOTS (for availability checking)
+// ─────────────────────────────────────────────────────
+
+model PublicBookedSlot {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  appointmentId String      @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  date      String // "YYYY-MM-DD"
+  time      String // "HH:mm"
+  duration  Int               @default(30)
+  serviceId String?
+  status    AppointmentStatus @default(pending)
+  source    BookingSource     @default(dashboard)
+
+  // Worker IDs for conflict checking (JSON array)
+  workerIds Json?
+  // Services snapshot for multi-service appointments
+  services  Json?
+
+  @@index([businessId, date])
+  @@index([businessId, date, status])
+}
+
+// ─────────────────────────────────────────────────────
+// GIFT CARDS
+// ─────────────────────────────────────────────────────
+
+model GiftCard {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  // Sender info
+  senderName  String
+  senderPhone String?
+
+  // Recipient info
+  recipientName  String
+  recipientPhone String
+
+  // Card details
+  amount  Decimal        @db.Decimal(10, 2)
+  message String?        @db.Text
+  status  GiftCardStatus @default(pending)
+  isUsed  Boolean        @default(false)
+
+  // Included services (JSON array of service IDs, or null for all)
+  includedServices Json?
+
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([businessId])
+  @@index([businessId, status])
+  @@index([recipientPhone])
+}
+
+// ─────────────────────────────────────────────────────
+// PACKAGES
+// ─────────────────────────────────────────────────────
+
+model Package {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  name          String
+  nameAr        String?
+  description   String?  @db.Text
+  descriptionAr String?  @db.Text
+  price         Decimal  @default(0) @db.Decimal(10, 2)
+  originalPrice Decimal? @db.Decimal(10, 2)
+  duration      Int      @default(60) // total duration in minutes
+  isActive      Boolean  @default(false)
+  order         Int      @default(0)
+
+  // Stats
+  totalBookingCount Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  services PackageService[]
+
+  @@index([businessId])
+  @@index([businessId, isActive])
+}
+
+model PackageService {
+  id        String  @id @default(uuid())
+  packageId String
+  package   Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, serviceId])
+  @@index([packageId])
+  @@index([serviceId])
+}
+
+// ─────────────────────────────────────────────────────
+// OFFERS / DISCOUNTS
+// ─────────────────────────────────────────────────────
+
+model Offer {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  name          String
+  nameAr        String?
+  enabled       Boolean      @default(true)
+  discountType  DiscountType @default(percentage)
+  discountValue Decimal      @default(0) @db.Decimal(10, 2)
+
+  // When does this offer apply
+  dayType      OfferDayType @default(all)
+  // Specific date string "YYYY-MM-DD"
+  specificDate String?
+  // Specific days: ["Monday", "Wednesday", ...]
+  specificDays Json?
+  // Weekly days: ["Monday", "Wednesday", ...]
+  weeklyDays   Json?
+  // Date range
+  startDate    String? // "YYYY-MM-DD"
+  endDate      String? // "YYYY-MM-DD"
+
+  // Which services: JSON array of service IDs
+  includedServices Json?
+
+  // Promo code (optional)
+  promoCode         String?
+  requiresPromoCode Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([businessId])
+  @@index([businessId, enabled])
+}
+
+// ─────────────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────────────
+
+model Notification {
+  id         String   @id @default(uuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  title      String
+  clientName String?
+  amount     String?
+  time       String?
+  icon       String? @default("📌")
+  type       String? // "appointment", "service", "client", etc.
+  isRead     Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([businessId])
+  @@index([businessId, isRead])
+}
+
+// ─────────────────────────────────────────────────────
+// ADVERTISEMENT BANNER
+// ─────────────────────────────────────────────────────
+
+model Advertisement {
+  id         String   @id @default(uuid())
+  businessId String   @unique
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  isEnabled       Boolean @default(false)
+  text            String? @db.Text
+  backgroundColor String? @default("#FF6B6B")
+  textColor       String? @default("#FFFFFF")
+  speed           AdSpeed @default(medium)
+  fontSize        Int     @default(18)
+
+  updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────────────
+// PUBLIC CLIENT INDEX (for phone-based client linking)
+// ─────────────────────────────────────────────────────
+
+model PublicClientIndex {
+  id         String @id // composite: "{businessId}_{phoneHash}"
+  businessId String
+  phoneHash  String
+  clientId   String
+  phone      String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([businessId])
+  @@index([businessId, phoneHash])
 }

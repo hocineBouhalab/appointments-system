@@ -14,6 +14,8 @@ export const getOfferDiscountAmount = (offer, originalPrice) => {
   
   if (offer.discountType === 'percentage') {
     return (originalPrice * offer.discountValue) / 100;
+  } else if (offer.discountType === 'fixed_price') {
+    return Math.max(0, originalPrice - offer.discountValue);
   } else {
     return offer.discountValue;
   }
@@ -30,6 +32,8 @@ export const getOfferPrice = (originalPrice, offer) => {
   
   if (offer.discountType === 'percentage') {
     return originalPrice - (originalPrice * (offer.discountValue / 100));
+  } else if (offer.discountType === 'fixed_price') {
+    return Math.min(originalPrice, offer.discountValue);
   } else {
     return Math.max(0, originalPrice - offer.discountValue);
   }

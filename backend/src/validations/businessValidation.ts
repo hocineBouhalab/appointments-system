@@ -1,0 +1,86 @@
+import { z } from "zod";
+
+const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+const dayWorkingHoursSchema = z.object({
+  isOpen: z.boolean(),
+  start: z.string().regex(timeRegex, "Start time must be HH:mm"),
+  end: z.string().regex(timeRegex, "End time must be HH:mm"),
+  hasBreak: z.boolean().optional().default(false),
+  breakStart: z.string().optional().nullable(),
+  breakEnd: z.string().optional().nullable(),
+});
+
+export const updateBusinessProfileSchema = z.object({
+  body: z.object({
+    name: z.string().min(1).optional(),
+    brandDescription: z.string().optional().nullable(),
+    coverImageURL: z.string().optional().nullable(),
+    logoURL: z.string().optional().nullable(),
+    country: z.string().optional().nullable(),
+  }),
+});
+
+export const updateBusinessSettingsSchema = z.object({
+  body: z.object({
+    slotInterval: z.number().int().min(5).max(240).optional(),
+    useFixedInterval: z.boolean().optional(),
+    use12HourFormat: z.boolean().optional(),
+    useWorkerFilter: z.boolean().optional(),
+    notificationsEnabled: z.boolean().optional(),
+    country: z.string().optional().nullable(),
+  }),
+});
+
+export const updateWorkingHoursSchema = z.object({
+  body: z.object({
+    workingHours: z.record(z.string(), dayWorkingHoursSchema),
+  }),
+});
+
+export const updateHolidaysSchema = z.object({
+  body: z.object({
+    holidays: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date format must be YYYY-MM-DD")),
+  }),
+});
+
+export const updateSocialMediaSchema = z.object({
+  body: z.object({
+    socialMedia: z.record(z.string(), z.string().nullable().optional()),
+  }),
+});
+
+export const updateWhatsappTemplatesSchema = z.object({
+  body: z.object({
+    whatsappTemplates: z.record(z.string(), z.any()),
+  }),
+});
+
+export const updateAdvertisementSchema = z.object({
+  body: z.object({
+    isEnabled: z.boolean().optional(),
+    text: z.string().optional().nullable(),
+    backgroundColor: z.string().optional(),
+    textColor: z.string().optional(),
+    speed: z.enum(["slow", "medium", "fast"]).optional(),
+    fontSize: z.number().int().min(10).max(60).optional(),
+  }),
+});
+
+export const createStaffSchema = z.object({
+  body: z.object({
+    email: z.string().email("Invalid email address"),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    displayName: z.string().min(1, "Display name is required"),
+    phone: z.string().optional().nullable(),
+  }),
+});
+
+export const updateStaffSchema = z.object({
+  body: z.object({
+    displayName: z.string().optional(),
+    phone: z.string().optional().nullable(),
+    password: z.string().min(6).optional(),
+    isActive: z.boolean().optional(),
+  }),
+});
