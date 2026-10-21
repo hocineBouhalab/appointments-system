@@ -21,6 +21,9 @@ import packageRoutes from "./routes/packageRoutes";
 import giftCardRoutes from "./routes/giftCardRoutes";
 import loyaltyRoutes from "./routes/loyaltyRoutes";
 import appointmentRoutes from "./routes/appointmentRoutes";
+import notificationRoutes from "./routes/notificationRoutes";
+import reportRoutes from "./routes/reportRoutes";
+import publicBookingRoutes from "./routes/publicBookingRoutes";
 
 const app = express();
 const httpServer = createServer(app);
@@ -42,7 +45,10 @@ app.use(globalLimiter);
 // Health check
 app.use("/api/health", healthRouter);
 
-// API Routes
+// Public Routes (no authentication required)
+app.use("/api/v1/public", publicBookingRoutes);
+
+// Protected API Routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/category", categoryRoutes);
 app.use("/api/v1/worker", workerRoutes);
@@ -54,6 +60,8 @@ app.use("/api/v1/package", packageRoutes);
 app.use("/api/v1/giftcard", giftCardRoutes);
 app.use("/api/v1/loyalty", loyaltyRoutes);
 app.use("/api/v1/appointment", appointmentRoutes);
+app.use("/api/v1/notification", notificationRoutes);
+app.use("/api/v1/report", reportRoutes);
 
 // 404 Handler
 app.all("{*path}", (req, res, next) => {

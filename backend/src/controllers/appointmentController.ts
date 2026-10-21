@@ -1,17 +1,23 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
-import { normalizePhoneNumber, extractPhoneCore } from "../utils/phoneUtils";
 import { withBookingLock } from "../utils/distributedLock";
+import { padTime } from "../utils/timeUtils";
 import {
   getAvailableSlots,
   getAvailableWorkers,
   validateBookingConstraints,
-  padTime,
 } from "../services/availabilityService";
 import { calculateBookingPrice } from "../services/pricingService";
+import {
+  resolveBookingClient,
+  resolveBookingItems,
+  resolveGiftCard,
+  executeBookingTransaction,
+  notifyOwnerOfNewBooking,
+} from "../services/bookingPipelineService";
 import { getIo } from "../lib/socketio";
-import { Prisma, AppointmentStatus, BookingSource } from "@prisma/client";
+import { Prisma, AppointmentStatus } from "@prisma/client";
 
 // Format appointment for frontend backward compatibility
 const formatAppointment = (app: any) => {
@@ -140,132 +146,39 @@ export const createAppointment = async (
     date,
     formattedTime,
     async () => {
-      // 1. Resolve and link client (smart matching by core phone number)
-      const normalizedPhone = normalizePhoneNumber(clientPhone);
-      const phoneCore = extractPhoneCore(normalizedPhone);
-
-      let client = await prisma.client.findFirst({
-        where: {
-          businessId,
-          OR: [
-            { phone: clientPhone },
-            { phone: normalizedPhone },
-            ...(phoneCore ? [{ phoneCore }] : []),
-          ],
-        },
+      // 1. Resolve or register client
+      const client = await resolveBookingClient({
+        businessId,
+        clientName,
+        clientPhone,
+        source,
       });
 
-      if (!client) {
-        client = await prisma.client.create({
-          data: {
-            businessId,
-            name: clientName,
-            phone: clientPhone,
-            phoneCore,
-            source,
-          },
-        });
-      }
-
-      // 2. Resolve booking mode: Normal, Package, or Gift Card
-      let servicesToBook: Array<{
-        serviceId: string;
-        workerId?: string | null;
-        quantity: number;
-        serviceName: string;
-        price: number;
-        duration: number;
-      }> = [];
-
-      let verifiedGiftCard: any = null;
-      let targetPackage: any = null;
-
-      if (bookingType === "package" || packageId) {
-        // Mode 2: Package booking
-        targetPackage = await prisma.package.findFirst({
-          where: { id: packageId, businessId, isActive: true },
-          include: {
-            services: {
-              include: { service: true },
-            },
-          },
+      // 2. Resolve items to book (Services or Package)
+      const { targetPackage, servicesToBook, dbServices } =
+        await resolveBookingItems({
+          businessId,
+          bookingType,
+          serviceId,
+          workerId,
+          services: inputServices,
+          packageId,
+          packageWorkers,
         });
 
-        if (!targetPackage) {
-          throw new appError("الباقة المحددة غير موجودة أو تم تعطيلها", 404);
-        }
+      // 3. Resolve Gift Card if provided
+      const verifiedGiftCard = await resolveGiftCard(businessId, giftCardId);
 
-        servicesToBook = targetPackage.services.map((ps: any) => ({
-          serviceId: ps.service.id,
-          serviceName: ps.service.name,
-          workerId: packageWorkers[ps.service.id] || workerId || null,
-          quantity: 1,
-          price: Number(ps.service.price),
-          duration: ps.service.duration,
-        }));
-      } else {
-        // Mode 1: Normal booking (or Mode 3 with services)
-        let rawList: any[] = [];
-        if (Array.isArray(inputServices) && inputServices.length > 0) {
-          rawList = inputServices;
-        } else if (serviceId) {
-          rawList = [{ serviceId, workerId, quantity: 1 }];
-        } else {
-          throw new appError("يرجى تحديد الخدمات المراد حجزها", 400);
-        }
-
-        const sIds = rawList.map((s) => s.serviceId);
-        const dbServices = await prisma.service.findMany({
-          where: { id: { in: sIds }, businessId, isActive: true },
-        });
-
-        const sMap = new Map(dbServices.map((s) => [s.id, s]));
-
-        servicesToBook = rawList.map((item) => {
-          const dbS = sMap.get(item.serviceId);
-          if (!dbS) {
-            throw new appError(
-              `الخدمة ذات المعرف ${item.serviceId} غير متاحة`,
-              404,
-            );
-          }
-          return {
-            serviceId: dbS.id,
-            serviceName: dbS.name,
-            workerId: item.workerId || null,
-            quantity: item.quantity || 1,
-            price: Number(dbS.price),
-            duration: dbS.duration,
-          };
-        });
-      }
-
-      // Check Gift Card if provided
-      if (bookingType === "gift_card" || giftCardId) {
-        verifiedGiftCard = await prisma.giftCard.findFirst({
-          where: { id: giftCardId, businessId },
-        });
-
-        if (!verifiedGiftCard) {
-          throw new appError("بطاقة الهدية غير موجودة", 404);
-        }
-        if (verifiedGiftCard.status !== "confirmed" || verifiedGiftCard.isUsed) {
-          throw new appError(
-            "بطاقة الهدية غير مؤكدة أو تم استهلاكها مسبقاً",
-            400,
-          );
-        }
-      }
-
-      // 3. Validate complete scheduling & worker constraints
+      // 4. Validate Scheduling Constraints (pass preFetchedServices to avoid duplicate DB query)
       const validationResult = await validateBookingConstraints({
         businessId,
         date,
         time: formattedTime,
         servicesWithWorkers: servicesToBook,
+        preFetchedServices: dbServices,
       });
 
-      // 4. Calculate Pricing & Discounts via Pricing Engine
+      // 5. Calculate Pricing & Discounts (pass client visits & pre-fetched items to avoid duplicate DB query)
       let originalTotal = 0;
       let finalPrice = 0;
       let discountAmount = 0;
@@ -273,16 +186,14 @@ export const createAppointment = async (
 
       if (targetPackage) {
         originalTotal = Number(targetPackage.originalPrice || targetPackage.price);
-        const packagePrice = Number(targetPackage.price);
-
         const pricing = await calculateBookingPrice({
           businessId,
           packageId: targetPackage.id,
+          itemName: targetPackage.name,
           date,
-          originalPrice: packagePrice,
+          originalPrice: Number(targetPackage.price),
           promoCode,
-          clientId: client.id,
-          phone: clientPhone,
+          clientVisitCount: client.visitCount,
           applyKidsDiscount,
         });
 
@@ -299,11 +210,11 @@ export const createAppointment = async (
         const pricing = await calculateBookingPrice({
           businessId,
           serviceId: primaryService.serviceId,
+          itemName: primaryService.serviceName,
           date,
           originalPrice: originalTotal,
           promoCode,
-          clientId: client.id,
-          phone: clientPhone,
+          clientVisitCount: client.visitCount,
           applyKidsDiscount,
         });
 
@@ -312,7 +223,7 @@ export const createAppointment = async (
         appliedOfferId = pricing.appliedOffer?.id || null;
       }
 
-      // If Gift Card used, deduct card amount
+      // Deduct Gift Card balance if applied
       if (verifiedGiftCard) {
         const giftAmount = Number(verifiedGiftCard.amount);
         const giftDeduction = Math.min(finalPrice, giftAmount);
@@ -320,125 +231,30 @@ export const createAppointment = async (
         discountAmount += giftDeduction;
       }
 
-      // 5. Atomic Transaction: Save Appointment + Services + Public Slot + Updates
-      const savedAppointment = await prisma.$transaction(async (tx) => {
-        // a. Create Appointment
-        const app = await tx.appointment.create({
-          data: {
-            businessId,
-            clientId: client.id,
-            clientName,
-            clientPhone,
-            date,
-            time: formattedTime,
-            duration: validationResult.totalDuration,
-            price: new Prisma.Decimal(finalPrice),
-            originalPrice: new Prisma.Decimal(originalTotal),
-            discount: new Prisma.Decimal(discountAmount),
-            status: "pending",
-            source: source as BookingSource,
-            notes: notes || null,
-            quantity: 1,
-            promoCode: promoCode ? promoCode.trim().toUpperCase() : null,
-            offerId: appliedOfferId,
-            giftCardId: verifiedGiftCard ? verifiedGiftCard.id : null,
-          },
-        });
-
-        // b. Create Appointment Services
-        await tx.appointmentService.createMany({
-          data: servicesToBook.map((s) => ({
-            appointmentId: app.id,
-            serviceId: s.serviceId,
-            workerId: s.workerId || null,
-            serviceName: s.serviceName,
-            price: new Prisma.Decimal(s.price),
-            duration: s.duration,
-            quantity: s.quantity,
-          })),
-        });
-
-        // c. Create Public Booked Slot for instant synchronization
-        const workerIds: string[] = Array.from(
-          new Set(
-            servicesToBook
-              .map((s) => s.workerId)
-              .filter((id): id is string => Boolean(id)),
-          ),
-        );
-
-        await tx.publicBookedSlot.create({
-          data: {
-            businessId,
-            appointmentId: app.id,
-            date,
-            time: formattedTime,
-            duration: validationResult.totalDuration,
-            serviceId: servicesToBook[0]?.serviceId || null,
-            status: "pending",
-            source: source as BookingSource,
-            workerIds: workerIds as Prisma.InputJsonValue,
-            services: servicesToBook as unknown as Prisma.InputJsonValue,
-          },
-        });
-
-        // d. If Gift Card was applied, mark it as used
-        if (verifiedGiftCard) {
-          await tx.giftCard.update({
-            where: { id: verifiedGiftCard.id },
-            data: {
-              status: "used",
-              isUsed: true,
-              usedAt: new Date(),
-            },
-          });
-        }
-
-        // e. Increment total booking count on service/package
-        if (targetPackage) {
-          await tx.package.update({
-            where: { id: targetPackage.id },
-            data: { totalBookingCount: { increment: 1 } },
-          });
-        }
-        for (const s of servicesToBook) {
-          await tx.service.update({
-            where: { id: s.serviceId },
-            data: { totalBookingCount: { increment: s.quantity } },
-          });
-        }
-
-        return tx.appointment.findUnique({
-          where: { id: app.id },
-          include: {
-            services: {
-              include: {
-                service: true,
-                worker: true,
-              },
-            },
-            client: true,
-            publicSlot: true,
-          },
-        });
+      // 6. Atomic Transaction: Save Appointment + Services + Public Slot + Updates
+      const savedAppointment = await executeBookingTransaction({
+        businessId,
+        client,
+        date,
+        time: formattedTime,
+        totalDuration: validationResult.totalDuration,
+        finalPrice,
+        originalTotal,
+        discountAmount,
+        source,
+        notes,
+        promoCode,
+        appliedOfferId,
+        targetPackage,
+        verifiedGiftCard,
+        servicesToBook,
       });
 
-      // 6. Real-time Notification via Socket.IO
-      try {
-        const io = getIo();
-        const businessOwner = await prisma.business.findUnique({
-          where: { id: businessId },
-          select: { ownerId: true },
-        });
-        if (businessOwner?.ownerId) {
-          io.to(`join: ${businessOwner.ownerId}`).emit(
-            "appointment:created",
-            formatAppointment(savedAppointment),
-          );
-        }
-      } catch (socketErr) {
-        // Non-blocking socket failure
-      }
+      // 7. Real-time Notification via Socket.IO
+      await notifyOwnerOfNewBooking(
+        businessId,
+        formatAppointment(savedAppointment),
+      );
 
       return savedAppointment;
     },
@@ -630,7 +446,7 @@ export const updateAppointmentStatus = async (
       select: { ownerId: true },
     });
     if (businessOwner?.ownerId) {
-      io.to(`join: ${businessOwner.ownerId}`).emit(
+      io.to(`join:${businessOwner.ownerId}`).emit(
         "appointment:status-updated",
         formatAppointment(updatedAppointment),
       );
@@ -676,7 +492,7 @@ export const deleteAppointment = async (
       select: { ownerId: true },
     });
     if (businessOwner?.ownerId) {
-      io.to(`join: ${businessOwner.ownerId}`).emit("appointment:deleted", {
+      io.to(`join:${businessOwner.ownerId}`).emit("appointment:deleted", {
         id,
       });
     }

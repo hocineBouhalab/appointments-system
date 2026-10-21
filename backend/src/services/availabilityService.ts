@@ -1,31 +1,20 @@
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
-import { getDayOfWeek } from "./pricingService";
+import {
+  padTime,
+  timeToMinutes,
+  minutesToTime,
+  isTimeOverlapping,
+  getDayOfWeek,
+  isWorkerBusy,
+} from "../utils/timeUtils";
 
-export const padTime = (timeStr: string): string => {
-  if (!timeStr) return "00:00";
-  const [h, m] = timeStr.trim().split(":");
-  return `${h.padStart(2, "0")}:${(m || "00").padStart(2, "0")}`;
-};
-
-export const timeToMinutes = (timeStr: string): number => {
-  const [h, m] = padTime(timeStr).split(":").map(Number);
-  return h * 60 + m;
-};
-
-export const minutesToTime = (mins: number): string => {
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-};
-
-export const isTimeOverlapping = (
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number,
-): boolean => {
-  return startA < endB && endA > startB;
+export {
+  padTime,
+  timeToMinutes,
+  minutesToTime,
+  isTimeOverlapping,
+  getDayOfWeek,
 };
 
 export interface ServiceSlotTimeline {
@@ -143,7 +132,9 @@ export const getAvailableSlots = async (params: {
 
   const dayStartMins = timeToMinutes(dayConfig.start);
   const dayEndMins = timeToMinutes(dayConfig.end);
-  const hasBreak = Boolean(dayConfig.hasBreak && dayConfig.breakStart && dayConfig.breakEnd);
+  const hasBreak = Boolean(
+    dayConfig.hasBreak && dayConfig.breakStart && dayConfig.breakEnd,
+  );
   const breakStartMins = hasBreak ? timeToMinutes(dayConfig.breakStart) : 0;
   const breakEndMins = hasBreak ? timeToMinutes(dayConfig.breakEnd) : 0;
 
@@ -216,7 +207,10 @@ export const getAvailableSlots = async (params: {
     const slotEnd = slotStart + totalDuration;
 
     // Check break time overlap
-    if (hasBreak && isTimeOverlapping(slotStart, slotEnd, breakStartMins, breakEndMins)) {
+    if (
+      hasBreak &&
+      isTimeOverlapping(slotStart, slotEnd, breakStartMins, breakEndMins)
+    ) {
       continue;
     }
 
@@ -224,7 +218,8 @@ export const getAvailableSlots = async (params: {
     const violatesFixedSlots = resolvedServices.some((srv) => {
       if (!srv.hasFixedSlots || !srv.fixedSlots?.[dayOfWeek]) return false;
       const allowedSlots: string[] = srv.fixedSlots[dayOfWeek];
-      if (!Array.isArray(allowedSlots) || allowedSlots.length === 0) return false;
+      if (!Array.isArray(allowedSlots) || allowedSlots.length === 0)
+        return false;
       return !allowedSlots.includes(minutesToTime(slotStart));
     });
 
@@ -234,7 +229,6 @@ export const getAvailableSlots = async (params: {
 
     // Check capacity & worker availability
     if (business.useWorkerFilter) {
-      // Must have at least one eligible worker working today and free for the primary service
       const primaryServiceId = resolvedServices[0]?.id;
       const eligibleWorkers = activeWorkers.filter((w) => {
         const worksToday = w.workingDays?.[dayOfWeek] === true;
@@ -243,20 +237,8 @@ export const getAvailableSlots = async (params: {
         );
         if (!worksToday || !isSpecialized) return false;
 
-        // Check if this worker is busy during [slotStart, slotEnd]
-        const isBusy = bookedSlots.some((booked) => {
-          const bookedStart = timeToMinutes(booked.time);
-          const bookedEnd = bookedStart + booked.duration;
-          const workersInBooked: string[] = Array.isArray(booked.workerIds)
-            ? (booked.workerIds as string[])
-            : [];
-          return (
-            workersInBooked.includes(w.id) &&
-            isTimeOverlapping(slotStart, slotEnd, bookedStart, bookedEnd)
-          );
-        });
-
-        return !isBusy;
+        // Use unified worker busy check
+        return !isWorkerBusy(w.id, slotStart, slotEnd, bookedSlots);
       });
 
       if (eligibleWorkers.length === 0) {
@@ -307,8 +289,13 @@ export const getAvailableWorkers = async (params: {
   serviceId: string;
   duration?: number;
 }): Promise<any[]> => {
-  const { businessId, date, time, serviceId, duration: explicitDuration } =
-    params;
+  const {
+    businessId,
+    date,
+    time,
+    serviceId,
+    duration: explicitDuration,
+  } = params;
 
   const dayOfWeek = getDayOfWeek(date);
   const slotStart = timeToMinutes(time);
@@ -358,23 +345,10 @@ export const getAvailableWorkers = async (params: {
     },
   });
 
-  // 5. Exclude busy workers
-  const freeWorkers = workingToday.filter((worker) => {
-    const isBusy = bookedSlots.some((slot) => {
-      const bStart = timeToMinutes(slot.time);
-      const bEnd = bStart + slot.duration;
-      const workerIds: string[] = Array.isArray(slot.workerIds)
-        ? (slot.workerIds as string[])
-        : [];
-
-      return (
-        workerIds.includes(worker.id) &&
-        isTimeOverlapping(slotStart, slotEnd, bStart, bEnd)
-      );
-    });
-
-    return !isBusy;
-  });
+  // 5. Exclude busy workers using unified helper
+  const freeWorkers = workingToday.filter(
+    (worker) => !isWorkerBusy(worker.id, slotStart, slotEnd, bookedSlots),
+  );
 
   return freeWorkers.map((w) => ({
     id: w.id,
@@ -397,12 +371,14 @@ export const validateBookingConstraints = async (params: {
     workerId?: string | null;
     quantity?: number;
   }>;
+  preFetchedServices?: any[];
 }): Promise<{
   totalDuration: number;
   resolvedServices: any[];
   timeline: ServiceSlotTimeline[];
 }> => {
-  const { businessId, date, time, servicesWithWorkers } = params;
+  const { businessId, date, time, servicesWithWorkers, preFetchedServices } =
+    params;
 
   // 1. Fetch Business
   const business = await prisma.business.findUnique({
@@ -435,13 +411,19 @@ export const validateBookingConstraints = async (params: {
     throw new appError("الوقت المختار يسبق مواعيد بدء دوام المركز", 400);
   }
 
-  // Fetch Services
+  // Resolve Services (use pre-fetched if available to avoid duplicate DB query)
   const sIds = servicesWithWorkers.map((s) => s.serviceId);
-  const dbServices = await prisma.service.findMany({
-    where: { id: { in: sIds }, businessId, isActive: true },
-  });
+  let dbServices: any[] = [];
 
-  if (dbServices.length !== sIds.length) {
+  if (preFetchedServices && preFetchedServices.length >= sIds.length) {
+    dbServices = preFetchedServices;
+  } else {
+    dbServices = await prisma.service.findMany({
+      where: { id: { in: sIds }, businessId, isActive: true },
+    });
+  }
+
+  if (dbServices.length < sIds.length) {
     throw new appError("إحدى الخدمات المختارة غير متاحة أو تم تعطيلها", 400);
   }
 
@@ -499,11 +481,17 @@ export const validateBookingConstraints = async (params: {
       if (!slot.workerId) continue;
       const worker = workersMap.get(slot.workerId);
       if (!worker) {
-        throw new appError("إحدى العاملات المختارة غير نشطة أو غير موجودة", 400);
+        throw new appError(
+          "إحدى العاملات المختارة غير نشطة أو غير موجودة",
+          400,
+        );
       }
 
       // Check working day
-      if (!worker.workingDays || (worker.workingDays as any)[dayOfWeek] !== true) {
+      if (
+        !worker.workingDays ||
+        (worker.workingDays as any)[dayOfWeek] !== true
+      ) {
         throw new appError(
           `العاملة ${worker.name} لا تعمل في يوم ${dayOfWeek}`,
           400,
@@ -523,7 +511,7 @@ export const validateBookingConstraints = async (params: {
     }
   }
 
-  // Check Booked Slots Conflicts
+  // Check Booked Slots Conflicts using unified isWorkerBusy helper
   const existingBooked = await prisma.publicBookedSlot.findMany({
     where: {
       businessId,
@@ -533,22 +521,16 @@ export const validateBookingConstraints = async (params: {
   });
 
   for (const slot of timeline) {
-    const slotStart = slot.startMinutes;
-    const slotEnd = slot.endMinutes + slot.restDuration;
-
-    // Check worker conflict if assigned
     if (slot.workerId) {
-      const workerConflict = existingBooked.some((b) => {
-        const bStart = timeToMinutes(b.time);
-        const bEnd = bStart + b.duration;
-        const bWorkers: string[] = Array.isArray(b.workerIds)
-          ? (b.workerIds as string[])
-          : [];
-        return (
-          bWorkers.includes(slot.workerId!) &&
-          isTimeOverlapping(slotStart, slotEnd, bStart, bEnd)
-        );
-      });
+      const slotStart = slot.startMinutes;
+      const slotEnd = slot.endMinutes + (slot.restDuration || 0);
+
+      const workerConflict = isWorkerBusy(
+        slot.workerId,
+        slotStart,
+        slotEnd,
+        existingBooked,
+      );
 
       if (workerConflict) {
         throw new appError(

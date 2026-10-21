@@ -1,7 +1,13 @@
 import { prisma } from "../lib/prisma";
-import { extractPhoneCore } from "../utils/phoneUtils";
-import { getBusinessLoyaltyConfig } from "../controllers/loyaltyController";
+import { getDayOfWeek } from "../utils/timeUtils";
+import {
+  getBusinessLoyaltyConfig,
+  findClientByPhoneOrId,
+  evaluateQualifyingLoyaltyTier,
+} from "./loyaltyService";
 import appError from "../utils/appError";
+
+export { getDayOfWeek };
 
 export interface PriceCalculationParams {
   businessId: string;
@@ -12,6 +18,8 @@ export interface PriceCalculationParams {
   promoCode?: string | null;
   clientId?: string | null;
   phone?: string | null;
+  clientVisitCount?: number;
+  itemName?: string;
   applyKidsDiscount?: boolean;
 }
 
@@ -29,13 +37,6 @@ export interface PriceCalculationResult {
   appliedKidsDiscount: any | null;
 }
 
-// Helper to determine day of the week name ("Monday", "Tuesday", ...) from "YYYY-MM-DD"
-export const getDayOfWeek = (dateString: string): string => {
-  const [year, month, day] = dateString.split("-").map(Number);
-  const dateObj = new Date(year, month - 1, day);
-  return dateObj.toLocaleDateString("en-US", { weekday: "long" });
-};
-
 // Helper to calculate offer discount amount
 export const calculateOfferDiscountAmount = (
   offer: any,
@@ -47,7 +48,7 @@ export const calculateOfferDiscountAmount = (
     return (originalPrice * discountVal) / 100;
   }
   if (offer.discountType === "fixed_price") {
-    return Math.max(0, originalPrice - discountVal);
+    return Math.max(0, discountVal);
   }
   return Math.min(originalPrice, discountVal);
 };
@@ -126,6 +127,8 @@ export const calculateBookingPrice = async (
     promoCode,
     clientId,
     phone,
+    clientVisitCount,
+    itemName: preItemName,
     applyKidsDiscount = false,
   } = params;
 
@@ -133,39 +136,38 @@ export const calculateBookingPrice = async (
     throw new appError("Either serviceId or packageId must be provided", 400);
   }
 
-  let itemName = "";
-  let itemType: "service" | "package" = "service";
-  let itemId = "";
-  let basePrice = 0;
+  let itemName = preItemName || "";
+  let itemType: "service" | "package" = packageId ? "package" : "service";
+  let itemId = packageId || serviceId || "";
+  let basePrice = priceParam !== undefined ? Number(priceParam) : 0;
 
-  // 1. Determine Item and Base Price
-  if (packageId) {
-    const pkg = await prisma.package.findFirst({
-      where: { id: packageId, businessId },
-      select: { id: true, name: true, price: true },
-    });
-    if (!pkg) {
-      throw new appError("Package not found", 404);
+  // 1. Determine Item and Base Price (only query if not provided)
+  if (basePrice <= 0 || !itemName) {
+    if (packageId) {
+      const pkg = await prisma.package.findFirst({
+        where: { id: packageId, businessId },
+        select: { id: true, name: true, price: true },
+      });
+      if (!pkg) {
+        throw new appError("Package not found", 404);
+      }
+      itemName = pkg.name;
+      itemType = "package";
+      itemId = pkg.id;
+      basePrice = Number(pkg.price);
+    } else if (serviceId) {
+      const service = await prisma.service.findFirst({
+        where: { id: serviceId, businessId },
+        select: { id: true, name: true, price: true },
+      });
+      if (!service) {
+        throw new appError("Service not found", 404);
+      }
+      itemName = service.name;
+      itemType = "service";
+      itemId = service.id;
+      basePrice = Number(service.price);
     }
-    itemName = pkg.name;
-    itemType = "package";
-    itemId = pkg.id;
-    basePrice = Number(pkg.price);
-  } else if (serviceId) {
-    const service = await prisma.service.findFirst({
-      where: { id: serviceId, businessId },
-      select: { id: true, name: true, price: true },
-    });
-    if (!service) {
-      throw new appError("Service not found", 404);
-    }
-    itemName = service.name;
-    itemType = "service";
-    itemId = service.id;
-    basePrice =
-      priceParam !== undefined && Number(priceParam) > 0
-        ? Number(priceParam)
-        : Number(service.price);
   }
 
   // 2. Check Offers
@@ -190,62 +192,34 @@ export const calculateBookingPrice = async (
     }
   }
 
-  // 3. Check Loyalty Program
+  // 3. Check Loyalty Program via unified loyaltyService
   let appliedTier: any = null;
   let loyaltyDiscountAmount = 0;
   const loyaltyConfig = await getBusinessLoyaltyConfig(businessId);
 
-  if (loyaltyConfig?.enabled && (clientId || phone)) {
-    let client = null;
-    if (clientId) {
-      client = await prisma.client.findFirst({
-        where: { id: clientId, businessId },
-      });
-    } else if (phone) {
-      const core = extractPhoneCore(phone);
-      client = await prisma.client.findFirst({
-        where: {
-          businessId,
-          OR: [{ phone }, ...(core ? [{ phoneCore: core }] : [])],
-        },
-      });
+  if (
+    loyaltyConfig?.enabled &&
+    (clientId || phone || clientVisitCount !== undefined)
+  ) {
+    let visits = clientVisitCount ?? 0;
+
+    // Only query DB for visits if not explicitly passed
+    if (clientVisitCount === undefined) {
+      const client = await findClientByPhoneOrId(businessId, { clientId, phone });
+      visits = client ? client.visitCount : 0;
     }
 
-    const visits = client ? client.visitCount : 0;
-    const mode = loyaltyConfig.discountApplyMode || "all_after_threshold";
-
-    const sortedTiers = [...loyaltyConfig.tiers].sort(
-      (a: any, b: any) =>
-        Number(b.requiredBookings) - Number(a.requiredBookings),
+    // Evaluate tier using unified logic
+    appliedTier = evaluateQualifyingLoyaltyTier(
+      loyaltyConfig,
+      visits,
+      serviceId,
+      itemType,
     );
 
-    for (const tier of sortedTiers) {
-      const target = Number(tier.requiredBookings || 0);
-      let isQualifying = false;
-
-      if (mode === "all_after_threshold") {
-        if (visits >= target) isQualifying = true;
-      } else if (mode === "only_at_threshold") {
-        if (visits > 0 && (visits + 1) % (target + 1) === 0) isQualifying = true;
-      }
-
-      if (isQualifying) {
-        // If it's a service, check tier's included services
-        const tierServices = Array.isArray(tier.includedServiceIds)
-          ? tier.includedServiceIds
-          : [];
-        const isEligible =
-          itemType === "package" ||
-          tierServices.length === 0 ||
-          (serviceId && tierServices.includes(serviceId));
-
-        if (isEligible) {
-          appliedTier = tier;
-          loyaltyDiscountAmount =
-            (basePrice * Number(tier.discountPercentage)) / 100;
-          break;
-        }
-      }
+    if (appliedTier) {
+      loyaltyDiscountAmount =
+        (basePrice * Number(appliedTier.discountPercentage)) / 100;
     }
   }
 
@@ -296,7 +270,6 @@ export const calculateBookingPrice = async (
     discountSource,
     appliedOffer: discountSource === "offer" ? bestOffer : null,
     appliedTier: discountSource === "loyalty" ? appliedTier : null,
-    appliedKidsDiscount:
-      discountSource === "kids" ? appliedKidsDiscount : null,
+    appliedKidsDiscount: discountSource === "kids" ? appliedKidsDiscount : null,
   };
 };

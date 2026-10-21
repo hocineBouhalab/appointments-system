@@ -629,7 +629,7 @@ const BookingPage = ({ onBack }) => {
                 </p>
                 <div className="flex flex-wrap gap-2 justify-center">
                   {(appointmentData.services || []).map((s, idx) => (
-                    <span key={idx} className="bg-white px-3 py-1.5 rounded-lg text-sm font-bold text-slate-700 border border-slate-200 shadow-sm flex items-center gap-1.5">
+                    <span key={idx} translate="no" className="notranslate bg-white px-3 py-1.5 rounded-lg text-sm font-bold text-slate-700 border border-slate-200 shadow-sm flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                       {getServiceDisplayLabel(s, isAR)}
                     </span>
@@ -647,7 +647,7 @@ const BookingPage = ({ onBack }) => {
                     {new Date((appointmentData.date || selectedDate) + 'T00:00:00').toLocaleDateString(isAR ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                   </span>
                 </div>
-                <div className="inline-flex items-center justify-center bg-blue-50 text-blue-700 px-5 py-2 rounded-xl font-black border border-blue-100 shadow-sm text-lg tabular-nums tracking-wide">
+                <div translate="no" className="notranslate inline-flex items-center justify-center bg-blue-50 text-blue-700 px-5 py-2 rounded-xl font-black border border-blue-100 shadow-sm text-lg tabular-nums tracking-wide">
                   {formatTimeTo12Hour(appointmentData.time || selectedTime, i18n.language)}
                 </div>
               </div>
@@ -659,7 +659,7 @@ const BookingPage = ({ onBack }) => {
                   </p>
                   <div className="flex flex-wrap gap-1.5 justify-center">
                     {[...new Set((appointmentData.services || []).map(s => s.workerName).filter(Boolean))].map((wn, idx) => (
-                      <span key={idx} className="inline-flex items-center px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
+                      <span key={idx} translate="no" className="notranslate inline-flex items-center px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
                         💁 {wn}
                       </span>
                     ))}
@@ -671,7 +671,7 @@ const BookingPage = ({ onBack }) => {
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                   {isAR ? 'المبلغ الإجمالي' : 'TOTAL'}
                 </span>
-                <span className="inline-flex items-center gap-1 text-xl font-black text-emerald-700 bg-emerald-50 px-4 py-1.5 rounded-xl border border-emerald-200">
+                <span translate="no" className="notranslate inline-flex items-center gap-1 text-xl font-black text-emerald-700 bg-emerald-50 px-4 py-1.5 rounded-xl border border-emerald-200">
                   <LuBanknote size={18} className="text-emerald-600" />
                   {formatMoney(totalAmount, currencyCode)}
                 </span>
@@ -931,7 +931,7 @@ const BookingPage = ({ onBack }) => {
                                     )}
                                   </div>
                                   <div>
-                                    <h3 className="font-semibold text-slate-800">{getServiceDisplayLabel(selectedService, i18n.language?.startsWith('ar'))}</h3>
+                                    <h3 translate="no" className="notranslate font-semibold text-slate-800">{getServiceDisplayLabel(selectedService, i18n.language?.startsWith('ar'))}</h3>
                                     {isQuantityBasedService(selectedService) && (
                                       <p className="text-xs text-amber-600 font-bold mb-0.5">
                                         {getServiceQuantityText(selectedService, i18n.language?.startsWith('ar'))}

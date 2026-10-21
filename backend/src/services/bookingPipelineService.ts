@@ -1,0 +1,372 @@
+import { prisma } from "../lib/prisma";
+import appError from "../utils/appError";
+import { normalizePhoneNumber, extractPhoneCore } from "../utils/phoneUtils";
+import { getIo } from "../lib/socketio";
+import { Prisma, BookingSource } from "@prisma/client";
+
+export interface BookingClientParams {
+  businessId: string;
+  clientName: string;
+  clientPhone: string;
+  source?: string;
+}
+
+export interface BookingItemsParams {
+  businessId: string;
+  bookingType?: string;
+  serviceId?: string;
+  workerId?: string | null;
+  services?: Array<{ serviceId: string; workerId?: string | null; quantity?: number }>;
+  packageId?: string;
+  packageWorkers?: Record<string, string>;
+}
+
+export interface ResolvedBookingItem {
+  serviceId: string;
+  serviceName: string;
+  workerId?: string | null;
+  quantity: number;
+  price: number;
+  duration: number;
+}
+
+export interface ResolvedBookingItemsResult {
+  targetPackage: any | null;
+  servicesToBook: ResolvedBookingItem[];
+  dbServices: any[];
+}
+
+/**
+ * Step 1: Resolve or automatically register the client
+ */
+export const resolveBookingClient = async (
+  params: BookingClientParams,
+) => {
+  const { businessId, clientName, clientPhone, source = "dashboard" } = params;
+
+  const normalizedPhone = normalizePhoneNumber(clientPhone);
+  const phoneCore = extractPhoneCore(normalizedPhone);
+
+  let client = await prisma.client.findFirst({
+    where: {
+      businessId,
+      OR: [
+        { phone: clientPhone },
+        { phone: normalizedPhone },
+        ...(phoneCore ? [{ phoneCore }] : []),
+      ],
+    },
+  });
+
+  if (!client) {
+    client = await prisma.client.create({
+      data: {
+        businessId,
+        name: clientName,
+        phone: clientPhone,
+        phoneCore,
+        source,
+      },
+    });
+  }
+
+  return client;
+};
+
+/**
+ * Step 2: Resolve items to book (Normal Services or Package Services)
+ */
+export const resolveBookingItems = async (
+  params: BookingItemsParams,
+): Promise<ResolvedBookingItemsResult> => {
+  const {
+    businessId,
+    bookingType = "normal",
+    serviceId,
+    workerId,
+    services: inputServices,
+    packageId,
+    packageWorkers = {},
+  } = params;
+
+  let servicesToBook: ResolvedBookingItem[] = [];
+  let targetPackage: any = null;
+  let dbServices: any[] = [];
+
+  if (bookingType === "package" || packageId) {
+    targetPackage = await prisma.package.findFirst({
+      where: { id: packageId, businessId, isActive: true },
+      include: {
+        services: {
+          include: { service: true },
+        },
+      },
+    });
+
+    if (!targetPackage) {
+      throw new appError("الباقة المحددة غير موجودة أو تم تعطيلها", 404);
+    }
+
+    dbServices = targetPackage.services.map((ps: any) => ps.service);
+    servicesToBook = targetPackage.services.map((ps: any) => ({
+      serviceId: ps.service.id,
+      serviceName: ps.service.name,
+      workerId: packageWorkers[ps.service.id] || workerId || null,
+      quantity: 1,
+      price: Number(ps.service.price),
+      duration: ps.service.duration,
+    }));
+  } else {
+    let rawList: any[] = [];
+    if (Array.isArray(inputServices) && inputServices.length > 0) {
+      rawList = inputServices;
+    } else if (serviceId) {
+      rawList = [{ serviceId, workerId, quantity: 1 }];
+    } else {
+      throw new appError("يرجى تحديد الخدمات المراد حجزها", 400);
+    }
+
+    const sIds = rawList.map((s) => s.serviceId);
+    dbServices = await prisma.service.findMany({
+      where: { id: { in: sIds }, businessId, isActive: true },
+    });
+
+    const sMap = new Map(dbServices.map((s) => [s.id, s]));
+
+    servicesToBook = rawList.map((item) => {
+      const dbS = sMap.get(item.serviceId);
+      if (!dbS) {
+        throw new appError(
+          `الخدمة ذات المعرف ${item.serviceId} غير متاحة`,
+          404,
+        );
+      }
+      return {
+        serviceId: dbS.id,
+        serviceName: dbS.name,
+        workerId: item.workerId || null,
+        quantity: item.quantity || 1,
+        price: Number(dbS.price),
+        duration: dbS.duration,
+      };
+    });
+  }
+
+  return { targetPackage, servicesToBook, dbServices };
+};
+
+/**
+ * Step 3: Verify and resolve Gift Card if specified
+ */
+export const resolveGiftCard = async (
+  businessId: string,
+  giftCardId?: string | null,
+) => {
+  if (!giftCardId) return null;
+
+  const card = await prisma.giftCard.findFirst({
+    where: { id: giftCardId, businessId },
+  });
+
+  if (!card) {
+    throw new appError("بطاقة الهدية غير موجودة", 404);
+  }
+  if (card.status !== "confirmed" || card.isUsed) {
+    throw new appError("بطاقة الهدية غير مؤكدة أو تم استهلاكها مسبقاً", 400);
+  }
+
+  return card;
+};
+
+/**
+ * Step 4: Atomic Execution of the Booking Transaction
+ */
+export const executeBookingTransaction = async (params: {
+  businessId: string;
+  client: any;
+  date: string;
+  time: string;
+  totalDuration: number;
+  finalPrice: number;
+  originalTotal: number;
+  discountAmount: number;
+  source: string;
+  notes?: string | null;
+  promoCode?: string | null;
+  appliedOfferId?: string | null;
+  targetPackage?: any | null;
+  verifiedGiftCard?: any | null;
+  servicesToBook: ResolvedBookingItem[];
+}) => {
+  const {
+    businessId,
+    client,
+    date,
+    time,
+    totalDuration,
+    finalPrice,
+    originalTotal,
+    discountAmount,
+    source,
+    notes,
+    promoCode,
+    appliedOfferId,
+    targetPackage,
+    verifiedGiftCard,
+    servicesToBook,
+  } = params;
+
+  return prisma.$transaction(async (tx) => {
+    // 1. Create Appointment Record
+    const app = await tx.appointment.create({
+      data: {
+        businessId,
+        clientId: client.id,
+        clientName: client.name,
+        clientPhone: client.phone,
+        date,
+        time,
+        duration: totalDuration,
+        price: new Prisma.Decimal(finalPrice),
+        originalPrice: new Prisma.Decimal(originalTotal),
+        discount: new Prisma.Decimal(discountAmount),
+        status: "pending",
+        source: source as BookingSource,
+        notes: notes || null,
+        quantity: 1,
+        promoCode: promoCode ? promoCode.trim().toUpperCase() : null,
+        offerId: appliedOfferId,
+        giftCardId: verifiedGiftCard ? verifiedGiftCard.id : null,
+      },
+    });
+
+    // 2. Create Appointment Services
+    await tx.appointmentService.createMany({
+      data: servicesToBook.map((s) => ({
+        appointmentId: app.id,
+        serviceId: s.serviceId,
+        workerId: s.workerId || null,
+        serviceName: s.serviceName,
+        price: new Prisma.Decimal(s.price),
+        duration: s.duration,
+        quantity: s.quantity,
+      })),
+    });
+
+    // 3. Create Public Booked Slot for real-time schedule conflict prevention
+    const workerIds: string[] = Array.from(
+      new Set(
+        servicesToBook
+          .map((s) => s.workerId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    );
+
+    await tx.publicBookedSlot.create({
+      data: {
+        businessId,
+        appointmentId: app.id,
+        date,
+        time,
+        duration: totalDuration,
+        serviceId: servicesToBook[0]?.serviceId || null,
+        status: "pending",
+        source: source as BookingSource,
+        workerIds: workerIds as Prisma.InputJsonValue,
+        services: servicesToBook as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    // 4. Mark Gift Card as used if consumed
+    if (verifiedGiftCard) {
+      await tx.giftCard.update({
+        where: { id: verifiedGiftCard.id },
+        data: {
+          status: "used",
+          isUsed: true,
+          usedAt: new Date(),
+        },
+      });
+    }
+
+    // 5. Increment Booking Counters
+    if (targetPackage) {
+      await tx.package.update({
+        where: { id: targetPackage.id },
+        data: { totalBookingCount: { increment: 1 } },
+      });
+    }
+    for (const s of servicesToBook) {
+      await tx.service.update({
+        where: { id: s.serviceId },
+        data: { totalBookingCount: { increment: s.quantity } },
+      });
+    }
+
+    return tx.appointment.findUnique({
+      where: { id: app.id },
+      include: {
+        services: {
+          include: {
+            service: true,
+            worker: true,
+          },
+        },
+        client: true,
+        publicSlot: true,
+      },
+    });
+  });
+};
+
+/**
+ * Step 5: Socket.IO notification helper
+ */
+export const notifyOwnerOfNewBooking = async (
+  businessId: string,
+  formattedAppointment: any,
+) => {
+  try {
+    const io = getIo();
+    const businessOwner = await prisma.business.findUnique({
+      where: { id: businessId },
+      select: { ownerId: true },
+    });
+
+    const clientName =
+      formattedAppointment?.client?.name ||
+      formattedAppointment?.clientName ||
+      "عميل جديد";
+    const amountStr = formattedAppointment?.price
+      ? `${formattedAppointment.price} د.ج`
+      : undefined;
+    const timeStr = `${formattedAppointment?.date || ""} ${formattedAppointment?.time || ""}`.trim();
+
+    // 1. Create DB notification record
+    const notification = await prisma.notification.create({
+      data: {
+        businessId,
+        title: `حجز جديد من ${clientName}`,
+        clientName,
+        amount: amountStr || null,
+        time: timeStr || null,
+        icon: "📅",
+        type: "appointment",
+      },
+    });
+
+    // 2. Real-time emit to business owner room
+    if (businessOwner?.ownerId) {
+      io.to(`join:${businessOwner.ownerId}`).emit(
+        "appointment:created",
+        formattedAppointment,
+      );
+      io.to(`join:${businessOwner.ownerId}`).emit(
+        "notification:new",
+        notification,
+      );
+    }
+  } catch (err) {
+    // Non-blocking notification
+  }
+};

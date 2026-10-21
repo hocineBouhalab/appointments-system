@@ -1,0 +1,381 @@
+import { Request, Response, NextFunction } from "express";
+import { prisma } from "../lib/prisma";
+import appError from "../utils/appError";
+import { padTime } from "../utils/timeUtils";
+import {
+  getAvailableSlots,
+  getAvailableWorkers,
+  validateBookingConstraints,
+} from "../services/availabilityService";
+import { calculateBookingPrice } from "../services/pricingService";
+import {
+  resolveBookingClient,
+  resolveBookingItems,
+  executeBookingTransaction,
+  notifyOwnerOfNewBooking,
+} from "../services/bookingPipelineService";
+import { withBookingLock } from "../utils/distributedLock";
+
+// Format appointment for public response (hide sensitive data)
+const formatPublicAppointment = (app: any) => ({
+  id: app.id,
+  date: app.date,
+  time: app.time,
+  duration: app.duration,
+  status: app.status,
+  price: Number(app.price),
+  services: app.services
+    ? app.services.map((as: any) => ({
+        serviceName: as.serviceName,
+        duration: as.duration,
+        price: Number(as.price),
+      }))
+    : [],
+});
+
+// @route   GET /api/v1/public/:businessId/info
+// @desc    Get public business info (name, logo, working hours, social media)
+export const getPublicBusinessInfo = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: {
+      id: true,
+      name: true,
+      brandDescription: true,
+      coverImageURL: true,
+      logoURL: true,
+      workingHours: true,
+      holidays: true,
+      socialMedia: true,
+      slotInterval: true,
+      useWorkerFilter: true,
+    },
+  });
+
+  if (!business) {
+    return next(new appError("Business not found", 404));
+  }
+
+  res.status(200).json({
+    status: "success",
+    data: business,
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/services
+// @desc    Get active services for public booking page
+export const getPublicServices = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+
+  const services = await prisma.service.findMany({
+    where: { businessId, isActive: true },
+    select: {
+      id: true,
+      name: true,
+      nameAr: true,
+      description: true,
+      descriptionAr: true,
+      price: true,
+      duration: true,
+      color: true,
+      hasRest: true,
+      restDuration: true,
+      categoryId: true,
+      categoryName: true,
+    },
+    orderBy: { order: "asc" },
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: services.length,
+    data: services.map((s) => ({ ...s, price: Number(s.price) })),
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/packages
+// @desc    Get active packages for public booking page
+export const getPublicPackages = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+
+  const packages = await prisma.package.findMany({
+    where: { businessId, isActive: true },
+    include: {
+      services: {
+        include: {
+          service: {
+            select: {
+              id: true,
+              name: true,
+              nameAr: true,
+              duration: true,
+              color: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: { order: "asc" },
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: packages.length,
+    data: packages.map((p) => ({
+      ...p,
+      price: Number(p.price),
+      originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
+    })),
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/available-slots
+// @desc    Get available time slots for public booking
+export const getPublicAvailableSlots = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+  const { date, serviceIds, packageId } = req.query as {
+    date: string;
+    serviceIds?: string | string[];
+    packageId?: string;
+  };
+
+  if (!date) {
+    return next(new appError("date is required", 400));
+  }
+
+  const parsedServiceIds: string[] | undefined = Array.isArray(serviceIds)
+    ? serviceIds
+    : typeof serviceIds === "string"
+      ? serviceIds.split(",").map((s) => s.trim()).filter(Boolean)
+      : undefined;
+
+  const result = await getAvailableSlots({
+    businessId,
+    date,
+    serviceIds: parsedServiceIds,
+    packageId,
+  });
+
+  res.status(200).json({
+    status: "success",
+    data: result,
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/available-workers
+// @desc    Get available workers for a slot
+export const getPublicAvailableWorkers = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+  const { date, time, serviceId, duration } = req.query as {
+    date: string;
+    time: string;
+    serviceId: string;
+    duration?: string;
+  };
+
+  if (!date || !time || !serviceId) {
+    return next(new appError("date, time, and serviceId are required", 400));
+  }
+
+  const workers = await getAvailableWorkers({
+    businessId,
+    date,
+    time: padTime(time),
+    serviceId,
+    duration: duration ? Number(duration) : undefined,
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: workers.length,
+    data: workers,
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/advertisement
+// @desc    Get advertisement banner for public page
+export const getPublicAdvertisement = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+
+  const ad = await prisma.advertisement.findUnique({
+    where: { businessId },
+  });
+
+  res.status(200).json({
+    status: "success",
+    data: ad && ad.isEnabled ? ad : null,
+  });
+};
+
+// @route   POST /api/v1/public/:businessId/book
+// @desc    Create a public booking (no authentication required)
+export const createPublicBooking = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+
+  // Verify business exists
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: { id: true },
+  });
+
+  if (!business) {
+    return next(new appError("Business not found", 404));
+  }
+
+  const {
+    date,
+    time,
+    clientName,
+    clientPhone,
+    notes,
+    serviceId,
+    workerId,
+    services: inputServices,
+    packageId,
+    packageWorkers = {},
+    promoCode,
+  } = req.body;
+
+  if (!clientName || !clientPhone) {
+    return next(new appError("اسم العميل ورقم الهاتف مطلوبان", 400));
+  }
+
+  const formattedTime = padTime(time);
+
+  const appointmentResult = await withBookingLock(
+    businessId,
+    date,
+    formattedTime,
+    async () => {
+      // 1. Resolve or register client
+      const client = await resolveBookingClient({
+        businessId,
+        clientName,
+        clientPhone,
+        source: "public",
+      });
+
+      // 2. Resolve items to book
+      const { targetPackage, servicesToBook, dbServices } =
+        await resolveBookingItems({
+          businessId,
+          serviceId,
+          workerId,
+          services: inputServices,
+          packageId,
+          packageWorkers,
+        });
+
+      // 3. Validate scheduling constraints
+      const validationResult = await validateBookingConstraints({
+        businessId,
+        date,
+        time: formattedTime,
+        servicesWithWorkers: servicesToBook,
+        preFetchedServices: dbServices,
+      });
+
+      // 4. Calculate pricing
+      let originalTotal = 0;
+      let finalPrice = 0;
+      let discountAmount = 0;
+      let appliedOfferId: string | null = null;
+
+      if (targetPackage) {
+        originalTotal = Number(targetPackage.originalPrice || targetPackage.price);
+        const pricing = await calculateBookingPrice({
+          businessId,
+          packageId: targetPackage.id,
+          itemName: targetPackage.name,
+          date,
+          originalPrice: Number(targetPackage.price),
+          promoCode,
+          clientVisitCount: client.visitCount,
+        });
+        finalPrice = pricing.finalPrice;
+        discountAmount = Math.max(0, originalTotal - finalPrice);
+        appliedOfferId = pricing.appliedOffer?.id || null;
+      } else {
+        originalTotal = servicesToBook.reduce(
+          (sum, s) => sum + s.price * s.quantity,
+          0,
+        );
+        const primaryService = servicesToBook[0];
+        const pricing = await calculateBookingPrice({
+          businessId,
+          serviceId: primaryService.serviceId,
+          itemName: primaryService.serviceName,
+          date,
+          originalPrice: originalTotal,
+          promoCode,
+          clientVisitCount: client.visitCount,
+        });
+        finalPrice = pricing.finalPrice;
+        discountAmount = pricing.discountAmount;
+        appliedOfferId = pricing.appliedOffer?.id || null;
+      }
+
+      // 5. Save atomically
+      const savedAppointment = await executeBookingTransaction({
+        businessId,
+        client,
+        date,
+        time: formattedTime,
+        totalDuration: validationResult.totalDuration,
+        finalPrice,
+        originalTotal,
+        discountAmount,
+        source: "public",
+        notes,
+        promoCode,
+        appliedOfferId,
+        targetPackage,
+        servicesToBook,
+      });
+
+      // 6. Notify business owner (persists DB notification & emits Socket.IO event)
+      await notifyOwnerOfNewBooking(
+        businessId,
+        savedAppointment,
+      );
+
+      return savedAppointment;
+    },
+  );
+
+  res.status(201).json({
+    status: "success",
+    message: "تم الحجز بنجاح",
+    data: formatPublicAppointment(appointmentResult),
+  });
+};

@@ -1,37 +1,16 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
-import { extractPhoneCore } from "../utils/phoneUtils";
 import crypto from "crypto";
+import {
+  DEFAULT_LOYALTY_CONFIG,
+  getBusinessLoyaltyConfig,
+  findClientByPhoneOrId,
+  evaluateQualifyingLoyaltyTier,
+  getNextLoyaltyTier,
+} from "../services/loyaltyService";
 
-const DEFAULT_LOYALTY_CONFIG = {
-  enabled: false,
-  tiers: [],
-  kidsDiscount: { enabled: false, percentage: 0, label: "" },
-  discountApplyMode: "all_after_threshold",
-};
-
-// Helper to safely get loyalty configuration for a business
-export const getBusinessLoyaltyConfig = async (businessId: string) => {
-  const business = await prisma.business.findUnique({
-    where: { id: businessId },
-    select: { loyaltyProgram: true },
-  });
-
-  if (!business) return null;
-
-  const rawConfig: any = business.loyaltyProgram || {};
-  return {
-    enabled: Boolean(rawConfig.enabled),
-    tiers: Array.isArray(rawConfig.tiers) ? rawConfig.tiers : [],
-    kidsDiscount: rawConfig.kidsDiscount || {
-      enabled: false,
-      percentage: 0,
-      label: "",
-    },
-    discountApplyMode: rawConfig.discountApplyMode || "all_after_threshold",
-  };
-};
+export { getBusinessLoyaltyConfig, DEFAULT_LOYALTY_CONFIG };
 
 // @route   GET /api/v1/loyalty
 // @desc    Get complete loyalty program configuration
@@ -91,7 +70,7 @@ export const updateLoyaltyConfig = async (
 
   await prisma.business.update({
     where: { id: businessId },
-    data: { loyaltyProgram: updatedConfig },
+    data: { loyaltyProgram: updatedConfig as any },
   });
 
   res.status(200).json({
@@ -124,7 +103,7 @@ export const toggleLoyalty = async (
 
   await prisma.business.update({
     where: { id: businessId },
-    data: { loyaltyProgram: updatedConfig },
+    data: { loyaltyProgram: updatedConfig as any },
   });
 
   res.status(200).json({
@@ -167,7 +146,7 @@ export const addTier = async (
 
   await prisma.business.update({
     where: { id: businessId },
-    data: { loyaltyProgram: updatedConfig },
+    data: { loyaltyProgram: updatedConfig as any },
   });
 
   res.status(201).json({
@@ -224,7 +203,7 @@ export const updateTier = async (
 
   await prisma.business.update({
     where: { id: businessId },
-    data: { loyaltyProgram: updatedConfig },
+    data: { loyaltyProgram: updatedConfig as any },
   });
 
   res.status(200).json({
@@ -258,7 +237,7 @@ export const deleteTier = async (
 
   await prisma.business.update({
     where: { id: businessId },
-    data: { loyaltyProgram: updatedConfig },
+    data: { loyaltyProgram: updatedConfig as any },
   });
 
   res.status(200).json({
@@ -296,7 +275,7 @@ export const updateKidsDiscount = async (
 
   await prisma.business.update({
     where: { id: businessId },
-    data: { loyaltyProgram: updatedConfig },
+    data: { loyaltyProgram: updatedConfig as any },
   });
 
   res.status(200).json({
@@ -328,7 +307,7 @@ export const updateDiscountApplyMode = async (
 
   await prisma.business.update({
     where: { id: businessId },
-    data: { loyaltyProgram: updatedConfig },
+    data: { loyaltyProgram: updatedConfig as any },
   });
 
   res.status(200).json({
@@ -350,68 +329,20 @@ export const getClientLoyaltyStatus = async (
     return next(new appError("No business associated with this account", 400));
   }
 
-  const { phone, clientId } = req.query;
+  const { phone, clientId } = req.query as {
+    phone?: string;
+    clientId?: string;
+  };
 
   const config = await getBusinessLoyaltyConfig(businessId);
   if (!config) {
     return next(new appError("Business not found", 404));
   }
 
-  let client = null;
-  if (clientId) {
-    client = await prisma.client.findFirst({
-      where: { id: clientId as string, businessId },
-    });
-  } else if (phone) {
-    const core = extractPhoneCore(phone as string);
-    client = await prisma.client.findFirst({
-      where: {
-        businessId,
-        OR: [
-          { phone: phone as string },
-          ...(core ? [{ phoneCore: core }] : []),
-        ],
-      },
-    });
-  }
-
+  const client = await findClientByPhoneOrId(businessId, { phone, clientId });
   const visits = client ? client.visitCount : 0;
-  const discountApplyMode = config.discountApplyMode || "all_after_threshold";
-
-  // Sort tiers descending to check highest qualifying tier first
-  const sortedTiers = [...config.tiers].sort(
-    (a: any, b: any) => Number(b.requiredBookings) - Number(a.requiredBookings),
-  );
-
-  let currentTier: any = null;
-
-  if (config.enabled && sortedTiers.length > 0) {
-    for (const tier of sortedTiers) {
-      const target = Number(tier.requiredBookings || 0);
-      if (discountApplyMode === "all_after_threshold") {
-        if (visits >= target) {
-          currentTier = tier;
-          break;
-        }
-      } else if (discountApplyMode === "only_at_threshold") {
-        if (visits > 0 && (visits + 1) % (target + 1) === 0) {
-          currentTier = tier;
-          break;
-        }
-      }
-    }
-  }
-
-  // Find next upcoming tier sorted ascending
-  const ascendingTiers = [...config.tiers].sort(
-    (a: any, b: any) => Number(a.requiredBookings) - Number(b.requiredBookings),
-  );
-  const nextTier =
-    ascendingTiers.find((t: any) => Number(t.requiredBookings) > visits) || null;
-
-  const visitsNeeded = nextTier
-    ? Math.max(0, Number(nextTier.requiredBookings) - visits)
-    : 0;
+  const currentTier = evaluateQualifyingLoyaltyTier(config, visits);
+  const { nextTier, visitsNeeded } = getNextLoyaltyTier(config, visits);
 
   res.status(200).json({
     status: "success",
@@ -421,7 +352,7 @@ export const getClientLoyaltyStatus = async (
       visits,
       totalSpent: client?.totalSpent || 0,
       loyaltyEnabled: config.enabled,
-      discountApplyMode,
+      discountApplyMode: config.discountApplyMode,
       currentTier,
       nextTier,
       visitsNeeded,
