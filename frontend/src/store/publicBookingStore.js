@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { publicBookingService } from "../services/publicBookingService";
-import { clientsService } from "../services/clientsService";
+
 
 const usePublicBookingStore = create((set) => ({
   providerInfo: null,
@@ -21,61 +21,26 @@ const usePublicBookingStore = create((set) => ({
   checkLoyaltyStatus: async (uid, phoneNumber) => {
     const normalizedDigits = String(phoneNumber || "").replace(/\D/g, "");
     if (!normalizedDigits || normalizedDigits.length < 8) {
-      set({ clientLoyaltyVisits: 0, clientLoyaltyTier: null });
+      set({ clientLoyaltyVisits: 0, clientLoyaltyTier: null, isCheckingLoyalty: false });
       return;
     }
     set({ isCheckingLoyalty: true });
     try {
-      const visitDatesResult = await publicBookingService.checkClientLoyalty(uid, phoneNumber);
-      const visitDates = Array.isArray(visitDatesResult?.visitDates) ? visitDatesResult.visitDates : [];
-      const visits = visitDates.length; // Unique visit days
-      const totalConfirmed = visitDatesResult?.totalConfirmed || 0;
-
-      // Ensure providerInfo is loaded before computing tier (avoid race where loyalty settings not yet available)
-      let providerInfo = usePublicBookingStore.getState().providerInfo;
-      if (!providerInfo) {
-        try {
-          providerInfo = await publicBookingService.fetchProviderInfo(uid);
-          // Update store so UI can react to the provider info as well
-          set({ providerInfo });
-        } catch (err) {
-          console.warn('Failed to fetch provider info while checking loyalty:', err);
-        }
-      }
-      
-      // Determine tier
-      let currentTier = null;
-      // providerInfo variable now available (from store or freshly fetched)
-      providerInfo = providerInfo || usePublicBookingStore.getState().providerInfo;
-      if (providerInfo?.loyaltyProgram?.enabled && providerInfo.loyaltyProgram.tiers) {
-        const discountApplyMode = providerInfo.loyaltyProgram.discountApplyMode || 'all_after_threshold';
-        // Sort tiers by requiredBookings descending
-        const sortedTiers = [...providerInfo.loyaltyProgram.tiers].sort((a, b) => b.requiredBookings - a.requiredBookings);
-        for (const tier of sortedTiers) {
-          if (discountApplyMode === 'all_after_threshold') {
-            if (visits >= tier.requiredBookings) {
-              currentTier = tier;
-              break;
-            }
-          } else if (discountApplyMode === 'only_at_threshold') {
-            if (visits > 0 && (visits + 1) % (Number(tier.requiredBookings || 0) + 1) === 0) {
-              currentTier = tier;
-              break;
-            }
-          }
-        }
-      }
-
-      set({ 
-        clientLoyaltyVisits: visits, 
-        clientLoyaltyTotalConfirmed: totalConfirmed,
-        clientLoyaltyDates: visitDates,
-        clientLoyaltyTier: currentTier,
-        isCheckingLoyalty: false 
+      const data = await publicBookingService.checkLoyaltyStatus(uid, phoneNumber);
+      set({
+        clientLoyaltyVisits: data?.visits || 0,
+        clientLoyaltyTotalConfirmed: data?.totalSpent || 0,
+        clientLoyaltyTier: data?.currentTier || null,
+        isCheckingLoyalty: false,
       });
     } catch (err) {
-      console.error(err);
-      set({ clientLoyaltyVisits: 0, clientLoyaltyTotalConfirmed: 0, clientLoyaltyDates: [], clientLoyaltyTier: null, isCheckingLoyalty: false });
+      console.error("checkLoyaltyStatus error:", err);
+      set({
+        clientLoyaltyVisits: 0,
+        clientLoyaltyTotalConfirmed: 0,
+        clientLoyaltyTier: null,
+        isCheckingLoyalty: false,
+      });
     }
   },
 

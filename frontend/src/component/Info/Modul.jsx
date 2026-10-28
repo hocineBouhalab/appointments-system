@@ -19,8 +19,8 @@ import {
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
 import { FileText, Check, Plus, Trash2, User, ChevronRight, ChevronLeft, Calendar, Clock, Search, Gift, Star, Info, Phone } from "lucide-react";
-import { collection, query, where, getDocs, limit, doc, getDoc } from "firebase/firestore";
-import { db } from "../../firebase";
+import publicBookingApi from "../../api/publicBookingApi";
+import loyaltyApi from "../../api/loyaltyApi";
 import useWorkersStore from "../../store/workersStore";
 import { clientsService } from "../../services/clientsService";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
@@ -260,15 +260,8 @@ const Modul = () => {
       const fetchBooked = async () => {
         setIsFetchingSlots(true);
         try {
-          const q = query(
-            collection(db, "publicBookedSlots"),
-            where("uid", "==", businessUid),
-            where("date", "==", value.date),
-            limit(100)
-          );
-          const snapshot = await getDocs(q);
-          const slots = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-          setBookedSlots(slots);
+          const slots = await publicBookingApi.getBookedSlots(businessUid, value.date);
+          setBookedSlots(Array.isArray(slots) ? slots : []);
         } catch (err) {
           console.error("Failed to fetch booked slots:", err);
         } finally {
@@ -475,148 +468,30 @@ const Modul = () => {
       setClientLoyaltyInfo(null);
       setHasCheckedLoyalty(true);
       setCheckedClientId(null);
-      
-      const clientId = await clientsService.findClientByPhone(businessUid, value.number);
-      
-      let clientData = null;
-      if (clientId) {
-        setCheckedClientId(clientId);
-        const clientDoc = await getDoc(doc(db, "clients", clientId));
-        if (clientDoc.exists()) {
-          clientData = clientDoc.data();
-          setvalue(prev => ({
-            ...prev,
-            name: clientData.name || prev.name,
-            email: clientData.email || prev.email,
-          }));
-          showToast(t('modal.clientVerified'), "success");
-        } else {
-          showToast(t('modal.newClient'), "info");
-        }
+
+      const statusData = await loyaltyApi.getClientStatus({ phone: value.number });
+
+      if (statusData?.clientId) {
+        setCheckedClientId(statusData.clientId);
+        setvalue((prev) => ({
+          ...prev,
+          name: statusData.clientName || prev.name,
+        }));
+        showToast(t("modal.clientVerified"), "success");
       } else {
-        showToast(t('modal.newClient'), "info");
+        showToast(t("modal.newClient"), "info");
       }
 
-      if (loyaltyConfig?.enabled) {
-        const targetCore = clientsService.getPhoneCore(value.number);
-        console.log("=== START LOYALTY CHECK ===");
-        console.log("1. Target Phone Core:", targetCore);
-        console.log("2. Found Client ID from DB:", clientId);
-        console.log("3. Loyalty Config Enabled:", loyaltyConfig.enabled, "Tiers:", loyaltyConfig.tiers);
-        
-        const uniqueDates = new Set();
-        let totalConfirmedCount = 0;
-        const seenAppointmentIds = new Set();
-
-        // 1. Fetch raw appointments directly matching the clientId or phone variations
-        // Count these FIRST since they have reliable document IDs for deduplication
-        const country = useAnalyticsStore.getState().userData?.[0]?.phoneCountry;
-        const prefix = country === 'MA' ? '212' : '966';
-        const phoneVariations = targetCore.length >= 9 ? [
-          targetCore,
-          `0${targetCore}`,
-          `${prefix}${targetCore}`
-        ] : [value.number];
-
-        const fetchPromises = [];
-
-        if (clientId) {
-          const qClient = query(
-            collection(db, "appoinetments"),
-            where("uid", "==", businessUid),
-            where("clientId", "==", clientId)
-          );
-          fetchPromises.push(getDocs(qClient));
-        }
-
-        if (phoneVariations.length > 0) {
-          const qPhone = query(
-            collection(db, "appoinetments"),
-            where("uid", "==", businessUid),
-            where("number", "in", phoneVariations)
-          );
-          fetchPromises.push(getDocs(qPhone));
-        }
-
-        try {
-          const snapshots = await Promise.all(fetchPromises);
-          snapshots.forEach(snapshot => {
-            snapshot.forEach(doc => {
-              if (seenAppointmentIds.has(doc.id)) return; // Skip duplicates across queries
-              seenAppointmentIds.add(doc.id);
-              const data = doc.data();
-              if (data.status === "confirmed" || data.status === "completed") {
-                totalConfirmedCount++;
-                const dateKey = data.date || (data.createdAt ? new Date(data.createdAt).toISOString().split('T')[0] : null);
-                if (dateKey && !uniqueDates.has(dateKey)) {
-                  console.log(`   -> Found matching appointment! ID: ${doc.id}, Date: ${dateKey}`);
-                  uniqueDates.add(dateKey);
-                }
-              }
-            });
-          });
-        } catch (err) {
-          console.error("Error fetching specific appointments:", err);
-        }
-
-        // 2. Add from client's internal history ONLY if not already counted from raw docs
-        if (clientData) {
-          (clientData.appointments || []).forEach(app => {
-            if (app.status === 'confirmed' || app.status === 'completed') {
-              // Use createdAt or id as unique key to avoid double-counting
-              const appKey = app.id || app.createdAt || `${app.date}_${app.service}`;
-              if (!seenAppointmentIds.has(appKey)) {
-                seenAppointmentIds.add(appKey);
-                totalConfirmedCount++;
-                const dateKey = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
-                if (dateKey && !uniqueDates.has(dateKey)) {
-                   console.log(`   -> Found confirmed appointment in client internal history! Date: ${dateKey}`);
-                   uniqueDates.add(dateKey);
-                }
-              }
-            }
-          });
-        }
-
-        const confirmedCount = uniqueDates.size;
-        console.log("5. Total Valid Unique Visit Days:", confirmedCount, "Total Confirmed:", totalConfirmedCount);
-        
-        const sortedTiers = [...(loyaltyConfig.tiers || [])]
-          .sort((a, b) => Number(b.requiredBookings || 0) - Number(a.requiredBookings || 0));
-        
-        const discountApplyMode = loyaltyConfig.discountApplyMode || 'all_after_threshold';
-        let applicableTier = null;
-
-        for (const tier of sortedTiers) {
-          if (discountApplyMode === 'all_after_threshold') {
-            if (confirmedCount >= Number(tier.requiredBookings || 0)) {
-              applicableTier = tier;
-              break;
-            }
-          } else if (discountApplyMode === 'only_at_threshold') {
-            if (confirmedCount > 0 && (confirmedCount + 1) % (Number(tier.requiredBookings || 0) + 1) === 0) {
-              applicableTier = tier;
-              break;
-            }
-          }
-        }
-
-        console.log("6. Applicable Tier Found:", applicableTier ? applicableTier.name : "None");
-        
-        if (applicableTier) {
-          setClientLoyaltyInfo({
-            tierName: applicableTier.name,
-            discount: applicableTier.discountPercentage || 0,
-            discountPercentage: applicableTier.discountPercentage || 0,
-            count: confirmedCount,
-            includedServiceIds: applicableTier.includedServiceIds || [],
-            debugMode: discountApplyMode,
-            debugTarget: applicableTier.requiredBookings
-          });
-        }
-        console.log("=== END LOYALTY CHECK ===");
-      } else {
-        console.log("Loyalty Program is DISABLED or missing config:", loyaltyConfig);
+      if (statusData?.loyaltyEnabled && statusData?.currentTier) {
+        setClientLoyaltyInfo({
+          tierName: statusData.currentTier.name,
+          discount: statusData.currentTier.discountPercentage || 0,
+          discountPercentage: statusData.currentTier.discountPercentage || 0,
+          count: statusData.visits || 0,
+          includedServiceIds: statusData.currentTier.includedServiceIds || [],
+          debugMode: statusData.discountApplyMode,
+          debugTarget: statusData.currentTier.requiredBookings,
+        });
       }
     } catch (error) {
       console.error("Phone check error:", error);

@@ -1,25 +1,7 @@
-import { useEffect, useState } from "react";
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import {
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  query,
-  setDoc,
-  updateDoc,
-  where,
-} from "firebase/firestore";
-import { auth, db } from "../../firebase";
+import { useEffect, useState, useCallback } from "react";
+import businessApi from "../../api/businessApi";
 import useAuthStore from "../../store/useAuthStore";
 import useUiStore from "../../store/uiStore";
-
-const DEFAULT_RECEPTIONIST_PERMISSIONS = [
-  "dashboard",
-  "appointments",
-  "daily-appointments",
-  "giftcards",
-];
 
 const StaffAccounts = () => {
   const admin = useAuthStore((state) => state.user);
@@ -33,24 +15,20 @@ const StaffAccounts = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const loadStaff = useCallback(async () => {
+    try {
+      const data = await businessApi.getStaff();
+      setAccounts(Array.isArray(data) ? data : data?.data || []);
+    } catch (err) {
+      console.error("Failed to fetch staff:", err);
+    }
+  }, []);
+
   useEffect(() => {
-    if (!admin?.uid) return undefined;
-
-    const q = query(
-      collection(db, "users"),
-      where("role", "==", "receptionist"),
-      where("managedBy", "==", admin.uid),
-    );
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const rows = snapshot.docs.map((item) => ({
-        id: item.id,
-        ...item.data(),
-      }));
-      setAccounts(rows);
-    });
-
-    return () => unsubscribe();
-  }, [admin?.uid]);
+    if (admin?.uid) {
+      loadStaff();
+    }
+  }, [admin?.uid, loadStaff]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -77,36 +55,17 @@ const StaffAccounts = () => {
 
     try {
       setLoading(true);
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
+      await businessApi.createStaff({
         email,
         password,
-      );
-
-      const user = userCredential.user;
-
-      await setDoc(doc(db, "users", user.uid), {
-        uid: user.uid,
         displayName: fullName,
-        email,
-        role: "receptionist",
-        permissions: DEFAULT_RECEPTIONIST_PERMISSIONS,
-        isActive: true,
-        accountStatus: "active",
-        managedBy: admin?.uid ?? null,
-        linkedAccountUid: admin?.uid ?? null,
-        primaryAccountUid: admin?.uid ?? null,
-        createdBy: admin?.uid ?? null,
-        createdAt: new Date().toISOString(),
-        language: "arabic",
-        currency: "usd",
-        notificationsEnabled: true,
       });
 
       setForm({ fullName: "", email: "", password: "" });
       showToast("تم إنشاء حساب موظفة الاستقبال بنجاح.", "success");
+      await loadStaff();
     } catch (err) {
-      const message = err?.message || "حدث خطأ أثناء إنشاء الحساب.";
+      const message = err.response?.data?.message || err?.message || "حدث خطأ أثناء إنشاء الحساب.";
       setError(message);
       showToast("فشل إنشاء الحساب", "error");
     } finally {
@@ -116,21 +75,21 @@ const StaffAccounts = () => {
 
   const toggleAccountStatus = async (account) => {
     const nextStatus = !account.isActive;
-    const targetDocId = account.id || account.uid;
+    const targetDocId = account.id;
     if (!targetDocId) {
       showToast("فشل تحديث حالة الحساب.", "error");
       return;
     }
 
     try {
-      await updateDoc(doc(db, "users", targetDocId), {
+      await businessApi.updateStaff(targetDocId, {
         isActive: nextStatus,
-        accountStatus: nextStatus ? "active" : "disabled",
       });
       showToast(
         nextStatus ? "تم تفعيل الحساب بنجاح." : "تم تعطيل الحساب بنجاح.",
         nextStatus ? "success" : "warning",
       );
+      await loadStaff();
     } catch (error) {
       console.error("toggleAccountStatus error:", error);
       showToast("فشل تحديث حالة الحساب.", "error");
@@ -138,12 +97,13 @@ const StaffAccounts = () => {
   };
 
   const deleteAccount = async (account) => {
-    const targetDocId = account?.id || account?.uid;
+    const targetDocId = account?.id;
     if (!targetDocId) return;
 
     try {
-      await deleteDoc(doc(db, "users", targetDocId));
+      await businessApi.deleteStaff(targetDocId);
       showToast("تم حذف الحساب بنجاح.", "success");
+      await loadStaff();
     } catch (error) {
       console.error("deleteAccount error:", error);
       showToast("فشل حذف الحساب.", "error");

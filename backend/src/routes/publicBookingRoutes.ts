@@ -3,10 +3,13 @@ import {
   getPublicBusinessInfo,
   getPublicServices,
   getPublicPackages,
+  getPublicWorkers,
   getPublicAvailableSlots,
+  getPublicBookedSlots,
   getPublicAvailableWorkers,
   getPublicAdvertisement,
   createPublicBooking,
+  getPublicLoyaltyStatus,
 } from "../controllers/publicBookingController";
 import asyncHandler from "../utils/assyncWrapper";
 
@@ -24,14 +27,23 @@ router.get("/:businessId/services", asyncHandler(getPublicServices));
 // Active packages list
 router.get("/:businessId/packages", asyncHandler(getPublicPackages));
 
+// Active workers list with specializations
+router.get("/:businessId/workers", asyncHandler(getPublicWorkers));
+
 // Available time slots
 router.get("/:businessId/available-slots", asyncHandler(getPublicAvailableSlots));
+
+// Booked slots for a date
+router.get("/:businessId/booked-slots", asyncHandler(getPublicBookedSlots));
 
 // Available workers for a time slot
 router.get("/:businessId/available-workers", asyncHandler(getPublicAvailableWorkers));
 
 // Advertisement banner
 router.get("/:businessId/advertisement", asyncHandler(getPublicAdvertisement));
+
+// Client loyalty status for public booking
+router.get("/:businessId/loyalty-status", asyncHandler(getPublicLoyaltyStatus));
 
 // Create a public booking
 router.post("/:businessId/book", asyncHandler(createPublicBooking));

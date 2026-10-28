@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { packageService } from "../services/packageService";
 import useNotificationsStore from "./notificationsStore";
+import useUiStore from "./uiStore";
 
 const usePackageStore = create((set, get) => ({
   packageModul: false,
@@ -33,6 +34,7 @@ const usePackageStore = create((set, get) => ({
     try {
       const date = new Date().toISOString();
       await packageService.addPackage(packageData, date);
+      useUiStore.getState().showToast("تمت إضافة الباقة بنجاح", "success");
       useNotificationsStore.getState().addNotification({
         title: "تم الإضافة",
         message: "تم إضافة الباقة بنجاح",
@@ -40,6 +42,7 @@ const usePackageStore = create((set, get) => ({
       });
     } catch (err) {
       console.error(err);
+      useUiStore.getState().showToast("حدث خطأ أثناء إضافة الباقة", "error");
       useNotificationsStore.getState().addNotification({
         title: "خطأ",
         message: "حدث خطأ أثناء إضافة الباقة",
@@ -95,6 +98,7 @@ const usePackageStore = create((set, get) => ({
   updatePackage: async (id, updatedData) => {
     try {
       await packageService.updatePackage(id, updatedData);
+      useUiStore.getState().showToast("تم تعديل الباقة بنجاح", "success");
       useNotificationsStore.getState().addNotification({
         title: "تم التعديل",
         message: "تم تعديل الباقة بنجاح",
@@ -102,6 +106,7 @@ const usePackageStore = create((set, get) => ({
       });
     } catch (err) {
       console.error(err);
+      useUiStore.getState().showToast("حدث خطأ أثناء تعديل الباقة", "error");
       useNotificationsStore.getState().addNotification({
         title: "خطأ",
         message: "حدث خطأ أثناء تعديل الباقة",
@@ -113,6 +118,7 @@ const usePackageStore = create((set, get) => ({
   deletePackage: async (id) => {
     try {
       await packageService.deletePackage(id);
+      useUiStore.getState().showToast("تم حذف الباقة بنجاح", "success");
       useNotificationsStore.getState().addNotification({
         title: "تم الحذف",
         message: "تم حذف الباقة بنجاح",
@@ -120,6 +126,7 @@ const usePackageStore = create((set, get) => ({
       });
     } catch (err) {
       console.error(err);
+      useUiStore.getState().showToast("حدث خطأ أثناء حذف الباقة", "error");
       useNotificationsStore.getState().addNotification({
         title: "خطأ",
         message: "حدث خطأ أثناء حذف الباقة",

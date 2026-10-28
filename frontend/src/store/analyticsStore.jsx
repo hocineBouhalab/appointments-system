@@ -1,7 +1,33 @@
 import { create } from "zustand";
 import { analyticsService } from "../services/analyticsService";
+import { reportsApi } from "../api/reportsApi";
 import useUiStore from "./uiStore";
 import { parseLocalDate } from "../services/timeUtils";
+
+const getComparisonMonths = () => {
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  const previousMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+  const previousYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+  return { currentMonth, currentYear, previousMonth, previousYear };
+};
+
+const calcPercentDiff = (current, previous) => {
+  if (previous === 0) return current > 0 ? "100.00" : "0.00";
+  return (((current - previous) / previous) * 100).toFixed(2);
+};
+
+const updateUserDataState = (set, partial) => {
+  set((state) => {
+    const current = state.userData[0] || {};
+    const updated = { ...current, ...partial };
+    return {
+      userData: [updated],
+      currency: updated.currency || state.currency,
+    };
+  });
+};
 
 const useAnalyticsStore = create((set, get) => ({
   total: 0,
@@ -11,45 +37,52 @@ const useAnalyticsStore = create((set, get) => ({
   growthMonthPercent: 0,
   growthMonthClPercent: 0,
   growthMonthlyAvg: 0,
-  currentMonthRevenue: 0, // ✅ جديد: لحفظ الربح المحسوب حالياً
-  currentMonthAppointments: [], // ✅ جديد: لحفظ المواعيد المحسوبة حالياً
-  currentMonthClients: [], // ✅ جديد: لحفظ العملاء المحسوبين حالياً
+  currentMonthRevenue: 0,
+  currentMonthAppointments: [],
+  currentMonthClients: [],
   currentMonthAvg: 0,
-  currency: "usd", // ✅ العملة الحالية للحساب
-
-
+  currency: "SAR",
   currentUid: null,
 
-  // ✅ حساب الإيرادات محلياً من بيانات المواعيد بدون listener إضافي
-  // هذا يوفر آلاف القراءات - كان fetchTotalRevenue يقرأ كل المواعيد في listener منفصل
+  // ── Backend Summary Fetch ─────────────────────────────────────
+  fetchSummaryReport: async () => {
+    try {
+      const summary = await reportsApi.getSummary();
+      if (summary) {
+        set({
+          total: Number(summary.totalRevenue || 0),
+          currentMonthRevenue: Number(summary.currentMonthRevenue || 0),
+          AvgOrderValue: Number(summary.avgOrderValue || 0),
+          growthPercent: summary.growthRevenue || 0,
+          growthMonthPercent: summary.growthAppointments || 0,
+          growthMonthlyAvg: summary.growthAvgOrderValue || 0,
+        });
+      }
+    } catch (err) {
+      console.warn("Failed to fetch backend summary report:", err);
+    }
+  },
+
+  // ── Client-side Helpers (kept for instant reactive UI) ────────
   computeTotalFromAppointments: (appointments) => {
     if (!appointments || !Array.isArray(appointments)) {
       set({ total: 0 });
       return;
     }
-    const confirmedData = appointments.filter(item => item.status === "confirmed");
+    const confirmedData = appointments.filter((item) => item.status === "confirmed");
     const total = confirmedData.reduce((sum, item) => sum + Number(item.price || 0), 0);
     set({ total });
   },
 
   getAvgOrderValue: (appointments) => {
     const total = get().total;
-    const confirmedCount = appointments.filter(
-      (app) => app.status === "confirmed",
-    ).length;
-
-    let Avg;
-    if (confirmedCount === 0) {
-      Avg = 0;
-    } else {
-      Avg = (total / confirmedCount).toFixed(2);
-    }
-    set({ AvgOrderValue: Avg });
+    const confirmedCount = (appointments || []).filter((app) => app.status === "confirmed").length;
+    set({ AvgOrderValue: confirmedCount > 0 ? (total / confirmedCount).toFixed(2) : 0 });
   },
 
   chartReport: (month, appointments) => {
     const currentYear = new Date().getFullYear();
-    const filtreMonth = appointments.filter((app) => {
+    const filtreMonth = (appointments || []).filter((app) => {
       const date = parseLocalDate(app.date);
       return (
         date.getMonth() === month &&
@@ -57,20 +90,14 @@ const useAnalyticsStore = create((set, get) => ({
         app.status === "confirmed"
       );
     });
-    return filtreMonth.reduce((sum, item) => sum + Number(item.price), 0);
+    return filtreMonth.reduce((sum, item) => sum + Number(item.price || 0), 0);
   },
 
-  updateTotal: async (key, data, uid) => {
-    try {
-      const finalData = Number(data) === 0 ? 0 : Number(data);
-      set({ currentMonthRevenue: finalData }); // ✅ تحديث الحالة محلياً
-      await analyticsService.updateTotal(key, finalData, uid);
-    } catch (err) {
-      console.error("failed to send total to service", err);
-      useUiStore.getState().showToast("Failed to update total revenue. Please try again.", "error");
-    }
+  updateTotal: async (key, data) => {
+    set({ currentMonthRevenue: Number(data) || 0 });
   },
 
+  // ── Business Profile Fetching ─────────────────────────────────
   userListenerCount: 0,
   unsubUser: null,
   userUid: null,
@@ -82,7 +109,12 @@ const useAnalyticsStore = create((set, get) => ({
 
     if (userUid !== uid && userUid !== null) {
       if (unsubUser) unsubUser();
-      set({ userData: [], currency: "usd", userListenerCount: 0, unsubUser: null });
+      set({
+        userData: [],
+        currency: "SAR",
+        userListenerCount: 0,
+        unsubUser: null,
+      });
       userListenerCount = 0;
     }
 
@@ -92,15 +124,14 @@ const useAnalyticsStore = create((set, get) => ({
     if (newCount === 1) {
       try {
         const unsub = analyticsService.fetchTotalUser(uid, (data) => {
-          set({ 
+          set({
             userData: data,
-            currency: data[0]?.currency || "usd" 
+            currency: data[0]?.currency || "SAR",
           });
         });
         set({ unsubUser: unsub });
       } catch (err) {
-        console.error("failed to load total from service", err);
-        useUiStore.getState().showToast("Failed to load user analytics.", "error");
+        console.error("failed to load user profile in analyticsStore:", err);
       }
     }
 
@@ -113,15 +144,16 @@ const useAnalyticsStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubUser: null, userListenerCount: 0, userUid: null });
         }
-      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
+      }, 10000);
     };
   },
 
+  // ── Settings Updates (REST API + Local State Synchronization) ──
   updateUserDataName: async (uid, newName) => {
     try {
       await analyticsService.updateUserDataName(uid, newName);
-    } catch (err) {
-      console.error("failed to update name in service", err);
+      updateUserDataState(set, { displayName: newName });
+    } catch {
       useUiStore.getState().showToast("Failed to update name.", "error");
     }
   },
@@ -129,8 +161,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataPhone: async (uid, newPhone) => {
     try {
       await analyticsService.updateUserDataPhone(uid, newPhone);
-    } catch (err) {
-      console.error("failed to update phone in service", err);
+      updateUserDataState(set, { phone: newPhone });
+    } catch {
       useUiStore.getState().showToast("Failed to update phone number.", "error");
     }
   },
@@ -138,8 +170,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataPhoneCountry: async (uid, newCountry) => {
     try {
       await analyticsService.updateUserDataPhoneCountry(uid, newCountry);
-    } catch (err) {
-      console.error("failed to update phone country in service", err);
+      updateUserDataState(set, { phoneCountry: newCountry });
+    } catch {
       useUiStore.getState().showToast("Failed to update phone country.", "error");
     }
   },
@@ -147,8 +179,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataLanguage: async (uid, newLanguage) => {
     try {
       await analyticsService.updateUserDataLanguage(uid, newLanguage);
-    } catch (err) {
-      console.error("failed to update language in service", err);
+      updateUserDataState(set, { language: newLanguage });
+    } catch {
       useUiStore.getState().showToast("Failed to update language.", "error");
     }
   },
@@ -156,8 +188,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataCurrency: async (uid, newCurrency) => {
     try {
       await analyticsService.updateUserDataCurrency(uid, newCurrency);
-    } catch (err) {
-      console.error("failed to update currency in service", err);
+      updateUserDataState(set, { currency: newCurrency });
+    } catch {
       useUiStore.getState().showToast("Failed to update currency.", "error");
     }
   },
@@ -165,8 +197,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserDataNotifications: async (uid, notificationsEnabled) => {
     try {
       await analyticsService.updateUserDataNotifications(uid, notificationsEnabled);
-    } catch (err) {
-      console.error("failed to update notifications setting in service", err);
+      updateUserDataState(set, { notificationsEnabled });
+    } catch {
       useUiStore.getState().showToast("Failed to update notification settings.", "error");
     }
   },
@@ -174,8 +206,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateWorkingHours: async (uid, workingHours) => {
     try {
       await analyticsService.updateWorkingHours(uid, workingHours);
-    } catch (err) {
-      console.error("failed to update working hours in store", err);
+      updateUserDataState(set, { workingHours });
+    } catch {
       useUiStore.getState().showToast("Failed to update working hours.", "error");
     }
   },
@@ -183,8 +215,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateHolidays: async (uid, holidays) => {
     try {
       await analyticsService.updateHolidays(uid, holidays);
-    } catch (err) {
-      console.error("failed to update holidays in store", err);
+      updateUserDataState(set, { holidays });
+    } catch {
       useUiStore.getState().showToast("Failed to update holidays.", "error");
     }
   },
@@ -192,8 +224,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateSlotInterval: async (uid, interval) => {
     try {
       await analyticsService.updateSlotInterval(uid, interval);
-    } catch (err) {
-      console.error("failed to update slot interval in store", err);
+      updateUserDataState(set, { slotInterval: Number(interval) });
+    } catch {
       useUiStore.getState().showToast("Failed to update slot interval.", "error");
     }
   },
@@ -201,8 +233,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateCapacity: async (uid, capacity) => {
     try {
       await analyticsService.updateCapacity(uid, capacity);
-    } catch (err) {
-      console.error("failed to update capacity in store", err);
+      updateUserDataState(set, { capacity: Number(capacity) });
+    } catch {
       useUiStore.getState().showToast("Failed to update capacity.", "error");
     }
   },
@@ -210,8 +242,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateUseFixedInterval: async (uid, useFixedInterval) => {
     try {
       await analyticsService.updateUseFixedInterval(uid, useFixedInterval);
-    } catch (err) {
-      console.error("failed to update useFixedInterval in store", err);
+      updateUserDataState(set, { useFixedInterval });
+    } catch {
       useUiStore.getState().showToast("Failed to update interval settings.", "error");
     }
   },
@@ -219,8 +251,8 @@ const useAnalyticsStore = create((set, get) => ({
   updateUse12HourFormat: async (uid, use12HourFormat) => {
     try {
       await analyticsService.updateUse12HourFormat(uid, use12HourFormat);
-    } catch (err) {
-      console.error("failed to update use12HourFormat in store", err);
+      updateUserDataState(set, { use12HourFormat });
+    } catch {
       useUiStore.getState().showToast("Failed to update time format settings.", "error");
     }
   },
@@ -228,247 +260,17 @@ const useAnalyticsStore = create((set, get) => ({
   updateUseWorkerFilter: async (uid, useWorkerFilter) => {
     try {
       await analyticsService.updateUseWorkerFilter(uid, useWorkerFilter);
-    } catch (err) {
-      console.error("failed to update useWorkerFilter in store", err);
+      updateUserDataState(set, { useWorkerFilter });
+    } catch {
       useUiStore.getState().showToast("Failed to update worker filter settings.", "error");
     }
-  },
-
-  calcMonthlyAppointments: async (appointments, uid) => {
-    const date = new Date();
-    const month = date.getMonth();
-    const year = date.getFullYear();
-    const key = `${year}-${month}`;
-
-    const filtredData = appointments.filter((app) => {
-      return (
-        parseLocalDate(app.date).getMonth() === month &&
-        parseLocalDate(app.date).getFullYear() === year
-      );
-    });
-    try {
-      set({ currentMonthAppointments: filtredData }); // ✅ تحديث الحالة محلياً
-      await analyticsService.updateCurrentAppointmens(uid, filtredData, key);
-    } catch (err) {
-      console.error("failed to send monthly appointments to service", err);
-    }
-  },
-
-  calcMonthlyClients: async (clients, uid) => {
-    console.info(clients);
-
-    const date = new Date();
-    const month = date.getMonth();
-    const year = date.getFullYear();
-    const key = `${year}-${month}`;
-
-    const filtredClients = clients.filter((cl) => {
-      return (
-        new Date(cl.joinedAt).getMonth() === month &&
-        new Date(cl.joinedAt).getFullYear() === year
-      );
-    });
-
-    try {
-      set({ currentMonthClients: filtredClients }); // ✅ تحديث الحالة محلياً
-      await analyticsService.updateCurrentClients(uid, filtredClients, key);
-    } catch (err) {
-      console.error("failed to send monthly clients to service", err);
-    }
-  },
-
-  calcMonthlyAvg: async (appointments, uid) => {
-
-    const date = new Date();
-    const month = date.getMonth();
-    const year = date.getFullYear();
-    const key = `${year}-${month}`;
-
-    const filtredApp = appointments.filter((app) => {
-      return (
-        parseLocalDate(app.date).getMonth() === month &&
-        parseLocalDate(app.date).getFullYear() === year &&
-        app.status === "confirmed"
-      );
-    });
-
-    const finalFiltrage = filtredApp.length === 0 ? [] : filtredApp;
-
-    const avgRevenu = finalFiltrage.reduce((sum, item) => {
-      return sum + Number(item.price);
-    }, 0);
-
-    let avg;
-    if (filtredApp.length === 0) {
-      avg = 0;
-    } else {
-      avg = avgRevenu / filtredApp.length;
-    }
-
-    const finalAvg = avg === 0 ? 0 : avg;
-    console.info(finalAvg);
-
-    try {
-      set({ currentMonthAvg: finalAvg }); // ✅ تحديث الحالة محلياً
-      await analyticsService.updateCurrentAvg(uid, finalAvg, key);
-    } catch (err) {
-      console.error("failed sending avgRevenu to service", err);
-    }
-  },
-
-  calcGrowth: (appointments) => {
-    if (!appointments) return;
-
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-    const previousMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-    const previousYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-
-    // ✅ إيرادات الشهر الحالي (المواعيد المؤكدة فقط)
-    const currentRevenue = appointments
-      .filter((app) => {
-        const appDate = parseLocalDate(app.date);
-        return (
-          appDate.getMonth() === currentMonth &&
-          appDate.getFullYear() === currentYear &&
-          app.status === "confirmed"
-        );
-      })
-      .reduce((sum, item) => sum + (Number(item.price) || 0), 0);
-
-    // إيرادات الشهر السابق
-    const previousRevenue = appointments
-      .filter((app) => {
-        const appDate = parseLocalDate(app.date);
-        return (
-          appDate.getMonth() === previousMonth &&
-          appDate.getFullYear() === previousYear &&
-          app.status === "confirmed"
-        );
-      })
-      .reduce((sum, item) => sum + (Number(item.price) || 0), 0);
-
-    let finalPercentage = "0.00";
-    if (previousRevenue === 0) {
-      finalPercentage = currentRevenue > 0 ? "100.00" : "0.00";
-    } else {
-      finalPercentage = (((currentRevenue - previousRevenue) / previousRevenue) * 100).toFixed(2);
-    }
-
-    set({ growthPercent: finalPercentage });
-  },
-
-  calcAppointmentsGrowth: (appointments) => {
-    if (!appointments) return;
-
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-    const previousMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-    const previousYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-
-    // ✅ عدد مواعيد الشهر الحالي
-    const currentCount = appointments.filter((app) => {
-      const appDate = parseLocalDate(app.date);
-      return appDate.getMonth() === currentMonth && appDate.getFullYear() === currentYear;
-    }).length;
-
-    // عدد مواعيد الشهر السابق
-    const previousCount = appointments.filter((app) => {
-      const appDate = parseLocalDate(app.date);
-      return appDate.getMonth() === previousMonth && appDate.getFullYear() === previousYear;
-    }).length;
-
-    let growthPercentage = "0.00";
-    if (previousCount === 0) {
-      growthPercentage = currentCount > 0 ? "100.00" : "0.00";
-    } else {
-      growthPercentage = (((currentCount - previousCount) / previousCount) * 100).toFixed(2);
-    }
-
-    set({ growthMonthPercent: growthPercentage });
-  },
-
-  calcClientsGrowth: (clients) => {
-    if (!clients) return;
-
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-    const previousMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-    const previousYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-
-    // ✅ عدد عملاء الشهر الحالي
-    const currentCount = clients.filter((cl) => {
-      const joinDate = new Date(cl.joinedAt);
-      return joinDate.getMonth() === currentMonth && joinDate.getFullYear() === currentYear;
-    }).length;
-
-    // عدد عملاء الشهر السابق
-    const previousCount = clients.filter((cl) => {
-      const joinDate = new Date(cl.joinedAt);
-      return joinDate.getMonth() === previousMonth && joinDate.getFullYear() === previousYear;
-    }).length;
-
-    let growthPercentage = "0.00";
-    if (previousCount === 0) {
-      growthPercentage = currentCount > 0 ? "100.00" : "0.00";
-    } else {
-      growthPercentage = (((currentCount - previousCount) / previousCount) * 100).toFixed(2);
-    }
-
-    set({ growthMonthClPercent: growthPercentage });
-  },
-
-  calcAvgGrowth: (appointments) => {
-    if (!appointments) return;
-
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-    const previousMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-    const previousYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-
-    // ✅ متوسط سعر الشهر الحالي (المؤكدة فقط)
-    const currentConfirmed = appointments.filter((app) => {
-      const appDate = parseLocalDate(app.date);
-      return (
-        appDate.getMonth() === currentMonth &&
-        appDate.getFullYear() === currentYear &&
-        app.status === "confirmed"
-      );
-    });
-    const currentTotal = currentConfirmed.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
-    const currentAvg = currentConfirmed.length > 0 ? currentTotal / currentConfirmed.length : 0;
-
-    // متوسط سعر الشهر السابق
-    const previousConfirmed = appointments.filter((app) => {
-      const appDate = parseLocalDate(app.date);
-      return (
-        appDate.getMonth() === previousMonth &&
-        appDate.getFullYear() === previousYear &&
-        app.status === "confirmed"
-      );
-    });
-    const previousTotal = previousConfirmed.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
-    const previousAvg = previousConfirmed.length > 0 ? previousTotal / previousConfirmed.length : 0;
-
-    let avgPercentage = "0.00";
-    if (previousAvg === 0) {
-      avgPercentage = currentAvg > 0 ? "100.00" : "0.00";
-    } else {
-      avgPercentage = (((currentAvg - previousAvg) / previousAvg) * 100).toFixed(2);
-    }
-
-    set({ growthMonthlyAvg: avgPercentage });
   },
 
   updateUserDataPhoto: async (uid, photoURL) => {
     try {
       await analyticsService.updateUserDataPhoto(uid, photoURL);
-    } catch (err) {
-      console.error("failed to update photo in service", err);
+      updateUserDataState(set, { photoURL });
+    } catch {
       useUiStore.getState().showToast("Failed to update profile photo.", "error");
     }
   },
@@ -476,29 +278,17 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserSocialMedia: async (uid, socialMediaData) => {
     try {
       await analyticsService.updateUserSocialMedia(uid, socialMediaData);
-    } catch (err) {
-      console.error("failed to update social media in service", err);
+      updateUserDataState(set, { socialMedia: socialMediaData });
+    } catch {
       useUiStore.getState().showToast("Failed to update social media.", "error");
-    }
-  },
-
-  updateUserOffers: async (uid, offers) => {
-    try {
-      await analyticsService.updateUserOffers(uid, offers);
-    } catch (err) {
-      console.error("failed to update offers in service", err);
-      useUiStore.getState().showToast("Failed to update offers.", "error");
     }
   },
 
   updateUserCoverImage: async (uid, coverImageURL) => {
     try {
       await analyticsService.updateUserCoverImage(uid, coverImageURL);
-      set((state) => ({
-        user: state.user ? { ...state.user, coverImageURL } : null,
-      }));
-    } catch (err) {
-      console.error("failed to update cover image in service", err);
+      updateUserDataState(set, { coverImageURL });
+    } catch {
       useUiStore.getState().showToast("Failed to update cover image.", "error");
     }
   },
@@ -506,12 +296,9 @@ const useAnalyticsStore = create((set, get) => ({
   updateUserBrandDescription: async (uid, brandDescription) => {
     try {
       await analyticsService.updateUserBrandDescription(uid, brandDescription);
-      set((state) => ({
-        user: state.user ? { ...state.user, brandDescription } : null,
-      }));
+      updateUserDataState(set, { brandDescription });
       useUiStore.getState().showToast("تم حفظ الوصف بنجاح", "success");
-    } catch (err) {
-      console.error("failed to update brand description in service", err);
+    } catch {
       useUiStore.getState().showToast("Failed to update brand description.", "error");
     }
   },
@@ -519,10 +306,88 @@ const useAnalyticsStore = create((set, get) => ({
   updateWhatsAppTemplates: async (uid, templates) => {
     try {
       await analyticsService.updateWhatsAppTemplates(uid, templates);
-    } catch (err) {
-      console.error("failed to update WhatsApp templates in store", err);
+      updateUserDataState(set, { whatsappTemplates: templates });
+    } catch {
       useUiStore.getState().showToast("Failed to update WhatsApp templates.", "error");
     }
+  },
+
+  // ── Growth Calculations (Instant Local Helpers) ───────────────
+  calcMonthlyAppointments: (appointments) => {
+    set({ currentMonthAppointments: appointments || [] });
+  },
+
+  calcMonthlyClients: (clients) => {
+    set({ currentMonthClients: clients || [] });
+  },
+
+  calcMonthlyAvg: (appointments) => {
+    const list = appointments || [];
+    const confirmed = list.filter((a) => a.status === "confirmed");
+    const rev = confirmed.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const avg = confirmed.length > 0 ? rev / confirmed.length : 0;
+    set({ currentMonthAvg: avg });
+  },
+
+  calcGrowth: (appointments) => {
+    if (!appointments) return;
+    const { currentMonth, currentYear, previousMonth, previousYear } = getComparisonMonths();
+    const sumRevenue = (m, y) =>
+      appointments
+        .filter((app) => {
+          const appDate = parseLocalDate(app.date);
+          return appDate.getMonth() === m && appDate.getFullYear() === y && app.status === "confirmed";
+        })
+        .reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+
+    const currentRevenue = sumRevenue(currentMonth, currentYear);
+    const previousRevenue = sumRevenue(previousMonth, previousYear);
+    set({ growthPercent: calcPercentDiff(currentRevenue, previousRevenue) });
+  },
+
+  calcAppointmentsGrowth: (appointments) => {
+    if (!appointments) return;
+    const { currentMonth, currentYear, previousMonth, previousYear } = getComparisonMonths();
+    const countApp = (m, y) =>
+      appointments.filter((app) => {
+        const appDate = parseLocalDate(app.date);
+        return appDate.getMonth() === m && appDate.getFullYear() === y;
+      }).length;
+
+    set({
+      growthMonthPercent: calcPercentDiff(countApp(currentMonth, currentYear), countApp(previousMonth, previousYear)),
+    });
+  },
+
+  calcClientsGrowth: (clients) => {
+    if (!clients) return;
+    const { currentMonth, currentYear, previousMonth, previousYear } = getComparisonMonths();
+    const countClients = (m, y) =>
+      clients.filter((cl) => {
+        const joinDate = new Date(cl.joinedAt || cl.createdAt);
+        return joinDate.getMonth() === m && joinDate.getFullYear() === y;
+      }).length;
+
+    set({
+      growthMonthClPercent: calcPercentDiff(countClients(currentMonth, currentYear), countClients(previousMonth, previousYear)),
+    });
+  },
+
+  calcAvgGrowth: (appointments) => {
+    if (!appointments) return;
+    const { currentMonth, currentYear, previousMonth, previousYear } = getComparisonMonths();
+    const getAvg = (m, y) => {
+      const confirmed = appointments.filter((app) => {
+        const appDate = parseLocalDate(app.date);
+        return appDate.getMonth() === m && appDate.getFullYear() === y && app.status === "confirmed";
+      });
+      const total = confirmed.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      return confirmed.length > 0 ? total / confirmed.length : 0;
+    };
+
+    set({
+      growthMonthlyAvg: calcPercentDiff(getAvg(currentMonth, currentYear), getAvg(previousMonth, previousYear)),
+    });
   },
 }));
 

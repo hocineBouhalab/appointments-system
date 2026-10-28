@@ -379,6 +379,68 @@ export const getAppointmentById = async (
   });
 };
 
+// @route   PATCH /api/v1/appointment/:id
+// @desc    Update appointment details
+export const updateAppointment = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.businessId;
+  const id = req.params.id as string;
+  const { date, time, clientName, clientPhone, notes, status } = req.body;
+
+  const existing = await prisma.appointment.findFirst({
+    where: { id, businessId },
+  });
+
+  if (!existing) {
+    return next(new appError("الموعد غير موجود", 404));
+  }
+
+  const updatedAppointment = await prisma.$transaction(async (tx) => {
+    const app = await tx.appointment.update({
+      where: { id },
+      data: {
+        ...(date && { date }),
+        ...(time && { time: padTime(time) }),
+        ...(clientName && { clientName }),
+        ...(clientPhone && { clientPhone }),
+        ...(notes !== undefined && { notes }),
+        ...(status && { status: status as AppointmentStatus }),
+      },
+      include: {
+        services: {
+          include: {
+            service: true,
+            worker: true,
+          },
+        },
+        client: true,
+      },
+    });
+
+    if (date || time || status) {
+      await tx.publicBookedSlot.updateMany({
+        where: { appointmentId: id },
+        data: {
+          ...(date && { date }),
+          ...(time && { time: padTime(time) }),
+          ...(status && { status: status as AppointmentStatus }),
+        },
+      });
+    }
+
+    return app;
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "تم تحديث الموعد بنجاح",
+    data: formatAppointment(updatedAppointment),
+  });
+};
+
 // @route   PATCH /api/v1/appointment/:id/status
 // @desc    Update appointment status and synchronize public slot + client stats
 export const updateAppointmentStatus = async (
@@ -445,8 +507,12 @@ export const updateAppointmentStatus = async (
       where: { id: businessId },
       select: { ownerId: true },
     });
-    if (businessOwner?.ownerId) {
-      io.to(`join:${businessOwner.ownerId}`).emit(
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+    if (businessOwner?.ownerId) targetRooms.add(`join:${businessOwner.ownerId}`);
+
+    for (const room of targetRooms) {
+      io.to(room).emit(
         "appointment:status-updated",
         formatAppointment(updatedAppointment),
       );
@@ -491,8 +557,12 @@ export const deleteAppointment = async (
       where: { id: businessId },
       select: { ownerId: true },
     });
-    if (businessOwner?.ownerId) {
-      io.to(`join:${businessOwner.ownerId}`).emit("appointment:deleted", {
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+    if (businessOwner?.ownerId) targetRooms.add(`join:${businessOwner.ownerId}`);
+
+    for (const room of targetRooms) {
+      io.to(room).emit("appointment:deleted", {
         id,
       });
     }

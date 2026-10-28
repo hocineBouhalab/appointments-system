@@ -355,16 +355,14 @@ export const notifyOwnerOfNewBooking = async (
       },
     });
 
-    // 2. Real-time emit to business owner room
-    if (businessOwner?.ownerId) {
-      io.to(`join:${businessOwner.ownerId}`).emit(
-        "appointment:created",
-        formattedAppointment,
-      );
-      io.to(`join:${businessOwner.ownerId}`).emit(
-        "notification:new",
-        notification,
-      );
+    // 2. Real-time emit to business and owner rooms
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+    if (businessOwner?.ownerId) targetRooms.add(`join:${businessOwner.ownerId}`);
+
+    for (const room of targetRooms) {
+      io.to(room).emit("appointment:created", formattedAppointment);
+      io.to(room).emit("notification:new", notification);
     }
   } catch (err) {
     // Non-blocking notification

@@ -9,10 +9,10 @@ import {
   IoCheckmarkCircleOutline,
 } from "react-icons/io5";
 import "./offers.css";
-import useAnalyticsStore from "../../store/analyticsStore";
 import useServiceStore from "../../store/serviceStore";
 import useAuthStore from "../../store/useAuthStore";
 import useUiStore from "../../store/uiStore";
+import { offersApi } from "../../api/offersApi";
 import { useTranslation } from "react-i18next";
 import { formatMoney } from "../../services/currencyUtils";
 import ProSelect from "../ui/ProSelect";
@@ -23,17 +23,19 @@ const Offers = () => {
   const { t, i18n } = useTranslation();
   const { showToast } = useUiStore();
   const uid = useAuthStore((state) => state.user);
-  const user = useAnalyticsStore((state) => state.userData[0]);
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
-  const updateUserOffers = useAnalyticsStore((state) => state.updateUserOffers);
 
-  const [offers, setOffers] = useState(user?.offers || []);
+  const [offers, setOffers] = useState([]);
   const [showForm, setShowForm] = useState(false);
 
-  // ✅ Fetch services when component mounts
+  // Fetch services and offers when component mounts
   useEffect(() => {
     fetchService();
+    offersApi
+      .getAll()
+      .then((data) => setOffers(Array.isArray(data) ? data : data?.data || []))
+      .catch((err) => console.error("Failed to load offers:", err));
   }, [fetchService]);
 
   // Form state for new offer
@@ -148,8 +150,7 @@ const Offers = () => {
   const handleAddOffer = async () => {
     if (!validateForm()) return;
 
-    const newOffer = {
-      id: `offer_${Date.now()}`,
+    const payload = {
       name: formData.name,
       discountType: formData.discountType,
       discountValue: parseFloat(formData.discountValue),
@@ -161,52 +162,41 @@ const Offers = () => {
       promoCode: formData.dayType === 'promoCode' ? formData.promoCode.trim().toUpperCase() : null,
       includedServices: formData.includedServices,
       enabled: formData.enabled,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
-    const updatedOffers = [...offers, newOffer];
-    setOffers(updatedOffers);
-
     try {
-      await updateUserOffers(uid.uid, updatedOffers);
+      const created = await offersApi.create(payload);
+      setOffers([...offers, created]);
       showToast(t('offers.addedSuccess', 'Offer created successfully'), 'success');
       resetForm();
       setShowForm(false);
     } catch (err) {
       console.error('Failed to add offer:', err);
-      setOffers(offers); // Revert
       showToast(t('offers.addError', 'Failed to create offer'), 'error');
     }
   };
 
   // Remove offer
   const handleRemoveOffer = async (offerId) => {
-    const updatedOffers = offers.filter((o) => o.id !== offerId);
-    setOffers(updatedOffers);
-
     try {
-      await updateUserOffers(uid.uid, updatedOffers);
+      await offersApi.delete(offerId);
+      setOffers(offers.filter((o) => o.id !== offerId));
       showToast(t('offers.removedSuccess', 'Offer deleted successfully'), 'success');
     } catch (err) {
       console.error('Failed to remove offer:', err);
-      setOffers(offers); // Revert
       showToast(t('offers.removeError', 'Failed to delete offer'), 'error');
     }
   };
 
   // Toggle offer enabled
   const handleToggleOffer = async (offerId, enabled) => {
-    const updatedOffers = offers.map((o) =>
-      o.id === offerId ? { ...o, enabled: !enabled } : o
-    );
-    setOffers(updatedOffers);
-
     try {
-      await updateUserOffers(uid.uid, updatedOffers);
+      const updated = await offersApi.toggle(offerId);
+      setOffers(offers.map((o) =>
+        o.id === offerId ? { ...o, enabled: updated?.enabled ?? !enabled } : o
+      ));
     } catch (err) {
       console.error('Failed to toggle offer:', err);
-      setOffers(offers); // Revert
       showToast(t('offers.updateError', 'Failed to update offer'), 'error');
     }
   };

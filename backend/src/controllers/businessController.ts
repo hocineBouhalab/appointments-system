@@ -33,6 +33,7 @@ export const getBusinessProfile = async (
           currency: true,
           subscriptionPlan: true,
           clientType: true,
+          role: true,
         },
       },
     },
@@ -493,5 +494,44 @@ export const deleteStaffAccount = async (
   res.status(200).json({
     status: "success",
     message: "Staff account deleted successfully",
+  });
+};
+
+// @route   POST /api/v1/business/reset-trial
+// @desc    Reset trial account data (appointments, clients, public slots)
+export const resetTrialAccount = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.businessId;
+  if (!businessId) {
+    return next(new appError("No business associated with this account", 400));
+  }
+
+  const [, delApps, delSlots, delClients] = await prisma.$transaction([
+    prisma.appointmentService.deleteMany({
+      where: { appointment: { businessId } },
+    }),
+    prisma.appointment.deleteMany({
+      where: { businessId },
+    }),
+    prisma.publicBookedSlot.deleteMany({
+      where: { businessId },
+    }),
+    prisma.client.deleteMany({
+      where: { businessId },
+    }),
+  ]);
+
+  res.status(200).json({
+    status: "success",
+    message: "Trial account reset completed successfully",
+    data: {
+      deletedAppointments: delApps.count,
+      deletedPublicSlots: delSlots.count,
+      deletedClients: delClients.count,
+      resetServices: 0,
+    },
   });
 };

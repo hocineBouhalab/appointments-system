@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth, db } from "../firebase";
+import authApi from "../api/authApi";
+import useAuthStore from "../store/useAuthStore";
 import { Link, useNavigate } from "react-router-dom";
-import { doc, setDoc } from "firebase/firestore";
 import { FaGoogle, FaGithub } from "react-icons/fa";
 import { FiNavigation2 } from "react-icons/fi";
 import {
@@ -26,42 +25,17 @@ const SignUp = () => {
     setError("");
     const cleanEmail = email.trim().toLowerCase();
     try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        cleanEmail,
+      await authApi.register({
+        email: cleanEmail,
         password,
-      );
-      console.info(userCredential);
-      console.error(error);
-      
-
-      const user = userCredential.user;
-
-      await updateProfile(user, { displayName: String(name) });
-      await setDoc(doc(db, "users", user.uid), {
-        uid: user.uid,
         displayName: name,
-        email: email,
-        createdAt: new Date().toISOString(),
-        role: "admin",
-        primaryAccountUid: user.uid,
-        linkedAccountUid: user.uid,
-        managedBy: null,
-        businessUid: user.uid,
-        permissions: ["*"],
-        isActive: true,
-        accountStatus: "active",
-        monthlyClients : [],
-        monthlyAppointments : [],
-        monthlyRevenu : [],
-        currency : "usd",
-        language : "english",
-        notificationsEnabled: true,
       });
-      console.info("Success! Account created and saved to DB.");
+      // Refresh auth state
+      await useAuthStore.getState().initAuth();
       navigate("/dashboard");
     } catch (err) {
-      setError(err.message, "faild to sign up");
+      const msg = err.response?.data?.message || err.message || t("auth.internalError");
+      setError(msg);
     }
   };
 
@@ -195,8 +169,8 @@ const SignUp = () => {
               {t('auth.signUp')} <HiArrowRight />
             </button>
           </form>
-          {error === "Firebase: Error (auth/email-already-in-use)." && (
-            <div className=" mt-2.5 h-12.5 flex items-start gap-3 p-3.5 bg-red-50/50 border-l-4 border-red-500 rounded-r-xl rounded-l-sm transition-all duration-300 animate-in fade-in slide-in-from-left-2">
+          {error && (
+            <div className="mt-2.5 h-auto flex items-start gap-3 p-3.5 bg-red-50/50 border-l-4 border-red-500 rounded-r-xl rounded-l-sm transition-all duration-300 animate-in fade-in slide-in-from-left-2">
               <div className="mt-0.5 text-red-600">
                 <svg
                   viewBox="0 0 20 20"
@@ -215,7 +189,7 @@ const SignUp = () => {
                   {t('auth.errorDetected')}
                 </span>
                 <p className="text-[13px] font-bold text-red-700 leading-snug">
-                  {t('auth.emailOrPassword')}
+                  {error}
                 </p>
               </div>
             </div>

@@ -11,8 +11,6 @@ import OfflineWarning from "./component/ui/OfflineWarning";
 import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { browserLocalPersistence, setPersistence } from "firebase/auth";
-import { auth } from "./firebase";
 import AOS from "aos";
 import useAppointmentsStore from "./store/appointmentsStore";
 import useServiceStore from "./store/serviceStore";
@@ -23,15 +21,16 @@ import Settings from "./component/settings/Settings";
 import ErrorBoundary from "./component/ErrorBoundary";
 import SuspendedAccount from "./login/SuspendedAccount";
 import useAnalyticsStore from "./store/analyticsStore";
-import { APP_CONFIG } from "./config"; // ✅ استيراد الإعدادات
+import { APP_CONFIG } from "./config";
 import {
   isPathAllowedForRole,
   isReceptionistRole,
 } from "./utils/accessControl";
+import { connectSocket, disconnectSocket } from "./services/socketService";
 
 const MainPage = lazy(() => import("./login/MainPage"));
 const LoginUI = lazy(() => import("./login/Login"));
-const SignUp = lazy(() => import("./login/SignUp")); // ✅ إضافة SignUp
+const SignUp = lazy(() => import("./login/SignUp"));
 const InfoSection = lazy(() => import("./component/Info/InfoSection"));
 const Appointments = lazy(
   () => import("./component/appointments/Appointments"),
@@ -61,103 +60,16 @@ const PageFallback = () => (
   </div>
 );
 
-const DashboardPage = ({ status }) => (
+// صفحة غلاف المودلز الموحدة لتجنب التكرار
+const PageLayout = ({ children, status }) => (
   <>
-    <InfoSection />
-    {status && <Modul />}
-  </>
-);
-
-const AppointmentsPage = ({ status }) => (
-  <>
-    <Appointments />
-    {status && <Modul />}
-  </>
-);
-
-const DailyAppointmentsPage = ({ status }) => (
-  <>
-    <DailyAppointments />
-    {status && <Modul />}
-  </>
-);
-
-const GiftCardsPage = ({ status }) => (
-  <>
-    <GiftCards />
-    {status && <Modul />}
-  </>
-);
-
-const ClientsPage = ({ status }) => (
-  <>
-    <Clients />
-    {status && <Modul />}
-  </>
-);
-
-const ClientDetailsPage = ({ status }) => (
-  <>
-    <ClientPage />
-    {status && <Modul />}
-  </>
-);
-
-const LoyaltyPage = ({ status }) => (
-  <>
-    <Loyalty />
-    {status && <Modul />}
-  </>
-);
-
-const ReportsPage = ({ status }) => (
-  <>
-    <Reports />
-    {status && <Modul />}
-  </>
-);
-
-const ServicesPage = ({ status, serviceModul }) => (
-  <>
-    <Service />
-    {status && <Modul />}
-    {serviceModul && <ServiceModal />}
-  </>
-);
-
-const PackagesPage = ({ status }) => (
-  <>
-    <Packages />
-    {status && <Modul />}
-  </>
-);
-
-const WorkersPage = ({ status, workerModul }) => (
-  <>
-    <Workers />
-    {status && <Modul />}
-    {workerModul && <WorkerModal />}
-  </>
-);
-
-const SettingsPage = ({ status, serviceModul }) => (
-  <>
-    <Settings />
-    {status && <Modul />}
-    {serviceModul && <ServiceModal />}
-  </>
-);
-
-const StaffAccountsPage = ({ status }) => (
-  <>
-    <StaffAccounts />
+    {children}
     {status && <Modul />}
   </>
 );
 
 function App() {
   const status = useAppointmentsStore((state) => state.Modul);
-  console.log("🔴 APP RENDER - Modul status:", status);
   const notificationModul = useNotificationsStore(
     (state) => state.notificationModul,
   );
@@ -167,62 +79,55 @@ function App() {
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const location = useLocation();
+
   const currentAccessProfile = {
     ...userData,
     role: user?.role || userData?.role || "admin",
     isActive: userData?.isActive ?? user?.isActive ?? true,
   };
   const isReceptionist = isReceptionistRole(currentAccessProfile);
-  const isCurrentPathAllowed = isPathAllowedForRole(currentAccessProfile, location.pathname);
+  const isCurrentPathAllowed = isPathAllowedForRole(
+    currentAccessProfile,
+    location.pathname,
+  );
   const serviceModul = useServiceStore((state) => state.serviceModul);
   const workerModul = useWorkersStore((state) => state.workerModul);
   const { i18n } = useTranslation();
 
   useEffect(() => {
+    const cleanupAuth = initAuth();
+    return () => {
+      if (typeof cleanupAuth === "function") cleanupAuth();
+    };
+  }, [initAuth]);
+
+  useEffect(() => {
     const activeUid = user?.businessUid || user?.authUid || user?.uid;
     if (activeUid) {
       const unsub = fetchTotalUser(activeUid);
+      connectSocket(activeUid);
       return () => {
         if (typeof unsub === "function") unsub();
+        disconnectSocket(activeUid);
       };
+    } else {
+      disconnectSocket();
     }
   }, [user?.businessUid, user?.authUid, user?.uid, fetchTotalUser]);
 
   useEffect(() => {
-    const dir = i18n.language?.startsWith('ar') ? 'rtl' : 'ltr';
+    const dir = i18n.language?.startsWith("ar") ? "rtl" : "ltr";
     document.documentElement.dir = dir;
     document.documentElement.lang = i18n.language;
-    document.body.style.fontFamily = i18n.language?.startsWith('ar')
-      ? "'Tajawal', 'Cairo', sans-serif"
-      : "'Plus Jakarta Sans', 'Inter', sans-serif";
   }, [i18n.language]);
 
   useEffect(() => {
-    const radar = initAuth();
-    return () => radar();
-  }, [initAuth]);
-
-  useEffect(() => {
-    AOS.init({
-      duration: 450,
-      once: true,
-      easing: "ease-out-cubic",
-      disableMutationObserver: false,
-      startEvent: 'DOMContentLoaded',
-      offset: window.innerWidth < 768 ? 50 : 120,
-    });
-    const timer = setTimeout(() => {
-      AOS.refresh();
-    }, 150);
+    AOS.init({ duration: 450, once: true });
+    const timer = setTimeout(() => AOS.refresh(), 150);
     return () => clearTimeout(timer);
   }, [location]);
 
-  useEffect(() => {
-    setPersistence(auth, browserLocalPersistence).catch((e) =>
-      console.error("Persistence error", e),
-    );
-  }, []);
-
+  // طالما أن الـ Auth Store يقوم بالتحقق الأولي، نعرض شاشة التحميل المركزية
   if (loading) {
     return (
       <div className="h-screen flex items-center justify-center bg-[#050816]">
@@ -232,7 +137,6 @@ function App() {
   }
 
   const isBookingPage = location.pathname.startsWith("/book/");
-
   if (isBookingPage) {
     return (
       <Suspense fallback={<PageFallback />}>
@@ -244,80 +148,158 @@ function App() {
   }
 
   return (
-    <>
-      <ErrorBoundary> {/* ✅ تم الإصلاح: تغليف التطبيق بالـ ErrorBoundary */}
+    <ErrorBoundary>
+      <Suspense fallback={<PageFallback />}>
         {!user ? (
-          <Suspense fallback={<PageFallback />}>
-            <Routes>
-              <Route path="/" element={<MainPage />} />
-              <Route path="/login" element={<LoginUI />} />
-              {APP_CONFIG.ALLOW_SIGNUP && <Route path="/signup" element={<SignUp />} />}
-              <Route path="/privacy" element={<PrivacyPolicy />} />
-              <Route path="/terms" element={<TermsOfService />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
+          <Routes>
+            <Route path="/" element={<MainPage />} />
+            <Route path="/login" element={<LoginUI />} />
+            {APP_CONFIG.ALLOW_SIGNUP && (
+              <Route path="/signup" element={<SignUp />} />
+            )}
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsOfService />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
         ) : userData && userData.isActive === false ? (
-          <Suspense fallback={<PageFallback />}>
-            <Routes>
-              <Route path="*" element={<SuspendedAccount />} />
-            </Routes>
-          </Suspense>
-        ) : (isReceptionist && !isCurrentPathAllowed && location.pathname !== "/") ? (
-          <Suspense fallback={<PageFallback />}>
-            <Routes>
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </Suspense>
+          <Routes>
+            <Route path="*" element={<SuspendedAccount />} />
+          </Routes>
+        ) : isReceptionist &&
+          !isCurrentPathAllowed &&
+          location.pathname !== "/" ? (
+          <Routes>
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
         ) : (
           <div className="nav-side">
             <Sidebar />
             <div className="nav-info">
               <Navbar />
-              <Suspense fallback={<PageFallback />}>
-                <Routes>
-                  {isReceptionist ? (
-                    <>
-                      <Route path="/dashboard" element={<DashboardPage status={status} />} />
-                      <Route path="/appointments" element={<AppointmentsPage status={status} />} />
-                      <Route path="/daily-appointments" element={<DailyAppointmentsPage status={status} />} />
-                      <Route path="/giftcards" element={<GiftCardsPage status={status} />} />
-                      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                    </>
-                  ) : (
-                    <>
-                      <Route path="/dashboard" element={<DashboardPage status={status} />} />
-                      <Route path="/appointments" element={<AppointmentsPage status={status} />} />
-                      <Route path="/daily-appointments" element={<DailyAppointmentsPage status={status} />} />
-                      <Route path="/clients" element={<ClientsPage status={status} />} />
-                      <Route path="/client/:clientId" element={<ClientDetailsPage status={status} />} />
-                      <Route path="/loyalty" element={<LoyaltyPage status={status} />} />
-                      <Route path="/offers" element={<Offers />} />
-                      <Route path="/giftcards" element={<GiftCardsPage status={status} />} />
-                      <Route path="/reports" element={<ReportsPage status={status} />} />
-                      <Route path="/services" element={<ServicesPage status={status} serviceModul={serviceModul} />} />
-                      <Route path="/packages" element={<PackagesPage status={status} />} />
-                      <Route path="/workers" element={<WorkersPage status={status} workerModul={workerModul} />} />
-                      <Route path="/settings" element={<SettingsPage status={status} serviceModul={serviceModul} />} />
-                      <Route path="/staff-accounts" element={<StaffAccountsPage status={status} />} />
-                      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                    </>
-                  )}
-                </Routes>
-              </Suspense>
+              <Routes>
+                <Route
+                  path="/dashboard"
+                  element={
+                    <PageLayout status={status}>
+                      <InfoSection />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/appointments"
+                  element={
+                    <PageLayout status={status}>
+                      <Appointments />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/daily-appointments"
+                  element={
+                    <PageLayout status={status}>
+                      <DailyAppointments />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/clients"
+                  element={
+                    <PageLayout status={status}>
+                      <Clients />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/client/:clientId"
+                  element={
+                    <PageLayout status={status}>
+                      <ClientPage />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/loyalty"
+                  element={
+                    <PageLayout status={status}>
+                      <Loyalty />
+                    </PageLayout>
+                  }
+                />
+                <Route path="/offers" element={<Offers />} />
+                <Route
+                  path="/giftcards"
+                  element={
+                    <PageLayout status={status}>
+                      <GiftCards />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/reports"
+                  element={
+                    <PageLayout status={status}>
+                      <Reports />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/services"
+                  element={
+                    <PageLayout status={status}>
+                      <Service />
+                      {serviceModul && <ServiceModal />}
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/packages"
+                  element={
+                    <PageLayout status={status}>
+                      <Packages />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/workers"
+                  element={
+                    <PageLayout status={status}>
+                      <Workers />
+                      {workerModul && <WorkerModal />}
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/settings"
+                  element={
+                    <PageLayout status={status}>
+                      <Settings />
+                      {serviceModul && <ServiceModal />}
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/staff-accounts"
+                  element={
+                    <PageLayout status={status}>
+                      <StaffAccounts />
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="*"
+                  element={<Navigate to="/dashboard" replace />}
+                />
+              </Routes>
             </div>
           </div>
         )}
-        {notificationModul && <NotificationPanel />}
+      </Suspense>
 
-        {/* Global UI Components */}
-        <Toaster />
-        <ConfirmModal />
-        <OfflineWarning />
-      </ErrorBoundary>
-    </>
+      {notificationModul && <NotificationPanel />}
+      <Toaster />
+      <ConfirmModal />
+      <OfflineWarning />
+    </ErrorBoundary>
   );
 }
 

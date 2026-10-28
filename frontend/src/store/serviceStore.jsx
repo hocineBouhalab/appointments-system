@@ -15,12 +15,14 @@ const useServiceStore = create((set, get) => ({
   setFilters: (filters) => set((state) => ({ ...state, ...filters })),
 
   ToggleService: () => set((state) => ({ serviceModul: !state.serviceModul })),
+
   addService: async (service, notification) => {
     try {
       const date = new Date().toISOString();
       await serviceOfService.addService(service, notification, date);
-    } catch {
-      // Add service error handled
+      get().fetchService();
+    } catch (err) {
+      console.error("Store: failed to add service", err);
     }
   },
 
@@ -35,10 +37,12 @@ const useServiceStore = create((set, get) => ({
       try {
         const unsub = serviceOfService.fetchService((data) => {
           set({ services: data });
+          const { categoryFilter, statusFilter, searchFilter } = get();
+          get().filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
         });
         set({ unsubService: unsub });
-      } catch {
-        // Fetch services error handled
+      } catch (err) {
+        console.error("Store: failed to fetch service", err);
       }
     }
 
@@ -51,16 +55,32 @@ const useServiceStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubService: null, serviceListenerCount: 0 });
         }
-      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
+      }, 10000);
     };
   },
 
   activeService: async (id, status) => {
+    const newStatus = !status;
+    // Optimistic update
+    set((state) => {
+      const updateList = (list) => list.map((s) => (s.id === id ? { ...s, isActive: newStatus } : s));
+      return {
+        services: updateList(state.services),
+        filteredService: updateList(state.filteredService),
+      };
+    });
+
     try {
-      const newStatus = !status;
       await serviceOfService.activeService(id, newStatus);
     } catch {
-      // Active service error handled
+      // Revert if failed
+      set((state) => {
+        const revertList = (list) => list.map((s) => (s.id === id ? { ...s, isActive: status } : s));
+        return {
+          services: revertList(state.services),
+          filteredService: revertList(state.filteredService),
+        };
+      });
     }
   },
 
@@ -68,8 +88,50 @@ const useServiceStore = create((set, get) => ({
     try {
       const date = new Date().toISOString();
       await serviceOfService.addCategory(category, date);
-    } catch {
-      // Add category error handled
+      get().fetchCategory();
+    } catch (err) {
+      console.error("Store: failed to add category", err);
+    }
+  },
+
+  handleRealtimeCategoryCreated: (category) => {
+    try {
+      if (category?.id) {
+        set((state) => {
+          const exists = state.category.some((c) => c.id === category.id);
+          return {
+            category: exists
+              ? state.category.map((c) => (c.id === category.id ? category : c))
+              : [...state.category, category],
+          };
+        });
+      }
+    } catch (error) {
+      console.error("Store: failed to handle realtime category created", error);
+    }
+  },
+
+  handleRealtimeCategoryUpdated: (category) => {
+    try {
+      if (category?.id) {
+        set((state) => ({
+          category: state.category.map((c) => (c.id === category.id ? category : c)),
+        }));
+      }
+    } catch (error) {
+      console.error("Store: failed to handle realtime category updated", error);
+    }
+  },
+
+  handleRealtimeCategoryDeleted: (id) => {
+    try {
+      if (id) {
+        set((state) => ({
+          category: state.category.filter((c) => c.id !== id),
+        }));
+      }
+    } catch (error) {
+      console.error("Store: failed to handle realtime category deleted", error);
     }
   },
 
@@ -86,8 +148,8 @@ const useServiceStore = create((set, get) => ({
           set({ category: cat });
         });
         set({ unsubCategory: unsub });
-      } catch {
-        // Fetch category error handled
+      } catch (err) {
+        console.error("Store: failed to fetch category", err);
       }
     }
 
@@ -100,15 +162,17 @@ const useServiceStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubCategory: null, categoryListenerCount: 0 });
         }
-      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
+      }, 10000);
     };
   },
 
   deleteCategory: async (id) => {
+    set((state) => ({ category: state.category.filter((c) => c.id !== id) }));
     try {
       await serviceOfService.deleteCategory(id);
     } catch (err) {
       console.error("Store: failed to delete category", err);
+      get().fetchCategory();
     }
   },
 
@@ -119,12 +183,13 @@ const useServiceStore = create((set, get) => ({
       const byCategory =
         !categoryName ||
         categoryName === "All Category" ||
-        app.category?.toLowerCase() === categoryName.toLowerCase();
+        (app.category || "").toLowerCase() === categoryName.toLowerCase();
       let matchStatus = true;
       if (status === "Active") matchStatus = app.isActive === true;
       if (status === "InActive") matchStatus = app.isActive === false;
 
-      const bySearch = !query || 
+      const bySearch =
+        !query ||
         (app.name || "").toLowerCase().includes(query.toLowerCase()) ||
         (app.name_ar || "").toLowerCase().includes(query.toLowerCase());
 
@@ -134,7 +199,6 @@ const useServiceStore = create((set, get) => ({
     set({ filteredService: filtredData });
   },
 
-  // ✅ حساب مجموع أسعار الخدمات محلياً بدون listener إضافي
   computeTotalServicesPrice: (services) => {
     if (!services || !Array.isArray(services)) {
       set({ total: 0 });
@@ -146,62 +210,49 @@ const useServiceStore = create((set, get) => ({
 
   avgPriceServices: (allServices) => {
     const totalPriceSum = get().total;
-    const servicesCount = allServices.length;
-
+    const servicesCount = (allServices || []).length;
     set({
-      avrPrice:
-        servicesCount > 0
-          ? (totalPriceSum / servicesCount).toFixed(2)
-          : 0,
+      avrPrice: servicesCount > 0 ? (totalPriceSum / servicesCount).toFixed(2) : 0,
     });
-  },
-
-  editeBookingServiceConfirme: async (serviceId, price) => {
-    try {
-      await serviceOfService.editeBookingServiceConfirme(serviceId, price);
-      console.info("succesful sending data to bookingFN in Service");
-      
-    } catch {
-      console.error("failed to send data to bookingFN in Service");
-    }
-  },
-  editeBookingServiceCancel: async (serviceId, price) => {
-    try {
-      await serviceOfService.editeBookingServiceCancel(serviceId, price);
-      console.info("succesful sending data to bookingFN in Service");
-      
-    } catch {
-      console.error("failed to send data to bookingFN in Service");
-    }
   },
 
   editingService: null,
   setEditingService: (service) => set({ editingService: service }),
 
   updateService: async (id, updatedData) => {
+    set((state) => {
+      const updateList = (list) => list.map((s) => (s.id === id ? { ...s, ...updatedData } : s));
+      return {
+        services: updateList(state.services),
+        filteredService: updateList(state.filteredService),
+      };
+    });
     try {
       await serviceOfService.updateService(id, updatedData);
     } catch (err) {
       console.error("Store: failed to update service", err);
+      get().fetchService();
     }
   },
 
   deleteService: async (id) => {
+    set((state) => ({
+      services: state.services.filter((s) => s.id !== id),
+      filteredService: state.filteredService.filter((s) => s.id !== id),
+    }));
     try {
       await serviceOfService.deleteService(id);
     } catch (err) {
       console.error("Store: failed to delete service", err);
+      get().fetchService();
     }
   },
 
   reorderServices: async (orderedServices) => {
-    // Optimistic UI update
     set({ services: orderedServices });
-    // Re-run filter so the UI updates immediately if there's a search/filter
     const { categoryFilter, statusFilter, searchFilter } = get();
     get().filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
 
-    // Persist to DB
     try {
       await serviceOfService.updateServicesOrder(orderedServices);
     } catch (err) {

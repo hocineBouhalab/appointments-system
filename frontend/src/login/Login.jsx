@@ -1,7 +1,5 @@
 import React, { useState } from "react";
-import { signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase";
+import useAuthStore from "../store/useAuthStore";
 import { Link, useNavigate } from "react-router-dom";
 import { FiNavigation2 } from "react-icons/fi";
 import { HiArrowRight, HiOutlineMail, HiEye, HiEyeOff } from "react-icons/hi";
@@ -21,34 +19,22 @@ const LoginUI = () => {
   const handelLogin = async (e) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
-    console.info("Attempting login with:", cleanEmail);
     setError("");
+    if (!password) {
+      setError(t('auth.noPassword'));
+      return;
+    }
     try {
-      const result = await signInWithEmailAndPassword(auth, cleanEmail, password);
-      const profileSnap = await getDoc(doc(db, "users", result.user.uid));
-      const profile = profileSnap.exists() ? profileSnap.data() : {};
-
-      if (profile.isActive === false || profile.accountStatus === "disabled") {
-        await signOut(auth);
+      const user = await useAuthStore.getState().login({ email: cleanEmail, password });
+      if (user?.isActive === false || user?.accountStatus === "disabled") {
+        await useAuthStore.getState().logout();
         setError("هذا الحساب تم تعطيله من قبل الإدارة.");
         return;
       }
-
-      console.info("SUCCESS:", result.user.uid);
       navigate("/dashboard");
     } catch (err) {
-      if (err.code === "auth/invalid-credential") {
-        setError(t('auth.emailOrPassword'));
-      } else if (err.code === "auth/too-many-requests") {
-        setError(t('auth.tooManyRequests'));
-      } else if (err.code === "auth/network-request-failed") {
-        setError(t('auth.networkError'));
-      } else if(!password){
-        setError(t('auth.noPassword'));
-      } else {
-        setError(t('auth.internalError'));
-        console.error("THE REAL ERROR CODE IS:", err.code);
-      }
+      const msg = err.response?.data?.message || err.message || t('auth.emailOrPassword');
+      setError(msg);
     }
   };
   return (

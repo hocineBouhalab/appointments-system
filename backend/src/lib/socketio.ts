@@ -17,7 +17,7 @@ interface AuthenticatedSocket extends Socket {
 export const setupSocketIo = (httpServer: httpServer) => {
   io = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL,
+      origin: process.env.CLIENT_URL || "http://localhost:5173",
       methods: ["GET", "POST"],
       credentials: true,
     },
@@ -25,10 +25,30 @@ export const setupSocketIo = (httpServer: httpServer) => {
 
   io.use(async (socket: Socket, next) => {
     try {
-      const token = socket.handshake.auth.token;
-      if (!token) {
-        throw new Error("Authentication error");
+      let token = socket.handshake.auth?.token;
+
+      // Extract from Authorization header if present
+      if (!token && socket.handshake.headers?.authorization) {
+        const parts = socket.handshake.headers.authorization.split(" ");
+        if (parts.length === 2 && parts[0] === "Bearer") {
+          token = parts[1];
+        }
       }
+
+      // Extract from HttpOnly cookie if present
+      if (!token && socket.handshake.headers?.cookie) {
+        const cookies = socket.handshake.headers.cookie.split(";").reduce((acc: Record<string, string>, c) => {
+          const [k, v] = c.trim().split("=");
+          if (k && v) acc[k] = decodeURIComponent(v);
+          return acc;
+        }, {});
+        token = cookies["access_token"];
+      }
+
+      if (!token) {
+        return next(new Error("Authentication token missing"));
+      }
+
       const decodedToken = verifyAccessToken(token);
       socket.data.userId = (decodedToken as DecodedToken).userId;
       next();
@@ -39,26 +59,29 @@ export const setupSocketIo = (httpServer: httpServer) => {
   });
 
   io.on("connection", (socket: AuthenticatedSocket) => {
-    console.log("A user connected", socket.data.userId);
+    const userId = socket.data.userId;
+    console.log("A user connected via socket:", userId);
 
-    socket.on("join", (userId: string) => {
-      if (!userId) {
-        return;
-      }
-      console.log("User joined", userId);
-      socket.join(`join: ${userId}`);
+    // Auto-join the user's room upon authenticated connection
+    if (userId) {
+      socket.join(`join:${userId}`);
+      socket.join(`user:${userId}`);
+    }
+
+    socket.on("join", (targetId: string) => {
+      if (!targetId) return;
+      socket.join(`join:${targetId}`);
+      socket.join(`user:${targetId}`);
     });
 
-    socket.on("leave", (userId: string) => {
-      if (!userId) {
-        return;
-      }
-      console.log("User left", userId);
-      socket.leave(`leave: ${userId}`);
+    socket.on("leave", (targetId: string) => {
+      if (!targetId) return;
+      socket.leave(`join:${targetId}`);
+      socket.leave(`user:${targetId}`);
     });
 
     socket.on("disconnect", () => {
-      console.log("User disconnected");
+      console.log("User disconnected from socket:", userId);
     });
   });
 

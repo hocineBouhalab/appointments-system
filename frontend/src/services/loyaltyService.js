@@ -1,34 +1,29 @@
-import { db } from "../firebase";
-import { doc, updateDoc, onSnapshot } from "firebase/firestore";
+import loyaltyApi from "../api/loyaltyApi";
 
 export const loyaltyService = {
-  fetchLoyaltyConfig: (uid, onData) => {
+  /**
+   * Fetch loyalty config for the authenticated business.
+   * Replaces Firestore onSnapshot with a one-time fetch.
+   */
+  fetchLoyaltyConfig: async (uid, onData) => {
     try {
-      const docRef = doc(db, "users", uid);
-      const unsub = onSnapshot(docRef, (docSnap) => {
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          onData(data.loyaltyProgram || { enabled: false, tiers: [] });
-        } else {
-          onData({ enabled: false, tiers: [] });
-        }
-      });
-      return unsub;
+      const config = await loyaltyApi.getConfig();
+      onData(config || { enabled: false, tiers: [] });
+      return () => {}; // no-op unsubscribe for API compat
     } catch (err) {
       console.error("Error in fetchLoyaltyConfig service:", err);
+      onData({ enabled: false, tiers: [] });
+      return () => {};
     }
   },
 
   updateLoyaltyConfig: async (uid, loyaltyProgramData) => {
     try {
-      const docRef = doc(db, "users", uid);
-      await updateDoc(docRef, {
-        loyaltyProgram: loyaltyProgramData
-      });
+      await loyaltyApi.updateConfig(loyaltyProgramData);
       return true;
     } catch (err) {
       console.error("Failed to update loyalty config", err);
       throw err;
     }
-  }
+  },
 };

@@ -14,16 +14,9 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
-import { db } from "../../firebase";
-import {
-  collection,
-  addDoc,
-  getDocs,
-  updateDoc,
-  doc,
-  query,
-  where,
-} from "firebase/firestore";
+import servicesApi from "../../api/servicesApi";
+import categoriesApi from "../../api/categoriesApi";
+import packagesApi from "../../api/packagesApi";
 import { APP_CONFIG } from "../../config";
 import {
   SERVICE_CATALOG,
@@ -185,19 +178,16 @@ const Service = () => {
     const date = new Date().toISOString();
 
     try {
-      const catCollection = collection(db, "category");
-      const srvCollection = collection(db, "services");
-
       // 1. Upload Categories
       for (const cat of data.categories) {
         const catExists = category.some(
           (c) => c.categoryName === cat.categoryName,
         );
         if (!catExists) {
-          await addDoc(catCollection, {
-            ...cat,
+          await categoriesApi.create({
+            categoryName: cat.categoryName,
+            color: cat.color || "#3b82f6",
             createdAt: date,
-            uid: user.uid,
           });
         }
       }
@@ -209,13 +199,9 @@ const Service = () => {
           (s) => s.name_ar === srv.name_ar && s.category === srv.category,
         );
         if (!srvExists) {
-          await addDoc(srvCollection, {
+          await servicesApi.create({
             ...srv,
-            lastUse: "",
-            totalBookingCount: 0,
-            totalBookingPrice: 0,
             createdAt: date,
-            uid: user.uid,
           });
           count++;
         }
@@ -282,11 +268,10 @@ const Service = () => {
         const categoryKey = normalizeCatalogKey(catalogItem.category || "");
         if (!categoryKey || categoryKeys.has(categoryKey)) continue;
 
-        await addDoc(collection(db, "category"), {
+        await categoriesApi.create({
           categoryName: catalogItem.category,
           color: catalogItem.color || "#3b82f6",
           createdAt: date,
-          uid: businessUid,
         });
 
         categoryKeys.add(categoryKey);
@@ -299,13 +284,9 @@ const Service = () => {
         );
         if (!serviceKey || serviceKeys.has(serviceKey)) continue;
 
-        await addDoc(collection(db, "services"), {
+        await servicesApi.create({
           ...serviceItem,
-          lastUse: "",
-          totalBookingCount: 0,
-          totalBookingPrice: 0,
           createdAt: date,
-          uid: businessUid,
         });
 
         serviceKeys.add(serviceKey);
@@ -314,25 +295,19 @@ const Service = () => {
 
       // After adding services, create packages from the "Special Offers" definitions
       try {
-        const pkgCollection = collection(db, "packages");
-        const existingPkgsSnap = await getDocs(
-          query(pkgCollection, where("uid", "==", businessUid)),
-        );
+        const existingPkgs = await packagesApi.getAll();
         const existingPkgKeys = new Set(
-          existingPkgsSnap.docs.map((d) =>
-            normalizeCatalogKey(d.data().name_ar || d.data().name || ""),
+          (existingPkgs || []).map((d) =>
+            normalizeCatalogKey(d.name_ar || d.name || ""),
           ),
         );
 
         // re-fetch services to get their document ids
-        const servicesSnapAfter = await getDocs(
-          query(collection(db, "services"), where("uid", "==", businessUid)),
-        );
+        const servicesAfter = await servicesApi.getAll();
         const servicesByNameAr = new Map();
-        servicesSnapAfter.docs.forEach((d) => {
-          const data = d.data();
-          const key = normalizeCatalogKey(data.name_ar || data.name || "");
-          servicesByNameAr.set(key, { id: d.id, ...data });
+        (servicesAfter || []).forEach((d) => {
+          const key = normalizeCatalogKey(d.name_ar || d.name || "");
+          servicesByNameAr.set(key, d);
         });
 
         const packageDefs = [
@@ -384,40 +359,27 @@ const Service = () => {
             const svc = servicesByNameAr.get(normalizeCatalogKey(compAr));
             if (svc) {
               selectedServices.push({
-                id: svc.id,
-                name: svc.name || svc.name_en || "",
-                name_ar: svc.name_ar || svc.name || "",
-                price: svc.price || 0,
-                duration: svc.duration || 30,
-                restDuration: svc.restDuration || 0,
-                hasRest: svc.hasRest || false,
-                allowParallel: svc.allowParallel || false,
-                capacity: svc.capacity || 1,
-                capacityByDay: svc.capacityByDay || null,
-                hasFixedSlots: svc.hasFixedSlots || false,
-                fixedSlots: svc.fixedSlots || null,
+                serviceId: svc.id,
+                quantity: 1,
               });
               totalOriginalPrice += parseFloat(svc.price || 0);
               totalDuration += parseInt(svc.duration || 0);
             }
           }
 
-          // create package even if some services were not found; packages can contain what exists
           const packageDoc = {
             name: pkgDef.name,
             name_ar: pkgDef.name_ar,
             description: pkgDef.description || "",
             description_ar: pkgDef.description_ar || "",
-            packagePrice: parseFloat(pkgDef.packagePrice || 0),
-            totalOriginalPrice,
-            totalDuration,
-            services: selectedServices,
+            price: parseFloat(pkgDef.packagePrice || 0),
+            originalPrice: totalOriginalPrice,
+            duration: totalDuration,
+            serviceIds: selectedServices.map((s) => s.serviceId),
             isActive: true,
-            createdAt: date,
-            uid: businessUid,
           };
 
-          await addDoc(pkgCollection, packageDoc);
+          await packagesApi.create(packageDoc);
           createdPackages += 1;
           existingPkgKeys.add(pkgKey);
         }

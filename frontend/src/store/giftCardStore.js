@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { giftCardService } from "../services/giftCardService";
-import useNotificationsStore from "./notificationsStore";
+import useUiStore from "./uiStore";
 
 const useGiftCardStore = create((set, get) => ({
   giftCards: [],
@@ -13,8 +13,8 @@ const useGiftCardStore = create((set, get) => ({
       const giftCards = await giftCardService.getProviderGiftCards(uid);
       // Sort by createdAt descending
       giftCards.sort((a, b) => {
-        const timeA = a.createdAt?.toMillis() || 0;
-        const timeB = b.createdAt?.toMillis() || 0;
+        const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
         return timeB - timeA;
       });
       set({ giftCards, isLoading: false });
@@ -32,11 +32,11 @@ const useGiftCardStore = create((set, get) => ({
           gc.id === giftCardId ? { ...gc, status } : gc
         )
       }));
-      useNotificationsStore.getState().showNotification(`تم تغيير حالة البطاقة إلى ${status}`, "success");
+      useUiStore.getState().showToast(`تم تغيير حالة البطاقة إلى ${status}`, "success");
       return true;
     } catch (error) {
       console.error(error);
-      useNotificationsStore.getState().showNotification("حدث خطأ أثناء تحديث حالة البطاقة", "error");
+      useUiStore.getState().showToast("حدث خطأ أثناء تحديث حالة البطاقة", "error");
       return false;
     }
   }

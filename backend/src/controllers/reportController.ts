@@ -28,7 +28,7 @@ export const getReportSummary = async (
   const [completedAppointments, totalClients, allStatuses] = await Promise.all([
     prisma.appointment.findMany({
       where: dateFilter,
-      select: { price: true },
+      select: { price: true, date: true },
     }),
     prisma.client.count({ where: { businessId } }),
     prisma.appointment.groupBy({
@@ -63,14 +63,46 @@ export const getReportSummary = async (
     0,
   );
 
+  // Growth calculation compared to previous month
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+  const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+  const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+
+  const currentPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
+  const prevPrefix = `${prevYear}-${String(prevMonth + 1).padStart(2, "0")}`;
+
+  const currentMonthApps = completedAppointments.filter((a) => a.date?.startsWith(currentPrefix));
+  const prevMonthApps = completedAppointments.filter((a) => a.date?.startsWith(prevPrefix));
+
+  const currentMonthRevenue = currentMonthApps.reduce((sum, a) => sum + Number(a.price || 0), 0);
+  const prevMonthRevenue = prevMonthApps.reduce((sum, a) => sum + Number(a.price || 0), 0);
+
+  const calcPercentDiff = (curr: number, prev: number) => {
+    if (prev === 0) return curr > 0 ? "100.00" : "0.00";
+    return (((curr - prev) / prev) * 100).toFixed(2);
+  };
+
+  const growthRevenue = calcPercentDiff(currentMonthRevenue, prevMonthRevenue);
+  const growthAppointments = calcPercentDiff(currentMonthApps.length, prevMonthApps.length);
+
+  const currentAvg = currentMonthApps.length > 0 ? currentMonthRevenue / currentMonthApps.length : 0;
+  const prevAvg = prevMonthApps.length > 0 ? prevMonthRevenue / prevMonthApps.length : 0;
+  const growthAvgOrderValue = calcPercentDiff(currentAvg, prevAvg);
+
   res.status(200).json({
     status: "success",
     data: {
       totalRevenue: Math.round(totalRevenue * 100) / 100,
+      currentMonthRevenue: Math.round(currentMonthRevenue * 100) / 100,
       totalAppointments,
       totalCompletedAppointments: totalCompletedCount,
       totalClients,
       avgOrderValue,
+      growthRevenue,
+      growthAppointments,
+      growthAvgOrderValue,
       statusBreakdown,
     },
   });

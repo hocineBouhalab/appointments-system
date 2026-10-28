@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
+import { getIo } from "../lib/socketio";
 
 // @route   GET /api/categories
 // @desc    Get all categories for business
@@ -69,6 +70,18 @@ export const createCategory = async (
     },
   });
 
+  try {
+    const io = getIo();
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+
+    for (const room of targetRooms) {
+      io.to(room).emit("category:created", category);
+    }
+  } catch (error) {
+    console.log(error);
+  }
+
   res.status(201).json({
     status: "success",
     data: category,
@@ -111,6 +124,18 @@ export const updateCategory = async (
     data: { categoryName: categoryName.trim() },
   });
 
+  try {
+    const io = getIo();
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+
+    for (const room of targetRooms) {
+      io.to(room).emit("category:updated", updated);
+    }
+  } catch (error) {
+    console.log(error);
+  }
+
   res.status(200).json({
     status: "success",
     data: updated,
@@ -138,6 +163,18 @@ export const deleteCategory = async (
   await prisma.category.delete({
     where: { id: id as string },
   });
+
+  try {
+    const io = getIo();
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+
+    for (const room of targetRooms) {
+      io.to(room).emit("category:deleted", id);
+    }
+  } catch (error) {
+    console.log(error);
+  }
 
   res.status(200).json({
     status: "success",

@@ -5,7 +5,7 @@ import { prisma } from "../lib/prisma";
 
 const router = Router();
 
-router.get("/health", async (req: Request, res: Response) => {
+router.get("/", async (req: Request, res: Response) => {
   const healthcheck = {
     uptime: process.uptime(),
     message: "OK",

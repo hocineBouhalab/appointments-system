@@ -18,6 +18,7 @@ const useWorkersStore = create((set, get) => ({
 
   workersListenerCount: 0,
   unsubWorkers: null,
+
   fetchWorkers: () => {
     let { workersListenerCount, unsubWorkers } = get();
     const newCount = workersListenerCount + 1;
@@ -27,7 +28,6 @@ const useWorkersStore = create((set, get) => ({
       try {
         const unsub = workersService.fetchWorkers((data) => {
           set({ workers: data });
-          // Re-apply filters when data changes
           const { searchFilter, statusFilter } = get();
           get().filterWorkers(searchFilter, statusFilter);
         });
@@ -46,7 +46,7 @@ const useWorkersStore = create((set, get) => ({
           if (unsub) unsub();
           set({ unsubWorkers: null, workersListenerCount: 0 });
         }
-      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
+      }, 10000);
     };
   },
 
@@ -55,35 +55,57 @@ const useWorkersStore = create((set, get) => ({
       const date = new Date().toISOString();
       await workersService.addWorker(worker, date);
       useUiStore.getState().showToast("تمت إضافة العاملة بنجاح", "success");
+      get().fetchWorkers();
     } catch {
       useUiStore.getState().showToast("فشل في إضافة العاملة", "error");
     }
   },
 
   updateWorker: async (id, updatedData) => {
+    set((state) => {
+      const updateList = (list) => list.map((w) => (w.id === id ? { ...w, ...updatedData } : w));
+      return {
+        workers: updateList(state.workers),
+        filteredWorkers: updateList(state.filteredWorkers),
+      };
+    });
     try {
       await workersService.updateWorker(id, updatedData);
       useUiStore.getState().showToast("تم تحديث بيانات العاملة", "success");
     } catch {
       useUiStore.getState().showToast("فشل في تحديث بيانات العاملة", "error");
+      get().fetchWorkers();
     }
   },
 
   deleteWorker: async (id) => {
+    set((state) => ({
+      workers: state.workers.filter((w) => w.id !== id),
+      filteredWorkers: state.filteredWorkers.filter((w) => w.id !== id),
+    }));
     try {
       await workersService.deleteWorker(id);
       useUiStore.getState().showToast("تم حذف العاملة", "success");
     } catch {
       useUiStore.getState().showToast("فشل في حذف العاملة", "error");
+      get().fetchWorkers();
     }
   },
 
   activeWorker: async (id, currentStatus) => {
+    const newStatus = !currentStatus;
+    set((state) => {
+      const toggle = (list) => list.map((w) => (w.id === id ? { ...w, isActive: newStatus } : w));
+      return {
+        workers: toggle(state.workers),
+        filteredWorkers: toggle(state.filteredWorkers),
+      };
+    });
     try {
-      const newStatus = !currentStatus;
       await workersService.activeWorker(id, newStatus);
     } catch {
       console.error("Failed to toggle worker status");
+      get().fetchWorkers();
     }
   },
 
@@ -93,7 +115,8 @@ const useWorkersStore = create((set, get) => ({
     const s = status !== undefined ? status : get().statusFilter;
 
     const filtered = all.filter((w) => {
-      const matchSearch = !q ||
+      const matchSearch =
+        !q ||
         (w.name || "").toLowerCase().includes(q.toLowerCase()) ||
         (w.name_en || "").toLowerCase().includes(q.toLowerCase());
 

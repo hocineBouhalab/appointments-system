@@ -1,7 +1,5 @@
 import { create } from "zustand";
-import { appointmentsService } from "../services/appointmentsService";
-import { clientsService } from "../services/clientsService";
-import { serviceOfService } from "../services/serviceOfService";
+import { appointmentsService, formatAppointmentForFrontend } from "../services/appointmentsService";
 import useUiStore from "./uiStore";
 import { parseLocalDate } from "../services/timeUtils";
 
@@ -45,8 +43,8 @@ const useAppointmentsStore = create((set, get) => ({
 
   togglemodul: () => set((state) => ({
     Modul: !state.Modul,
-    modalMode: state.Modul ? "create" : "create",
-    editingAppointment: state.Modul ? null : null,
+    modalMode: "create",
+    editingAppointment: null,
   })),
   openCreateModal: () => set({ Modul: true, modalMode: "create", editingAppointment: null }),
   openEditModal: (appointment) => set({
@@ -76,14 +74,10 @@ const useAppointmentsStore = create((set, get) => ({
     set({ listenerCount: newCount, currentUid: uid });
 
     if (newCount === 1) {
-      // 1. Fetch Paginated UI Data
-      const unsubUI = appointmentsService.fetchAppointments(uid, (data, snapshot) => {
-        const sortedData = data; // Already sorted by Firestore
-        const lastVisible = snapshot.docs[snapshot.docs.length - 1];
-        
+      const unsub = appointmentsService.fetchAppointments(uid, (data) => {
+        const sortedData = data || [];
         const { currentStatusFilter, currentServiceFilter } = get();
-        
-        // Apply existing filters to new data
+
         const filtered = sortedData.filter((app) =>
           appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
         );
@@ -91,22 +85,13 @@ const useAppointmentsStore = create((set, get) => ({
         set({
           Appointments: sortedData,
           filteredData: filtered,
-          lastDoc: lastVisible,
-          hasMore: data.length === 50
+          allDataForAnalytics: sortedData,
+          AllAppointmentsCount: sortedData.length,
+          hasMore: false,
         });
       });
 
-      // 2. Fetch ALL Data for Analytics (Counters/Charts)
-      const unsubAnalytics = appointmentsService.fetchAllData(uid, (allData) => {
-        set({ allDataForAnalytics: allData });
-      });
-
-      set({
-        unsubListeners: () => {
-          unsubUI();
-          unsubAnalytics();
-        }
-      });
+      set({ unsubListeners: unsub });
     }
 
     return () => {
@@ -167,11 +152,6 @@ const useAppointmentsStore = create((set, get) => ({
   addAPpointements: async (info, user, item, allServices = []) => {
     try {
       const now = new Date().toISOString();
-
-      const clientResult = await clientsService.updateClientWithAppointment(info, user, now);
-      if (clientResult?.id) {
-        info.clientId = clientResult.id;
-      }
       await appointmentsService.addAppointment(
         info,
         user,
@@ -204,66 +184,55 @@ const useAppointmentsStore = create((set, get) => ({
     }
   },
 
-  confirmBtn: async (itemId, item) => {
+  _updateAppointmentStatus: async (itemId, item, newStatus, serviceFn, errorMsg) => {
     // Optimistic Update
     const { Appointments, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
-    
-    const updateStatus = (list) => list.map(app => 
-      app.id === itemId ? { ...app, status: "confirmed" } : app
+
+    const updateStatus = (list) => list.map(app =>
+      app.id === itemId ? { ...app, status: newStatus } : app
     );
 
     const updatedAppointments = updateStatus(Appointments);
     const updatedAllData = updateStatus(allDataForAnalytics);
-    
+
     const filtered = updatedAppointments.filter((app) =>
       appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
     );
 
-    set({ 
+    set({
       Appointments: updatedAppointments,
       filteredData: filtered,
       allDataForAnalytics: updatedAllData
     });
 
     try {
-      await appointmentsService.confirmAppointment(itemId, item);
+      await serviceFn(itemId, item);
       return true;
     } catch (error) {
-      console.error("error failed to update", itemId, error);
-      useUiStore.getState().showToast("Failed to confirm appointment.", "error");
+      console.error(`Failed to update appointment to ${newStatus}:`, itemId, error);
+      useUiStore.getState().showToast(errorMsg, "error");
       return false;
     }
   },
 
+  confirmBtn: async (itemId, item) => {
+    return get()._updateAppointmentStatus(
+      itemId,
+      item,
+      "confirmed",
+      appointmentsService.confirmAppointment,
+      "Failed to confirm appointment."
+    );
+  },
+
   cancelBtn: async (itemID, item) => {
-    // Optimistic Update
-    const { Appointments, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
-    
-    const updateStatus = (list) => list.map(app => 
-      app.id === itemID ? { ...app, status: "cancelled" } : app
+    return get()._updateAppointmentStatus(
+      itemID,
+      item,
+      "cancelled",
+      appointmentsService.cancelAppointment,
+      "Failed to cancel appointment."
     );
-
-    const updatedAppointments = updateStatus(Appointments);
-    const updatedAllData = updateStatus(allDataForAnalytics);
-    
-    const filtered = updatedAppointments.filter((app) =>
-      appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
-    );
-
-    set({ 
-      Appointments: updatedAppointments,
-      filteredData: filtered,
-      allDataForAnalytics: updatedAllData
-    });
-
-    try {
-      await appointmentsService.cancelAppointment(itemID, item);
-      return true;
-    } catch (error) {
-      console.error("failed to cancel ", itemID, error);
-      useUiStore.getState().showToast("Failed to cancel appointment.", "error");
-      return false;
-    }
   },
 
   chartLines: () => {
@@ -291,12 +260,12 @@ const useAppointmentsStore = create((set, get) => ({
     });
   },
 
-  deleteAppointment: async (docId, serviceid, price, status) => {
+  deleteAppointment: async (docId) => {
     // Optimistic Update
     const { Appointments, filteredData, allDataForAnalytics } = get();
-    
+
     const removeFromList = (list) => list.filter(app => app.id !== docId);
-    
+
     set({
       Appointments: removeFromList(Appointments),
       filteredData: removeFromList(filteredData),
@@ -305,11 +274,6 @@ const useAppointmentsStore = create((set, get) => ({
 
     try {
       await appointmentsService.deleteAppointment(docId);
-      // Only decrement if the deleted appointment was confirmed
-      if (status === "confirmed") {
-        await serviceOfService.editeBookingServiceCancel(serviceid, price);
-      }
-      console.info("successful delete and conditional counter update");
       useUiStore.getState().showToast("Appointment deleted successfully.", "success");
     } catch (err) {
       console.error("failed to delete appointment", err);
@@ -352,6 +316,57 @@ const useAppointmentsStore = create((set, get) => ({
       console.error("Error fetching more appointments:", error);
       useUiStore.getState().showToast("Failed to load more appointments.", "error");
     }
+  },
+
+  handleRealtimeAppointmentCreated: (rawAppointment) => {
+    if (!rawAppointment || !rawAppointment.id) return;
+    const newAppointment = formatAppointmentForFrontend(rawAppointment);
+    const { Appointments, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
+    if (Appointments.some(a => a.id === newAppointment.id)) return;
+
+    const updatedList = [newAppointment, ...Appointments];
+    const updatedAnalytics = [newAppointment, ...allDataForAnalytics];
+    const filtered = updatedList.filter(app => appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter));
+
+    set({
+      Appointments: updatedList,
+      filteredData: filtered,
+      allDataForAnalytics: updatedAnalytics,
+      AllAppointmentsCount: (get().AllAppointmentsCount || 0) + 1,
+    });
+  },
+
+  handleRealtimeStatusUpdated: (rawAppointment) => {
+    if (!rawAppointment || !rawAppointment.id) return;
+    const updatedAppointment = formatAppointmentForFrontend(rawAppointment);
+    const { Appointments, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
+
+    const updateItem = (list) => list.map(a => a.id === updatedAppointment.id ? { ...a, ...updatedAppointment } : a);
+    const updatedList = updateItem(Appointments);
+    const updatedAnalytics = updateItem(allDataForAnalytics);
+    const filtered = updatedList.filter(app => appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter));
+
+    set({
+      Appointments: updatedList,
+      filteredData: filtered,
+      allDataForAnalytics: updatedAnalytics,
+    });
+  },
+
+  handleRealtimeAppointmentDeleted: (appointmentId) => {
+    if (!appointmentId) return;
+    const { Appointments, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
+
+    const filterOut = (list) => list.filter(a => a.id !== appointmentId);
+    const updatedList = filterOut(Appointments);
+    const updatedAnalytics = filterOut(allDataForAnalytics);
+    const filtered = updatedList.filter(app => appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter));
+
+    set({
+      Appointments: updatedList,
+      filteredData: filtered,
+      allDataForAnalytics: updatedAnalytics,
+    });
   },
 }));
 

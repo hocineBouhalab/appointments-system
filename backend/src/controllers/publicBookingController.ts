@@ -14,6 +14,12 @@ import {
   executeBookingTransaction,
   notifyOwnerOfNewBooking,
 } from "../services/bookingPipelineService";
+import {
+  getBusinessLoyaltyConfig,
+  findClientByPhoneOrId,
+  evaluateQualifyingLoyaltyTier,
+  getNextLoyaltyTier,
+} from "../services/loyaltyService";
 import { withBookingLock } from "../utils/distributedLock";
 
 // Format appointment for public response (hide sensitive data)
@@ -143,6 +149,41 @@ export const getPublicPackages = async (
   });
 };
 
+// @route   GET /api/v1/public/:businessId/workers
+// @desc    Get active workers with their specializations for public booking page
+export const getPublicWorkers = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+
+  const workers = await prisma.worker.findMany({
+    where: { businessId, isActive: true },
+    select: {
+      id: true,
+      name: true,
+      nameEn: true,
+      photo: true,
+      workingDays: true,
+      specializations: {
+        select: {
+          serviceId: true,
+        },
+      },
+    },
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: workers.length,
+    data: workers.map((w) => ({
+      ...w,
+      specializedServices: w.specializations.map((s) => s.serviceId),
+    })),
+  });
+};
+
 // @route   GET /api/v1/public/:businessId/available-slots
 // @desc    Get available time slots for public booking
 export const getPublicAvailableSlots = async (
@@ -214,6 +255,44 @@ export const getPublicAvailableWorkers = async (
   });
 };
 
+// @route   GET /api/v1/public/:businessId/booked-slots
+// @desc    Get booked slots for a date (for client-side schedule rendering)
+export const getPublicBookedSlots = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+  const { date } = req.query as { date: string };
+
+  if (!date) {
+    return next(new appError("date query parameter is required", 400));
+  }
+
+  const slots = await prisma.publicBookedSlot.findMany({
+    where: {
+      businessId,
+      date,
+      status: { in: ["pending", "confirmed"] },
+    },
+    select: {
+      id: true,
+      time: true,
+      duration: true,
+      serviceId: true,
+      services: true,
+      workerIds: true,
+      status: true,
+    },
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: slots.length,
+    data: slots,
+  });
+};
+
 // @route   GET /api/v1/public/:businessId/advertisement
 // @desc    Get advertisement banner for public page
 export const getPublicAdvertisement = async (
@@ -268,6 +347,9 @@ export const createPublicBooking = async (
 
   if (!clientName || !clientPhone) {
     return next(new appError("اسم العميل ورقم الهاتف مطلوبان", 400));
+  }
+  if (!date || !time) {
+    return next(new appError("التاريخ والوقت مطلوبان", 400));
   }
 
   const formattedTime = padTime(time);
@@ -377,5 +459,46 @@ export const createPublicBooking = async (
     status: "success",
     message: "تم الحجز بنجاح",
     data: formatPublicAppointment(appointmentResult),
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/loyalty-status
+// @desc    Check loyalty tier and qualification for public booking page
+export const getPublicLoyaltyStatus = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.params.businessId as string;
+  const { phone } = req.query as { phone?: string };
+
+  const config = await getBusinessLoyaltyConfig(businessId);
+  if (!config || !config.enabled) {
+    return res.status(200).json({
+      status: "success",
+      data: {
+        loyaltyEnabled: false,
+        visits: 0,
+        currentTier: null,
+      },
+    });
+  }
+
+  const client = await findClientByPhoneOrId(businessId, { phone });
+  const visits = client ? client.visitCount : 0;
+  const currentTier = evaluateQualifyingLoyaltyTier(config, visits);
+  const { nextTier, visitsNeeded } = getNextLoyaltyTier(config, visits);
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      loyaltyEnabled: true,
+      visits,
+      totalSpent: client?.totalSpent || 0,
+      currentTier,
+      nextTier,
+      visitsNeeded,
+      kidsDiscount: config.kidsDiscount || null,
+    },
   });
 };
