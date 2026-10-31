@@ -206,21 +206,32 @@ export const createAppointment = async (
           0,
         );
 
-        const primaryService = servicesToBook[0];
-        const pricing = await calculateBookingPrice({
-          businessId,
-          serviceId: primaryService.serviceId,
-          itemName: primaryService.serviceName,
-          date,
-          originalPrice: originalTotal,
-          promoCode,
-          clientVisitCount: client.visitCount,
-          applyKidsDiscount,
-        });
+        // Calculate pricing service-by-service to support multi-service loyalty, offers, and discounts
+        let computedFinalPrice = 0;
+        let computedDiscountAmount = 0;
 
-        finalPrice = pricing.finalPrice;
-        discountAmount = pricing.discountAmount;
-        appliedOfferId = pricing.appliedOffer?.id || null;
+        for (const s of servicesToBook) {
+          const serviceItemTotal = s.price * s.quantity;
+          const servicePricing = await calculateBookingPrice({
+            businessId,
+            serviceId: s.serviceId,
+            itemName: s.serviceName,
+            date,
+            originalPrice: serviceItemTotal,
+            promoCode,
+            clientVisitCount: client.visitCount,
+            applyKidsDiscount,
+          });
+
+          computedFinalPrice += servicePricing.finalPrice;
+          computedDiscountAmount += servicePricing.discountAmount;
+          if (servicePricing.appliedOffer?.id && !appliedOfferId) {
+            appliedOfferId = servicePricing.appliedOffer.id;
+          }
+        }
+
+        finalPrice = Math.round(computedFinalPrice * 100) / 100;
+        discountAmount = Math.round(computedDiscountAmount * 100) / 100;
       }
 
       // Deduct Gift Card balance if applied

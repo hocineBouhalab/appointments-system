@@ -19,6 +19,9 @@ import asyncHandler from "../utils/assyncWrapper";
 
 const router = Router();
 
+router.post("/", validate(createGiftCardSchema), asyncHandler(createGiftCard));
+
+
 router.use(protect);
 
 // Lookup unused confirmed card by recipient phone (Must be before /:id)
@@ -28,11 +31,10 @@ router.get(
   asyncHandler(lookupGiftCardByPhone),
 );
 
-// List & Create
+// List all gift cards
 router
   .route("/")
   .get(asyncHandler(getAllGiftCards))
-  .post(validate(createGiftCardSchema), asyncHandler(createGiftCard));
 
 // Single card operations
 router

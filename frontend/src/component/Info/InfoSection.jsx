@@ -96,28 +96,18 @@ const InfoSection = () => {
   const businessUid =
     userInfo?.role === "receptionist" ? user?.businessId || null : user?.id;
 
-  console.log("userInfo", userInfo);
-
-  console.log("user", user);
-  console.log("businessUid", businessUid);
-
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const clients = useClientsStore((state) => state.clients);
   const fetchClient = useClientsStore((state) => state.fetchClient);
   const filterByStatus = useAppointmentsStore((state) => state.filterByStatus);
-  console.log("data", data);
-  console.log("data2", data2);
 
   const sortData = [...data2].sort((a, b) => {
     return new Date(b.date) - new Date(a.date);
   });
-  console.log("sortData", sortData);
 
   const confirmeLength = data.filter((item) => item.status === "confirmed");
   const pendingLength = data.filter((item) => item.status === "pending");
-
-  const calcNewClients = useClientsStore((state) => state.calcNewClients);
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
 
@@ -137,7 +127,6 @@ const InfoSection = () => {
   );
   const total = useAnalyticsStore((state) => state.total);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  console.log("userData", userData);
 
   const currency = useAnalyticsStore((state) => state.currency);
   const updateTotal = useAnalyticsStore((state) => state.updateTotal);
@@ -151,8 +140,6 @@ const InfoSection = () => {
   const calcAppointmentsGrowth = useAnalyticsStore(
     (state) => state.calcAppointmentsGrowth,
   );
-  let Revenu = monthlyRevenu(month, data);
-  console.log("Revenu", Revenu);
 
   useEffect(() => {
     if (!businessUid) return;
@@ -217,7 +204,6 @@ const InfoSection = () => {
   useEffect(() => {
     if (businessUid) {
       fetchTotalUser(businessUid);
-      console.log("fetchTotalUser", fetchTotalUser(businessUid));
     }
   }, [businessUid, fetchTotalUser]);
 
@@ -300,10 +286,14 @@ const InfoSection = () => {
       </div>
     );
   }
+  const todayDate = new Date().toISOString().split("T")[0];
 
-  const newClientsCount =
-    typeof calcNewClients === "function" ? calcNewClients(clients) : 0;
-
+  const newClientsCount = clients
+    ? clients.filter(
+        (client) =>
+          new Date(client.createdAt).toISOString().split("T")[0] === todayDate,
+      ).length
+    : 0;
   return (
     <>
       <div className="info" data-aos="fade-up">
@@ -482,17 +472,18 @@ const InfoSection = () => {
                               key={i}
                               className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap"
                             >
-                              {i18n.language?.startsWith("ar") && s.name_ar
-                                ? s.name_ar
-                                : s.name || s.service || s.serviceName}
+                              {i18n.language?.startsWith("ar") &&
+                              s?.service?.name_ar
+                                ? s?.service?.name_ar
+                                : s?.service?.name || s?.serviceName}
                             </span>
                           ))
                         ) : (
                           <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100">
                             {i18n.language?.startsWith("ar") &&
-                            (doc.service_ar || doc.serviceName_ar)
-                              ? doc.service_ar || doc.serviceName_ar
-                              : doc.service || doc.serviceName || "Unknown"}
+                            (doc.service_ar || doc.service)
+                              ? doc.service_ar || doc.service
+                              : doc.service || "Unknown"}
                           </span>
                         )}
                       </div>
@@ -540,12 +531,7 @@ const InfoSection = () => {
                           type="button"
                           className={`edite-item cursor-pointer transition-all ${doc.status === "confirmed" ? "hidden" : ""} `}
                           onClick={() => {
-                            handleConfirm(
-                              doc.id,
-                              doc.name,
-                              doc.price,
-                              doc.serviceId,
-                            );
+                            handleConfirm(doc.id, doc.name, doc.price);
                             setOpenMenuId(null);
                           }}
                         >
@@ -555,12 +541,7 @@ const InfoSection = () => {
                           type="button"
                           className={`edite-item cursor-pointer transition-all ${doc.status === "cancelled" ? "hidden" : ""} `}
                           onClick={() => {
-                            handleCancel(
-                              doc.id,
-                              doc.name,
-                              doc.price,
-                              doc.serviceId,
-                            );
+                            handleCancel(doc.id, doc.name, doc.price);
                             setOpenMenuId(null);
                           }}
                         >

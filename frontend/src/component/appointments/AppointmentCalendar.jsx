@@ -20,6 +20,21 @@ const AppointmentCalendar = () => {
   const appointments = useAppointmentsStore((state) => state.allDataForAnalytics);
   const user = useAnalyticsStore((state) => state.userData[0]);
 
+  const getDisplayServiceName = (serviceLike, fallback = "Unknown") => {
+    if (!serviceLike) return fallback;
+    if (typeof serviceLike === "string") return serviceLike;
+    if (typeof serviceLike === "object") {
+      return (
+        serviceLike.nameAr ||
+        serviceLike.name ||
+        serviceLike.serviceName ||
+        serviceLike.title ||
+        fallback
+      );
+    }
+    return String(serviceLike) || fallback;
+  };
+
   // Force language sync
   const currentLang = i18n.language.startsWith('ar') ? 'ar' : 'en';
 
@@ -41,12 +56,17 @@ const AppointmentCalendar = () => {
   const { workingHours, isHoliday, isDayOff } = useMemo(() => {
     // For DB key lookup, we ALWAYS use English day names
     const currentDayNameEn = moment(currentDate).clone().locale('en').format('dddd');
-    const dayConfig = user?.workingHours?.[currentDayNameEn] || { start: "08:00", end: "20:00", isClosed: false };
+    const dayConfig = user?.workingHours?.[currentDayNameEn] || { start: "08:00", end: "20:00", isOpen: true };
+    const normalizedDayConfig = {
+      ...dayConfig,
+      isOpen: dayConfig.isOpen ?? !dayConfig.isClosed,
+      isClosed: dayConfig.isClosed ?? !dayConfig.isOpen,
+    };
 
     const isHoliday = user?.holidays?.includes(currentDateStr);
-    const isDayOff = dayConfig.isClosed;
+    const isDayOff = normalizedDayConfig.isOpen === false || normalizedDayConfig.isClosed === true;
 
-    return { workingHours: dayConfig, isHoliday, isDayOff };
+    return { workingHours: normalizedDayConfig, isHoliday, isDayOff };
   }, [user, currentDate, currentDateStr]);
 
   // Filter appointments for the current date (Strict comparison to match DailyAppointments)
@@ -215,14 +235,16 @@ const AppointmentCalendar = () => {
             app.services.map((s, i) => (
               <span key={i} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap">
                 <span className="opacity-60 me-1">{i + 1}.</span>
-                {i18n.language.startsWith('ar') && s.name_ar ? s.name_ar : (s.name || s.service)}
+                {i18n.language.startsWith('ar') && s.name_ar ? s.name_ar : (s.name || s.service.nameAr)}
                 {s.workerName && <span className="text-violet-500 ms-1">• {s.workerName}</span>}
                 {s.allowParallel && <span className="ms-1.5 text-amber-600">({t('services.parallel')})</span>}
               </span>
             ))
           ) : (
             <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100">
-              {i18n.language.startsWith('ar') && app.service_ar ? app.service_ar : app.service}
+              {i18n.language.startsWith('ar')
+                ? getDisplayServiceName(app.service_ar || app.service)
+                : getDisplayServiceName(app.service || app.service_ar)}
             </span>
           )}
         </div>

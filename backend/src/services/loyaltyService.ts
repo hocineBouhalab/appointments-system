@@ -113,7 +113,9 @@ export const evaluateQualifyingLoyaltyTier = (
     if (mode === "all_after_threshold") {
       if (visits >= target) isQualifying = true;
     } else if (mode === "only_at_threshold") {
-      if (visits > 0 && (visits + 1) % (target + 1) === 0) {
+      // In 'only_at_threshold', discount applies when the current upcoming booking reaches target multiples
+      // e.g. target = 5 means visits 5, 10, 15, etc. qualify. (visits + 1) represents this upcoming visit.
+      if (target > 0 && (visits + 1) % target === 0) {
         isQualifying = true;
       }
     }

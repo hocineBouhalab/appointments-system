@@ -49,7 +49,19 @@ export const getBusinessProfile = async (
       ...business,
       workingHours: business.workingHours || defaultWorkingHours,
       holidays: business.holidays || [],
-      loyaltyProgram: business.loyaltyProgram || { enabled: false, tiers: [] },
+      loyaltyProgram: {
+        enabled: Boolean(business.loyaltyProgram?.enabled),
+        tiers: Array.isArray(business.loyaltyProgram?.tiers)
+          ? business.loyaltyProgram.tiers
+          : [],
+        kidsDiscount: business.loyaltyProgram?.kidsDiscount || {
+          enabled: false,
+          percentage: 0,
+          label: "",
+        },
+        discountApplyMode:
+          business.loyaltyProgram?.discountApplyMode || "all_after_threshold",
+      },
       socialMedia: business.socialMedia || {},
       whatsappTemplates: business.whatsappTemplates || {},
     },

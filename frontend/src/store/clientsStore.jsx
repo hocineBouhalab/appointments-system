@@ -77,48 +77,33 @@ const useClientsStore = create((set, get) => ({
   currentUid: null,
 
   fetchClient: (uid) => {
-    if (!uid) return;
+    if (!uid) return () => {};
 
-    let { listenerCount, unsubListeners, currentUid } = get();
+    let cancelled = false;
 
-    if (currentUid !== uid) {
-      if (typeof unsubListeners === "function") unsubListeners();
-      set({
-        clients: [],
-        filteredClients: [],
-        listenerCount: 0,
-        currentUid: uid,
-        unsubListeners: null,
-      });
-      listenerCount = 0;
-    }
-
-    const newCount = listenerCount + 1;
-    set({ listenerCount: newCount, currentUid: uid });
-
-    if (newCount === 1) {
-      const unsub = clientsService.fetchClients(uid, (data) => {
-        const sortedData = sortClientsList(data || [], "Date Added");
+    const load = async () => {
+      try {
+        set({ listenerCount: 1, currentUid: uid });
+        const data = await clientsService.fetchClients(uid);
+        if (cancelled) return;
+        const list = Array.isArray(data) ? data : [];
+        const sortedData = sortClientsList(list, "Date Added");
         set({
           clients: sortedData,
           filteredClients: sortedData,
+          listenerCount: 0,
+          unsubListeners: null,
         });
-      });
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Store: failed to fetch client data", err);
+        set({ listenerCount: 0, unsubListeners: null });
+      }
+    };
 
-      set({ unsubListeners: unsub });
-    }
-
+    load();
     return () => {
-      setTimeout(() => {
-        const currentCount = get().listenerCount - 1;
-        set({ listenerCount: Math.max(0, currentCount) });
-
-        if (currentCount <= 0) {
-          const unsub = get().unsubListeners;
-          if (typeof unsub === "function") unsub();
-          set({ unsubListeners: null, listenerCount: 0, currentUid: null });
-        }
-      }, 10000);
+      cancelled = true;
     };
   },
 
@@ -163,10 +148,29 @@ const useClientsStore = create((set, get) => ({
     }
   },
 
-  fetchClientInfo: (clientId) => {
-    clientsService.fetchClientInfo(clientId, (data) => {
-      set({ clientInfo: data });
-    });
+  fetchClientInfo: async (clientId) => {
+    try {
+      await clientsService.fetchClientInfo(clientId, (data) => {
+        set({ clientInfo: data });
+        console.log("client", data);
+      });
+    } catch (err) {
+      console.error("failed to fetch client info", err);
+      set({ clientInfo: [] });
+    }
+  },
+
+  fetchClientbyNum: async (phoneNumber) => {
+    try {
+      const number = Number(phoneNumber);
+      await clientsService.findClientByPhone(number, (data) => {
+        set({ clientInfo: data });
+        console.log("client", data);
+      });
+    } catch (err) {
+      console.error("failed to fetch client info", err);
+      set({ clientInfo: [] });
+    }
   },
 
   addClient: async (client, user) => {

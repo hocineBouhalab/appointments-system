@@ -16,14 +16,11 @@ const Appointments = () => {
   const user = useAuthStore((state) => state.user?.user || state.user);
   const businessUid =
     user?.role === "receptionist"
-      ? user?.businessId || null
+      ? user?.businessId || user?.businessUid || null
       : user?.businessId || user?.uid;
   const confirmed = data.filter((app) => app.status === "confirmed");
   const pending = data.filter((app) => app.status === "pending");
   const cancelled = data.filter((app) => app.status === "cancelled");
-  console.log("data", data);
-  console.log("user", user);
-  console.log("businessUid", businessUid);
 
   const [viewMode, setViewMode] = useState("calendar"); // 'calendar' or 'list'
 

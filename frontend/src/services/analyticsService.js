@@ -4,77 +4,78 @@ import { reportsApi } from "../api/reportsApi";
 
 export const analyticsService = {
   // Fetch dashboard summary directly from backend
-  fetchTotalRevenue: (uid, onData) => {
-    let isSubscribed = true;
-
-    reportsApi
-      .getSummary()
-      .then((res) => {
-        if (!isSubscribed) return;
-        const total = Number(res?.revenue?.total || res?.totalRevenue || 0);
-        if (typeof onData === "function") {
-          onData(total);
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to fetch total revenue from API:", err);
-      });
-
-    return () => {
-      isSubscribed = false;
-    };
+  fetchTotalRevenue: async (uid, onData) => {
+    try {
+      const res = await reportsApi.getSummary();
+      const total = Number(res?.revenue?.total || res?.totalRevenue || 0);
+      if (typeof onData === "function") {
+        onData(total);
+      }
+      return total;
+    } catch (err) {
+      console.error("Failed to fetch total revenue from API:", err);
+      if (typeof onData === "function") {
+        onData(0);
+      }
+      return 0;
+    }
   },
 
   // Fetch complete business and owner profile
-  fetchTotalUser: (uid, onData) => {
-    let isSubscribed = true;
+  fetchTotalUser: async (uid, onData) => {
+    try {
+      const business = await businessApi.getProfile();
+      const owner = business?.owner || {};
 
-    businessApi
-      .getProfile()
-      .then((business) => {
-        if (!isSubscribed) return;
+      const mergedData = {
+        ...business,
+        ...owner,
+        id: business?.id || uid,
+        uid: business?.id || uid,
+        authUid: owner?.id || uid,
+        businessUid: business?.id || uid,
+        displayName: business?.name || owner?.displayName || "",
+        phone: owner?.phone || business?.phone || "",
+        phoneCountry: owner?.phoneCountry || business?.phoneCountry || "SA",
+        language: owner?.language || business?.language || "ar",
+        currency: owner?.currency || business?.currency || "SAR",
+        notificationsEnabled: business?.notificationsEnabled ?? true,
+        slotInterval: business?.slotInterval ?? 30,
+        useFixedInterval: business?.useFixedInterval ?? false,
+        use12HourFormat: business?.use12HourFormat ?? false,
+        useWorkerFilter: business?.useWorkerFilter ?? false,
+        workingHours: business?.workingHours || {},
+        holidays: business?.holidays || [],
+        socialMedia: business?.socialMedia || {},
+        whatsappTemplates: business?.whatsappTemplates || {},
+        loyaltyProgram: {
+          enabled: Boolean(business?.loyaltyProgram?.enabled),
+          tiers: Array.isArray(business?.loyaltyProgram?.tiers) ? business.loyaltyProgram.tiers : [],
+          kidsDiscount: business?.loyaltyProgram?.kidsDiscount || {
+            enabled: false,
+            percentage: 0,
+            label: "",
+          },
+          discountApplyMode: business?.loyaltyProgram?.discountApplyMode || "all_after_threshold",
+        },
+        coverImageURL: business?.coverImageURL || "",
+        brandDescription: business?.brandDescription || "",
+        role: owner?.role || "admin",
+        isActive: business?.isActive ?? true,
+      };
 
-        const owner = business?.owner || {};
+      if (typeof onData === "function") {
+        onData([mergedData]);
+      }
 
-        const mergedData = {
-          ...business,
-          ...owner,
-          id: business?.id || uid,
-          uid: business?.id || uid,
-          authUid: owner?.id || uid,
-          businessUid: business?.id || uid,
-          displayName: business?.name || owner?.displayName || "",
-          phone: owner?.phone || business?.phone || "",
-          phoneCountry: owner?.phoneCountry || business?.phoneCountry || "SA",
-          language: owner?.language || business?.language || "ar",
-          currency: owner?.currency || business?.currency || "SAR",
-          notificationsEnabled: business?.notificationsEnabled ?? true,
-          slotInterval: business?.slotInterval ?? 30,
-          useFixedInterval: business?.useFixedInterval ?? false,
-          use12HourFormat: business?.use12HourFormat ?? false,
-          useWorkerFilter: business?.useWorkerFilter ?? false,
-          workingHours: business?.workingHours || {},
-          holidays: business?.holidays || [],
-          socialMedia: business?.socialMedia || {},
-          whatsappTemplates: business?.whatsappTemplates || {},
-          loyaltyProgram: business?.loyaltyProgram || { enabled: false, tiers: [] },
-          coverImageURL: business?.coverImageURL || "",
-          brandDescription: business?.brandDescription || "",
-          role: owner?.role || "admin",
-          isActive: business?.isActive ?? true,
-        };
-
-        if (typeof onData === "function") {
-          onData([mergedData]);
-        }
-      })
-      .catch((err) => {
-        console.error("Error in fetchTotalUser API:", err);
-      });
-
-    return () => {
-      isSubscribed = false;
-    };
+      return [mergedData];
+    } catch (err) {
+      console.error("Error in fetchTotalUser API:", err);
+      if (typeof onData === "function") {
+        onData([]);
+      }
+      return [];
+    }
   },
 
   // Legacy stubs (backend automatically computes reports on demand)

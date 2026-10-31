@@ -16,22 +16,21 @@ export const serviceOfService = {
     }
   },
 
-  /**
-   * Fetch services for the authenticated business.
-   * Replaces Firestore onSnapshot with a one-time fetch.
-   * Components should call this on mount and after mutations.
-   */
   fetchService: async (Data) => {
     try {
       const data = await servicesApi.getAll();
-      // Sort by order field to maintain display ordering
       data.sort((a, b) => (a.order || 0) - (b.order || 0));
-      Data(data);
+      if (typeof Data === "function") {
+        Data(data);
+      }
       console.info("fetch service successful");
-      return () => {}; // no-op unsubscribe for API compat
+      return data;
     } catch (err) {
       console.error("failed to load Services", err);
-      return () => {};
+      if (typeof Data === "function") {
+        Data([]);
+      }
+      return [];
     }
   },
 
@@ -59,11 +58,16 @@ export const serviceOfService = {
   fetchCategory: async (onData) => {
     try {
       const data = await categoriesApi.getAll();
-      onData(data);
-      return () => {}; // no-op unsubscribe for API compat
+      if (typeof onData === "function") {
+        onData(data);
+      }
+      return data;
     } catch (err) {
       console.error("failed to fetch category", err);
-      return () => {};
+      if (typeof onData === "function") {
+        onData([]);
+      }
+      return [];
     }
   },
 
@@ -83,11 +87,16 @@ export const serviceOfService = {
       const totalSum = data.reduce((sum, item) => {
         return sum + Number(item.price || 0);
       }, 0);
-      onData(totalSum);
-      return () => {}; // no-op unsubscribe for API compat
+      if (typeof onData === "function") {
+        onData(totalSum);
+      }
+      return totalSum;
     } catch (err) {
       console.error("failed to calc total services price", err);
-      return () => {};
+      if (typeof onData === "function") {
+        onData(0);
+      }
+      return 0;
     }
   },
 

@@ -29,33 +29,31 @@ const useServiceStore = create((set, get) => ({
   serviceListenerCount: 0,
   unsubService: null,
   fetchService: () => {
-    let { serviceListenerCount, unsubService } = get();
-    const newCount = serviceListenerCount + 1;
-    set({ serviceListenerCount: newCount });
+    let cancelled = false;
 
-    if (newCount === 1) {
+    const load = async () => {
       try {
-        const unsub = serviceOfService.fetchService((data) => {
-          set({ services: data });
-          const { categoryFilter, statusFilter, searchFilter } = get();
-          get().filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
-        });
-        set({ unsubService: unsub });
+        set({ serviceListenerCount: 1 });
+        const data = await serviceOfService.fetchService();
+        if (cancelled) return;
+        set({ services: data || [] });
+        const { categoryFilter, statusFilter, searchFilter } = get();
+        get().filterServiceByCategoryStatus(
+          categoryFilter,
+          statusFilter,
+          searchFilter,
+        );
+        set({ serviceListenerCount: 0, unsubService: null });
       } catch (err) {
+        if (cancelled) return;
         console.error("Store: failed to fetch service", err);
+        set({ serviceListenerCount: 0, unsubService: null });
       }
-    }
+    };
 
+    load();
     return () => {
-      setTimeout(() => {
-        const currentCount = get().serviceListenerCount - 1;
-        set({ serviceListenerCount: Math.max(0, currentCount) });
-        if (currentCount <= 0) {
-          const unsub = get().unsubService;
-          if (unsub) unsub();
-          set({ unsubService: null, serviceListenerCount: 0 });
-        }
-      }, 10000);
+      cancelled = true;
     };
   },
 
@@ -63,7 +61,8 @@ const useServiceStore = create((set, get) => ({
     const newStatus = !status;
     // Optimistic update
     set((state) => {
-      const updateList = (list) => list.map((s) => (s.id === id ? { ...s, isActive: newStatus } : s));
+      const updateList = (list) =>
+        list.map((s) => (s.id === id ? { ...s, isActive: newStatus } : s));
       return {
         services: updateList(state.services),
         filteredService: updateList(state.filteredService),
@@ -75,7 +74,8 @@ const useServiceStore = create((set, get) => ({
     } catch {
       // Revert if failed
       set((state) => {
-        const revertList = (list) => list.map((s) => (s.id === id ? { ...s, isActive: status } : s));
+        const revertList = (list) =>
+          list.map((s) => (s.id === id ? { ...s, isActive: status } : s));
         return {
           services: revertList(state.services),
           filteredService: revertList(state.filteredService),
@@ -115,7 +115,9 @@ const useServiceStore = create((set, get) => ({
     try {
       if (category?.id) {
         set((state) => ({
-          category: state.category.map((c) => (c.id === category.id ? category : c)),
+          category: state.category.map((c) =>
+            c.id === category.id ? category : c,
+          ),
         }));
       }
     } catch (error) {
@@ -138,31 +140,24 @@ const useServiceStore = create((set, get) => ({
   categoryListenerCount: 0,
   unsubCategory: null,
   fetchCategory: () => {
-    let { categoryListenerCount, unsubCategory } = get();
-    const newCount = categoryListenerCount + 1;
-    set({ categoryListenerCount: newCount });
+    let cancelled = false;
 
-    if (newCount === 1) {
+    const load = async () => {
       try {
-        const unsub = serviceOfService.fetchCategory((cat) => {
-          set({ category: cat });
-        });
-        set({ unsubCategory: unsub });
+        set({ categoryListenerCount: 1 });
+        const cat = await serviceOfService.fetchCategory();
+        if (cancelled) return;
+        set({ category: cat || [], categoryListenerCount: 0, unsubCategory: null });
       } catch (err) {
+        if (cancelled) return;
         console.error("Store: failed to fetch category", err);
+        set({ categoryListenerCount: 0, unsubCategory: null });
       }
-    }
+    };
 
+    load();
     return () => {
-      setTimeout(() => {
-        const currentCount = get().categoryListenerCount - 1;
-        set({ categoryListenerCount: Math.max(0, currentCount) });
-        if (currentCount <= 0) {
-          const unsub = get().unsubCategory;
-          if (unsub) unsub();
-          set({ unsubCategory: null, categoryListenerCount: 0 });
-        }
-      }, 10000);
+      cancelled = true;
     };
   },
 
@@ -204,7 +199,10 @@ const useServiceStore = create((set, get) => ({
       set({ total: 0 });
       return;
     }
-    const totalSum = services.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const totalSum = services.reduce(
+      (sum, item) => sum + Number(item.price || 0),
+      0,
+    );
     set({ total: totalSum });
   },
 
@@ -212,7 +210,8 @@ const useServiceStore = create((set, get) => ({
     const totalPriceSum = get().total;
     const servicesCount = (allServices || []).length;
     set({
-      avrPrice: servicesCount > 0 ? (totalPriceSum / servicesCount).toFixed(2) : 0,
+      avrPrice:
+        servicesCount > 0 ? (totalPriceSum / servicesCount).toFixed(2) : 0,
     });
   },
 
@@ -221,7 +220,8 @@ const useServiceStore = create((set, get) => ({
 
   updateService: async (id, updatedData) => {
     set((state) => {
-      const updateList = (list) => list.map((s) => (s.id === id ? { ...s, ...updatedData } : s));
+      const updateList = (list) =>
+        list.map((s) => (s.id === id ? { ...s, ...updatedData } : s));
       return {
         services: updateList(state.services),
         filteredService: updateList(state.filteredService),
@@ -251,7 +251,11 @@ const useServiceStore = create((set, get) => ({
   reorderServices: async (orderedServices) => {
     set({ services: orderedServices });
     const { categoryFilter, statusFilter, searchFilter } = get();
-    get().filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
+    get().filterServiceByCategoryStatus(
+      categoryFilter,
+      statusFilter,
+      searchFilter,
+    );
 
     try {
       await serviceOfService.updateServicesOrder(orderedServices);

@@ -3,13 +3,16 @@ import loyaltyApi from "../api/loyaltyApi";
 import { validateName, validatePhone } from "./validationUtils";
 import useAnalyticsStore from "../store/analyticsStore";
 
-const normalizePhoneNumber = (phoneNumber) => String(phoneNumber || "").replace(/\D/g, "");
+const normalizePhoneNumber = (phoneNumber) =>
+  String(phoneNumber || "").replace(/\D/g, "");
 
 // Extract the core part of the phone number to handle variations (05..., 9665..., 5...)
 const getDefaultPhonePrefix = () => {
   try {
     const user = useAnalyticsStore.getState().userData?.[0] || {};
-    const country = (user.phoneCountry || user.country || "SA").toString().toUpperCase();
+    const country = (user.phoneCountry || user.country || "SA")
+      .toString()
+      .toUpperCase();
     return country === "MA" ? "212" : "966";
   } catch (err) {
     return "966";
@@ -23,7 +26,11 @@ const getPhoneCore = (phoneNumber) => {
 
   // Remove configured country prefix if present
   const defaultPrefix = getDefaultPhonePrefix();
-  if (defaultPrefix && normalized.startsWith(defaultPrefix) && normalized.length > 9) {
+  if (
+    defaultPrefix &&
+    normalized.startsWith(defaultPrefix) &&
+    normalized.length > 9
+  ) {
     normalized = normalized.substring(defaultPrefix.length);
   }
 
@@ -88,7 +95,11 @@ export const clientsService = {
     const uniqueKeys = new Set();
     appointments.forEach((app) => {
       if (app?.status !== "confirmed" && app?.status !== "completed") return;
-      const key = app.date || (app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : null);
+      const key =
+        app.date ||
+        (app.createdAt
+          ? new Date(app.createdAt).toISOString().split("T")[0]
+          : null);
       if (key) uniqueKeys.add(key);
     });
     return uniqueKeys.size;
@@ -101,9 +112,13 @@ export const clientsService = {
   getPublicLoyaltyVisitCount: async (uid, phoneNumber) => {
     try {
       const normalizedNumber = normalizePhoneNumber(phoneNumber);
-      if (!uid || !normalizedNumber || normalizedNumber.length < 8) return { visitDates: [], totalConfirmed: 0 };
+      if (!uid || !normalizedNumber || normalizedNumber.length < 8)
+        return { visitDates: [], totalConfirmed: 0 };
 
-      const status = await loyaltyApi.getClientStatus({ phone: normalizedNumber, businessId: uid });
+      const status = await loyaltyApi.getClientStatus({
+        phone: normalizedNumber,
+        businessId: uid,
+      });
       return {
         visitDates: status?.visitDates || [],
         totalConfirmed: status?.totalConfirmed || 0,
@@ -117,12 +132,16 @@ export const clientsService = {
   /**
    * Find client by phone (uses backend lookup).
    */
-  findClientByPhone: async (uid, phoneNumber) => {
+  findClientByPhone: async (phoneNumber) => {
     try {
       const normalizedNumber = normalizePhoneNumber(phoneNumber);
       if (!normalizedNumber || normalizedNumber.length < 8) return null;
 
       const client = await clientsApi.lookupByPhone(normalizedNumber);
+      console.log("phoneNumber", phoneNumber);
+      console.log("client", client);
+      console.log("client.id", client?.id);
+
       return client?.id || null;
     } catch (err) {
       console.error("findClientByPhone error:", err);
@@ -130,18 +149,19 @@ export const clientsService = {
     }
   },
 
-  /**
-   * Fetch all clients for the dashboard.
-   * Replaces Firestore onSnapshot with one-time API fetch.
-   */
   fetchClients: async (uid, onData) => {
     try {
       const data = await clientsApi.getAll();
-      onData(data);
-      return () => {}; // no-op unsubscribe for API compat
+      if (typeof onData === "function") {
+        onData(data);
+      }
+      return data;
     } catch (err) {
       console.error("Failed to fetch clients:", err);
-      return () => {};
+      if (typeof onData === "function") {
+        onData([]);
+      }
+      return [];
     }
   },
 
@@ -159,7 +179,7 @@ export const clientsService = {
     }
 
     const normalizedNumber = normalizePhoneNumber(info.number);
-    
+
     // Try to find existing client
     let existingClient = null;
     try {
@@ -203,10 +223,18 @@ export const clientsService = {
   /**
    * Sync client after appointment edit — now handled server-side.
    */
-  syncClientAfterAppointmentEdit: async (previousAppointment, updatedAppointment, user, now) => {
+  syncClientAfterAppointmentEdit: async (
+    previousAppointment,
+    updatedAppointment,
+    user,
+    now,
+  ) => {
     // The backend handles this automatically when appointments are updated
     console.info("Client sync after appointment edit handled server-side");
-    return { clientId: updatedAppointment?.clientId || previousAppointment?.clientId || null };
+    return {
+      clientId:
+        updatedAppointment?.clientId || previousAppointment?.clientId || null,
+    };
   },
 
   /**

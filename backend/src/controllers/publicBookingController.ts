@@ -21,6 +21,7 @@ import {
   getNextLoyaltyTier,
 } from "../services/loyaltyService";
 import { withBookingLock } from "../utils/distributedLock";
+import logger from "../lib/logger";
 
 // Format appointment for public response (hide sensitive data)
 const formatPublicAppointment = (app: any) => ({
@@ -38,6 +39,36 @@ const formatPublicAppointment = (app: any) => ({
       }))
     : [],
 });
+
+const normalizePublicPackage = (pkg: any) => {
+  const safeServices = Array.isArray(pkg?.services) ? pkg.services : [];
+
+  return {
+    ...pkg,
+    id: pkg?.id,
+    name: pkg?.name || "",
+    name_ar: pkg?.nameAr || pkg?.name_ar || pkg?.name || "",
+    description: pkg?.description || "",
+    description_ar: pkg?.descriptionAr || pkg?.description_ar || pkg?.description || "",
+    packagePrice: Number(pkg?.price ?? pkg?.packagePrice ?? 0),
+    totalOriginalPrice: Number(pkg?.originalPrice ?? pkg?.totalOriginalPrice ?? 0),
+    price: Number(pkg?.price ?? pkg?.packagePrice ?? 0),
+    originalPrice: Number(pkg?.originalPrice ?? pkg?.totalOriginalPrice ?? 0),
+    totalDuration: Number(pkg?.duration ?? pkg?.totalDuration ?? 0),
+    duration: Number(pkg?.duration ?? pkg?.totalDuration ?? 0),
+    services: safeServices.map((link: any) => {
+      const service = link?.service || link;
+      return {
+        ...service,
+        id: service?.id || link?.serviceId || link?.id,
+        name: service?.name || "",
+        name_ar: service?.nameAr || service?.name_ar || service?.name || "",
+        price: Number(service?.price ?? 0),
+        duration: Number(service?.duration ?? 0),
+      };
+    }),
+  };
+};
 
 // @route   GET /api/v1/public/:businessId/info
 // @desc    Get public business info (name, logo, working hours, social media)
@@ -141,11 +172,7 @@ export const getPublicPackages = async (
   res.status(200).json({
     status: "success",
     results: packages.length,
-    data: packages.map((p) => ({
-      ...p,
-      price: Number(p.price),
-      originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
-    })),
+    data: packages.map(normalizePublicPackage),
   });
 };
 
@@ -214,6 +241,8 @@ export const getPublicAvailableSlots = async (
     serviceIds: parsedServiceIds,
     packageId,
   });
+
+  logger.info(`Available slots for business ${businessId} on ${date}: ${JSON.stringify(result)}`);
 
   res.status(200).json({
     status: "success",
@@ -412,19 +441,32 @@ export const createPublicBooking = async (
           (sum, s) => sum + s.price * s.quantity,
           0,
         );
-        const primaryService = servicesToBook[0];
-        const pricing = await calculateBookingPrice({
-          businessId,
-          serviceId: primaryService.serviceId,
-          itemName: primaryService.serviceName,
-          date,
-          originalPrice: originalTotal,
-          promoCode,
-          clientVisitCount: client.visitCount,
-        });
-        finalPrice = pricing.finalPrice;
-        discountAmount = pricing.discountAmount;
-        appliedOfferId = pricing.appliedOffer?.id || null;
+
+        // Calculate pricing service-by-service for multi-service discounts & loyalty
+        let computedFinalPrice = 0;
+        let computedDiscountAmount = 0;
+
+        for (const s of servicesToBook) {
+          const serviceItemTotal = s.price * s.quantity;
+          const servicePricing = await calculateBookingPrice({
+            businessId,
+            serviceId: s.serviceId,
+            itemName: s.serviceName,
+            date,
+            originalPrice: serviceItemTotal,
+            promoCode,
+            clientVisitCount: client.visitCount,
+          });
+
+          computedFinalPrice += servicePricing.finalPrice;
+          computedDiscountAmount += servicePricing.discountAmount;
+          if (servicePricing.appliedOffer?.id && !appliedOfferId) {
+            appliedOfferId = servicePricing.appliedOffer.id;
+          }
+        }
+
+        finalPrice = Math.round(computedFinalPrice * 100) / 100;
+        discountAmount = Math.round(computedDiscountAmount * 100) / 100;
       }
 
       // 5. Save atomically

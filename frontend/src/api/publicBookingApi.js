@@ -36,7 +36,10 @@ export const publicBookingApi = {
   /**
    * Fetch computed available time slots for a given date
    */
-  getAvailableSlots: async (businessId, { date, serviceIds = [], packageId }) => {
+  getAvailableSlots: async (
+    businessId,
+    { date, serviceIds = [], packageId },
+  ) => {
     const params = { date };
     if (serviceIds.length > 0) {
       params.serviceIds = serviceIds.join(",");
@@ -44,7 +47,11 @@ export const publicBookingApi = {
     if (packageId) {
       params.packageId = packageId;
     }
-    const res = await apiClient.get(`/public/${businessId}/available-slots`, { params });
+    const res = await apiClient.get(`/public/${businessId}/available-slots`, {
+      params,
+    });
+    console.log("res", res.data);
+
     return res.data?.data ?? res.data;
   },
 
@@ -61,10 +68,15 @@ export const publicBookingApi = {
   /**
    * Fetch available workers for a specific slot and service
    */
-  getAvailableWorkers: async (businessId, { date, time, serviceId, duration }) => {
+  getAvailableWorkers: async (
+    businessId,
+    { date, time, serviceId, duration },
+  ) => {
     const params = { date, time, serviceId };
     if (duration) params.duration = duration;
-    const res = await apiClient.get(`/public/${businessId}/available-workers`, { params });
+    const res = await apiClient.get(`/public/${businessId}/available-workers`, {
+      params,
+    });
     return res.data?.data ?? res.data;
   },
 

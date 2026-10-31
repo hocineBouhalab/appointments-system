@@ -34,37 +34,25 @@ export const formatAppointmentForFrontend = (app) => {
 };
 
 export const appointmentsService = {
-  // Fetch paginated dashboard appointments
-  fetchAppointments: (uid, onData) => {
-    let isSubscribed = true;
+  // Fetch dashboard appointments from the backend
+  fetchAppointments: async (uid, onData) => {
+    try {
+      const data = await appointmentsApi.getAll({ limit: 200, page: 1 });
+      const list = Array.isArray(data) ? data : data?.data || [];
+      const formatted = list.map(formatAppointmentForFrontend);
 
-    appointmentsApi
-      .getAll({ limit: 200, page: 1 })
-      .then((data) => {
-        if (!isSubscribed) return;
-        const list = Array.isArray(data) ? data : data?.data || [];
-        const formatted = list.map(formatAppointmentForFrontend);
+      if (typeof onData === "function") {
+        onData(formatted);
+      }
 
-        // Mock snapshot for backward compatibility with components expecting snapshot.docs
-        const mockSnapshot = {
-          docs: formatted.map((d) => ({
-            id: d.id,
-            data: () => d,
-          })),
-        };
-
-        if (typeof onData === "function") {
-          onData(formatted, mockSnapshot);
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to fetch appointments:", err);
-      });
-
-    // Return no-op unsubscribe function for backward compatibility
-    return () => {
-      isSubscribed = false;
-    };
+      return formatted;
+    } catch (err) {
+      console.error("Failed to fetch appointments:", err);
+      if (typeof onData === "function") {
+        onData([]);
+      }
+      return [];
+    }
   },
 
   // Fetch all appointments for analytics and charts

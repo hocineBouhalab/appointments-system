@@ -54,32 +54,26 @@ const usePackageStore = create((set, get) => ({
   packageListenerCount: 0,
   unsubPackages: null,
   fetchPackages: () => {
-    let { packageListenerCount, unsubPackages } = get();
-    const newCount = packageListenerCount + 1;
-    set({ packageListenerCount: newCount });
+    let cancelled = false;
 
-    if (newCount === 1) {
+    const load = async () => {
       try {
-        const unsub = packageService.fetchPackages((data) => {
-          set({ packages: data });
-          get().filterPackages();
-        });
-        set({ unsubPackages: unsub });
+        set({ packageListenerCount: 1 });
+        const data = await packageService.fetchPackages();
+        if (cancelled) return;
+        set({ packages: data || [] });
+        get().filterPackages();
+        set({ packageListenerCount: 0, unsubPackages: null });
       } catch (err) {
+        if (cancelled) return;
         console.error(err);
+        set({ packageListenerCount: 0, unsubPackages: null });
       }
-    }
+    };
 
+    load();
     return () => {
-      setTimeout(() => {
-        const currentCount = get().packageListenerCount - 1;
-        set({ packageListenerCount: Math.max(0, currentCount) });
-        if (currentCount <= 0) {
-          const unsub = get().unsubPackages;
-          if (unsub) unsub();
-          set({ unsubPackages: null, packageListenerCount: 0 });
-        }
-      }, 0);
+      cancelled = true;
     };
   },
 

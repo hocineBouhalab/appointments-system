@@ -17,18 +17,23 @@ export const packageService = {
 
   /**
    * Fetch packages for the authenticated business.
-   * Replaces Firestore onSnapshot with one-time fetch.
+   * Uses a one-time API fetch to keep the UI consistent without a live listener.
    */
   fetchPackages: async (onData) => {
     try {
       const data = await packagesApi.getAll();
       data.sort((a, b) => (a.order || 0) - (b.order || 0));
-      onData(data);
+      if (typeof onData === "function") {
+        onData(data);
+      }
       console.info("fetch packages successful");
-      return () => {}; // no-op unsubscribe for API compat
+      return data;
     } catch (err) {
       console.error("failed to load packages", err);
-      return () => {};
+      if (typeof onData === "function") {
+        onData([]);
+      }
+      return [];
     }
   },
 
@@ -77,7 +82,35 @@ export const packageService = {
   fetchPublicPackages: async (uid) => {
     try {
       const packages = await publicBookingApi.getPackages(uid);
-      return packages;
+      return Array.isArray(packages)
+        ? packages.map((pkg) => ({
+            ...pkg,
+            name_ar: pkg.name_ar || pkg.nameAr || pkg.name || "",
+            description_ar:
+              pkg.description_ar || pkg.descriptionAr || pkg.description || "",
+            packagePrice: Number(pkg.packagePrice ?? pkg.price ?? 0),
+            totalOriginalPrice: Number(
+              pkg.totalOriginalPrice ?? pkg.originalPrice ?? 0,
+            ),
+            totalDuration: Number(pkg.totalDuration ?? pkg.duration ?? 0),
+            services: Array.isArray(pkg.services)
+              ? pkg.services.map((service) => {
+                  const safeService = service?.service || service;
+                  return {
+                    ...safeService,
+                    name: safeService?.name || "",
+                    name_ar:
+                      safeService?.name_ar ||
+                      safeService?.nameAr ||
+                      safeService?.name ||
+                      "",
+                    price: Number(safeService?.price ?? 0),
+                    duration: Number(safeService?.duration ?? 0),
+                  };
+                })
+              : [],
+          }))
+        : [];
     } catch (err) {
       console.error("Failed to fetch public packages:", err);
       return [];

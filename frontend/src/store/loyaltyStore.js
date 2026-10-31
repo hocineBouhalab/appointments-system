@@ -4,7 +4,12 @@ import useUiStore from "./uiStore";
 import i18n from "../i18n/i18n";
 
 const useLoyaltyStore = create((set, get) => ({
-  loyaltyConfig: { enabled: false, tiers: [] },
+  loyaltyConfig: {
+    enabled: false,
+    tiers: [],
+    kidsDiscount: { enabled: false, percentage: 0, label: "" },
+    discountApplyMode: "all_after_threshold",
+  },
   isLoading: false,
 
   loyaltyListenerCount: 0,
@@ -18,7 +23,17 @@ const useLoyaltyStore = create((set, get) => ({
 
     if (currentUid !== uid) {
       if (unsubLoyalty) unsubLoyalty();
-      set({ loyaltyConfig: { enabled: false, tiers: [] }, loyaltyListenerCount: 0, currentUid: uid, unsubLoyalty: null });
+      set({
+        loyaltyConfig: {
+          enabled: false,
+          tiers: [],
+          kidsDiscount: { enabled: false, percentage: 0, label: "" },
+          discountApplyMode: "all_after_threshold",
+        },
+        loyaltyListenerCount: 0,
+        currentUid: uid,
+        unsubLoyalty: null,
+      });
       loyaltyListenerCount = 0;
     }
 
@@ -52,11 +67,24 @@ const useLoyaltyStore = create((set, get) => ({
   updateLoyaltyConfig: async (uid, updatedConfig) => {
     set({ isLoading: true });
     try {
-      await loyaltyService.updateLoyaltyConfig(uid, updatedConfig);
+      const savedConfig = await loyaltyService.updateLoyaltyConfig(uid, updatedConfig);
+      const mergedConfig = {
+        enabled: Boolean(updatedConfig?.enabled ?? get().loyaltyConfig?.enabled),
+        tiers: Array.isArray(updatedConfig?.tiers) ? updatedConfig.tiers : get().loyaltyConfig?.tiers || [],
+        kidsDiscount: updatedConfig?.kidsDiscount || get().loyaltyConfig?.kidsDiscount || {
+          enabled: false,
+          percentage: 0,
+          label: "",
+        },
+        discountApplyMode: updatedConfig?.discountApplyMode || get().loyaltyConfig?.discountApplyMode || "all_after_threshold",
+      };
+      set({ loyaltyConfig: mergedConfig });
       useUiStore.getState().showToast(i18n.t("loyalty.saveSuccess", "Loyalty settings saved successfully"), "success");
+      return savedConfig;
     } catch (err) {
       console.error("Store error:", err);
       useUiStore.getState().showToast(i18n.t("loyalty.saveError", "Failed to save loyalty settings"), "error");
+      throw err;
     } finally {
       set({ isLoading: false });
     }

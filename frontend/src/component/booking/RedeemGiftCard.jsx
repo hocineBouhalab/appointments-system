@@ -7,7 +7,6 @@ import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGi
 import SocialMediaLinks from "./SocialMediaLinks";
 import useAnalyticsStore from "../../store/analyticsStore";
 import {
-  getAvailableSlotsForMultiService,
   calculateTotalDuration,
   getServiceTimeline,
   getAssignableWorkersForService,
@@ -16,6 +15,7 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
+import { publicBookingService } from "../../services/publicBookingService";
 import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
 
 const RedeemGiftCard = ({ onBack }) => {
@@ -36,6 +36,7 @@ const RedeemGiftCard = ({ onBack }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [validationError, setValidationError] = useState(null);
+  const [availableSlots, setAvailableSlots] = useState([]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -126,23 +127,22 @@ const RedeemGiftCard = ({ onBack }) => {
     return new Date(year, month - 1, day);
   };
 
-  const availableSlots = selectedDate && providerInfo?.workingHours && selectedServicesToBook.length > 0
-    ? getAvailableSlotsForMultiService(
-      getSafeLocalDate(selectedDate),
-      providerInfo.workingHours,
-      providerInfo.holidays || [],
-      bookedSlots,
-      selectedServicesToBook,
-      getDayCapacities(),
-      providerInfo.slotInterval || 30,
-      providerInfo.useFixedInterval ?? true,
-      providerInfo.capacity ?? 1,
-      workers,
-      servicesMap,
-      providerInfo.useWorkerFilter ?? false,
-      workerSelections
-    )
-    : [];
+  useEffect(() => {
+    const loadAvailableSlots = async () => {
+      if (!uid || !selectedDate || selectedServicesToBook.length === 0) {
+        setAvailableSlots([]);
+        return;
+      }
+
+      const slots = await publicBookingService.fetchAvailableSlots(uid, {
+        date: selectedDate,
+        serviceIds: selectedServicesToBook.map((service) => service.id),
+      });
+      setAvailableSlots(Array.isArray(slots) ? slots : []);
+    };
+
+    loadAvailableSlots();
+  }, [uid, selectedDate, selectedServicesToBook]);
 
   const handleNextToWorkers = () => {
     if (!selectedDate || !selectedTime) return;

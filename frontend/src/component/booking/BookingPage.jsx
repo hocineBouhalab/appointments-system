@@ -17,7 +17,6 @@ import {
   normalizeWhatsAppNumber,
 } from "../../services/whatsappUtils";
 import {
-  getAvailableSlotsForMultiService,
   calculateTotalDuration,
   getServiceTimeline,
   getAssignableWorkersForService,
@@ -26,6 +25,7 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
+import { publicBookingService } from "../../services/publicBookingService";
 import {
   applyQuantityToService,
   getServiceDisplayLabel,
@@ -100,6 +100,7 @@ const BookingPage = ({ onBack }) => {
   const [quantityValue, setQuantityValue] = useState(1);
   const [promoCodeInput, setPromoCodeInput] = useState("");
   const [appliedPromoCode, setAppliedPromoCode] = useState("");
+  const [availableSlots, setAvailableSlots] = useState([]);
 
   const resetSchedulingSelection = () => {
     setSelectedTime("");
@@ -217,6 +218,23 @@ const BookingPage = ({ onBack }) => {
       fetchBookedSlotsForDate(uid, selectedDate);
     }
   }, [uid, selectedDate, fetchBookedSlotsForDate]);
+
+  useEffect(() => {
+    const loadAvailableSlots = async () => {
+      if (!uid || !selectedDate || selectedServices.length === 0) {
+        setAvailableSlots([]);
+        return;
+      }
+
+      const slots = await publicBookingService.fetchAvailableSlots(uid, {
+        date: selectedDate,
+        serviceIds: selectedServices.map((service) => service.id),
+      });
+      setAvailableSlots(Array.isArray(slots) ? slots : []);
+    };
+
+    loadAvailableSlots();
+  }, [uid, selectedDate, selectedServices]);
 
   const servicesMap = useMemo(
     () => Object.fromEntries(services.map((service) => [service.id, service])),
@@ -354,25 +372,6 @@ const BookingPage = ({ onBack }) => {
     const [year, month, day] = dateStr.split('-').map(Number);
     return new Date(year, month - 1, day);
   };
-
-  const availableSlots =
-    selectedDate && providerInfo?.workingHours && selectedServices.length > 0
-      ? getAvailableSlotsForMultiService(
-        getSafeLocalDate(selectedDate),
-        providerInfo.workingHours,
-        providerInfo.holidays || [],
-        bookedSlots,
-        selectedServices,
-        getDayCapacities(),
-        providerInfo.slotInterval || 30,
-        providerInfo.useFixedInterval ?? true,
-        providerInfo.capacity ?? 1,
-        workers,
-        servicesMap,
-        providerInfo.useWorkerFilter ?? false,
-        workerSelections
-      )
-      : [];
 
   if (isLoading && step === 1 && !providerInfo) {
     return (

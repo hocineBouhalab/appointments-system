@@ -10,7 +10,8 @@ const useWorkersStore = create((set, get) => ({
   searchFilter: "",
   statusFilter: "All Status",
 
-  toggleWorkerModul: () => set((state) => ({ workerModul: !state.workerModul })),
+  toggleWorkerModul: () =>
+    set((state) => ({ workerModul: !state.workerModul })),
 
   setEditingWorker: (worker) => set({ editingWorker: worker }),
 
@@ -20,33 +21,27 @@ const useWorkersStore = create((set, get) => ({
   unsubWorkers: null,
 
   fetchWorkers: () => {
-    let { workersListenerCount, unsubWorkers } = get();
-    const newCount = workersListenerCount + 1;
-    set({ workersListenerCount: newCount });
+    let cancelled = false;
 
-    if (newCount === 1) {
+    const load = async () => {
       try {
-        const unsub = workersService.fetchWorkers((data) => {
-          set({ workers: data });
-          const { searchFilter, statusFilter } = get();
-          get().filterWorkers(searchFilter, statusFilter);
-        });
-        set({ unsubWorkers: unsub });
+        set({ workersListenerCount: 1 });
+        const data = await workersService.fetchWorkers();
+        if (cancelled) return;
+        set({ workers: data || [] });
+        const { searchFilter, statusFilter } = get();
+        get().filterWorkers(searchFilter, statusFilter);
+        set({ workersListenerCount: 0, unsubWorkers: null });
       } catch {
+        if (cancelled) return;
         console.error("Failed to fetch workers in store");
+        set({ workersListenerCount: 0, unsubWorkers: null });
       }
-    }
+    };
 
+    load();
     return () => {
-      setTimeout(() => {
-        const currentCount = get().workersListenerCount - 1;
-        set({ workersListenerCount: Math.max(0, currentCount) });
-        if (currentCount <= 0) {
-          const unsub = get().unsubWorkers;
-          if (unsub) unsub();
-          set({ unsubWorkers: null, workersListenerCount: 0 });
-        }
-      }, 10000);
+      cancelled = true;
     };
   },
 
@@ -63,7 +58,8 @@ const useWorkersStore = create((set, get) => ({
 
   updateWorker: async (id, updatedData) => {
     set((state) => {
-      const updateList = (list) => list.map((w) => (w.id === id ? { ...w, ...updatedData } : w));
+      const updateList = (list) =>
+        list.map((w) => (w.id === id ? { ...w, ...updatedData } : w));
       return {
         workers: updateList(state.workers),
         filteredWorkers: updateList(state.filteredWorkers),
@@ -95,7 +91,8 @@ const useWorkersStore = create((set, get) => ({
   activeWorker: async (id, currentStatus) => {
     const newStatus = !currentStatus;
     set((state) => {
-      const toggle = (list) => list.map((w) => (w.id === id ? { ...w, isActive: newStatus } : w));
+      const toggle = (list) =>
+        list.map((w) => (w.id === id ? { ...w, isActive: newStatus } : w));
       return {
         workers: toggle(state.workers),
         filteredWorkers: toggle(state.filteredWorkers),

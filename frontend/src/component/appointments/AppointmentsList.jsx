@@ -39,6 +39,7 @@ const AppointmentsList = () => {
   const sortData = [...data].sort((a, b) => {
     return new Date(b.date) - new Date(a.date);
   });
+
   const filterByStatus = useAppointmentsStore((state) => state.filterByStatus);
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
@@ -46,7 +47,7 @@ const AppointmentsList = () => {
   const user = useAuthStore((state) => state.user?.user || state.user);
   const businessUid =
     user?.role === "receptionist"
-      ? user?.businessId || null
+      ? user?.businessId || user?.businessUid || null
       : user?.businessId || user?.uid;
   const userData = useAnalyticsStore((state) => state.userData[0]);
 
@@ -79,7 +80,7 @@ const AppointmentsList = () => {
     setIsLoadingMore(false);
   };
 
-  const handleConfirm = async (id, name, price, serviceId, currentStatus) => {
+  const handleConfirm = async (id, name, price, currentStatus) => {
     if (currentStatus === "confirmed") return;
     try {
       const success = await confirmBtn(id, {
@@ -101,7 +102,7 @@ const AppointmentsList = () => {
     }
   };
 
-  const handleCancel = async (id, name, price, serviceId, currentStatus) => {
+  const handleCancel = async (id, name, price, currentStatus) => {
     if (currentStatus === "cancelled") return;
     try {
       const success = await cancelBtn(id, {
@@ -131,6 +132,21 @@ const AppointmentsList = () => {
     setActiveNote(note);
     setActiveNoteType(type);
     setShowNoteOverlay(true);
+  };
+
+  const getDisplayServiceName = (serviceLike) => {
+    if (!serviceLike) return "---";
+    if (typeof serviceLike === "string") return serviceLike;
+    if (typeof serviceLike === "object") {
+      return (
+        serviceLike.nameAr ||
+        serviceLike.name ||
+        serviceLike.serviceName ||
+        serviceLike.title ||
+        "---"
+      );
+    }
+    return String(serviceLike);
   };
 
   const handleWhatsApp = (doc) => {
@@ -239,14 +255,14 @@ const AppointmentsList = () => {
             {sortData.map((doc) => (
               <tr
                 key={doc.id}
-                className={`transition-colors group ${doc.isGiftCard ? "bg-amber-50/50 hover:bg-amber-50" : "hover:bg-slate-50/80"}`}
+                className={`transition-colors group ${doc.giftCardId ? "bg-amber-50/50 hover:bg-amber-50" : "hover:bg-slate-50/80"}`}
               >
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm ${doc.isGiftCard ? "bg-amber-100 text-amber-600" : "bg-blue-50 text-blue-600"}`}
                     >
-                      {doc.isGiftCard
+                      {doc.giftCardId
                         ? "🎁"
                         : doc.name?.charAt(0).toUpperCase()}
                     </div>
@@ -277,61 +293,44 @@ const AppointmentsList = () => {
                 <td className="px-6 py-4">
                   <div className="flex flex-wrap gap-1.5 items-center max-w-[200px]">
                     {doc.services && doc.services.length > 0 ? (
-                      doc.services.map((s, i) => (
-                        <span
-                          key={i}
-                          className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100 whitespace-nowrap"
-                        >
-                          <span className="opacity-60 me-1">{i + 1}.</span>
-                          {i18n.language === "ar" && s.name_ar
-                            ? s.name_ar
-                            : s.name || s.service}
-                          {s.workerName && (
-                            <span className="text-violet-500 ms-1">
-                              • {s.workerName}
-                            </span>
-                          )}
-                          {s.allowParallel && (
-                            <span className="ms-1.5 text-amber-600 font-black">
-                              ({t("services.parallel")})
-                            </span>
-                          )}
-                        </span>
-                      ))
+                      doc.services.map((s, i) => {
+                        // استخراج اسم الخدمة بدقة باللغتين اعتماداً على الـ JSON الفعلي
+                        const serviceObj = s?.service;
+                        const serviceName =
+                          i18n.language === "ar"
+                            ? getDisplayServiceName(serviceObj?.nameAr || s?.serviceName)
+                            : getDisplayServiceName(serviceObj?.name || s?.serviceName);
+
+                        return (
+                          <span
+                            key={i}
+                            className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100 whitespace-nowrap"
+                          >
+                            <span className="opacity-60 me-1">{i + 1}.</span>
+                            {serviceName || "---"}
+
+                            {s?.worker?.name && (
+                              <span className="text-violet-500 ms-1">
+                                • {s.worker.name}
+                              </span>
+                            )}
+
+                            {serviceObj?.allowParallel && (
+                              <span className="ms-1.5 text-amber-600 font-black">
+                                ({t("services.parallel")})
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })
                     ) : (
                       <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100">
-                        {i18n.language === "ar" && doc.service_ar
-                          ? doc.service_ar
-                          : doc.service}
+                        {i18n.language === "ar"
+                          ? getDisplayServiceName(doc.service_ar || doc.service)
+                          : getDisplayServiceName(doc.service || doc.service_ar)}
                       </span>
                     )}
                   </div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                    <HiOutlineCalendar className="text-blue-500" /> {doc.date}
-                  </div>
-                  <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1 mt-0.5">
-                    <MdOutlineAccessTime /> {doc.time}
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="text-sm font-black text-slate-900">
-                    {formatMoney(doc.price, userData?.currency, i18n.language)}
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <span
-                    className={`status-badge px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-                      doc.status === "confirmed"
-                        ? "bg-emerald-50 text-emerald-600 border-emerald-100"
-                        : doc.status === "pending"
-                          ? "bg-amber-50 text-amber-600 border-amber-100"
-                          : "bg-rose-50 text-rose-600 border-rose-100"
-                    }`}
-                  >
-                    {t(`appointments.${doc.status}`)}
-                  </span>
                 </td>
                 <td className="px-6 py-4 text-center">
                   <div className="relative menu-container flex justify-center">
@@ -365,7 +364,6 @@ const AppointmentsList = () => {
                               doc.id,
                               doc.name,
                               doc.price,
-                              doc.serviceId,
                               doc.status,
                             );
                             setOpenMenuId(null);
@@ -380,7 +378,6 @@ const AppointmentsList = () => {
                               doc.id,
                               doc.name,
                               doc.price,
-                              doc.serviceId,
                               doc.status,
                             );
                             setOpenMenuId(null);

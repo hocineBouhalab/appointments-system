@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { publicBookingService } from "../services/publicBookingService";
-
+import { clientsService } from "../services/clientsService";
 
 const usePublicBookingStore = create((set) => ({
   providerInfo: null,
@@ -21,12 +21,19 @@ const usePublicBookingStore = create((set) => ({
   checkLoyaltyStatus: async (uid, phoneNumber) => {
     const normalizedDigits = String(phoneNumber || "").replace(/\D/g, "");
     if (!normalizedDigits || normalizedDigits.length < 8) {
-      set({ clientLoyaltyVisits: 0, clientLoyaltyTier: null, isCheckingLoyalty: false });
+      set({
+        clientLoyaltyVisits: 0,
+        clientLoyaltyTier: null,
+        isCheckingLoyalty: false,
+      });
       return;
     }
     set({ isCheckingLoyalty: true });
     try {
-      const data = await publicBookingService.checkLoyaltyStatus(uid, phoneNumber);
+      const data = await publicBookingService.checkLoyaltyStatus(
+        uid,
+        phoneNumber,
+      );
       set({
         clientLoyaltyVisits: data?.visits || 0,
         clientLoyaltyTotalConfirmed: data?.totalSpent || 0,
@@ -49,18 +56,21 @@ const usePublicBookingStore = create((set) => ({
     try {
       const providerInfo = await publicBookingService.fetchProviderInfo(uid);
       if (!providerInfo) {
-        set({ error: "Provider not found. Please check the URL.", isLoading: false });
+        set({
+          error: "Provider not found. Please check the URL.",
+          isLoading: false,
+        });
         return;
       }
-      
+
       const services = await publicBookingService.fetchProviderServices(uid);
       const workers = await publicBookingService.fetchPublicWorkers(uid);
-      
+
       const { packageService } = await import("../services/packageService");
       const packages = await packageService.fetchPublicPackages(uid);
-      
-      set({ 
-        providerInfo, 
+
+      set({
+        providerInfo,
         services,
         workers,
         packages,
@@ -68,88 +78,65 @@ const usePublicBookingStore = create((set) => ({
         slotInterval: providerInfo.slotInterval,
         capacity: providerInfo.capacity,
         useFixedInterval: providerInfo.useFixedInterval,
-        isLoading: false 
+        isLoading: false,
       });
     } catch (err) {
       console.error("Store error:", err);
       let errorMessage = err.message || "Failed to load booking page";
-      if (typeof errorMessage === "string" && errorMessage.toLowerCase().includes("offline")) {
-        errorMessage = "عذراً، يبدو أنك غير متصل بالإنترنت. يرجى التحقق من الاتصال والمحاولة مرة أخرى.";
+      if (
+        typeof errorMessage === "string" &&
+        errorMessage.toLowerCase().includes("offline")
+      ) {
+        errorMessage =
+          "عذراً، يبدو أنك غير متصل بالإنترنت. يرجى التحقق من الاتصال والمحاولة مرة أخرى.";
       }
       set({ error: errorMessage, isLoading: false });
     }
   },
 
-  submitBooking: async (appointmentData, uid, providerInfo, selectedServices, allServices = []) => {
+  submitBooking: async (
+    appointmentData,
+    uid,
+    providerInfo,
+    selectedServices,
+    allServices = [],
+  ) => {
     set({ isLoading: true, error: null });
     const currentWorkers = usePublicBookingStore.getState().workers || []; // Fix ReferenceError
-    
-    try {
-      // 1. Re-fetch the latest booked slots from the database right before submission
-      const latestBookedSlots = await publicBookingService.fetchBookedSlots(uid, appointmentData.date);
 
-      // 2. Calculate dynamic capacities for all selected services for this day
-      const [year, month, day] = appointmentData.date.split('-');
-      const safeLocalDate = new Date(year, month - 1, day);
-      const dayName = safeLocalDate.toLocaleDateString('en-US', { weekday: 'long' });
-      
-      const dayCapacities = {};
-      selectedServices.forEach(srv => {
-        if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
-          dayCapacities[srv.id] = srv.capacityByDay[dayName];
-        } else {
-          dayCapacities[srv.id] = srv.capacity ?? 1;
-        }
+    try {
+      // 1. Pull the latest availability from the backend, which is the source of truth
+      // for both slot generation and business capacity rules.
+      const availableSlots = await publicBookingService.fetchAvailableSlots(uid, {
+        date: appointmentData.date,
+        serviceIds: selectedServices.map((s) => s.id),
       });
 
-      // 3. Re-calculate available slots using the latest data and multi-service logic
-      const { getAvailableSlotsForMultiService } = await import("../services/timeUtils");
-      const availableSlots = getAvailableSlotsForMultiService(
-        safeLocalDate,
-        providerInfo.workingHours,
-        providerInfo.holidays || [],
-        latestBookedSlots,
-        selectedServices,
-        dayCapacities,
-        providerInfo.slotInterval || 30,
-        providerInfo.useFixedInterval ?? true,
-        providerInfo.capacity ?? 1,
-        currentWorkers,
-        Object.fromEntries(allServices.map(s => [s.id, s])),
-        providerInfo.useWorkerFilter ?? false // Pass worker filter setting
-      );
-
-      // 4. If the chosen time is no longer available, reject the booking
+      // 2. If the chosen time is no longer available, reject the booking
       if (!availableSlots.includes(appointmentData.time)) {
-        set({ 
-          error: "عذراً، لقد تم حجز هذا الوقت للتو من قبل شخص آخر. يرجى اختيار وقت آخر.", 
-          isLoading: false 
+        set({
+          error:
+            "عذراً، لقد تم حجز هذا الوقت للتو من قبل شخص آخر. يرجى اختيار وقت آخر.",
+          isLoading: false,
         });
         return false;
       }
 
-      // 5. Time is still available — look up client link through the public-safe index
-      let clientId = null;
-      try {
-        const normalizedNumber = appointmentData.number.replace(/\D/g, "");
-        const clientLink = await clientsService.findPublicClientLink(uid, normalizedNumber);
-        clientId = clientLink?.clientId;
-        
-        // Fallback to phone search if not indexed
-        if (!clientId) {
-          clientId = await clientsService.findClientByPhone(uid, normalizedNumber);
-        }
-      } catch (e) {
-        console.warn("Client lookup failed, continuing without clientId:", e);
-      }
-      
-      if (clientId) {
-        appointmentData.clientId = clientId;
+      // 5. Time is still available — the backend handles client linking/lookup automatically
+      const normalizedNumber = String(appointmentData.number || "").replace(/\D/g, "");
+      if (normalizedNumber) {
+        appointmentData.clientId = await clientsService.findClientByPhone(
+          uid,
+          normalizedNumber,
+        );
       }
 
       // 6. Proceed to save
-      const result = await publicBookingService.createAppointment(appointmentData, uid, dayCapacities, currentWorkers, allServices);
-      
+      const result = await publicBookingService.createAppointment(
+        appointmentData,
+        uid,
+      );
+
       if (result === true || result?.success === true) {
         try {
           const syncResult = await clientsService.syncClientFromPublicBooking(
@@ -161,21 +148,33 @@ const usePublicBookingStore = create((set) => ({
             appointmentData.clientId = syncResult.id;
           }
         } catch (clientErr) {
-          console.warn("Failed to sync client record after public booking:", clientErr);
+          console.warn(
+            "Failed to sync client record after public booking:",
+            clientErr,
+          );
         }
 
-        set({ isSuccess: true, isLoading: false, lastBooking: appointmentData });
+        set({
+          isSuccess: true,
+          isLoading: false,
+          lastBooking: appointmentData,
+        });
         return true;
       } else {
-        set({ 
-          error: result?.message || "حدث خطأ أثناء تأكيد الحجز، يرجى المحاولة مرة أخرى.", 
-          isLoading: false 
+        set({
+          error:
+            result?.message ||
+            "حدث خطأ أثناء تأكيد الحجز، يرجى المحاولة مرة أخرى.",
+          isLoading: false,
         });
         return false;
       }
     } catch (err) {
       console.error(err);
-      set({ error: "حدث خطأ غير متوقع، يرجى إعادة المحاولة.", isLoading: false });
+      set({
+        error: "حدث خطأ غير متوقع، يرجى إعادة المحاولة.",
+        isLoading: false,
+      });
       return false;
     }
   },
@@ -183,7 +182,10 @@ const usePublicBookingStore = create((set) => ({
   fetchBookedSlotsForDate: async (uid, date) => {
     set({ isLoadingSlots: true });
     try {
-      const bookedSlots = await publicBookingService.fetchBookedSlots(uid, date);
+      const bookedSlots = await publicBookingService.fetchBookedSlots(
+        uid,
+        date,
+      );
       set({ bookedSlots, isLoadingSlots: false });
       return bookedSlots;
     } catch (err) {
@@ -192,8 +194,9 @@ const usePublicBookingStore = create((set) => ({
       return [];
     }
   },
-  
-  resetBooking: () => set({ isSuccess: false, error: null, bookedSlots: [], lastBooking: null })
+
+  resetBooking: () =>
+    set({ isSuccess: false, error: null, bookedSlots: [], lastBooking: null }),
 }));
 
 export default usePublicBookingStore;

@@ -27,7 +27,9 @@ export const publicBookingService = {
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);
-      useUiStore.getState().showToast("Failed to load provider information.", "error");
+      useUiStore
+        .getState()
+        .showToast("Failed to load provider information.", "error");
       throw err;
     }
   },
@@ -50,6 +52,33 @@ export const publicBookingService = {
       return slots;
     } catch (err) {
       console.error("Failed to fetch booked slots:", err);
+      return [];
+    }
+  },
+
+  // Fetch backend-computed slot availability for public booking.
+  // This is now the single source of truth for business rules.
+  fetchAvailableSlots: async (
+    uid,
+    { date, serviceIds = [], packageId = null } = {},
+  ) => {
+    try {
+      if (!uid || !date) return [];
+      const response = await publicBookingApi.getAvailableSlots(uid, {
+        date,
+        serviceIds: Array.isArray(serviceIds)
+          ? serviceIds
+          : [serviceIds].filter(Boolean),
+        packageId,
+      });
+
+      const payload = Array.isArray(response)
+        ? response
+        : response?.availableSlots || response?.data || [];
+
+      return Array.isArray(payload) ? payload : [];
+    } catch (err) {
+      console.error("Failed to fetch available public slots:", err);
       return [];
     }
   },
@@ -84,7 +113,10 @@ export const publicBookingService = {
         !appointmentData.name ||
         !appointmentData.number
       ) {
-        return { success: false, message: "تفاصيل الحجز غير كاملة. الرجاء إعادة المحاولة." };
+        return {
+          success: false,
+          message: "تفاصيل الحجز غير كاملة. الرجاء إعادة المحاولة.",
+        };
       }
 
       const payload = {

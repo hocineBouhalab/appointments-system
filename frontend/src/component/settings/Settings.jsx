@@ -48,11 +48,8 @@ const Settings = () => {
   const { showToast } = useUiStore();
   const userInfo = useAuthStore((state) => state.user);
   const businessUid = userInfo?.businessUid || userInfo?.businessId || "";
-  const user = useAnalyticsStore((state) => state.userData[0]?.user);
-  console.log("user", user);
-  console.log("uid", userInfo);
+  const user = useAnalyticsStore((state) => state.userData[0]);
 
-  // Helper: Firestore fields may have trailing spaces in keys/values
   const getUserField = (fieldName) => {
     if (!user) return undefined;
     const val =
@@ -60,7 +57,6 @@ const Settings = () => {
     return typeof val === "string" ? val.trim() : val;
   };
 
-  // Helper: Translate raw values to display text
   const getTranslatedValue = (value, translationKey) => {
     if (!value) return t("settings.notProvided", "Not Provided");
     const normalizedValue = (
@@ -262,66 +258,97 @@ const Settings = () => {
     if (file) handlePhotoUpload(file);
   };
 
-  const [workingHours, setWorkingHours] = useState(
-    user?.workingHours || {
-      Monday: {
-        start: "09:00",
-        end: "17:00",
-        isClosed: false,
-        hasBreak: false,
-        breakStart: "12:00",
-        breakEnd: "13:00",
-      },
-      Tuesday: {
-        start: "09:00",
-        end: "17:00",
-        isClosed: false,
-        hasBreak: false,
-        breakStart: "12:00",
-        breakEnd: "13:00",
-      },
-      Wednesday: {
-        start: "09:00",
-        end: "17:00",
-        isClosed: false,
-        hasBreak: false,
-        breakStart: "12:00",
-        breakEnd: "13:00",
-      },
-      Thursday: {
-        start: "09:00",
-        end: "17:00",
-        isClosed: false,
-        hasBreak: false,
-        breakStart: "12:00",
-        breakEnd: "13:00",
-      },
-      Friday: {
-        start: "09:00",
-        end: "17:00",
-        isClosed: false,
-        hasBreak: false,
-        breakStart: "12:00",
-        breakEnd: "13:00",
-      },
-      Saturday: {
-        start: "09:00",
-        end: "17:00",
-        isClosed: true,
-        hasBreak: false,
-        breakStart: "12:00",
-        breakEnd: "13:00",
-      },
-      Sunday: {
-        start: "09:00",
-        end: "17:00",
-        isClosed: true,
-        hasBreak: false,
-        breakStart: "12:00",
-        breakEnd: "13:00",
-      },
+  const normalizeWorkingHoursConfig = (config) => {
+    if (!config || typeof config !== "object") return config;
+
+    const normalized = { ...config };
+    if (normalized.isOpen === undefined && normalized.isClosed !== undefined) {
+      normalized.isOpen = !normalized.isClosed;
+    }
+    if (normalized.isClosed === undefined && normalized.isOpen !== undefined) {
+      normalized.isClosed = !normalized.isOpen;
+    }
+    if (normalized.isOpen === undefined) normalized.isOpen = true;
+    return normalized;
+  };
+
+  const getDefaultWorkingHours = () => ({
+    Monday: {
+      start: "09:00",
+      end: "17:00",
+      isOpen: true,
+      isClosed: false,
+      hasBreak: false,
+      breakStart: "12:00",
+      breakEnd: "13:00",
     },
-  );
+    Tuesday: {
+      start: "09:00",
+      end: "17:00",
+      isOpen: true,
+      isClosed: false,
+      hasBreak: false,
+      breakStart: "12:00",
+      breakEnd: "13:00",
+    },
+    Wednesday: {
+      start: "09:00",
+      end: "17:00",
+      isOpen: true,
+      isClosed: false,
+      hasBreak: false,
+      breakStart: "12:00",
+      breakEnd: "13:00",
+    },
+    Thursday: {
+      start: "09:00",
+      end: "17:00",
+      isOpen: true,
+      isClosed: false,
+      hasBreak: false,
+      breakStart: "12:00",
+      breakEnd: "13:00",
+    },
+    Friday: {
+      start: "09:00",
+      end: "17:00",
+      isOpen: true,
+      isClosed: false,
+      hasBreak: false,
+      breakStart: "12:00",
+      breakEnd: "13:00",
+    },
+    Saturday: {
+      start: "09:00",
+      end: "17:00",
+      isOpen: false,
+      isClosed: true,
+      hasBreak: false,
+      breakStart: "12:00",
+      breakEnd: "13:00",
+    },
+    Sunday: {
+      start: "09:00",
+      end: "17:00",
+      isOpen: false,
+      isClosed: true,
+      hasBreak: false,
+      breakStart: "12:00",
+      breakEnd: "13:00",
+    },
+  });
+
+  const [workingHours, setWorkingHours] = useState(() => {
+    const fallback = getDefaultWorkingHours();
+    if (!user?.workingHours) return fallback;
+
+    return Object.fromEntries(
+      Object.entries(user.workingHours).map(([day, config]) => [
+        day,
+        normalizeWorkingHoursConfig(config || fallback[day]),
+      ]),
+    );
+  });
 
   const [holidays, setHolidays] = useState(user?.holidays || []);
   const [newHoliday, setNewHoliday] = useState("");
@@ -358,7 +385,18 @@ const Settings = () => {
   const [showWhatsappTemplates, setShowWhatsappTemplates] = useState(true);
 
   useEffect(() => {
-    if (user?.workingHours) setWorkingHours(user.workingHours);
+    if (user?.workingHours) {
+      setWorkingHours(
+        Object.fromEntries(
+          Object.entries(user.workingHours).map(([day, config]) => [
+            day,
+            normalizeWorkingHoursConfig(
+              config || getDefaultWorkingHours()[day],
+            ),
+          ]),
+        ),
+      );
+    }
     if (user?.holidays) setHolidays(user.holidays);
     if (user?.slotInterval) setSlotInterval(user.slotInterval);
     if (user?.useFixedInterval !== undefined)
@@ -389,60 +427,72 @@ const Settings = () => {
   };
 
   const saveWorkingHours = async () => {
-    const invalidDay = Object.entries(workingHours).find(([, config]) => {
-      if (config.isClosed) return false;
-      if (!config.start || !config.end) return true;
+    const normalizedWorkingHours = Object.fromEntries(
+      Object.entries(workingHours).map(([day, config]) => {
+        const next = { ...config };
+        const isOpen = next.isOpen ?? !next.isClosed;
+        next.isOpen = isOpen;
+        next.isClosed = !isOpen;
+        return [day, next];
+      }),
+    );
 
-      const [startH, startM] = config.start.split(":").map(Number);
-      const [endH, endM] = config.end.split(":").map(Number);
+    const invalidDay = Object.entries(normalizedWorkingHours).find(
+      ([, config]) => {
+        if (config.isOpen === false) return false;
+        if (!config.start || !config.end) return true;
 
-      const startDate = new Date();
-      startDate.setHours(startH, startM, 0, 0);
+        const [startH, startM] = config.start.split(":").map(Number);
+        const [endH, endM] = config.end.split(":").map(Number);
 
-      const endDate = new Date();
-      endDate.setHours(endH, endM, 0, 0);
+        const startDate = new Date();
+        startDate.setHours(startH, startM, 0, 0);
 
-      // If end time is before or equal to start time, we assume it crosses midnight
-      if (endDate <= startDate) {
-        endDate.setDate(endDate.getDate() + 1);
-      }
+        const endDate = new Date();
+        endDate.setHours(endH, endM, 0, 0);
 
-      // If start and end are exactly the same
-      if (config.start === config.end) return true;
-
-      // Break validation
-      if (config.hasBreak) {
-        if (!config.breakStart || !config.breakEnd) return true;
-
-        const [bStartH, bStartM] = config.breakStart.split(":").map(Number);
-        const [bEndH, bEndM] = config.breakEnd.split(":").map(Number);
-
-        const bStartDate = new Date(startDate);
-        bStartDate.setHours(bStartH, bStartM, 0, 0);
-
-        // If break start is numerically less than shift start, it might be past midnight
-        if (bStartDate < startDate) {
-          bStartDate.setDate(bStartDate.getDate() + 1);
+        // If end time is before or equal to start time, we assume it crosses midnight
+        if (endDate <= startDate) {
+          endDate.setDate(endDate.getDate() + 1);
         }
 
-        const bEndDate = new Date(startDate);
-        bEndDate.setHours(bEndH, bEndM, 0, 0);
+        // If start and end are exactly the same
+        if (config.start === config.end) return true;
 
-        // If break end is numerically less than or equal to break start, it crosses midnight
-        if (bEndDate <= bStartDate) {
-          bEndDate.setDate(bEndDate.getDate() + 1);
+        // Break validation
+        if (config.hasBreak) {
+          if (!config.breakStart || !config.breakEnd) return true;
+
+          const [bStartH, bStartM] = config.breakStart.split(":").map(Number);
+          const [bEndH, bEndM] = config.breakEnd.split(":").map(Number);
+
+          const bStartDate = new Date(startDate);
+          bStartDate.setHours(bStartH, bStartM, 0, 0);
+
+          // If break start is numerically less than shift start, it might be past midnight
+          if (bStartDate < startDate) {
+            bStartDate.setDate(bStartDate.getDate() + 1);
+          }
+
+          const bEndDate = new Date(startDate);
+          bEndDate.setHours(bEndH, bEndM, 0, 0);
+
+          // If break end is numerically less than or equal to break start, it crosses midnight
+          if (bEndDate <= bStartDate) {
+            bEndDate.setDate(bEndDate.getDate() + 1);
+          }
+
+          // Break start must be before break end
+          if (bStartDate >= bEndDate) return true;
+
+          // Break must be strictly within the shift
+          if (bStartDate < startDate) return true;
+          if (bEndDate > endDate) return true;
         }
 
-        // Break start must be before break end
-        if (bStartDate >= bEndDate) return true;
-
-        // Break must be strictly within the shift
-        if (bStartDate < startDate) return true;
-        if (bEndDate > endDate) return true;
-      }
-
-      return false;
-    });
+        return false;
+      },
+    );
 
     if (invalidDay) {
       showToast(
@@ -453,7 +503,8 @@ const Settings = () => {
     }
 
     if (businessUid) {
-      await updateWorkingHours(businessUid, workingHours);
+      await updateWorkingHours(businessUid, normalizedWorkingHours);
+      setWorkingHours(normalizedWorkingHours);
       showToast(
         t("settings.hoursUpdated") || "Hours updated successfully",
         "success",
@@ -889,12 +940,7 @@ const Settings = () => {
   useEffect(() => {
     if (!businessUid) return;
 
-    const unsubscribe = fetchTotalUser(businessUid);
-    return () => {
-      if (typeof unsubscribe === "function") {
-        unsubscribe();
-      }
-    };
+    fetchTotalUser(businessUid);
   }, [fetchTotalUser, businessUid]);
 
   // Helper: Return translated speed label
@@ -2042,9 +2088,9 @@ const Settings = () => {
                   <span className="day-name">{t(`settings.days.${day}`)}</span>
                 </div>
                 <div
-                  className={`working-hours-controls ${workingHours[day].isClosed ? "is-day-closed" : ""}`}
+                  className={`working-hours-controls ${workingHours[day].isOpen === false ? "is-day-closed" : ""}`}
                 >
-                  {!workingHours[day].isClosed && (
+                  {workingHours[day].isOpen !== false && (
                     <div className="flex flex-col gap-3 w-full">
                       {/* Main Hours */}
                       <div className="time-inputs-row flex items-center justify-between w-full">
@@ -2101,16 +2147,16 @@ const Settings = () => {
                           </button>
 
                           <button
-                            className={`toggle-closed-btn ${workingHours[day].isClosed ? "is-closed" : ""}`}
+                            className={`toggle-closed-btn ${workingHours[day].isOpen === false ? "is-closed" : ""}`}
                             onClick={() =>
                               handleWorkingHoursChange(
                                 day,
-                                "isClosed",
-                                !workingHours[day].isClosed,
+                                "isOpen",
+                                !workingHours[day].isOpen,
                               )
                             }
                           >
-                            {workingHours[day].isClosed
+                            {workingHours[day].isOpen === false
                               ? t("common.open")
                               : t("common.close")}
                           </button>
@@ -2160,22 +2206,22 @@ const Settings = () => {
                     </div>
                   )}
 
-                  {workingHours[day].isClosed && (
+                  {workingHours[day].isOpen === false && (
                     <div className="flex items-center justify-between w-full">
                       <span className="closed-label text-slate-400 italic text-sm">
                         {t("common.closed")}
                       </span>
                       <button
-                        className={`toggle-closed-btn ${workingHours[day].isClosed ? "is-closed" : ""}`}
+                        className={`toggle-closed-btn ${workingHours[day].isOpen === false ? "is-closed" : ""}`}
                         onClick={() =>
                           handleWorkingHoursChange(
                             day,
-                            "isClosed",
-                            !workingHours[day].isClosed,
+                            "isOpen",
+                            !workingHours[day].isOpen,
                           )
                         }
                       >
-                        {workingHours[day].isClosed
+                        {workingHours[day].isOpen === false
                           ? t("common.open")
                           : t("common.close")}
                       </button>

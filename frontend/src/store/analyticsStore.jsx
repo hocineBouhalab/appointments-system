@@ -103,48 +103,31 @@ const useAnalyticsStore = create((set, get) => ({
   userUid: null,
 
   fetchTotalUser: (uid) => {
-    if (!uid) return;
+    if (!uid) return () => {};
 
-    let { userListenerCount, unsubUser, userUid } = get();
+    let cancelled = false;
 
-    if (userUid !== uid && userUid !== null) {
-      if (unsubUser) unsubUser();
-      set({
-        userData: [],
-        currency: "SAR",
-        userListenerCount: 0,
-        unsubUser: null,
-      });
-      userListenerCount = 0;
-    }
-
-    const newCount = userListenerCount + 1;
-    set({ userListenerCount: newCount, userUid: uid });
-
-    if (newCount === 1) {
+    const load = async () => {
       try {
-        const unsub = analyticsService.fetchTotalUser(uid, (data) => {
-          set({
-            userData: data,
-            currency: data[0]?.currency || "SAR",
-          });
+        set({ userListenerCount: 1, userUid: uid });
+        const data = await analyticsService.fetchTotalUser(uid);
+        if (cancelled) return;
+        set({
+          userData: data || [],
+          currency: data?.[0]?.currency || "SAR",
+          userListenerCount: 0,
+          unsubUser: null,
         });
-        set({ unsubUser: unsub });
       } catch (err) {
+        if (cancelled) return;
         console.error("failed to load user profile in analyticsStore:", err);
+        set({ userListenerCount: 0, unsubUser: null });
       }
-    }
+    };
 
+    load();
     return () => {
-      setTimeout(() => {
-        const currentCount = get().userListenerCount - 1;
-        set({ userListenerCount: Math.max(0, currentCount) });
-        if (currentCount <= 0) {
-          const unsub = get().unsubUser;
-          if (unsub) unsub();
-          set({ unsubUser: null, userListenerCount: 0, userUid: null });
-        }
-      }, 10000);
+      cancelled = true;
     };
   },
 

@@ -59,23 +59,18 @@ const useAppointmentsStore = create((set, get) => ({
   currentUid: null,
 
   fetchAppoint: (uid) => {
-    if (!uid) return;
-    
-    let { listenerCount, unsubListeners, currentUid } = get();
+    if (!uid) return () => {};
 
-    // Reset if user changes
-    if (currentUid !== uid) {
-      if (unsubListeners) unsubListeners();
-      set({ Appointments: [], filteredData: [], allDataForAnalytics: [], listenerCount: 0, currentUid: uid, unsubListeners: null });
-      listenerCount = 0;
-    }
+    let cancelled = false;
 
-    const newCount = listenerCount + 1;
-    set({ listenerCount: newCount, currentUid: uid });
+    const load = async () => {
+      try {
+        set({ listenerCount: 1, currentUid: uid });
 
-    if (newCount === 1) {
-      const unsub = appointmentsService.fetchAppointments(uid, (data) => {
-        const sortedData = data || [];
+        const data = await appointmentsService.fetchAppointments(uid);
+        if (cancelled) return;
+
+        const sortedData = Array.isArray(data) ? data : [];
         const { currentStatusFilter, currentServiceFilter } = get();
 
         const filtered = sortedData.filter((app) =>
@@ -88,24 +83,19 @@ const useAppointmentsStore = create((set, get) => ({
           allDataForAnalytics: sortedData,
           AllAppointmentsCount: sortedData.length,
           hasMore: false,
+          listenerCount: 0,
+          unsubListeners: null,
         });
-      });
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Store: failed to fetch appointments", error);
+        set({ listenerCount: 0, unsubListeners: null });
+      }
+    };
 
-      set({ unsubListeners: unsub });
-    }
-
+    load();
     return () => {
-      // Use setTimeout to prevent immediate unmount/remount glitches in React Strict Mode or fast navigation
-      setTimeout(() => {
-        const currentCount = get().listenerCount - 1;
-        set({ listenerCount: Math.max(0, currentCount) });
-        
-        if (currentCount <= 0) {
-          const unsub = get().unsubListeners;
-          if (unsub) unsub();
-          set({ unsubListeners: null, listenerCount: 0, currentUid: null });
-        }
-      }, 10000); // 10 seconds delay to prevent re-fetching on rapid navigation
+      cancelled = true;
     };
   },
 

@@ -17,20 +17,21 @@ export const workersService = {
 
   /**
    * Fetch workers for the authenticated business.
-   * Returns a promise (no real-time listener). Components should call this
-   * on mount and after mutations.
-   * For components that previously relied on onSnapshot, wrap in a polling
-   * interval or use SWR/React-Query.
+   * Returns a promise and keeps the same component contract expected by legacy callers.
    */
   fetchWorkers: async (onData) => {
     try {
       const data = await workersApi.getAll();
-      onData(data);
-      // Return a no-op unsubscribe for API compatibility with old onSnapshot pattern
-      return () => {};
+      if (typeof onData === "function") {
+        onData(data);
+      }
+      return data;
     } catch (err) {
       console.error("Failed to fetch workers:", err);
-      return () => {};
+      if (typeof onData === "function") {
+        onData([]);
+      }
+      return [];
     }
   },
 
