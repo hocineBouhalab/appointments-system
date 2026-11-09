@@ -407,10 +407,10 @@ const Settings = () => {
       setUseWorkerFilter(user.useWorkerFilter);
     if (user?.socialMedia) setSocialMedia(user.socialMedia);
     if (user?.whatsappTemplates) setWhatsappTemplates(user.whatsappTemplates);
-    // Load showWhatsappTemplates from socialMedia - explicit boolean check
-    if (user?.socialMedia?.showWhatsappTemplates === false) {
+    // Load showWhatsappTemplates from socialMedia or whatsappTemplates - explicit boolean check
+    if (user?.socialMedia?.showWhatsappTemplates === false || user?.whatsappTemplates?.enabled === false) {
       setShowWhatsappTemplates(false);
-    } else if (user?.socialMedia?.showWhatsappTemplates === true) {
+    } else if (user?.socialMedia?.showWhatsappTemplates === true || user?.whatsappTemplates?.enabled === true) {
       setShowWhatsappTemplates(true);
     }
     if (user?.displayName) setEditFullName(user.displayName);
@@ -629,6 +629,11 @@ const Settings = () => {
         };
         await updateUserSocialMedia(businessUid, updated);
         setSocialMedia(updated);
+        // Also persist enabled state to whatsappTemplates for consistency
+        await updateWhatsAppTemplates(businessUid, {
+          ...(whatsappTemplates || {}),
+          enabled: value,
+        });
         showToast(
           t("settings.updated", "Settings updated successfully"),
           "success",

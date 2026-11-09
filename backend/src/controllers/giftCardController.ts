@@ -3,6 +3,51 @@ import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
 import { normalizePhoneNumber, extractPhoneCore } from "../utils/phoneUtils";
 import { Prisma, GiftCardStatus } from "@prisma/client";
+import { getIo } from "../lib/socketio";
+
+const resolveBusinessId = async (idOrOwnerId: string): Promise<string> => {
+  if (!idOrOwnerId) return idOrOwnerId;
+  const business = await prisma.business.findFirst({
+    where: {
+      OR: [{ id: idOrOwnerId }, { ownerId: idOrOwnerId }],
+    },
+    select: { id: true },
+  });
+  return business ? business.id : idOrOwnerId;
+};
+
+// Formats gift card output with parsed services and metadata for UI compatibility
+export const formatGiftCardResponse = (card: any) => {
+  if (!card) return null;
+  let meta: any = {};
+  if (card.includedServices && typeof card.includedServices === "object") {
+    meta = card.includedServices;
+  }
+  const services = Array.isArray(meta.services)
+    ? meta.services
+    : Array.isArray(card.includedServices)
+      ? card.includedServices
+      : [];
+  const usedServiceIndexes = Array.isArray(meta.usedServiceIndexes)
+    ? meta.usedServiceIndexes
+    : [];
+  const isPackage = Boolean(meta.isPackage);
+  const packageId = meta.packageId || null;
+  const packageName = meta.packageName || null;
+  const packageName_ar = meta.packageName_ar || null;
+
+  return {
+    ...card,
+    amount: Number(card.amount),
+    totalPrice: Number(card.amount),
+    services,
+    usedServiceIndexes,
+    isPackage,
+    packageId,
+    packageName,
+    packageName_ar,
+  };
+};
 
 // @route   GET /api/v1/giftcard
 // @desc    Get all gift cards for business with filter and search
@@ -59,10 +104,7 @@ export const getAllGiftCards = async (
     total: totalCount,
     page: pageNum,
     totalPages: Math.ceil(totalCount / take),
-    data: cards.map((c) => ({
-      ...c,
-      amount: Number(c.amount),
-    })),
+    data: cards.map(formatGiftCardResponse),
   });
 };
 
@@ -73,11 +115,17 @@ export const lookupGiftCardByPhone = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.businessId;
-  if (!businessId) {
-    return next(new appError("No business associated with this account", 400));
+  const rawBusinessId =
+    req.businessId ||
+    req.query.businessId ||
+    req.query.providerId ||
+    req.query.uid;
+
+  if (!rawBusinessId) {
+    return next(new appError("No business associated with this request", 400));
   }
 
+  const businessId = await resolveBusinessId(String(rawBusinessId));
   const { phone } = req.query;
   if (!phone || typeof phone !== "string") {
     return next(new appError("Phone query parameter is required", 400));
@@ -98,7 +146,7 @@ export const lookupGiftCardByPhone = async (
   });
 
   // 2. Try match with normalized core
-  if (!card && core) {
+  if (!card) {
     const candidateCards = await prisma.giftCard.findMany({
       where: {
         businessId,
@@ -110,25 +158,62 @@ export const lookupGiftCardByPhone = async (
 
     card =
       candidateCards.find((c) => {
-        const cCore = extractPhoneCore(c.recipientPhone);
-        return cCore && (cCore === core || cCore.endsWith(core) || core.endsWith(cCore));
+        const cNorm = normalizePhoneNumber(c.recipientPhone);
+        const cCore = extractPhoneCore(cNorm);
+        return (
+          c.recipientPhone === phone ||
+          cNorm === normalized ||
+          Boolean(cCore && core && (cCore === core || cCore.endsWith(core) || core.endsWith(cCore)))
+        );
       }) || null;
   }
 
   if (!card) {
+    // Check if there is a pending, used, or cancelled card to give an informative message
+    const anyCard = await prisma.giftCard.findFirst({
+      where: {
+        businessId,
+        OR: [
+          { recipientPhone: phone },
+          { recipientPhone: normalized },
+          ...(core ? [{ recipientPhone: { contains: core } }] : []),
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (anyCard) {
+      if (anyCard.status === "pending") {
+        return res.status(200).json({
+          status: "fail",
+          data: null,
+          message: "بطاقة الإهداء الخاصة بك قيد الانتظار ولم يتم تأكيدها بعد من طرف الصالون.",
+        });
+      } else if (anyCard.isUsed || anyCard.status === "used") {
+        return res.status(200).json({
+          status: "fail",
+          data: null,
+          message: "تم استخدام بطاقة الإهداء هذه بالكامل سابقاً.",
+        });
+      } else if (anyCard.status === "cancelled") {
+        return res.status(200).json({
+          status: "fail",
+          data: null,
+          message: "تم إلغاء بطاقة الإهداء هذه.",
+        });
+      }
+    }
+
     return res.status(200).json({
-      status: "success",
+      status: "fail",
       data: null,
-      message: "No active gift card found for this phone number",
+      message: "عذراً، لم نتمكن من العثور على بطاقة إهداء بهذا الرقم.",
     });
   }
 
   res.status(200).json({
     status: "success",
-    data: {
-      ...card,
-      amount: Number(card.amount),
-    },
+    data: formatGiftCardResponse(card),
   });
 };
 
@@ -152,10 +237,7 @@ export const getGiftCardById = async (
 
   res.status(200).json({
     status: "success",
-    data: {
-      ...card,
-      amount: Number(card.amount),
-    },
+    data: formatGiftCardResponse(card),
   });
 };
 
@@ -166,10 +248,16 @@ export const createGiftCard = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.businessId;
-  if (!businessId) {
-    return next(new appError("No business associated with this account", 400));
+  const rawBusinessId =
+    req.businessId ||
+    req.body.businessId ||
+    req.body.providerId;
+
+  if (!rawBusinessId) {
+    return next(new appError("No business associated with this request", 400));
   }
+
+  const businessId = await resolveBusinessId(String(rawBusinessId));
 
   const {
     senderName,
@@ -177,10 +265,34 @@ export const createGiftCard = async (
     recipientName,
     recipientPhone,
     amount,
+    totalPrice,
     message,
     status = "pending",
     includedServices,
+    services,
+    isPackage,
+    packageId,
+    packageName,
+    packageName_ar,
   } = req.body;
+
+  const finalAmount = Number(amount ?? totalPrice ?? 0);
+  if (finalAmount <= 0) {
+    return next(new appError("Amount must be greater than 0", 400));
+  }
+
+  const metaServices = Array.isArray(services)
+    ? services
+    : (includedServices && Array.isArray(includedServices.services) ? includedServices.services : []);
+
+  const meta = {
+    services: metaServices,
+    usedServiceIndexes: [],
+    isPackage: Boolean(isPackage ?? (includedServices && includedServices.isPackage)),
+    packageId: packageId ?? (includedServices ? includedServices.packageId : null) ?? null,
+    packageName: packageName ?? (includedServices ? includedServices.packageName : null) ?? null,
+    packageName_ar: packageName_ar ?? (includedServices ? includedServices.packageName_ar : null) ?? null,
+  };
 
   const newCard = await prisma.giftCard.create({
     data: {
@@ -189,22 +301,52 @@ export const createGiftCard = async (
       senderPhone: senderPhone || null,
       recipientName,
       recipientPhone,
-      amount: new Prisma.Decimal(amount),
+      amount: new Prisma.Decimal(finalAmount),
       message: message || null,
       status: status as GiftCardStatus,
       isUsed: status === "used",
       usedAt: status === "used" ? new Date() : null,
-      includedServices: includedServices || Prisma.DbNull,
+      includedServices: meta as Prisma.InputJsonValue,
     },
   });
+
+  // Real-time notification to owner
+  try {
+    const businessOwner = await prisma.business.findUnique({
+      where: { id: businessId },
+      select: { ownerId: true },
+    });
+    if (businessOwner) {
+      await prisma.notification.create({
+        data: {
+          businessId,
+          title: `بطاقة إهداء جديدة من ${senderName}`,
+          clientName: senderName,
+          amount: `${finalAmount} د.ج`,
+          icon: "🎁",
+          type: "gift_card",
+        },
+      });
+      const io = getIo();
+      if (io) {
+        io.to(`join:${businessId}`).emit("newNotification", {
+          title: `بطاقة إهداء جديدة من ${senderName}`,
+        });
+        if (businessOwner.ownerId) {
+          io.to(`join:${businessOwner.ownerId}`).emit("newNotification", {
+            title: `بطاقة إهداء جديدة من ${senderName}`,
+          });
+        }
+      }
+    }
+  } catch (notifErr) {
+    console.warn("Failed to create notification for gift card:", notifErr);
+  }
 
   res.status(201).json({
     status: "success",
     message: "Gift card created successfully",
-    data: {
-      ...newCard,
-      amount: Number(newCard.amount),
-    },
+    data: formatGiftCardResponse(newCard),
   });
 };
 
@@ -242,51 +384,82 @@ export const updateGiftCardStatus = async (
   res.status(200).json({
     status: "success",
     message: `Gift card status updated to ${status}`,
-    data: {
-      ...updated,
-      amount: Number(updated.amount),
-    },
+    data: formatGiftCardResponse(updated),
   });
 };
 
 // @route   PATCH /api/v1/giftcard/:id/redeem
-// @desc    Mark gift card as used / redeemed
+// @desc    Mark gift card as used / redeemed (supports partial service usage)
 export const redeemGiftCard = async (
   req: Request,
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.businessId;
+  const rawBusinessId =
+    req.businessId ||
+    req.body.businessId ||
+    req.body.providerId ||
+    req.query.businessId ||
+    req.query.providerId;
   const id = req.params.id as string;
+  const { usedIndexes, serviceIndex } = req.body || {};
+
+  let whereClause: any = { id };
+  if (rawBusinessId) {
+    const businessId = await resolveBusinessId(String(rawBusinessId));
+    whereClause.businessId = businessId;
+  }
 
   const card = await prisma.giftCard.findFirst({
-    where: { id, businessId },
+    where: whereClause,
   });
 
   if (!card) {
     return next(new appError("Gift card not found", 404));
   }
 
-  if (card.isUsed || card.status === "used") {
-    return next(new appError("Gift card has already been used", 400));
+  // Handle rich service usage tracking
+  let meta: any = {};
+  if (card.includedServices && typeof card.includedServices === "object") {
+    meta = { ...(card.includedServices as object) };
+  }
+  const totalServices = Array.isArray(meta.services) ? meta.services.length : 1;
+  let currentUsed: number[] = Array.isArray(meta.usedServiceIndexes)
+    ? [...meta.usedServiceIndexes]
+    : [];
+
+  if (Array.isArray(usedIndexes)) {
+    // Union existing used and newly used
+    currentUsed = Array.from(new Set([...currentUsed, ...usedIndexes.map(Number)]));
+  } else if (serviceIndex !== undefined) {
+    const idx = Number(serviceIndex);
+    if (currentUsed.includes(idx)) {
+      currentUsed = currentUsed.filter((i) => i !== idx);
+    } else {
+      currentUsed.push(idx);
+    }
+  } else {
+    // Fully redeem all services
+    currentUsed = Array.from({ length: totalServices }, (_, i) => i);
   }
 
+  const isFullyUsed = currentUsed.length >= totalServices;
+  meta.usedServiceIndexes = currentUsed;
+
   const updated = await prisma.giftCard.update({
-    where: { id },
+    where: { id: card.id },
     data: {
-      status: "used",
-      isUsed: true,
-      usedAt: new Date(),
+      status: isFullyUsed ? "used" : "confirmed",
+      isUsed: isFullyUsed,
+      usedAt: isFullyUsed ? (card.usedAt || new Date()) : null,
+      includedServices: meta as Prisma.InputJsonValue,
     },
   });
 
   res.status(200).json({
     status: "success",
-    message: "Gift card marked as used successfully",
-    data: {
-      ...updated,
-      amount: Number(updated.amount),
-    },
+    message: isFullyUsed ? "Gift card marked as fully used" : "Gift card service usage updated",
+    data: formatGiftCardResponse(updated),
   });
 };
 

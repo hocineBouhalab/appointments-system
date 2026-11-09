@@ -169,7 +169,8 @@ const AppointmentsList = () => {
 
     let message = "";
     const canUseTemplates =
-      userData?.socialMedia?.showWhatsappTemplates !== false;
+      userData?.socialMedia?.showWhatsappTemplates !== false &&
+      userData?.whatsappTemplates?.enabled !== false;
     const customTemplate = canUseTemplates
       ? userData?.whatsappTemplates?.[status]
       : null;

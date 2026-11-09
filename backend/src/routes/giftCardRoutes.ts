@@ -19,22 +19,24 @@ import asyncHandler from "../utils/assyncWrapper";
 
 const router = Router();
 
+// Public routes for gift card creation, lookup, and redemption
 router.post("/", validate(createGiftCardSchema), asyncHandler(createGiftCard));
 
-
-router.use(protect);
-
-// Lookup unused confirmed card by recipient phone (Must be before /:id)
 router.get(
   "/lookup",
   validate(lookupGiftCardSchema),
   asyncHandler(lookupGiftCardByPhone),
 );
 
+router.patch("/:id/redeem", asyncHandler(redeemGiftCard));
+
+// Protected admin routes below
+router.use(protect);
+
 // List all gift cards
 router
   .route("/")
-  .get(asyncHandler(getAllGiftCards))
+  .get(asyncHandler(getAllGiftCards));
 
 // Single card operations
 router
@@ -42,13 +44,11 @@ router
   .get(asyncHandler(getGiftCardById))
   .delete(asyncHandler(deleteGiftCard));
 
-// Status update & redemption
+// Status update
 router.patch(
   "/:id/status",
   validate(updateGiftCardStatusSchema),
   asyncHandler(updateGiftCardStatus),
 );
-
-router.patch("/:id/redeem", asyncHandler(redeemGiftCard));
 
 export default router;

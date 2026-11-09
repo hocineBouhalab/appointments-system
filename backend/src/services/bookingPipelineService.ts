@@ -108,14 +108,35 @@ export const resolveBookingItems = async (
     }
 
     dbServices = targetPackage.services.map((ps: any) => ps.service);
-    servicesToBook = targetPackage.services.map((ps: any) => ({
-      serviceId: ps.service.id,
-      serviceName: ps.service.name,
-      workerId: packageWorkers[ps.service.id] || workerId || null,
-      quantity: 1,
-      price: Number(ps.service.price),
-      duration: ps.service.duration,
-    }));
+    servicesToBook = targetPackage.services.map((ps: any) => {
+      const sId = ps.service?.id || ps.serviceId;
+      const joinId = ps.id;
+
+      const inputItem = Array.isArray(inputServices)
+        ? inputServices.find(
+            (item: any) =>
+              (item.serviceId &&
+                (item.serviceId === sId || item.serviceId === joinId)) ||
+              (item.id && (item.id === sId || item.id === joinId)),
+          )
+        : null;
+
+      const resolvedWorker =
+        packageWorkers[sId] ||
+        (joinId ? packageWorkers[joinId] : null) ||
+        inputItem?.workerId ||
+        workerId ||
+        null;
+
+      return {
+        serviceId: sId,
+        serviceName: ps.service?.name || "خدمة",
+        workerId: resolvedWorker,
+        quantity: 1,
+        price: Number(ps.service?.price || 0),
+        duration: Number(ps.service?.duration || 30),
+      };
+    });
   } else {
     let rawList: any[] = [];
     if (Array.isArray(inputServices) && inputServices.length > 0) {
@@ -126,7 +147,14 @@ export const resolveBookingItems = async (
       throw new appError("يرجى تحديد الخدمات المراد حجزها", 400);
     }
 
-    const sIds = rawList.map((s) => s.serviceId);
+    const sIds = rawList
+      .map((s) => s.serviceId || s.id)
+      .filter((id): id is string => Boolean(id));
+
+    if (sIds.length === 0) {
+      throw new appError("يرجى تحديد الخدمات المراد حجزها بشكل صحيح", 400);
+    }
+
     dbServices = await prisma.service.findMany({
       where: { id: { in: sIds }, businessId, isActive: true },
     });
@@ -134,10 +162,11 @@ export const resolveBookingItems = async (
     const sMap = new Map(dbServices.map((s) => [s.id, s]));
 
     servicesToBook = rawList.map((item) => {
-      const dbS = sMap.get(item.serviceId);
+      const resolvedId = item.serviceId || item.id;
+      const dbS = sMap.get(resolvedId);
       if (!dbS) {
         throw new appError(
-          `الخدمة ذات المعرف ${item.serviceId} غير متاحة`,
+          `الخدمة ذات المعرف ${resolvedId || "غير محدد"} غير متاحة`,
           404,
         );
       }
@@ -145,7 +174,7 @@ export const resolveBookingItems = async (
         serviceId: dbS.id,
         serviceName: dbS.name,
         workerId: item.workerId || null,
-        quantity: item.quantity || 1,
+        quantity: item.selectedQuantity || item.quantity || 1,
         price: Number(dbS.price),
         duration: dbS.duration,
       };

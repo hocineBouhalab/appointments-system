@@ -11,8 +11,10 @@ export const giftCardsApi = {
     return res.data?.data ?? res.data;
   },
 
-  lookupByPhone: async (phone) => {
-    const res = await apiClient.get("/gift-cards/lookup", { params: { phone } });
+  lookupByPhone: async (phone, providerId = null) => {
+    const params = { phone };
+    if (providerId) params.providerId = providerId;
+    const res = await apiClient.get("/gift-cards/lookup", { params });
     return res.data?.data ?? res.data;
   },
 
@@ -26,8 +28,8 @@ export const giftCardsApi = {
     return res.data?.data ?? res.data;
   },
 
-  redeem: async (id) => {
-    const res = await apiClient.patch(`/gift-cards/${id}/redeem`);
+  redeem: async (id, data = {}) => {
+    const res = await apiClient.patch(`/gift-cards/${id}/redeem`, data);
     return res.data?.data ?? res.data;
   },
 

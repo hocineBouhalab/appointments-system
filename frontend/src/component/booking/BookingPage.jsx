@@ -78,6 +78,8 @@ const BookingPage = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
   const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, lastBooking, clientLoyaltyTier, clientLoyaltyVisits, clientLoyaltyTotalConfirmed, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
+  const storeOffers = usePublicBookingStore((state) => state.offers);
+  const offers = (storeOffers && storeOffers.length > 0) ? storeOffers : (providerInfo?.offers || []);
 
   // State variables
   const [step, setStep] = useState(1);
@@ -161,7 +163,7 @@ const BookingPage = ({ onBack }) => {
   const groupedServices = useMemo(() => {
     if (!services || services.length === 0) return {};
     return services.reduce((acc, srv) => {
-      const cat = srv.category || (i18n.language?.startsWith('ar') ? 'أخرى' : 'Other');
+      const cat = srv.category || srv.categoryName || (i18n.language?.startsWith('ar') ? 'أخرى' : 'Other');
       if (!acc[cat]) acc[cat] = [];
       acc[cat].push(srv);
       return acc;
@@ -285,7 +287,7 @@ const BookingPage = ({ onBack }) => {
     try {
       const loyaltyTier = clientLoyaltyTier && isServiceEligibleForLoyalty(srv) ? clientLoyaltyTier : null;
       const pricing = calculateFinalPrice({
-        offers: providerInfo?.offers || [],
+        offers: offers || providerInfo?.offers || [],
         selectedDate,
         serviceId: srv.id,
         originalPrice: price,
@@ -319,7 +321,14 @@ const BookingPage = ({ onBack }) => {
       return [];
     }
 
-    let filtered = workers.filter(w => w.isActive && w.specializations && w.specializations.includes(serviceId));
+    let filtered = workers.filter((w) => {
+      const active = w.isActive !== false;
+      const rawSpecs = w.specializations || w.specializedServices || [];
+      const specIds = Array.isArray(rawSpecs)
+        ? rawSpecs.map((s) => (typeof s === 'object' && s !== null ? s.serviceId : s))
+        : [];
+      return active && (specIds.length === 0 || specIds.includes(serviceId));
+    });
 
     if (providerInfo?.useWorkerFilter && filtered.length === 0) {
       return [];
@@ -511,6 +520,7 @@ const BookingPage = ({ onBack }) => {
       subtotal,
       discount: discountAmount,
       loyaltyTier: clientLoyaltyTier?.name || null,
+      promoCode: appliedPromoCode || null,
       duration: totalDuration,
       status: "pending",
       notes: t('appointments.publicBookingNote', 'Booked via Public Link'),
@@ -820,19 +830,19 @@ const BookingPage = ({ onBack }) => {
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
 
             <div className="relative z-10 shrink-0">
-              {providerInfo.photoURL ? (
+              {(providerInfo.photoURL || providerInfo.logoURL) ? (
                 <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden shadow-lg ring-2 ring-white/20 bg-white">
-                  <img src={providerInfo.photoURL} alt={providerInfo.displayName} className="w-full h-full object-cover" />
+                  <img src={providerInfo.photoURL || providerInfo.logoURL} alt={providerInfo.displayName || providerInfo.name} className="w-full h-full object-cover" />
                 </div>
               ) : (
                 <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-3xl font-black shadow-lg ring-2 ring-white/20">
-                  {providerInfo.displayName?.charAt(0).toUpperCase()}
+                  {(providerInfo.displayName || providerInfo.name || "B")?.charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
 
             <div className="relative z-10 flex-1">
-              <h1 className="text-2xl md:text-3xl font-black mb-1">{providerInfo.displayName}</h1>
+              <h1 className="text-2xl md:text-3xl font-black mb-1">{providerInfo.displayName || providerInfo.name}</h1>
               <p className="text-slate-300 text-sm font-medium whitespace-pre-line">{providerInfo.brandDescription || (i18n.language?.startsWith('ar') ? 'احجز موعدك الآن' : 'Book your appointment')}</p>
             </div>
           </div>

@@ -174,14 +174,41 @@ const AppointmentCalendar = () => {
     const date = doc.date;
     const time = doc.time;
     const status = doc.status || 'pending';
-    
-    const message = t(`notifications.whatsappMessages.${status}`, {
-      name,
-      service,
-      date,
-      time
-    });
-    
+
+    let worker = "";
+    if (doc.services && doc.services.length > 0) {
+      worker = doc.services
+        .map((s) => s.workerName)
+        .filter(Boolean)
+        .join(" - ");
+    }
+    if (!worker) {
+      worker = i18n.language.startsWith('ar') ? "غير محدد" : "Not specified";
+    }
+
+    let message = "";
+    const canUseTemplates =
+      user?.socialMedia?.showWhatsappTemplates !== false && user?.whatsappTemplates?.enabled !== false;
+    const customTemplate = canUseTemplates
+      ? user?.whatsappTemplates?.[status]
+      : null;
+
+    if (canUseTemplates && customTemplate && customTemplate.trim()) {
+      message = customTemplate
+        .replace(/{name}/g, name)
+        .replace(/{service}/g, service)
+        .replace(/{date}/g, date)
+        .replace(/{time}/g, time)
+        .replace(/{worker}/g, worker);
+    } else {
+      message = t(`notifications.whatsappMessages.${status}`, {
+        name,
+        service,
+        date,
+        time,
+      });
+    }
+
     const phone = clientsService.formatWhatsAppWithDefaultPrefix(doc.number);
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${phone}?text=${encodedMessage}`;

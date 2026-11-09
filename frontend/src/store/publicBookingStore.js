@@ -7,6 +7,7 @@ const usePublicBookingStore = create((set) => ({
   services: [],
   workers: [],
   packages: [],
+  offers: [],
   bookedSlots: [],
   isLoading: false, // For initial page load
   isLoadingSlots: false, // For loading booked slots when date changes
@@ -74,6 +75,7 @@ const usePublicBookingStore = create((set) => ({
         services,
         workers,
         packages,
+        offers: providerInfo.offers || [],
         holidays: providerInfo.holidays,
         slotInterval: providerInfo.slotInterval,
         capacity: providerInfo.capacity,
@@ -107,10 +109,14 @@ const usePublicBookingStore = create((set) => ({
     try {
       // 1. Pull the latest availability from the backend, which is the source of truth
       // for both slot generation and business capacity rules.
-      const availableSlots = await publicBookingService.fetchAvailableSlots(uid, {
-        date: appointmentData.date,
-        serviceIds: selectedServices.map((s) => s.id),
-      });
+      const availableSlots = await publicBookingService.fetchAvailableSlots(
+        uid,
+        {
+          date: appointmentData.date,
+          serviceIds: selectedServices.map((s) => s.id),
+          packageId: appointmentData.packageId || null,
+        },
+      );
 
       // 2. If the chosen time is no longer available, reject the booking
       if (!availableSlots.includes(appointmentData.time)) {
@@ -123,7 +129,10 @@ const usePublicBookingStore = create((set) => ({
       }
 
       // 5. Time is still available — the backend handles client linking/lookup automatically
-      const normalizedNumber = String(appointmentData.number || "").replace(/\D/g, "");
+      const normalizedNumber = String(appointmentData.number || "").replace(
+        /\D/g,
+        "",
+      );
       if (normalizedNumber) {
         appointmentData.clientId = await clientsService.findClientByPhone(
           uid,

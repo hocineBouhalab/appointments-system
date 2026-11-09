@@ -109,6 +109,7 @@ const CreateGiftCard = ({ onBack }) => {
           hasRest: !!s.hasRest,
           allowParallel: !!s.allowParallel
         })),
+        amount: totalPrice,
         totalPrice,
         isPackage: giftType === "package",
         packageId: giftType === "package" ? selectedPackage.id : null,
@@ -116,14 +117,21 @@ const CreateGiftCard = ({ onBack }) => {
         packageName_ar: giftType === "package" ? selectedPackage.name_ar : null,
         status: "pending",
         isUsed: false,
-        providerId: uid
+        providerId: uid,
+        businessId: uid
       };
 
       await giftCardService.createGiftCard(uid, giftCardData);
       setIsSuccess(true);
     } catch (error) {
       console.error(error);
-      setSubmitError(i18n.language?.startsWith('ar') ? 'حدث خطأ أثناء إنشاء البطاقة. يرجى المحاولة مرة أخرى.' : 'An error occurred while creating the gift card. Please try again.');
+      const msg =
+        error.userMessage ||
+        error.response?.data?.message ||
+        (i18n.language?.startsWith('ar')
+          ? 'حدث خطأ أثناء إنشاء البطاقة. يرجى المحاولة مرة أخرى.'
+          : 'An error occurred while creating the gift card. Please try again.');
+      setSubmitError(msg);
     } finally {
       setIsSubmitting(false);
     }

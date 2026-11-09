@@ -46,7 +46,7 @@ export const updateHolidaysSchema = z.object({
 
 export const updateSocialMediaSchema = z.object({
   body: z.object({
-    socialMedia: z.record(z.string(), z.string().nullable().optional()),
+    socialMedia: z.record(z.string(), z.any()),
   }),
 });
 

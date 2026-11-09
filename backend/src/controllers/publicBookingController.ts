@@ -17,6 +17,7 @@ import {
 import {
   getBusinessLoyaltyConfig,
   findClientByPhoneOrId,
+  getClientActualVisits,
   evaluateQualifyingLoyaltyTier,
   getNextLoyaltyTier,
 } from "../services/loyaltyService";
@@ -70,6 +71,30 @@ const normalizePublicPackage = (pkg: any) => {
   };
 };
 
+// Helper to resolve business ID whether ID or ownerId is passed
+const resolveBusinessId = async (idOrOwnerId: string): Promise<string> => {
+  if (!idOrOwnerId) return idOrOwnerId;
+  const business = await prisma.business.findFirst({
+    where: {
+      OR: [{ id: idOrOwnerId }, { ownerId: idOrOwnerId }],
+    },
+    select: { id: true },
+  });
+  return business ? business.id : idOrOwnerId;
+};
+
+// Helper to format service identically to internal services for frontend compatibility
+const formatPublicService = (service: any) => ({
+  ...service,
+  price: Number(service.price),
+  name_ar: service.nameAr || service.name_ar || service.name || "",
+  description_ar: service.descriptionAr || service.description_ar || service.description || "",
+  quantityLabel_ar: service.quantityLabelAr || service.quantityLabel_ar || "",
+  category: service.categoryName || service.category?.categoryName || "",
+  workers: service.workerSpecializations?.map((ws: any) => ws.worker) || [],
+  workerIds: service.workerSpecializations?.map((ws: any) => ws.workerId) || [],
+});
+
 // @route   GET /api/v1/public/:businessId/info
 // @desc    Get public business info (name, logo, working hours, social media)
 export const getPublicBusinessInfo = async (
@@ -77,31 +102,102 @@ export const getPublicBusinessInfo = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
-  const business = await prisma.business.findUnique({
-    where: { id: businessId },
-    select: {
-      id: true,
-      name: true,
-      brandDescription: true,
-      coverImageURL: true,
-      logoURL: true,
-      workingHours: true,
-      holidays: true,
-      socialMedia: true,
-      slotInterval: true,
-      useWorkerFilter: true,
-    },
-  });
+  const [business, offers] = await Promise.all([
+    prisma.business.findUnique({
+      where: { id: businessId },
+      select: {
+        id: true,
+        name: true,
+        brandDescription: true,
+        coverImageURL: true,
+        logoURL: true,
+        workingHours: true,
+        holidays: true,
+        socialMedia: true,
+        slotInterval: true,
+        useWorkerFilter: true,
+        owner: {
+          select: {
+            displayName: true,
+            photoURL: true,
+          },
+        },
+      },
+    }),
+    prisma.offer.findMany({
+      where: { businessId, enabled: true },
+      select: {
+        id: true,
+        name: true,
+        discountType: true,
+        discountValue: true,
+        dayType: true,
+        specificDate: true,
+        startDate: true,
+        endDate: true,
+        weeklyDays: true,
+        specificDays: true,
+        promoCode: true,
+        includedServices: true,
+        enabled: true,
+      },
+    }),
+  ]);
 
   if (!business) {
     return next(new appError("Business not found", 404));
   }
 
+  const photoURL = business.owner?.photoURL || business.logoURL || null;
+  const displayName = business.name || business.owner?.displayName || "";
+
   res.status(200).json({
     status: "success",
-    data: business,
+    data: {
+      ...business,
+      photoURL,
+      displayName,
+      offers,
+    },
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/offers
+// @desc    Get active offers for public booking page
+export const getPublicOffers = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
+
+  const offers = await prisma.offer.findMany({
+    where: { businessId, enabled: true },
+    select: {
+      id: true,
+      name: true,
+      discountType: true,
+      discountValue: true,
+      dayType: true,
+      specificDate: true,
+      startDate: true,
+      endDate: true,
+      weeklyDays: true,
+      specificDays: true,
+      promoCode: true,
+      includedServices: true,
+      enabled: true,
+    },
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: offers.length,
+    data: offers,
   });
 };
 
@@ -112,31 +208,26 @@ export const getPublicServices = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   const services = await prisma.service.findMany({
     where: { businessId, isActive: true },
-    select: {
-      id: true,
-      name: true,
-      nameAr: true,
-      description: true,
-      descriptionAr: true,
-      price: true,
-      duration: true,
-      color: true,
-      hasRest: true,
-      restDuration: true,
-      categoryId: true,
-      categoryName: true,
+    include: {
+      category: true,
+      workerSpecializations: {
+        include: {
+          worker: true,
+        },
+      },
     },
-    orderBy: { order: "asc" },
+    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
   });
 
   res.status(200).json({
     status: "success",
     results: services.length,
-    data: services.map((s) => ({ ...s, price: Number(s.price) })),
+    data: services.map(formatPublicService),
   });
 };
 
@@ -147,7 +238,8 @@ export const getPublicPackages = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   const packages = await prisma.package.findMany({
     where: { businessId, isActive: true },
@@ -183,7 +275,8 @@ export const getPublicWorkers = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   const workers = await prisma.worker.findMany({
     where: { businessId, isActive: true },
@@ -193,6 +286,7 @@ export const getPublicWorkers = async (
       nameEn: true,
       photo: true,
       workingDays: true,
+      isActive: true,
       specializations: {
         select: {
           serviceId: true,
@@ -204,10 +298,20 @@ export const getPublicWorkers = async (
   res.status(200).json({
     status: "success",
     results: workers.length,
-    data: workers.map((w) => ({
-      ...w,
-      specializedServices: w.specializations.map((s) => s.serviceId),
-    })),
+    data: workers.map((w) => {
+      const specIds = w.specializations.map((s) => s.serviceId);
+      return {
+        id: w.id,
+        name: w.name,
+        name_en: w.nameEn || w.name,
+        nameEn: w.nameEn,
+        photo: w.photo,
+        workingDays: w.workingDays,
+        isActive: true,
+        specializations: specIds,
+        specializedServices: specIds,
+      };
+    }),
   });
 };
 
@@ -218,7 +322,8 @@ export const getPublicAvailableSlots = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
   const { date, serviceIds, packageId } = req.query as {
     date: string;
     serviceIds?: string | string[];
@@ -257,7 +362,8 @@ export const getPublicAvailableWorkers = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
   const { date, time, serviceId, duration } = req.query as {
     date: string;
     time: string;
@@ -291,7 +397,8 @@ export const getPublicBookedSlots = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
   const { date } = req.query as { date: string };
 
   if (!date) {
@@ -329,7 +436,8 @@ export const getPublicAdvertisement = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   const ad = await prisma.advertisement.findUnique({
     where: { businessId },
@@ -348,7 +456,8 @@ export const createPublicBooking = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   // Verify business exists
   const business = await prisma.business.findUnique({
@@ -431,6 +540,8 @@ export const createPublicBooking = async (
           date,
           originalPrice: Number(targetPackage.price),
           promoCode,
+          clientId: client.id,
+          phone: client.phone,
           clientVisitCount: client.visitCount,
         });
         finalPrice = pricing.finalPrice;
@@ -455,6 +566,8 @@ export const createPublicBooking = async (
             date,
             originalPrice: serviceItemTotal,
             promoCode,
+            clientId: client.id,
+            phone: client.phone,
             clientVisitCount: client.visitCount,
           });
 
@@ -511,7 +624,8 @@ export const getPublicLoyaltyStatus = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
   const { phone } = req.query as { phone?: string };
 
   const config = await getBusinessLoyaltyConfig(businessId);
@@ -527,7 +641,7 @@ export const getPublicLoyaltyStatus = async (
   }
 
   const client = await findClientByPhoneOrId(businessId, { phone });
-  const visits = client ? client.visitCount : 0;
+  const visits = client ? await getClientActualVisits(businessId, client) : 0;
   const currentTier = evaluateQualifyingLoyaltyTier(config, visits);
   const { nextTier, visitsNeeded } = getNextLoyaltyTier(config, visits);
 

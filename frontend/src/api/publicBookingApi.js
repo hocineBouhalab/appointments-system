@@ -26,6 +26,14 @@ export const publicBookingApi = {
   },
 
   /**
+   * Fetch active offers for public booking page
+   */
+  getOffers: async (businessId) => {
+    const res = await apiClient.get(`/public/${businessId}/offers`);
+    return res.data?.data ?? res.data;
+  },
+
+  /**
    * Fetch active workers with specializations for public booking page
    */
   getWorkers: async (businessId) => {

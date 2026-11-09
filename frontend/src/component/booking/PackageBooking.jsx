@@ -178,6 +178,13 @@ const PackageBooking = ({ onBack }) => {
   const handleNextStep = () => {
     if (step === 1 && !selectedPackage) return;
     if (step === 2 && (!selectedDate || !selectedTime)) return;
+    if (step === 3 && hasWorkers && providerInfo?.useWorkerFilter) {
+      const servicesWithoutWorkers = selectedServices.filter(srv => !workerSelections[srv.id]);
+      if (servicesWithoutWorkers.length > 0) {
+        setValidationError(t('workers.mustSelectWorkerForEach', 'You must select a staff member for each service or change the time'));
+        return;
+      }
+    }
     setStep(step + 1);
   };
 
@@ -195,7 +202,14 @@ const PackageBooking = ({ onBack }) => {
       return [];
     }
 
-    let filtered = workers.filter(w => w.isActive && w.specializations && w.specializations.includes(serviceId));
+    let filtered = workers.filter((w) => {
+      const active = w.isActive !== false;
+      const rawSpecs = w.specializations || w.specializedServices || [];
+      const specIds = Array.isArray(rawSpecs)
+        ? rawSpecs.map((s) => (typeof s === 'object' && s !== null ? s.serviceId : s))
+        : [];
+      return active && (specIds.length === 0 || specIds.includes(serviceId));
+    });
 
     if (providerInfo?.useWorkerFilter && filtered.length === 0) return [];
     if (selectedDayName) {
@@ -315,6 +329,7 @@ const PackageBooking = ({ onBack }) => {
       time: selectedTime,
       services: selectedServices.map(s => ({
         id: s.id || "",
+        serviceId: s.id || "",
         name: s.name || "",
         name_ar: s.name_ar || s.name || "",
         price: 0, // In a package, individual service prices don't matter, we use package price
@@ -330,6 +345,8 @@ const PackageBooking = ({ onBack }) => {
       service: selectedPackage.name,
       service_ar: selectedPackage.name_ar || selectedPackage.name,
       workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
+      workerId: Object.values(workerSelections).find(Boolean) || null,
+      packageWorkers: workerSelections,
       price: totalPrice,
       subtotal,
       discount: discountAmount,
@@ -425,19 +442,19 @@ const PackageBooking = ({ onBack }) => {
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
             
             <div className="relative z-10 shrink-0">
-              {providerInfo.photoURL ? (
+              {(providerInfo.photoURL || providerInfo.logoURL) ? (
                 <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden shadow-lg ring-2 ring-white/20 bg-white">
-                  <img src={providerInfo.photoURL} alt={providerInfo.displayName} className="w-full h-full object-cover" />
+                  <img src={providerInfo.photoURL || providerInfo.logoURL} alt={providerInfo.displayName || providerInfo.name} className="w-full h-full object-cover" />
                 </div>
               ) : (
                 <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-3xl font-black shadow-lg ring-2 ring-white/20">
-                  {providerInfo.displayName?.charAt(0).toUpperCase()}
+                  {(providerInfo.displayName || providerInfo.name || "B")?.charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
             
             <div className="relative z-10 flex-1">
-              <h1 className="text-2xl md:text-3xl font-black mb-1">{providerInfo.displayName}</h1>
+              <h1 className="text-2xl md:text-3xl font-black mb-1">{providerInfo.displayName || providerInfo.name}</h1>
               <p className="text-emerald-100 text-sm font-medium">{t('packages.bookPackage', 'Book a Package')}</p>
             </div>
           </div>

@@ -82,6 +82,27 @@ export const findClientByPhoneOrId = async (
 };
 
 /**
+ * Accurately compute client visit count by checking recorded visitCount and actual non-cancelled appointments
+ */
+export const getClientActualVisits = async (
+  businessId: string,
+  client: any,
+): Promise<number> => {
+  if (!client) return 0;
+  const visitCount = Number(client.visitCount || 0);
+
+  const appointmentsCount = await prisma.appointment.count({
+    where: {
+      businessId,
+      clientId: client.id,
+      status: { in: ["completed", "confirmed"] },
+    },
+  });
+
+  return Math.max(visitCount, appointmentsCount);
+};
+
+/**
  * Central evaluation of qualifying loyalty tier based on visit count and service eligibility
  */
 export const evaluateQualifyingLoyaltyTier = (
@@ -94,7 +115,9 @@ export const evaluateQualifyingLoyaltyTier = (
     !config ||
     !config.enabled ||
     !Array.isArray(config.tiers) ||
-    config.tiers.length === 0
+    config.tiers.length === 0 ||
+    !visits ||
+    visits <= 0 // Zero or negative visits CANNOT qualify for any loyalty discount!
   ) {
     return null;
   }
@@ -108,14 +131,18 @@ export const evaluateQualifyingLoyaltyTier = (
 
   for (const tier of sortedTiers) {
     const target = Number(tier.requiredBookings || 0);
+    if (target <= 0) continue;
+
     let isQualifying = false;
 
     if (mode === "all_after_threshold") {
-      if (visits >= target) isQualifying = true;
+      // All bookings after reaching target (visits >= target)
+      if (visits >= target) {
+        isQualifying = true;
+      }
     } else if (mode === "only_at_threshold") {
-      // In 'only_at_threshold', discount applies when the current upcoming booking reaches target multiples
-      // e.g. target = 5 means visits 5, 10, 15, etc. qualify. (visits + 1) represents this upcoming visit.
-      if (target > 0 && (visits + 1) % target === 0) {
+      // Applied only once after reaching threshold multiples (e.g. at visits target, 2*target, etc.)
+      if (visits % target === 0) {
         isQualifying = true;
       }
     }
@@ -151,6 +178,18 @@ export const getNextLoyaltyTier = (
   const ascendingTiers = [...config.tiers].sort(
     (a, b) => Number(a.requiredBookings) - Number(b.requiredBookings),
   );
+
+  const mode = config.discountApplyMode || "all_after_threshold";
+
+  if (mode === "only_at_threshold") {
+    const lowestTier = ascendingTiers[0];
+    const target = Number(lowestTier.requiredBookings || 0);
+    if (target <= 0) return { nextTier: null, visitsNeeded: 0 };
+
+    const remainder = visits % target;
+    const visitsNeeded = remainder === 0 ? target : target - remainder;
+    return { nextTier: lowestTier, visitsNeeded };
+  }
 
   const nextTier =
     ascendingTiers.find((t) => Number(t.requiredBookings) > visits) || null;

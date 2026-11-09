@@ -10,6 +10,7 @@ import {
   getPublicAdvertisement,
   createPublicBooking,
   getPublicLoyaltyStatus,
+  getPublicOffers,
 } from "../controllers/publicBookingController";
 import asyncHandler from "../utils/assyncWrapper";
 
@@ -23,6 +24,9 @@ router.get("/:businessId/info", asyncHandler(getPublicBusinessInfo));
 
 // Active services list
 router.get("/:businessId/services", asyncHandler(getPublicServices));
+
+// Active offers list
+router.get("/:businessId/offers", asyncHandler(getPublicOffers));
 
 // Active packages list
 router.get("/:businessId/packages", asyncHandler(getPublicPackages));

@@ -92,9 +92,11 @@ export const getAssignableWorkersForService = ({
 
   return workers.filter((worker) => {
     const isActive = worker?.isActive !== false;
-    const isSpecialized = Array.isArray(worker?.specializations)
-      ? worker.specializations.includes(targetServiceId)
-      : false;
+    const rawSpecs = worker?.specializations || worker?.specializedServices || [];
+    const specIds = Array.isArray(rawSpecs)
+      ? rawSpecs.map((s) => (typeof s === 'object' && s !== null ? s.serviceId : s))
+      : [];
+    const isSpecialized = specIds.length === 0 || specIds.includes(targetServiceId);
     const isLockedSelection =
       lockedSelections?.[targetServiceId] &&
       worker?.id !== lockedSelections[targetServiceId];

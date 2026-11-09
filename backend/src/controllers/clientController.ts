@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
 import asyncHandler from "../utils/assyncWrapper";
 import { normalizePhoneNumber, extractPhoneCore } from "../utils/phoneUtils";
+import { UserRole } from "@prisma/client";
 
 // Helper to format client object for frontend backward compatibility
 const formatClient = (client: any) => {
@@ -262,7 +263,12 @@ export const deleteClient = async (
   next: NextFunction,
 ) => {
   const businessId = req.businessId;
+  const user = req.user;
   const id = req.params.id as string;
+
+  if (user?.role !== UserRole.admin || !user?.businessId || !businessId) {
+    return next(new appError("You are not authorized to delete clients", 403));
+  }
 
   const existing = await prisma.client.findFirst({
     where: { id, businessId },

@@ -4,7 +4,14 @@ export const giftCardService = {
   // Create a new gift card
   createGiftCard: async (uid, giftCardData) => {
     try {
-      const result = await giftCardsApi.create(giftCardData);
+      const payload = {
+        ...giftCardData,
+        businessId: uid || giftCardData.businessId || giftCardData.providerId,
+        providerId: uid || giftCardData.providerId || giftCardData.businessId,
+        amount: Number(giftCardData.amount ?? giftCardData.totalPrice ?? 0),
+        totalPrice: Number(giftCardData.totalPrice ?? giftCardData.amount ?? 0),
+      };
+      const result = await giftCardsApi.create(payload);
       return result;
     } catch (error) {
       console.error("Error creating gift card: ", error);
@@ -37,8 +44,14 @@ export const giftCardService = {
   // Find a gift card by recipient phone number (for redemption)
   findGiftCardByPhone: async (uid, phoneNumber) => {
     try {
-      const card = await giftCardsApi.lookupByPhone(phoneNumber);
-      return card || null;
+      const response = await giftCardsApi.lookupByPhone(phoneNumber, uid);
+      if (response && response.data) {
+        return response.data;
+      }
+      if (response && response.message) {
+        throw new Error(response.message);
+      }
+      return null;
     } catch (error) {
       console.error("Error finding gift card: ", error);
       throw error;
@@ -59,7 +72,7 @@ export const giftCardService = {
   // Partially redeem a gift card by marking specific service indexes as used
   redeemPartialGiftCard: async (uid, giftCardId, usedIndexes, totalServicesCount) => {
     try {
-      await giftCardsApi.redeem(giftCardId);
+      await giftCardsApi.redeem(giftCardId, { usedIndexes, totalServicesCount });
       return true;
     } catch (error) {
       console.error("Error partially redeeming gift card: ", error);
@@ -70,7 +83,7 @@ export const giftCardService = {
   // Toggle usage of a specific service index
   toggleServiceUsage: async (uid, giftCardId, serviceIndex, totalServicesCount) => {
     try {
-      await giftCardsApi.redeem(giftCardId);
+      await giftCardsApi.redeem(giftCardId, { serviceIndex, totalServicesCount });
       return true;
     } catch (error) {
       console.error("Error toggling service usage: ", error);

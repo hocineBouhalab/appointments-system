@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import publicBookingApi from "../../api/publicBookingApi";
 import loyaltyApi from "../../api/loyaltyApi";
+import offersApi from "../../api/offersApi";
 import useWorkersStore from "../../store/workersStore";
 import { clientsService } from "../../services/clientsService";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
@@ -103,6 +104,7 @@ const Modul = () => {
   const [quantityValue, setQuantityValue] = useState(1);
   const [promoCodeInput, setPromoCodeInput] = useState("");
   const [appliedPromoCode, setAppliedPromoCode] = useState("");
+  const [offers, setOffers] = useState([]);
   const [availableSlots, setAvailableSlots] = useState([]);
 
   const showServiceNote = (service) => {
@@ -220,6 +222,7 @@ const Modul = () => {
     currentFinalPrice,
     currentDiscountAmount,
     appliedDiscountsList,
+    isKidsOverridden,
   } = useMemo(() => {
     const subtotal = selectedServices.reduce(
       (sum, s) => sum + (parseFloat(s.price) || 0),
@@ -233,6 +236,7 @@ const Modul = () => {
 
     let appliedLoyalty = false;
     let appliedKids = false;
+    const appliedOffersMap = new Map();
 
     const isServiceEligibleForLoyalty = (srv) => {
       if (!clientLoyaltyInfo) return false;
@@ -244,7 +248,9 @@ const Modul = () => {
       return includedIds.includes(srv.id);
     };
 
-    const finalPrice = selectedServices.reduce((sum, s) => {
+    let totalFinal = 0;
+
+    selectedServices.forEach((s) => {
       const price = parseFloat(s.price) || 0;
 
       const loyaltyPct =
@@ -252,80 +258,139 @@ const Modul = () => {
           ? clientLoyaltyInfo.discount || 0
           : 0;
 
-      // Choose the higher discount between loyalty and kids discount
+      // Choose higher discount between loyalty and kids discount
+      const isKidsHigher = kidsDiscountPct > loyaltyPct;
       const effectiveDiscountPct = Math.max(loyaltyPct, kidsDiscountPct);
-
-      if (effectiveDiscountPct > 0) {
-        if (effectiveDiscountPct === kidsDiscountPct && kidsDiscountPct > 0) {
-          appliedKids = true;
-        } else if (effectiveDiscountPct === loyaltyPct && loyaltyPct > 0) {
-          appliedLoyalty = true;
-        }
-      }
 
       // Create a simulated tier object for calculateFinalPrice if we have an effective discount
       const effectiveTier =
         effectiveDiscountPct > 0
           ? {
               name:
-                effectiveDiscountPct === kidsDiscountPct &&
-                kidsDiscountPct > loyaltyPct
-                  ? kidsDiscountConfig.label || "Kids Discount"
-                  : clientLoyaltyInfo?.tierName,
+                isKidsHigher
+                  ? kidsDiscountConfig?.label || t("loyalty.kidsDiscount", "خصم الأطفال")
+                  : clientLoyaltyInfo?.tierName || t("loyalty.title", "خصم الولاء"),
               discountPercentage: effectiveDiscountPct,
+              isKids: isKidsHigher,
             }
           : null;
 
       try {
         const pricing = calculateFinalPrice({
-          offers: userData?.offers || [],
+          offers: offers || [],
           selectedDate: value.date,
           serviceId: s.id,
           originalPrice: price,
           loyaltyTier: effectiveTier,
           enteredPromoCode: appliedPromoCode,
         });
-        return sum + pricing.finalPrice;
+
+        totalFinal += pricing.finalPrice;
+
+        // Check which discount actually won
+        if (pricing.appliedOffer) {
+          appliedOffersMap.set(
+            pricing.appliedOffer.id || pricing.appliedOffer.name,
+            pricing.appliedOffer,
+          );
+        } else if (pricing.appliedTier) {
+          if (pricing.appliedTier.isKids) {
+            appliedKids = true;
+          } else {
+            appliedLoyalty = true;
+          }
+        }
       } catch (e) {
         console.warn("Pricing calculation failed for service", s.id, e);
-        if (!effectiveTier) return sum + price;
-        return sum + (price - price * (effectiveDiscountPct / 100));
+        if (!effectiveTier) {
+          totalFinal += price;
+        } else {
+          totalFinal += price - price * (effectiveDiscountPct / 100);
+          if (effectiveTier.isKids) appliedKids = true;
+          else appliedLoyalty = true;
+        }
       }
-    }, 0);
+    });
 
-    const discountAmount = Math.max(0, Math.round(subtotal - finalPrice));
+    const finalPrice = Math.round(totalFinal * 100) / 100;
+    const discountAmount = Math.max(
+      0,
+      Math.round((subtotal - finalPrice) * 100) / 100,
+    );
 
     const discountsList = [];
-    if (appliedKids) discountsList.push({ type: "kids", pct: kidsDiscountPct });
-    if (
-      appliedLoyalty &&
-      (!appliedKids || clientLoyaltyInfo.discount >= kidsDiscountPct)
-    ) {
-      discountsList.push({ type: "loyalty", pct: clientLoyaltyInfo.discount });
+
+    // Add applied offers with their actual names and details
+    appliedOffersMap.forEach((off) => {
+      discountsList.push({
+        type: "offer",
+        name: off.name || (i18n.language?.startsWith("ar") ? "عرض ترويجي" : "Offer"),
+        pct: off.discountType === "percentage" ? Number(off.discountValue) : null,
+        amount: off.discountType === "fixed" ? Number(off.discountValue) : null,
+      });
+    });
+
+    // Add applied loyalty tier ONLY if it actually won
+    if (appliedLoyalty) {
+      discountsList.push({
+        type: "loyalty",
+        name: clientLoyaltyInfo?.tierName || (i18n.language?.startsWith("ar") ? "خصم الولاء" : "Loyalty Discount"),
+        pct: clientLoyaltyInfo?.discount,
+      });
     }
-    if (appliedPromoCode) {
-      discountsList.push({ type: "promo", code: appliedPromoCode });
+
+    // Add applied kids discount ONLY if it actually won
+    if (appliedKids) {
+      discountsList.push({
+        type: "kids",
+        name: kidsDiscountConfig?.label || (i18n.language?.startsWith("ar") ? "خصم الأطفال" : "Kids Discount"),
+        pct: kidsDiscountPct,
+      });
     }
+
+    // Add promo code if applied and not redundant
+    if (appliedPromoCode && discountsList.length === 0) {
+      discountsList.push({
+        type: "promo",
+        name: `${i18n.language?.startsWith("ar") ? "كود" : "Promo"}: ${appliedPromoCode}`,
+        code: appliedPromoCode,
+      });
+    }
+
+    // Flag if kids discount was enabled by user but overridden by a better discount
+    const isKidsOverridden = Boolean(
+      isKidsDiscountActive && kidsDiscountPct > 0 && !appliedKids && discountAmount > 0,
+    );
 
     return {
       currentSubtotal: subtotal,
       currentFinalPrice: finalPrice,
       currentDiscountAmount: discountAmount,
       appliedDiscountsList: discountsList,
+      isKidsOverridden,
     };
   }, [
     selectedServices,
     clientLoyaltyInfo,
-    userData?.offers,
+    offers,
     value.date,
     isKidsDiscountActive,
     loyaltyConfig,
     appliedPromoCode,
+    t,
+    i18n.language,
   ]);
 
   useEffect(() => {
     fetchService();
   }, [fetchService]);
+
+  useEffect(() => {
+    offersApi
+      .getAll()
+      .then((data) => setOffers(Array.isArray(data) ? data : data?.data || []))
+      .catch((err) => console.error("Failed to load offers:", err));
+  }, []);
 
   useEffect(() => {
     if (!businessUid) return;
@@ -733,6 +798,7 @@ const Modul = () => {
             ? Number(loyaltyConfig.kidsDiscount.percentage)
             : 0,
         appliedDiscounts: appliedDiscountsList,
+        promoCode: appliedPromoCode || null,
         duration: totalDuration,
         addedBy: userData?.displayName || t("sidebar.admin"),
         email: value.email || null,
@@ -1319,9 +1385,9 @@ const Modul = () => {
                           ))}
 
                         {/* Kids Discount Toggle */}
-                        {loyaltyConfig?.kidsDiscount?.enabled &&
-                          hasCheckedLoyalty && (
-                            <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 flex items-center justify-between gap-3 animate-in fade-in zoom-in duration-300 mb-2 mt-2">
+                        {loyaltyConfig?.kidsDiscount?.enabled && (
+                          <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 flex flex-col gap-2 animate-in fade-in zoom-in duration-300 mb-2 mt-2">
+                            <div className="flex items-center justify-between gap-3">
                               <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-xl bg-white text-indigo-500 flex items-center justify-center shadow-sm shrink-0">
                                   ✨
@@ -1352,7 +1418,15 @@ const Modul = () => {
                                 ></div>
                               </button>
                             </div>
-                          )}
+                            {isKidsOverridden && (
+                              <p className="text-[11px] font-bold text-amber-700 bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-1.5 animate-in fade-in">
+                                {i18n.language?.startsWith("ar")
+                                  ? "⚠️ تم تطبيق الخصم الأعلى تلقائياً (عرض / ولاء) بدلاً من خصم الأطفال."
+                                  : "⚠️ A higher discount (offer / loyalty) was automatically applied instead of kids discount."}
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                         {/* Promo Code Toggle/Input */}
                         <div className="p-4 bg-white rounded-2xl border border-slate-200 flex flex-col gap-3 animate-in fade-in zoom-in duration-300 mb-2 mt-2">
@@ -1456,27 +1530,52 @@ const Modul = () => {
                                   {getCurrencySymbol(userData?.currency)}
                                 </span>
                               </div>
-                              {currentDiscountAmount > 0 &&
-                                appliedDiscountsList?.length > 0 &&
-                                appliedDiscountsList.map((disc, idx) => (
-                                  <div
-                                    key={idx}
-                                    className={`flex justify-between items-center mb-1 ${disc.type === "kids" ? "text-indigo-400" : "text-emerald-400"}`}
-                                  >
-                                    <span className="text-[10px] font-bold uppercase tracking-wider">
-                                      {disc.type === "kids"
-                                        ? t("loyalty.kidsDiscount")
-                                        : t("modal.discount")}{" "}
-                                      ({disc.pct}%)
-                                    </span>
-                                    {idx === 0 && (
+                              {currentDiscountAmount > 0 && (
+                                <div className="space-y-1.5 my-2">
+                                  {appliedDiscountsList?.length > 0 ? (
+                                    appliedDiscountsList.map((disc, idx) => (
+                                      <div
+                                        key={idx}
+                                        className={`flex justify-between items-center text-xs font-bold ${
+                                          disc.type === "kids"
+                                            ? "text-indigo-400"
+                                            : disc.type === "offer"
+                                              ? "text-amber-400"
+                                              : "text-emerald-400"
+                                        }`}
+                                      >
+                                        <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                          <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>
+                                          <span>{disc.name}</span>
+                                          {disc.pct ? (
+                                            <span className="opacity-90">({disc.pct}%)</span>
+                                          ) : disc.amount ? (
+                                            <span className="opacity-90">
+                                              (-{disc.amount} {getCurrencySymbol(userData?.currency)})
+                                            </span>
+                                          ) : null}
+                                        </span>
+                                        {idx === 0 && (
+                                          <span className="text-xs font-bold text-emerald-400">
+                                            -{currentDiscountAmount}{" "}
+                                            {getCurrencySymbol(userData?.currency)}
+                                          </span>
+                                        )}
+                                      </div>
+                                    ))
+                                  ) : (
+                                    <div className="flex justify-between items-center text-xs font-bold text-emerald-400">
+                                      <span className="text-[10px] uppercase tracking-wider">
+                                        {t("modal.discount", "الخصم المطبق")}
+                                      </span>
                                       <span className="text-xs font-bold">
                                         -{currentDiscountAmount}{" "}
                                         {getCurrencySymbol(userData?.currency)}
                                       </span>
-                                    )}
-                                  </div>
-                                ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                               <div className="h-px bg-white/10 my-2" />
                               <div className="flex justify-between items-center">
                                 <span className="text-xs font-black uppercase tracking-wider">

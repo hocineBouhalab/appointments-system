@@ -2,9 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
 import { defaultWorkingHours } from "../config/defaultWorkingHours";
-import { normalizePhoneNumber, extractPhoneCore } from "../utils/phoneUtils";
 import { hashPassword } from "../config/authentication";
-import crypto from "crypto";
 
 // @route   GET /api/v1/business
 // @desc    Get complete business details, settings, and profile
@@ -43,24 +41,33 @@ export const getBusinessProfile = async (
     return next(new appError("Business not found", 404));
   }
 
+  const rawLoyaltyProgram =
+    business.loyaltyProgram &&
+    typeof business.loyaltyProgram === "object" &&
+    !Array.isArray(business.loyaltyProgram)
+      ? (business.loyaltyProgram as Record<string, any>)
+      : {};
+
   res.status(200).json({
     status: "success",
     data: {
       ...business,
+      photoURL: business.owner?.photoURL || business.logoURL || null,
+      displayName: business.name || business.owner?.displayName || "",
       workingHours: business.workingHours || defaultWorkingHours,
       holidays: business.holidays || [],
       loyaltyProgram: {
-        enabled: Boolean(business.loyaltyProgram?.enabled),
-        tiers: Array.isArray(business.loyaltyProgram?.tiers)
-          ? business.loyaltyProgram.tiers
+        enabled: Boolean(rawLoyaltyProgram.enabled),
+        tiers: Array.isArray(rawLoyaltyProgram.tiers)
+          ? rawLoyaltyProgram.tiers
           : [],
-        kidsDiscount: business.loyaltyProgram?.kidsDiscount || {
+        kidsDiscount: rawLoyaltyProgram.kidsDiscount || {
           enabled: false,
           percentage: 0,
           label: "",
         },
         discountApplyMode:
-          business.loyaltyProgram?.discountApplyMode || "all_after_threshold",
+          rawLoyaltyProgram.discountApplyMode || "all_after_threshold",
       },
       socialMedia: business.socialMedia || {},
       whatsappTemplates: business.whatsappTemplates || {},
@@ -118,7 +125,6 @@ export const updateBusinessSettings = async (
     use12HourFormat,
     useWorkerFilter,
     notificationsEnabled,
-    country,
   } = req.body;
 
   const updated = await prisma.business.update({
@@ -129,7 +135,6 @@ export const updateBusinessSettings = async (
       ...(use12HourFormat !== undefined && { use12HourFormat }),
       ...(useWorkerFilter !== undefined && { useWorkerFilter }),
       ...(notificationsEnabled !== undefined && { notificationsEnabled }),
-      ...(country !== undefined && { country }),
     },
   });
 

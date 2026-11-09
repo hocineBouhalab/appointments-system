@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
+import { UserRole } from "@prisma/client";
 import appError from "../utils/appError";
-import asyncHandler from "../utils/assyncWrapper";
 
 const formatWorker = (worker: any) => {
   const serviceList = worker.specializations?.map((s: any) => s.service) || [];
@@ -240,6 +240,7 @@ export const deleteWorker = async (
   next: NextFunction,
 ) => {
   const businessId = req.businessId;
+  const user = req.user;
   const { id } = req.params as { id: string };
 
   if (!businessId) {
@@ -248,6 +249,10 @@ export const deleteWorker = async (
 
   if (!id) {
     return next(new appError("Worker ID is required", 400));
+  }
+
+  if (user?.role !== UserRole.admin || user?.businessId !== businessId) {
+    return next(new appError("You are not authorized to delete workers", 403));
   }
 
   const existing = await prisma.worker.findFirst({

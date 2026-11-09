@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
-import asyncHandler from "../utils/assyncWrapper";
 
 // Helper to format service for frontend compatibility
 const formatService = (service: any) => {

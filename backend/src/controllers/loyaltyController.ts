@@ -6,6 +6,7 @@ import {
   DEFAULT_LOYALTY_CONFIG,
   getBusinessLoyaltyConfig,
   findClientByPhoneOrId,
+  getClientActualVisits,
   evaluateQualifyingLoyaltyTier,
   getNextLoyaltyTier,
 } from "../services/loyaltyService";
@@ -340,7 +341,7 @@ export const getClientLoyaltyStatus = async (
   }
 
   const client = await findClientByPhoneOrId(businessId, { phone, clientId });
-  const visits = client ? client.visitCount : 0;
+  const visits = client ? await getClientActualVisits(businessId, client) : 0;
   const currentTier = evaluateQualifyingLoyaltyTier(config, visits);
   const { nextTier, visitsNeeded } = getNextLoyaltyTier(config, visits);
 

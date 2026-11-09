@@ -10,8 +10,10 @@ export const publicBookingService = {
       if (!data) return null;
 
       return {
+        ...data,
         id: data.id,
-        displayName: data.name || "Business Name",
+        name: data.name,
+        displayName: data.displayName || data.name || "Business Name",
         brandDescription: data.brandDescription || "",
         currency: data.currency || "SAR",
         workingHours: data.workingHours || {},
@@ -21,9 +23,11 @@ export const publicBookingService = {
         useFixedInterval: data.useFixedInterval ?? true,
         use12HourFormat: data.use12HourFormat ?? false,
         useWorkerFilter: data.useWorkerFilter ?? false,
-        photoURL: data.logoURL || data.coverImageURL || "",
+        photoURL: data.photoURL || data.logoURL || null,
+        coverImageURL: data.coverImageURL || null,
         socialMedia: data.socialMedia || null,
         loyaltyProgram: data.loyaltyProgram || { enabled: false, tiers: [] },
+        offers: Array.isArray(data.offers) ? data.offers : [],
       };
     } catch (err) {
       console.error("Critical error in fetchProviderInfo:", err);
