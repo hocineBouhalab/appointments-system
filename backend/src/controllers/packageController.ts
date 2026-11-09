@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
-import { Prisma } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 
 // Helper to format package output with frontend-compatible aliases
 const formatPackage = (pkg: any) => {
@@ -329,7 +329,12 @@ export const deletePackage = async (
   next: NextFunction,
 ) => {
   const businessId = req.businessId;
+  const user = req.user;
   const id = req.params.id as string;
+
+  if (user?.role !== UserRole.admin || user?.businessId !== businessId) {
+    return next(new appError("You are not authorized to delete packages", 403));
+  }
 
   const existing = await prisma.package.findFirst({
     where: { id, businessId },

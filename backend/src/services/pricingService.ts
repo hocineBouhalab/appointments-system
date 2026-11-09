@@ -216,7 +216,10 @@ export const calculateBookingPrice = async (
 
     // Check DB for visits if not explicitly passed or if passed as 0
     if (clientVisitCount === undefined || clientVisitCount === 0) {
-      const client = await findClientByPhoneOrId(businessId, { clientId, phone });
+      const client = await findClientByPhoneOrId(businessId, {
+        clientId,
+        phone,
+      });
       if (client) {
         visits = await getClientActualVisits(businessId, client);
       }

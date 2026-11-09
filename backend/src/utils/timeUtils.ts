@@ -35,6 +35,22 @@ export const getDayOfWeek = (dateString: string): string => {
   return dateObj.toLocaleDateString("en-US", { weekday: "long" });
 };
 
+export const formatTimeTo12Hour = (
+  timeStr: string,
+  language = "en",
+): string => {
+  if (!timeStr) return "";
+  const [h, m] = String(timeStr).split(":").map(Number);
+  const suffixEn = h >= 12 ? "PM" : "AM";
+  const suffixAr = h >= 12 ? "مساءً" : "صباحاً";
+  const isAr = language?.startsWith("ar");
+
+  const hour12 = h % 12 || 12;
+  const minuteStr = String(m).padStart(2, "0");
+
+  return `${hour12}:${minuteStr} ${isAr ? suffixAr : suffixEn}`;
+};
+
 /**
  * Checks if a specific worker is already booked during [slotStart, slotEnd]
  */
