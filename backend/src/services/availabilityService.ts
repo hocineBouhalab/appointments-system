@@ -281,7 +281,10 @@ export const getAvailableSlots = async (params: {
       let allServicesHaveFreeWorker = true;
       for (const serviceSlot of dummyTimeline) {
         const eligibleWorkers = activeWorkers.filter((w) => {
-          const worksToday = w.workingDays?.[dayOfWeek] === true;
+          const worksToday =
+            !w.workingDays || Object.keys(w.workingDays).length === 0
+              ? true
+              : w.workingDays?.[dayOfWeek] === true;
           const isSpecialized = w.specializations.some(
             (sp: any) => sp.serviceId === serviceSlot.serviceId,
           );
@@ -557,8 +560,9 @@ export const validateBookingConstraints = async (params: {
 
       // Check working day
       if (
-        !worker.workingDays ||
-        (worker.workingDays as any)[dayOfWeek] !== true
+        worker.workingDays &&
+        Object.keys(worker.workingDays).length > 0 &&
+        (worker.workingDays as any)[dayOfWeek] === false
       ) {
         throw new appError(
           `العاملة ${worker.name} لا تعمل في يوم ${dayOfWeek}`,

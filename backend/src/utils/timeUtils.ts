@@ -46,18 +46,48 @@ export const isWorkerBusy = (
     time: string;
     duration: number;
     workerIds?: any;
+    services?: any;
   }>,
 ): boolean => {
   return bookedSlots.some((slot) => {
-    const bStart = timeToMinutes(slot.time);
-    const bEnd = bStart + slot.duration;
     const workerIds: string[] = Array.isArray(slot.workerIds)
       ? (slot.workerIds as string[])
       : [];
 
-    return (
-      workerIds.includes(workerId) &&
-      isTimeOverlapping(slotStart, slotEnd, bStart, bEnd)
-    );
+    if (!workerIds.includes(workerId)) {
+      return false;
+    }
+
+    const bStart = timeToMinutes(slot.time);
+
+    // If individual services are recorded with workers, check the specific service window
+    if (Array.isArray(slot.services) && slot.services.length > 0) {
+      let currentStart = bStart;
+      let hasWorkerSpecificService = false;
+      let workerOverlapsInSequence = false;
+
+      for (const s of slot.services) {
+        const sDur = Number(s.duration || 30);
+        const sEnd = currentStart + sDur;
+        const sWorkerId = s.workerId;
+
+        if (sWorkerId === workerId) {
+          hasWorkerSpecificService = true;
+          if (isTimeOverlapping(slotStart, slotEnd, currentStart, sEnd)) {
+            workerOverlapsInSequence = true;
+            break;
+          }
+        }
+        currentStart = sEnd;
+      }
+
+      if (hasWorkerSpecificService) {
+        return workerOverlapsInSequence;
+      }
+    }
+
+    // Fallback: entire appointment window
+    const bEnd = bStart + slot.duration;
+    return isTimeOverlapping(slotStart, slotEnd, bStart, bEnd);
   });
 };

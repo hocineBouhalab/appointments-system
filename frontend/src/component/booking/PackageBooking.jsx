@@ -383,7 +383,7 @@ const PackageBooking = ({ onBack }) => {
                 {i18n.language?.startsWith('ar') && selectedPackage?.name_ar ? selectedPackage.name_ar : selectedPackage?.name}
               </div>
             </div>
-            <p className="mt-3"><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} - {selectedTime}</p>
+            <p className="mt-3"><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} - {formatTimeTo12Hour(selectedTime, i18n.language)}</p>
           </div>
         </div>
       </div>
@@ -717,7 +717,7 @@ const PackageBooking = ({ onBack }) => {
                             : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600"
                             }`}
                         >
-                          {providerInfo?.use12HourFormat ? formatTimeTo12Hour(slot, i18n.language) : slot}
+                          {formatTimeTo12Hour(slot, i18n.language)}
                         </button>
                       ))}
                     </div>

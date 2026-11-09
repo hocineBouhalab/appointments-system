@@ -44,18 +44,18 @@ const RedeemGiftCard = ({ onBack }) => {
 
     // Validation
     const cleanNumber = phoneNumber.replace(/\D/g, "");
-    if (cleanNumber.length < 9) {
+    if (cleanNumber.length < 8) {
       setSearchError(i18n.language?.startsWith('ar') ? "الرجاء إدخال رقم هاتف صحيح" : "Please enter a valid phone number");
       return;
     }
 
-    // Add 966 logic if not present, but for now we search exactly what's entered or clean it
-    const searchNum = phoneNumber;
+    const searchNum = phoneNumber.trim();
+    const targetUid = providerInfo?.id || uid;
 
     setIsSearching(true);
     setSearchError("");
     try {
-      const found = await giftCardService.findGiftCardByPhone(uid, searchNum);
+      const found = await giftCardService.findGiftCardByPhone(targetUid, searchNum);
       if (found) {
         setGiftCard(found);
         setStep(2);
@@ -308,8 +308,8 @@ const RedeemGiftCard = ({ onBack }) => {
           </h2>
           <p className="text-slate-500 font-medium mb-8">
             {i18n.language?.startsWith('ar')
-              ? `بانتظارك في موعدك يوم ${selectedDate} الساعة ${selectedTime}`
-              : `We are waiting for you on ${selectedDate} at ${selectedTime}`}
+              ? `بانتظارك في موعدك يوم ${selectedDate} الساعة ${formatTimeTo12Hour(selectedTime, i18n.language)}`
+              : `We are waiting for you on ${selectedDate} at ${formatTimeTo12Hour(selectedTime, i18n.language)}`}
           </p>
           <button
             onClick={() => window.location.reload()}
@@ -514,7 +514,7 @@ const RedeemGiftCard = ({ onBack }) => {
                             : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-600"
                             }`}
                         >
-                          {providerInfo?.use12HourFormat ? formatTimeTo12Hour(slot, i18n.language) : slot}
+                          {formatTimeTo12Hour(slot, i18n.language)}
                         </button>
                       ))}
                     </div>

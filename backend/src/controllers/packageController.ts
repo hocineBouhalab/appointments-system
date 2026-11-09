@@ -253,9 +253,11 @@ export const updatePackage = async (
   } = req.body;
 
   const targetNameAr = nameAr !== undefined ? nameAr : name_ar;
-  const targetDescAr = descriptionAr !== undefined ? descriptionAr : description_ar;
+  const targetDescAr =
+    descriptionAr !== undefined ? descriptionAr : description_ar;
   const finalPrice = price !== undefined ? price : packagePrice;
-  const finalOrigPrice = originalPrice !== undefined ? originalPrice : totalOriginalPrice;
+  const finalOrigPrice =
+    originalPrice !== undefined ? originalPrice : totalOriginalPrice;
   const finalDuration = duration !== undefined ? duration : totalDuration;
 
   const serviceIds = extractServiceIds(req.body);

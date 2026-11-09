@@ -131,55 +131,62 @@ export const lookupGiftCardByPhone = async (
     return next(new appError("Phone query parameter is required", 400));
   }
 
-  const normalized = normalizePhoneNumber(phone);
+  const trimmedPhone = phone.trim();
+  const normalized = normalizePhoneNumber(trimmedPhone);
   const core = extractPhoneCore(normalized);
 
-  // 1. Try exact match
-  let card = await prisma.giftCard.findFirst({
+  // 1. Fetch confirmed and active cards for this business
+  const candidateCards = await prisma.giftCard.findMany({
     where: {
       businessId,
-      recipientPhone: phone,
       status: "confirmed",
       isUsed: false,
     },
     orderBy: { createdAt: "desc" },
   });
 
-  // 2. Try match with normalized core
-  if (!card) {
-    const candidateCards = await prisma.giftCard.findMany({
-      where: {
-        businessId,
-        status: "confirmed",
-        isUsed: false,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+  let card =
+    candidateCards.find((c) => {
+      const cPhone = (c.recipientPhone || "").trim();
+      const cNorm = normalizePhoneNumber(cPhone);
+      const cCore = extractPhoneCore(cNorm);
 
-    card =
-      candidateCards.find((c) => {
-        const cNorm = normalizePhoneNumber(c.recipientPhone);
-        const cCore = extractPhoneCore(cNorm);
-        return (
-          c.recipientPhone === phone ||
-          cNorm === normalized ||
-          Boolean(cCore && core && (cCore === core || cCore.endsWith(core) || core.endsWith(cCore)))
-        );
-      }) || null;
-  }
+      // Exact match
+      if (cPhone === trimmedPhone || cPhone === normalized) return true;
+      // Digits-only normalized match
+      if (cNorm && normalized && cNorm === normalized) return true;
+      // Core identifier match
+      if (core && cCore && (cCore === core || cCore.endsWith(core) || core.endsWith(cCore))) {
+        return true;
+      }
+      // Substring match
+      if (cNorm && normalized && (cNorm.endsWith(normalized) || normalized.endsWith(cNorm))) {
+        return true;
+      }
+      return false;
+    }) || null;
 
   if (!card) {
     // Check if there is a pending, used, or cancelled card to give an informative message
-    const anyCard = await prisma.giftCard.findFirst({
-      where: {
-        businessId,
-        OR: [
-          { recipientPhone: phone },
-          { recipientPhone: normalized },
-          ...(core ? [{ recipientPhone: { contains: core } }] : []),
-        ],
-      },
+    const allBusinessCards = await prisma.giftCard.findMany({
+      where: { businessId },
       orderBy: { createdAt: "desc" },
+    });
+
+    const anyCard = allBusinessCards.find((c) => {
+      const cPhone = (c.recipientPhone || "").trim();
+      const cNorm = normalizePhoneNumber(cPhone);
+      const cCore = extractPhoneCore(cNorm);
+
+      if (cPhone === trimmedPhone || cPhone === normalized) return true;
+      if (cNorm && normalized && cNorm === normalized) return true;
+      if (core && cCore && (cCore === core || cCore.endsWith(core) || core.endsWith(cCore))) {
+        return true;
+      }
+      if (cNorm && normalized && (cNorm.endsWith(normalized) || normalized.endsWith(cNorm))) {
+        return true;
+      }
+      return false;
     });
 
     if (anyCard) {

@@ -13,9 +13,12 @@ export const giftCardsApi = {
 
   lookupByPhone: async (phone, providerId = null) => {
     const params = { phone };
-    if (providerId) params.providerId = providerId;
+    if (providerId) {
+      params.providerId = providerId;
+      params.businessId = providerId;
+    }
     const res = await apiClient.get("/gift-cards/lookup", { params });
-    return res.data?.data ?? res.data;
+    return res.data;
   },
 
   create: async (data) => {

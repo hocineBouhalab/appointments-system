@@ -45,11 +45,17 @@ export const giftCardService = {
   findGiftCardByPhone: async (uid, phoneNumber) => {
     try {
       const response = await giftCardsApi.lookupByPhone(phoneNumber, uid);
-      if (response && response.data) {
+      // Case 1: Standard API response wrapper { status: "success", data: card }
+      if (response && response.data && typeof response.data === "object" && response.data.id) {
         return response.data;
       }
-      if (response && response.message) {
-        throw new Error(response.message);
+      // Case 2: Direct card object with id
+      if (response && typeof response === "object" && response.id) {
+        return response;
+      }
+      // Case 3: Server returned status "fail" with explanatory message
+      if (response && (response.status === "fail" || response.message)) {
+        throw new Error(response.message || "عذراً، لم نتمكن من العثور على بطاقة إهداء بهذا الرقم.");
       }
       return null;
     } catch (error) {
