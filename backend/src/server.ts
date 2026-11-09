@@ -33,9 +33,20 @@ setupSocketIo(httpServer);
 app.use(helmet());
 app.use(requestLogger);
 app.use(cookieParser());
+// Multi-origin CORS support (e.g. for Vercel preview URLs + custom domain)
+const rawClientUrls = process.env.CLIENT_URL || "http://localhost:5173";
+const allowedOrigins = rawClientUrls.split(",").map((s) => s.trim().replace(/\/$/, ""));
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const isAllowed =
+        allowedOrigins.includes("*") ||
+        allowedOrigins.includes(origin) ||
+        allowedOrigins.some((ao) => origin.startsWith(ao));
+      return callback(null, isAllowed ? true : origin);
+    },
     credentials: true,
   }),
 );

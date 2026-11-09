@@ -15,9 +15,12 @@ interface AuthenticatedSocket extends Socket {
 }
 
 export const setupSocketIo = (httpServer: httpServer) => {
+  const rawClientUrls = process.env.CLIENT_URL || "http://localhost:5173";
+  const allowedOrigins = rawClientUrls.split(",").map((s) => s.trim().replace(/\/$/, ""));
+
   io = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL || "http://localhost:5173",
+      origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
       methods: ["GET", "POST"],
       credentials: true,
     },
