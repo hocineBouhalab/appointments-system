@@ -82,24 +82,26 @@ export const findClientByPhoneOrId = async (
 };
 
 /**
- * Accurately compute client visit count by checking recorded visitCount and actual non-cancelled appointments
+ * Accurately compute client visit count by checking actual non-cancelled appointments on distinct dates.
+ * A client cannot accumulate multiple visits on the same day.
  */
 export const getClientActualVisits = async (
   businessId: string,
   client: any,
 ): Promise<number> => {
   if (!client) return 0;
-  const visitCount = Number(client.visitCount || 0);
 
-  const appointmentsCount = await prisma.appointment.count({
+  const appointments = await prisma.appointment.findMany({
     where: {
       businessId,
       clientId: client.id,
       status: { in: ["completed", "confirmed"] },
     },
+    select: { date: true },
   });
 
-  return Math.max(visitCount, appointmentsCount);
+  const uniqueDates = new Set(appointments.map((a) => a.date));
+  return uniqueDates.size;
 };
 
 /**

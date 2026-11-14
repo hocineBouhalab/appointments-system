@@ -20,6 +20,13 @@ import { FaTag, FaWhatsapp } from "react-icons/fa";
 import { IoCashOutline } from "react-icons/io5";
 import { MdOutlineEdit } from "react-icons/md";
 
+const getDisplayServiceName = (serviceLike) => {
+  if (!serviceLike) return "";
+  if (typeof serviceLike === "string") return serviceLike;
+  if (typeof serviceLike === "object") return serviceLike.name || serviceLike.nameAr || "";
+  return String(serviceLike);
+};
+
 const DailyAppointments = () => {
   const { t, i18n } = useTranslation();
   const data = useAppointmentsStore((state) => state.allDataForAnalytics);
@@ -95,7 +102,7 @@ const DailyAppointments = () => {
     let worker = "";
     if (doc.services && doc.services.length > 0) {
       worker = doc.services
-        .map((s) => s.workerName)
+        .map((s) => s.workerName || s.worker?.name)
         .filter(Boolean)
         .join(" - ");
     }
@@ -397,9 +404,9 @@ const DailyAppointments = () => {
                                     {i18n.language === "ar"
                                       ? getDisplayServiceName(s?.service?.nameAr || s?.service?.name || s?.serviceName)
                                       : getDisplayServiceName(s?.service?.name || s?.serviceName || s?.name || s?.service)}
-                                    {s.workerName && (
+                                    {(s.workerName || s.worker?.name) && (
                                       <span className="text-violet-500 ms-1">
-                                        • {s.workerName}
+                                        • {s.workerName || s.worker?.name}
                                       </span>
                                     )}
                                     {s.allowParallel && (

@@ -25,6 +25,10 @@ export const formatAppointmentForFrontend = (app) => {
     workerId: app.workerId || rawServices[0]?.workerId || null,
     workerName: app.workerName || rawServices[0]?.worker?.name || null,
     workerIds: rawServices.map((s) => s.workerId).filter(Boolean),
+    services: rawServices.map((s) => ({
+      ...s,
+      workerName: s.workerName || s.worker?.name || null,
+    })),
     date: app.date,
     time: app.time,
     status: app.status || "pending",
@@ -167,6 +171,17 @@ export const appointmentsService = {
     allServices = [],
   ) => {
     try {
+      let servicesPayload = undefined;
+      if (
+        Array.isArray(appointmentData.services) &&
+        appointmentData.services.length > 0
+      ) {
+        servicesPayload = appointmentData.services.map((s) => ({
+          serviceId: s.id || s.serviceId,
+          workerId: s.workerId || null,
+          quantity: Number(s.selectedQuantity || s.quantity || 1),
+        }));
+      }
       const payload = {
         date: appointmentData.date,
         time: appointmentData.time ? padTime(appointmentData.time) : undefined,
@@ -174,6 +189,15 @@ export const appointmentsService = {
         clientPhone: appointmentData.number || appointmentData.clientPhone,
         notes: appointmentData.notes,
         status: appointmentData.status,
+        serviceId:
+          appointmentData.serviceId || appointmentData.services?.[0]?.id,
+        workerId:
+          appointmentData.workerId ||
+          appointmentData.services?.[0]?.workerId ||
+          null,
+        services: servicesPayload,
+        promoCode: appointmentData.promoCode || undefined,
+        applyKidsDiscount: Boolean(appointmentData.kidsDiscount),
       };
 
       const result = await appointmentsApi.update(appointmentId, payload);

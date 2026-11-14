@@ -50,9 +50,12 @@ const normalizePublicPackage = (pkg: any) => {
     name: pkg?.name || "",
     name_ar: pkg?.nameAr || pkg?.name_ar || pkg?.name || "",
     description: pkg?.description || "",
-    description_ar: pkg?.descriptionAr || pkg?.description_ar || pkg?.description || "",
+    description_ar:
+      pkg?.descriptionAr || pkg?.description_ar || pkg?.description || "",
     packagePrice: Number(pkg?.price ?? pkg?.packagePrice ?? 0),
-    totalOriginalPrice: Number(pkg?.originalPrice ?? pkg?.totalOriginalPrice ?? 0),
+    totalOriginalPrice: Number(
+      pkg?.originalPrice ?? pkg?.totalOriginalPrice ?? 0,
+    ),
     price: Number(pkg?.price ?? pkg?.packagePrice ?? 0),
     originalPrice: Number(pkg?.originalPrice ?? pkg?.totalOriginalPrice ?? 0),
     totalDuration: Number(pkg?.duration ?? pkg?.totalDuration ?? 0),
@@ -88,7 +91,11 @@ const formatPublicService = (service: any) => ({
   ...service,
   price: Number(service.price),
   name_ar: service.nameAr || service.name_ar || service.name || "",
-  description_ar: service.descriptionAr || service.description_ar || service.description || "",
+  description_ar:
+    service.descriptionAr ||
+    service.description_ar ||
+    service.description ||
+    "",
   quantityLabel_ar: service.quantityLabelAr || service.quantityLabel_ar || "",
   category: service.categoryName || service.category?.categoryName || "",
   workers: service.workerSpecializations?.map((ws: any) => ws.worker) || [],
@@ -337,7 +344,10 @@ export const getPublicAvailableSlots = async (
   const parsedServiceIds: string[] | undefined = Array.isArray(serviceIds)
     ? serviceIds
     : typeof serviceIds === "string"
-      ? serviceIds.split(",").map((s) => s.trim()).filter(Boolean)
+      ? serviceIds
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
       : undefined;
 
   const result = await getAvailableSlots({
@@ -347,7 +357,9 @@ export const getPublicAvailableSlots = async (
     packageId,
   });
 
-  logger.info(`Available slots for business ${businessId} on ${date}: ${JSON.stringify(result)}`);
+  logger.info(
+    `Available slots for business ${businessId} on ${date}: ${JSON.stringify(result)}`,
+  );
 
   res.status(200).json({
     status: "success",
@@ -532,7 +544,9 @@ export const createPublicBooking = async (
       let appliedOfferId: string | null = null;
 
       if (targetPackage) {
-        originalTotal = Number(targetPackage.originalPrice || targetPackage.price);
+        originalTotal = Number(
+          targetPackage.originalPrice || targetPackage.price,
+        );
         const pricing = await calculateBookingPrice({
           businessId,
           packageId: targetPackage.id,
@@ -601,10 +615,7 @@ export const createPublicBooking = async (
       });
 
       // 6. Notify business owner (persists DB notification & emits Socket.IO event)
-      await notifyOwnerOfNewBooking(
-        businessId,
-        savedAppointment,
-      );
+      await notifyOwnerOfNewBooking(businessId, savedAppointment);
 
       return savedAppointment;
     },

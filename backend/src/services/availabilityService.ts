@@ -309,21 +309,47 @@ export const getAvailableSlots = async (params: {
       }
     } else {
       // General salon capacity check when worker filter is disabled
-      const primaryService = resolvedServices[0];
-      const serviceCapacity =
-        primaryService.capacityByDay?.[dayOfWeek] ??
-        primaryService.capacity ??
-        1;
+      // Build dummy timeline for services in sequence to verify capacity along the sequence
+      const dummyTimeline = buildServiceTimeline(
+        slotStart,
+        resolvedServices.map((s) => ({
+          id: s.id,
+          name: s.name,
+          duration: s.duration,
+          hasRest: s.hasRest,
+          restDuration: s.restDuration,
+        })),
+      );
 
-      // Count ALL overlapping bookings in the salon during [slotStart, slotEnd]
-      const overlappingBookings = bookedSlots.filter((b) => {
-        const bStart = timeToMinutes(b.time);
-        const bEnd = bStart + b.duration;
-        return isTimeOverlapping(slotStart, slotEnd, bStart, bEnd);
-      });
+      const resolvedMap = new Map(resolvedServices.map((s) => [s.id, s]));
+      let capacityExceeded = false;
 
-      // If salon does not allow parallel bookings or capacity exceeded, skip
-      if (!primaryService.allowParallel && overlappingBookings.length >= serviceCapacity) {
+      for (const serviceSlot of dummyTimeline) {
+        const srv = resolvedMap.get(serviceSlot.serviceId);
+        if (!srv) continue;
+
+        const serviceCapacity =
+          srv.capacityByDay?.[dayOfWeek] ??
+          srv.capacity ??
+          1;
+
+        const svcSlotStart = serviceSlot.startMinutes;
+        const svcSlotEnd =
+          serviceSlot.endMinutes + (serviceSlot.restDuration || 0);
+
+        const overlappingCount = bookedSlots.filter((b) => {
+          const bStart = timeToMinutes(b.time);
+          const bEnd = bStart + b.duration;
+          return isTimeOverlapping(svcSlotStart, svcSlotEnd, bStart, bEnd);
+        }).length;
+
+        if (!srv.allowParallel && overlappingCount >= serviceCapacity) {
+          capacityExceeded = true;
+          break;
+        }
+      }
+
+      if (capacityExceeded) {
         continue;
       }
     }
@@ -433,13 +459,20 @@ export const validateBookingConstraints = async (params: {
     quantity?: number;
   }>;
   preFetchedServices?: any[];
+  excludeAppointmentId?: string;
 }): Promise<{
   totalDuration: number;
   resolvedServices: any[];
   timeline: ServiceSlotTimeline[];
 }> => {
-  const { businessId, date, time, servicesWithWorkers, preFetchedServices } =
-    params;
+  const {
+    businessId,
+    date,
+    time,
+    servicesWithWorkers,
+    preFetchedServices,
+    excludeAppointmentId,
+  } = params;
 
   // 1. Fetch Business
   const business = await prisma.business.findUnique({
@@ -589,6 +622,9 @@ export const validateBookingConstraints = async (params: {
       businessId,
       date,
       status: { not: "cancelled" },
+      ...(excludeAppointmentId
+        ? { appointmentId: { not: excludeAppointmentId } }
+        : {}),
     },
   });
 
@@ -611,11 +647,11 @@ export const validateBookingConstraints = async (params: {
         );
       }
     } else {
-      // In non-worker-filter mode, verify salon capacity is not exceeded during this service slot
-      const primaryService = dbServices[0];
+      // In non-worker-filter mode, verify salon capacity is not exceeded during this specific service slot
+      const targetService = dbServicesMap.get(slot.serviceId) || dbServices[0];
       const serviceCapacity =
-        primaryService.capacityByDay?.[dayOfWeek] ??
-        primaryService.capacity ??
+        targetService.capacityByDay?.[dayOfWeek] ??
+        targetService.capacity ??
         1;
 
       const slotStart = slot.startMinutes;
@@ -627,9 +663,9 @@ export const validateBookingConstraints = async (params: {
         return isTimeOverlapping(slotStart, slotEnd, bStart, bEnd);
       }).length;
 
-      if (!primaryService.allowParallel && overlappingCount >= serviceCapacity) {
+      if (!targetService.allowParallel && overlappingCount >= serviceCapacity) {
         throw new appError(
-          `تم اكتمال عدد الحجوزات المتاحة لهذا التوقيت`,
+          `تم اكتمال عدد الحجوزات المتاحة لخدمة ${targetService.name || slot.serviceName} في هذا التوقيت`,
           409,
         );
       }

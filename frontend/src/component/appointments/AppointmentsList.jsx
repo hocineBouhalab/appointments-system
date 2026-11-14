@@ -159,7 +159,7 @@ const AppointmentsList = () => {
     let worker = "";
     if (doc.services && doc.services.length > 0) {
       worker = doc.services
-        .map((s) => s.workerName)
+        .map((s) => s.workerName || s.worker?.name)
         .filter(Boolean)
         .join(" - ");
     }
@@ -310,9 +310,9 @@ const AppointmentsList = () => {
                             <span className="opacity-60 me-1">{i + 1}.</span>
                             {serviceName || "---"}
 
-                            {s?.worker?.name && (
+                            {(s?.worker?.name || s?.workerName) && (
                               <span className="text-violet-500 ms-1">
-                                • {s.worker.name}
+                                • {s.worker?.name || s.workerName}
                               </span>
                             )}
 

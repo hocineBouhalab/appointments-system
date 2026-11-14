@@ -35,9 +35,13 @@ export const extractPhoneCore = (
     "971",
     "965",
     "974",
+    "212",
   ];
   for (const prefix of knownPrefixes) {
-    if (normalized.startsWith(prefix) && normalized.length > prefix.length + 6) {
+    if (
+      normalized.startsWith(prefix) &&
+      normalized.length > prefix.length + 6
+    ) {
       normalized = normalized.substring(prefix.length);
       break;
     }
