@@ -26,6 +26,7 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
 import { clientsService } from "../../services/clientsService";
+import { formatTimeTo12Hour } from "../../services/timeUtils";
 import { useTranslation } from "react-i18next";
 
 const AppointmentsList = () => {
@@ -332,6 +333,36 @@ const AppointmentsList = () => {
                       </span>
                     )}
                   </div>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <div className="text-sm font-bold text-slate-700 flex items-center gap-2">
+                    <HiOutlineCalendar className="text-blue-500" /> {doc.date}
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1 mt-0.5">
+                    <MdOutlineAccessTime />{" "}
+                    {formatTimeTo12Hour(doc.time, i18n.language)}
+                  </div>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <div className="text-sm font-black text-slate-900">
+                    {formatMoney(doc.price, userData?.currency, i18n.language)}
+                  </div>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <span
+                    className={`status-badge px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${
+                      doc.status === "confirmed"
+                        ? "bg-emerald-50 text-emerald-600 border-emerald-100"
+                        : doc.status === "pending"
+                          ? "bg-amber-50 text-amber-600 border-amber-100"
+                          : "bg-rose-50 text-rose-600 border-rose-100"
+                    }`}
+                  >
+                    {t(`appointments.${doc.status}`) !==
+                    `appointments.${doc.status}`
+                      ? t(`appointments.${doc.status}`)
+                      : doc.status}
+                  </span>
                 </td>
                 <td className="px-6 py-4 text-center">
                   <div className="relative menu-container flex justify-center">
