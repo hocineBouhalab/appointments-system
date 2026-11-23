@@ -142,7 +142,13 @@ export const publicBookingService = {
         notes: appointmentData.customerNote || appointmentData.notes || "",
         serviceId: appointmentData.serviceId,
         workerId: appointmentData.workerId,
-        services: appointmentData.services,
+        services: Array.isArray(appointmentData.services)
+          ? appointmentData.services.map((s) => ({
+              ...s,
+              serviceId: s.serviceId || s.id,
+              quantity: s.quantity || s.selectedQuantity || 1,
+            }))
+          : appointmentData.services,
         packageId: appointmentData.packageId,
         packageWorkers: appointmentData.packageWorkers || {},
         promoCode: appointmentData.promoCode,

@@ -568,6 +568,7 @@ const BookingPage = ({ onBack }) => {
       time: selectedTime,
       services: selectedServices.map((s) => ({
         id: s.id || "",
+        serviceId: s.id || "",
         name: s.name || "",
         name_ar: s.name_ar || s.name || "",
         price: getFinalPrice(s),

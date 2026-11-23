@@ -30,6 +30,26 @@ describe("createAppointmentSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("passes with services array using 'id' instead of 'serviceId' (public booking compatibility)", async () => {
+    const result = await createAppointmentSchema.safeParseAsync({
+      body: {
+        ...validBase.body,
+        services: [{ id: "service-uuid-456", name: "Haircut", selectedQuantity: 1 }],
+      },
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.body.services?.[0].serviceId).toBe("service-uuid-456");
+    }
+  });
+
+  it("passes with single-digit hour time like '9:30'", async () => {
+    const result = await createAppointmentSchema.safeParseAsync({
+      body: { ...validBase.body, time: "9:30" },
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("passes with valid body using serviceId (single)", async () => {
     const result = await createAppointmentSchema.safeParseAsync({
       body: { ...validBase.body, services: undefined, serviceId: "service-uuid-abc" },
