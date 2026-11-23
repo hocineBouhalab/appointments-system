@@ -4,7 +4,18 @@ import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { calculateFinalPrice } from "../../services/offerService";
-import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuBanknote, LuPlus, LuFileText, LuTrash2, LuArrowRight } from "react-icons/lu";
+import {
+  LuCheck,
+  LuCalendar,
+  LuUser,
+  LuPhone,
+  LuLanguages,
+  LuBanknote,
+  LuPlus,
+  LuFileText,
+  LuTrash2,
+  LuArrowRight,
+} from "react-icons/lu";
 import { IoLogoWhatsapp } from "react-icons/io5";
 import "./booking.css";
 import AdvertisementBanner from "./AdvertisementBanner";
@@ -14,7 +25,6 @@ import {
   buildWhatsAppPaymentURL,
   getWhatsAppPaymentEnabled,
   getWhatsAppNumberFromProvider,
-  normalizeWhatsAppNumber,
 } from "../../services/whatsappUtils";
 import {
   calculateTotalDuration,
@@ -35,7 +45,11 @@ import {
   getServiceSelectedQuantity,
   isQuantityBasedService,
 } from "../../services/serviceQuantityUtils";
-import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
+import {
+  initServerTime,
+  getServerTodayStr,
+  getServerNow,
+} from "../../services/serverTimeService";
 
 const CheckCircle2Compat = () => (
   <svg
@@ -77,9 +91,30 @@ const WarnIconCompat = () => (
 const BookingPage = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, services, workers, bookedSlots, isLoading, isLoadingSlots, error, isSuccess, lastBooking, clientLoyaltyTier, clientLoyaltyVisits, clientLoyaltyTotalConfirmed, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate } = usePublicBookingStore();
+  const {
+    providerInfo,
+    services,
+    workers,
+    bookedSlots,
+    isLoading,
+    isLoadingSlots,
+    error,
+    isSuccess,
+    lastBooking,
+    clientLoyaltyTier,
+    isCheckingLoyalty,
+    checkLoyaltyStatus,
+    fetchProviderData,
+    submitBooking,
+    fetchBookedSlotsForDate,
+    pricePreview,
+    fetchPricePreview,
+  } = usePublicBookingStore();
   const storeOffers = usePublicBookingStore((state) => state.offers);
-  const offers = (storeOffers && storeOffers.length > 0) ? storeOffers : (providerInfo?.offers || []);
+  const offers =
+    storeOffers && storeOffers.length > 0
+      ? storeOffers
+      : providerInfo?.offers || [];
 
   // State variables
   const [step, setStep] = useState(1);
@@ -130,9 +165,13 @@ const BookingPage = ({ onBack }) => {
 
   const upsertSelectedService = (nextService) => {
     setSelectedServices((prev) => {
-      const existingIndex = prev.findIndex((item) => item.id === nextService.id);
+      const existingIndex = prev.findIndex(
+        (item) => item.id === nextService.id,
+      );
       if (existingIndex === -1) return [...prev, nextService];
-      return prev.map((item, index) => (index === existingIndex ? nextService : item));
+      return prev.map((item, index) =>
+        index === existingIndex ? nextService : item,
+      );
     });
     resetSchedulingSelection();
   };
@@ -163,7 +202,10 @@ const BookingPage = ({ onBack }) => {
   const groupedServices = useMemo(() => {
     if (!services || services.length === 0) return {};
     return services.reduce((acc, srv) => {
-      const cat = srv.category || srv.categoryName || (i18n.language?.startsWith('ar') ? 'أخرى' : 'Other');
+      const cat =
+        srv.category ||
+        srv.categoryName ||
+        (i18n.language?.startsWith("ar") ? "أخرى" : "Other");
       if (!acc[cat]) acc[cat] = [];
       acc[cat].push(srv);
       return acc;
@@ -175,7 +217,7 @@ const BookingPage = ({ onBack }) => {
     return [
       {
         key: "all",
-        label: t('services.allServices', 'All Services'),
+        label: t("services.allServices", "All Services"),
       },
       ...categories.map((category) => ({
         key: category,
@@ -207,12 +249,19 @@ const BookingPage = ({ onBack }) => {
     (async () => {
       try {
         const loaded = await advertisementService.getAdvertisement(uid);
-        if (mounted) setAd(loaded ? { ...loaded, backgroundColor: '#111827', textColor: '#FFFFFF' } : loaded);
+        if (mounted)
+          setAd(
+            loaded
+              ? { ...loaded, backgroundColor: "#111827", textColor: "#FFFFFF" }
+              : loaded,
+          );
       } catch {
         // ignore
       }
     })();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, [uid]);
 
   useEffect(() => {
@@ -238,43 +287,68 @@ const BookingPage = ({ onBack }) => {
     loadAvailableSlots();
   }, [uid, selectedDate, selectedServices]);
 
+  // Synchronize price preview with authoritative backend pricing engine
+  useEffect(() => {
+    if (!uid || selectedServices.length === 0 || !selectedDate) return;
+    const timer = setTimeout(() => {
+      fetchPricePreview(uid, {
+        date: selectedDate,
+        services: selectedServices.map((s) => ({
+          serviceId: s.id,
+          workerId: workerSelections[s.id] || s.workerId || null,
+          quantity: s.selectedQuantity || 1,
+        })),
+        clientPhone: clientPhone || null,
+        promoCode: appliedPromoCode || null,
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [uid, selectedDate, selectedServices, workerSelections, clientPhone, appliedPromoCode, fetchPricePreview]);
+
   const servicesMap = useMemo(
     () => Object.fromEntries(services.map((service) => [service.id, service])),
-    [services]
+    [services],
   );
 
   const selectedDayName = useMemo(() => {
     if (!selectedDate) return null;
-    const [year, month, day] = selectedDate.split('-');
-    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
-      weekday: 'long',
+    const [year, month, day] = selectedDate.split("-");
+    return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+      weekday: "long",
     });
   }, [selectedDate]);
 
   const currentSequenceTimeline = useMemo(() => {
     if (selectedServices.length === 0) return [];
-    const sequenceStart = new Date(`1970-01-01T${padTime(selectedTime || "00:00")}:00`);
+    const sequenceStart = new Date(
+      `1970-01-01T${padTime(selectedTime || "00:00")}:00`,
+    );
     const shiftStart = providerInfo?.workingHours?.[selectedDayName]?.start;
     if (shiftStart) {
       const shiftStartTime = new Date(`1970-01-01T${padTime(shiftStart)}:00`);
-      if (sequenceStart < shiftStartTime) sequenceStart.setDate(sequenceStart.getDate() + 1);
+      if (sequenceStart < shiftStartTime)
+        sequenceStart.setDate(sequenceStart.getDate() + 1);
     }
     return getServiceTimeline(sequenceStart, selectedServices);
   }, [selectedServices, selectedTime, providerInfo, selectedDayName]);
 
-  const currentWorkerBusyWindows = useMemo(
-    () => {
-      const shiftStart = providerInfo?.workingHours?.[selectedDayName]?.start;
-      return getWorkerBusyWindowsForAppointments(bookedSlots, servicesMap, shiftStart);
-    },
-    [bookedSlots, servicesMap, providerInfo, selectedDayName]
-  );
+  const currentWorkerBusyWindows = useMemo(() => {
+    const shiftStart = providerInfo?.workingHours?.[selectedDayName]?.start;
+    return getWorkerBusyWindowsForAppointments(
+      bookedSlots,
+      servicesMap,
+      shiftStart,
+    );
+  }, [bookedSlots, servicesMap, providerInfo, selectedDayName]);
 
-  const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
+  const formatPrice = (price) =>
+    formatMoney(price, providerInfo?.currency, i18n.language);
 
   const isServiceEligibleForLoyalty = (srv) => {
     if (!clientLoyaltyTier) return false;
-    const includedServiceIds = Array.isArray(clientLoyaltyTier.includedServiceIds)
+    const includedServiceIds = Array.isArray(
+      clientLoyaltyTier.includedServiceIds,
+    )
       ? clientLoyaltyTier.includedServiceIds
       : [];
 
@@ -285,7 +359,10 @@ const BookingPage = ({ onBack }) => {
   const getFinalPrice = (srv) => {
     const price = parseFloat(srv.price) || 0;
     try {
-      const loyaltyTier = clientLoyaltyTier && isServiceEligibleForLoyalty(srv) ? clientLoyaltyTier : null;
+      const loyaltyTier =
+        clientLoyaltyTier && isServiceEligibleForLoyalty(srv)
+          ? clientLoyaltyTier
+          : null;
       const pricing = calculateFinalPrice({
         offers: offers || providerInfo?.offers || [],
         selectedDate,
@@ -296,7 +373,7 @@ const BookingPage = ({ onBack }) => {
       });
       return pricing.finalPrice;
     } catch (e) {
-      console.warn('Pricing calculation failed for service', srv.id, e);
+      console.warn("Pricing calculation failed for service", srv.id, e);
       return price;
     }
   };
@@ -325,7 +402,9 @@ const BookingPage = ({ onBack }) => {
       const active = w.isActive !== false;
       const rawSpecs = w.specializations || w.specializedServices || [];
       const specIds = Array.isArray(rawSpecs)
-        ? rawSpecs.map((s) => (typeof s === 'object' && s !== null ? s.serviceId : s))
+        ? rawSpecs.map((s) =>
+            typeof s === "object" && s !== null ? s.serviceId : s,
+          )
         : [];
       return active && (specIds.length === 0 || specIds.includes(serviceId));
     });
@@ -335,7 +414,7 @@ const BookingPage = ({ onBack }) => {
     }
 
     if (selectedDayName) {
-      filtered = filtered.filter(w => w.workingDays?.[selectedDayName]);
+      filtered = filtered.filter((w) => w.workingDays?.[selectedDayName]);
     }
 
     if (providerInfo?.useWorkerFilter && filtered.length === 0) {
@@ -356,41 +435,6 @@ const BookingPage = ({ onBack }) => {
     return filtered;
   };
 
-  const getDayCapacities = () => {
-    if (!selectedDate || selectedServices.length === 0) return {};
-    const [year, month, day] = selectedDate.split('-');
-    const localDate = new Date(year, month - 1, day);
-    const dayName = localDate.toLocaleDateString('en-US', { weekday: 'long' });
-
-    const capacities = {};
-    selectedServices.forEach(srv => {
-      if (srv.capacityByDay && srv.capacityByDay[dayName] !== undefined) {
-        capacities[srv.id] = srv.capacityByDay[dayName];
-      } else {
-        capacities[srv.id] = srv.capacity ?? 1;
-      }
-    });
-    return capacities;
-  };
-
-  const getSafeLocalDate = (dateStr) => {
-    if (!dateStr) {
-      const now = getServerNow();
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    }
-    const [year, month, day] = dateStr.split('-').map(Number);
-    return new Date(year, month - 1, day);
-  };
-
-  if (isLoading && step === 1 && !providerInfo) {
-    return (
-      <div className="booking-page loading-state">
-        <div className="spinner"></div>
-        <p>{t('common.loading') || "Loading..."}</p>
-      </div>
-    );
-  }
-
   if (error || !providerInfo) {
     return (
       <div className="booking-page error-state flex flex-col items-center justify-center min-h-[400px] p-6 text-center">
@@ -398,13 +442,17 @@ const BookingPage = ({ onBack }) => {
           <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
             <LuPhone size={32} />
           </div>
-          <h2 className="text-2xl font-black text-slate-800 mb-2">{t('reports.error') || "Error"}</h2>
-          <p className="text-slate-600 font-medium mb-6">{error || "Provider not found"}</p>
+          <h2 className="text-2xl font-black text-slate-800 mb-2">
+            {t("reports.error") || "Error"}
+          </h2>
+          <p className="text-slate-600 font-medium mb-6">
+            {error || "Provider not found"}
+          </p>
           <button
             onClick={() => window.location.reload()}
             className="px-6 py-2 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-700 transition-all"
           >
-            {t('common.retry', 'Retry')}
+            {t("common.retry", "Retry")}
           </button>
         </div>
       </div>
@@ -432,9 +480,9 @@ const BookingPage = ({ onBack }) => {
       if (!isValidSelection) {
         setValidationError(
           t(
-            'workers.selectionConflict',
-            'This worker assignment is not possible at this time. Choose different staff members or change the time.'
-          )
+            "workers.selectionConflict",
+            "This worker assignment is not possible at this time. Choose different staff members or change the time.",
+          ),
         );
         return;
       }
@@ -459,33 +507,58 @@ const BookingPage = ({ onBack }) => {
 
   const handleVerifyPhone = async (e) => {
     e.preventDefault();
-    if (!clientPhone || clientPhone.replace(/\D/g, '').length < 8) return;
+    if (!clientPhone || clientPhone.replace(/\D/g, "").length < 8) return;
     await checkLoyaltyStatus(uid, clientPhone);
     setIsPhoneVerified(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!clientName || !clientPhone || !selectedDate || !selectedTime || selectedServices.length === 0 || !isPhoneVerified) return;
+    if (
+      !clientName ||
+      !clientPhone ||
+      !selectedDate ||
+      !selectedTime ||
+      selectedServices.length === 0 ||
+      !isPhoneVerified
+    )
+      return;
 
     if (providerInfo?.useWorkerFilter && hasWorkers) {
-      const servicesWithoutWorkers = selectedServices.filter(srv => !workerSelections[srv.id]);
+      const servicesWithoutWorkers = selectedServices.filter(
+        (srv) => !workerSelections[srv.id],
+      );
       if (servicesWithoutWorkers.length > 0) {
-        setValidationError(t('workers.mustSelectWorkerForEach', 'You must select a staff member for each service or change the time'));
+        setValidationError(
+          t(
+            "workers.mustSelectWorkerForEach",
+            "You must select a staff member for each service or change the time",
+          ),
+        );
         return;
       }
     }
 
-    const subtotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
-    const totalPrice = selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
+    const subtotal = selectedServices.reduce(
+      (sum, s) => sum + (parseFloat(s.price) || 0),
+      0,
+    );
+    const totalPrice = selectedServices.reduce(
+      (sum, s) => sum + getFinalPrice(s),
+      0,
+    );
     const discountAmount = Math.max(0, subtotal - totalPrice);
 
     const totalDuration = calculateTotalDuration(selectedServices);
 
     const getWorkerName = (workerId) => {
       if (!workerId) return null;
-      const w = workers.find(wr => wr.id === workerId);
-      return w ? (i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)) : null;
+      const w = workers.find((wr) => wr.id === workerId);
+      return w
+        ? i18n.language?.startsWith("ar")
+          ? w.name
+          : w.name_en || w.name
+        : null;
     };
 
     const appointmentData = {
@@ -493,7 +566,7 @@ const BookingPage = ({ onBack }) => {
       number: clientPhone,
       date: selectedDate,
       time: selectedTime,
-      services: selectedServices.map(s => ({
+      services: selectedServices.map((s) => ({
         id: s.id || "",
         name: s.name || "",
         name_ar: s.name_ar || s.name || "",
@@ -502,7 +575,8 @@ const BookingPage = ({ onBack }) => {
         duration: s.duration || 30,
         selectedQuantity: getServiceSelectedQuantity(s),
         unitPrice: Number(s.unitPrice ?? s.basePrice ?? s.price) || 0,
-        unitDuration: Number(s.unitDuration ?? s.baseDuration ?? s.duration) || 0,
+        unitDuration:
+          Number(s.unitDuration ?? s.baseDuration ?? s.duration) || 0,
         useQuantitySelector: !!s.useQuantitySelector,
         quantityLabel: s.quantityLabel || "",
         quantityLabel_ar: s.quantityLabel_ar || "",
@@ -510,11 +584,17 @@ const BookingPage = ({ onBack }) => {
         hasRest: !!s.hasRest,
         allowParallel: !!s.allowParallel,
         workerId: workerSelections[s.id] || null,
-        workerName: getWorkerName(workerSelections[s.id]) || null
+        workerName: getWorkerName(workerSelections[s.id]) || null,
       })),
       serviceId: selectedServices[0].id,
-      service: selectedServices.length > 1 ? `${selectedServices[0].name} +${selectedServices.length - 1}` : selectedServices[0].name,
-      service_ar: selectedServices.length > 1 ? `${selectedServices[0].name_ar || selectedServices[0].name} +${selectedServices.length - 1}` : (selectedServices[0].name_ar || selectedServices[0].name),
+      service:
+        selectedServices.length > 1
+          ? `${selectedServices[0].name} +${selectedServices.length - 1}`
+          : selectedServices[0].name,
+      service_ar:
+        selectedServices.length > 1
+          ? `${selectedServices[0].name_ar || selectedServices[0].name} +${selectedServices.length - 1}`
+          : selectedServices[0].name_ar || selectedServices[0].name,
       workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
       price: totalPrice,
       subtotal,
@@ -523,11 +603,17 @@ const BookingPage = ({ onBack }) => {
       promoCode: appliedPromoCode || null,
       duration: totalDuration,
       status: "pending",
-      notes: t('appointments.publicBookingNote', 'Booked via Public Link'),
-      customerNote: clientNote || null
+      notes: t("appointments.publicBookingNote", "Booked via Public Link"),
+      customerNote: clientNote || null,
     };
 
-    const success = await submitBooking(appointmentData, uid, providerInfo, selectedServices, services);
+    const success = await submitBooking(
+      appointmentData,
+      uid,
+      providerInfo,
+      selectedServices,
+      services,
+    );
     if (!success) {
       setStep(dateStep);
       setSelectedTime("");
@@ -535,13 +621,26 @@ const BookingPage = ({ onBack }) => {
     }
   };
 
-  const currentSubtotal = selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0);
-  const currentTotalPrice = selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
-  const currentDiscountAmount = Math.max(0, currentSubtotal - currentTotalPrice);
+  const currentSubtotal = selectedServices.reduce(
+    (sum, s) => sum + (parseFloat(s.price) || 0),
+    0,
+  );
+  const currentTotalPrice =
+    pricePreview && typeof pricePreview.finalPrice === "number"
+      ? pricePreview.finalPrice
+      : selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0);
+
+  const currentDiscountAmount =
+    pricePreview && typeof pricePreview.discountAmount === "number"
+      ? pricePreview.discountAmount
+      : Math.max(0, currentSubtotal - currentTotalPrice);
 
   const handleQuantityConfirm = () => {
     if (!quantityModalService) return;
-    const resolved = applyQuantityToService(quantityModalService, quantityValue);
+    const resolved = applyQuantityToService(
+      quantityModalService,
+      quantityValue,
+    );
     upsertSelectedService(resolved);
     showServiceNote(quantityModalService);
     setQuantityModalService(null);
@@ -554,7 +653,7 @@ const BookingPage = ({ onBack }) => {
   };
 
   if (isSuccess) {
-    const isAR = i18n.language?.startsWith('ar');
+    const isAR = i18n.language?.startsWith("ar");
     const appointmentData = lastBooking || {
       name: clientName,
       number: clientPhone,
@@ -565,11 +664,15 @@ const BookingPage = ({ onBack }) => {
         name: s.name,
         name_ar: s.name_ar || s.name,
         price: getFinalPrice(s),
-        workerName: workers.find(w => w.id === (workerSelections[s.id]))?.name || null,
+        workerName:
+          workers.find((w) => w.id === workerSelections[s.id])?.name || null,
         selectedQuantity: getServiceSelectedQuantity(s),
       })),
       price: selectedServices.reduce((sum, s) => sum + getFinalPrice(s), 0),
-      subtotal: selectedServices.reduce((sum, s) => sum + (parseFloat(s.price) || 0), 0),
+      subtotal: selectedServices.reduce(
+        (sum, s) => sum + (parseFloat(s.price) || 0),
+        0,
+      ),
       discount: 0,
       loyaltyTier: clientLoyaltyTier?.name || null,
       duration: calculateTotalDuration(selectedServices),
@@ -578,7 +681,8 @@ const BookingPage = ({ onBack }) => {
 
     const paymentEnabled = getWhatsAppPaymentEnabled(providerInfo);
     const waNumberFormatted = getWhatsAppNumberFromProvider(providerInfo);
-    const paymentNumberValid = paymentEnabled && waNumberFormatted && waNumberFormatted.length >= 11;
+    const paymentNumberValid =
+      paymentEnabled && waNumberFormatted && waNumberFormatted.length >= 11;
 
     const waUrl = paymentNumberValid
       ? buildWhatsAppPaymentURL({
@@ -593,7 +697,10 @@ const BookingPage = ({ onBack }) => {
     const currencyCode = providerInfo?.currency || "sar";
 
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative overflow-hidden" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
+      <div
+        className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative overflow-hidden"
+        style={{ paddingTop: ad && ad.isEnabled ? "72px" : undefined }}
+      >
         {ad && ad.isEnabled && (
           <AdvertisementBanner
             text={ad.text}
@@ -617,11 +724,13 @@ const BookingPage = ({ onBack }) => {
             <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md mb-5 shadow-inner ring-4 ring-white/30">
               <LuCheck size={48} className="text-white drop-shadow-md" />
             </div>
-            <h2 className="text-2xl font-black mb-2 text-center">{isAR ? 'تم الحجز بنجاح!' : 'Booking Successful!'}</h2>
+            <h2 className="text-2xl font-black mb-2 text-center">
+              {isAR ? "تم الحجز بنجاح!" : "Booking Successful!"}
+            </h2>
             <p className="text-emerald-50 font-medium text-sm leading-relaxed max-w-xs mx-auto text-center">
               {isAR
-                ? 'تم إرسال موعدك إلى مزود الخدمة وهو الآن بانتظار التأكيد.'
-                : 'Your appointment has been sent to the provider and is pending confirmation.'}
+                ? "تم إرسال موعدك إلى مزود الخدمة وهو الآن بانتظار التأكيد."
+                : "Your appointment has been sent to the provider and is pending confirmation."}
             </p>
           </div>
 
@@ -634,11 +743,15 @@ const BookingPage = ({ onBack }) => {
 
               <div className="border-b border-dashed border-slate-200 pb-5">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 text-center">
-                  {isAR ? 'الخدمات المطلوبة' : 'Requested Services'}
+                  {isAR ? "الخدمات المطلوبة" : "Requested Services"}
                 </p>
                 <div className="flex flex-wrap gap-2 justify-center">
                   {(appointmentData.services || []).map((s, idx) => (
-                    <span key={idx} translate="no" className="notranslate bg-white px-3 py-1.5 rounded-lg text-sm font-bold text-slate-700 border border-slate-200 shadow-sm flex items-center gap-1.5">
+                    <span
+                      key={idx}
+                      translate="no"
+                      className="notranslate bg-white px-3 py-1.5 rounded-lg text-sm font-bold text-slate-700 border border-slate-200 shadow-sm flex items-center gap-1.5"
+                    >
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                       {getServiceDisplayLabel(s, isAR)}
                     </span>
@@ -648,27 +761,50 @@ const BookingPage = ({ onBack }) => {
 
               <div className="pt-1 text-center space-y-3">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  {isAR ? 'تاريخ ووقت الموعد' : 'Appointment Date & Time'}
+                  {isAR ? "تاريخ ووقت الموعد" : "Appointment Date & Time"}
                 </p>
                 <div className="flex items-center justify-center gap-2 text-slate-800 font-black text-lg">
                   <LuCalendar className="text-blue-500" />
                   <span>
-                    {new Date((appointmentData.date || selectedDate) + 'T00:00:00').toLocaleDateString(isAR ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    {new Date(
+                      (appointmentData.date || selectedDate) + "T00:00:00",
+                    ).toLocaleDateString(isAR ? "ar-SA" : "en-US", {
+                      weekday: "long",
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
                   </span>
                 </div>
-                <div translate="no" className="notranslate inline-flex items-center justify-center bg-blue-50 text-blue-700 px-5 py-2 rounded-xl font-black border border-blue-100 shadow-sm text-lg tabular-nums tracking-wide">
-                  {formatTimeTo12Hour(appointmentData.time || selectedTime, i18n.language)}
+                <div
+                  translate="no"
+                  className="notranslate inline-flex items-center justify-center bg-blue-50 text-blue-700 px-5 py-2 rounded-xl font-black border border-blue-100 shadow-sm text-lg tabular-nums tracking-wide"
+                >
+                  {formatTimeTo12Hour(
+                    appointmentData.time || selectedTime,
+                    i18n.language,
+                  )}
                 </div>
               </div>
 
-              {(appointmentData.services || []).some(s => s.workerName) && (
+              {(appointmentData.services || []).some((s) => s.workerName) && (
                 <div className="pt-2 border-t border-dashed border-slate-200 text-center">
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                    {isAR ? 'العاملات المختارات' : 'Assigned Staff'}
+                    {isAR ? "العاملات المختارات" : "Assigned Staff"}
                   </p>
                   <div className="flex flex-wrap gap-1.5 justify-center">
-                    {[...new Set((appointmentData.services || []).map(s => s.workerName).filter(Boolean))].map((wn, idx) => (
-                      <span key={idx} translate="no" className="notranslate inline-flex items-center px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
+                    {[
+                      ...new Set(
+                        (appointmentData.services || [])
+                          .map((s) => s.workerName)
+                          .filter(Boolean),
+                      ),
+                    ].map((wn, idx) => (
+                      <span
+                        key={idx}
+                        translate="no"
+                        className="notranslate inline-flex items-center px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100"
+                      >
                         💁 {wn}
                       </span>
                     ))}
@@ -678,9 +814,12 @@ const BookingPage = ({ onBack }) => {
 
               <div className="pt-2 border-t border-dashed border-slate-200 flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  {isAR ? 'المبلغ الإجمالي' : 'TOTAL'}
+                  {isAR ? "المبلغ الإجمالي" : "TOTAL"}
                 </span>
-                <span translate="no" className="notranslate inline-flex items-center gap-1 text-xl font-black text-emerald-700 bg-emerald-50 px-4 py-1.5 rounded-xl border border-emerald-200">
+                <span
+                  translate="no"
+                  className="notranslate inline-flex items-center gap-1 text-xl font-black text-emerald-700 bg-emerald-50 px-4 py-1.5 rounded-xl border border-emerald-200"
+                >
                   <LuBanknote size={18} className="text-emerald-600" />
                   {formatMoney(totalAmount, currencyCode)}
                 </span>
@@ -689,24 +828,32 @@ const BookingPage = ({ onBack }) => {
 
             {/* WhatsApp Payment Section */}
             {paymentEnabled && (
-              <div className={`rounded-2xl overflow-hidden border-2 transition-all ${paymentNumberValid ? 'border-green-200 shadow-lg shadow-green-900/5' : 'border-amber-200'}`}>
-                <div className={`px-5 py-3 flex items-center gap-3 ${paymentNumberValid ? 'bg-gradient-to-r from-green-500 to-emerald-600' : 'bg-amber-500'}`}>
+              <div
+                className={`rounded-2xl overflow-hidden border-2 transition-all ${paymentNumberValid ? "border-green-200 shadow-lg shadow-green-900/5" : "border-amber-200"}`}
+              >
+                <div
+                  className={`px-5 py-3 flex items-center gap-3 ${paymentNumberValid ? "bg-gradient-to-r from-green-500 to-emerald-600" : "bg-amber-500"}`}
+                >
                   <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
                     <IoLogoWhatsapp size={22} className="text-white" />
                   </div>
                   <div className="flex-1 min-w-0 text-white">
                     <h3 className="font-black text-sm">
-                      {isAR ? '🏦 اكمل الدفع عبر الواتساب' : '🏦 Complete Payment via WhatsApp'}
+                      {isAR
+                        ? "🏦 اكمل الدفع عبر الواتساب"
+                        : "🏦 Complete Payment via WhatsApp"}
                     </h3>
                     <p className="text-[11px] text-white/90 font-medium leading-tight mt-0.5">
                       {isAR
-                        ? 'أرسل الإيصال بعد الدفع لتأكيد الحجز فوراً'
-                        : 'Send the receipt after payment to confirm immediately'}
+                        ? "أرسل الإيصال بعد الدفع لتأكيد الحجز فوراً"
+                        : "Send the receipt after payment to confirm immediately"}
                     </p>
                   </div>
                 </div>
 
-                <div className={`p-4 ${paymentNumberValid ? 'bg-green-50/70' : 'bg-amber-50/70'}`}>
+                <div
+                  className={`p-4 ${paymentNumberValid ? "bg-green-50/70" : "bg-amber-50/70"}`}
+                >
                   {paymentNumberValid ? (
                     <div className="space-y-3">
                       <div className="flex items-start gap-2 bg-white border border-green-100 rounded-xl px-3 py-2.5 text-xs text-green-800 font-semibold leading-relaxed">
@@ -724,25 +871,36 @@ const BookingPage = ({ onBack }) => {
                         onClick={() => {
                           // Optional: send analytics event (non-blocking)
                           try {
-                            fetch('/__health', { method: 'HEAD', mode: 'no-cors' }).catch(() => {});
+                            fetch("/__health", {
+                              method: "HEAD",
+                              mode: "no-cors",
+                            }).catch(() => {});
                           } catch (_) {}
                         }}
                         className="w-full cursor-pointer group relative overflow-hidden flex items-center justify-center gap-2.5 py-4 px-5 rounded-2xl text-white font-black text-base shadow-lg shadow-green-900/20 hover:shadow-xl hover:shadow-green-900/30 active:scale-[0.98] transition-all"
-                        style={{ background: "linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%)" }}
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%)",
+                        }}
                       >
                         <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                         <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
                           <IoLogoWhatsapp size={20} />
                         </div>
                         <span className="tracking-wide">
-                          {isAR ? 'إكمال الدفع عبر الواتساب' : 'Complete Payment on WhatsApp'}
+                          {isAR
+                            ? "إكمال الدفع عبر الواتساب"
+                            : "Complete Payment on WhatsApp"}
                         </span>
-                        <LuArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
+                        <LuArrowRight
+                          size={18}
+                          className="transition-transform group-hover:translate-x-0.5"
+                        />
                       </a>
                       <p className="text-center text-[10px] text-green-700/80 font-semibold mt-1">
                         {isAR
-                          ? 'بعد الدفع — يأكد إدارة المتجر الحجز من لوحة التحكم ✓'
-                          : 'After payment — salon staff confirms from dashboard ✓'}
+                          ? "بعد الدفع — يأكد إدارة المتجر الحجز من لوحة التحكم ✓"
+                          : "After payment — salon staff confirms from dashboard ✓"}
                       </p>
                     </div>
                   ) : (
@@ -750,12 +908,14 @@ const BookingPage = ({ onBack }) => {
                       <WarnIconCompat />
                       <div>
                         <p className="font-black text-sm mb-1">
-                          {isAR ? '⚠️ رقم الواتساب غير مُعرف!' : '⚠️ WhatsApp number missing!'}
+                          {isAR
+                            ? "⚠️ رقم الواتساب غير مُعرف!"
+                            : "⚠️ WhatsApp number missing!"}
                         </p>
                         <p className="text-[11px] text-amber-700 leading-relaxed">
                           {isAR
-                            ? 'يرجى من إدارة المتجر إضافة رقم الواتساب في الإعدادات / مواقع التواصل ليتم تفعيل الدفع.'
-                            : 'Please ask the store to add their WhatsApp number in Settings / Social to enable payment.'}
+                            ? "يرجى من إدارة المتجر إضافة رقم الواتساب في الإعدادات / مواقع التواصل ليتم تفعيل الدفع."
+                            : "Please ask the store to add their WhatsApp number in Settings / Social to enable payment."}
                         </p>
                       </div>
                     </div>
@@ -768,7 +928,7 @@ const BookingPage = ({ onBack }) => {
               onClick={() => window.location.reload()}
               className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl shadow-lg shadow-slate-900/20 hover:bg-slate-800 active:scale-95 transition-all"
             >
-              {isAR ? 'العودة للصفحة الرئيسية' : 'Return to Home'}
+              {isAR ? "العودة للصفحة الرئيسية" : "Return to Home"}
             </button>
           </div>
         </div>
@@ -780,11 +940,14 @@ const BookingPage = ({ onBack }) => {
   const coverImage = providerInfo.coverImageURL || defaultCoverImage;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans relative" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
+    <div
+      className="min-h-screen bg-slate-50 flex flex-col font-sans relative"
+      style={{ paddingTop: ad && ad.isEnabled ? "72px" : undefined }}
+    >
       {/* Dynamic Background */}
       <div
         className="fixed inset-0 z-0 opacity-20 bg-cover bg-center"
-        style={{ backgroundImage: `url(${coverImage})`, filter: 'blur(30px)' }}
+        style={{ backgroundImage: `url(${coverImage})`, filter: "blur(30px)" }}
       />
 
       {ad && ad.isEnabled && (
@@ -806,20 +969,24 @@ const BookingPage = ({ onBack }) => {
               onClick={onBack}
               className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40"
             >
-              <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>←</span>
-              {t('common.back', 'Back')}
+              <span
+                className={i18n.language?.startsWith("ar") ? "rotate-180" : ""}
+              >
+                ←
+              </span>
+              {t("common.back", "Back")}
             </button>
           )}
 
           <button
             onClick={() => {
-              const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
+              const newLang = i18n.language?.startsWith("ar") ? "en" : "ar";
               i18n.changeLanguage(newLang);
             }}
             className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40 ms-auto"
           >
             <LuLanguages size={16} />
-            {i18n.language?.startsWith('ar') ? 'English' : 'العربية'}
+            {i18n.language?.startsWith("ar") ? "English" : "العربية"}
           </button>
         </div>
 
@@ -830,20 +997,33 @@ const BookingPage = ({ onBack }) => {
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
 
             <div className="relative z-10 shrink-0">
-              {(providerInfo.photoURL || providerInfo.logoURL) ? (
+              {providerInfo.photoURL || providerInfo.logoURL ? (
                 <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden shadow-lg ring-2 ring-white/20 bg-white">
-                  <img src={providerInfo.photoURL || providerInfo.logoURL} alt={providerInfo.displayName || providerInfo.name} className="w-full h-full object-cover" />
+                  <img
+                    src={providerInfo.photoURL || providerInfo.logoURL}
+                    alt={providerInfo.displayName || providerInfo.name}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               ) : (
                 <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-3xl font-black shadow-lg ring-2 ring-white/20">
-                  {(providerInfo.displayName || providerInfo.name || "B")?.charAt(0).toUpperCase()}
+                  {(providerInfo.displayName || providerInfo.name || "B")
+                    ?.charAt(0)
+                    .toUpperCase()}
                 </div>
               )}
             </div>
 
             <div className="relative z-10 flex-1">
-              <h1 className="text-2xl md:text-3xl font-black mb-1">{providerInfo.displayName || providerInfo.name}</h1>
-              <p className="text-slate-300 text-sm font-medium whitespace-pre-line">{providerInfo.brandDescription || (i18n.language?.startsWith('ar') ? 'احجز موعدك الآن' : 'Book your appointment')}</p>
+              <h1 className="text-2xl md:text-3xl font-black mb-1">
+                {providerInfo.displayName || providerInfo.name}
+              </h1>
+              <p className="text-slate-300 text-sm font-medium whitespace-pre-line">
+                {providerInfo.brandDescription ||
+                  (i18n.language?.startsWith("ar")
+                    ? "احجز موعدك الآن"
+                    : "Book your appointment")}
+              </p>
             </div>
           </div>
 
@@ -863,7 +1043,10 @@ const BookingPage = ({ onBack }) => {
                     <span className="text-3xl">⚠️</span>
                   </div>
                   <h3 className="text-xl font-black text-slate-800 mb-4">
-                    {t('workers.workerSelectionRequired', 'Staff Selection Required')}
+                    {t(
+                      "workers.workerSelectionRequired",
+                      "Staff Selection Required",
+                    )}
                   </h3>
                   <p className="text-slate-600 font-medium mb-8 leading-relaxed">
                     {validationError}
@@ -872,7 +1055,7 @@ const BookingPage = ({ onBack }) => {
                     onClick={() => setValidationError(null)}
                     className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg hover:bg-blue-700 active:scale-95 transition-all shadow-xl shadow-blue-500/20"
                   >
-                    {t('common.understood', 'Understood')}
+                    {t("common.understood", "Understood")}
                   </button>
                 </div>
               </div>
@@ -881,34 +1064,41 @@ const BookingPage = ({ onBack }) => {
             {/* Progress Steps */}
             <div className="steps-indicator flex justify-center mb-8 gap-2">
               {Array.from({ length: totalSteps }, (_, i) => i + 1).map((s) => (
-                <div key={s} className={`step-dot w-3 h-3 rounded-full transition-colors ${step >= s ? 'bg-blue-600' : 'bg-slate-200'}`}></div>
+                <div
+                  key={s}
+                  className={`step-dot w-3 h-3 rounded-full transition-colors ${step >= s ? "bg-blue-600" : "bg-slate-200"}`}
+                ></div>
               ))}
             </div>
 
             {/* Step 1: Select Service */}
             {step === 1 && (
               <div className="step-content animate-fade-in">
-                <h2 className="text-lg font-bold text-slate-800 mb-4">{t('services.selectService', 'Select a Service')}</h2>
+                <h2 className="text-lg font-bold text-slate-800 mb-4">
+                  {t("services.selectService", "Select a Service")}
+                </h2>
 
                 {services.length === 0 ? (
                   <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
-                    {t('services.noServices', 'No active services available.')}
+                    {t("services.noServices", "No active services available.")}
                   </div>
                 ) : (
                   <div className="services-grid gap-6 flex flex-col pb-24">
                     <div className="flex flex-wrap gap-2">
                       {categoryOptions.map((category) => {
                         const effectiveSelectedCategory =
-                          selectedCategory === "all" || groupedServices[selectedCategory]
+                          selectedCategory === "all" ||
+                          groupedServices[selectedCategory]
                             ? selectedCategory
                             : "all";
-                        const isActive = effectiveSelectedCategory === category.key;
+                        const isActive =
+                          effectiveSelectedCategory === category.key;
                         return (
                           <button
                             key={category.key}
                             type="button"
                             onClick={() => setSelectedCategory(category.key)}
-                            className={`px-3 py-2 rounded-full border text-sm font-bold transition-all ${isActive ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-800'}`}
+                            className={`px-3 py-2 rounded-full border text-sm font-bold transition-all ${isActive ? "bg-slate-900 text-white border-slate-900 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-800"}`}
                           >
                             {category.label}
                           </button>
@@ -916,69 +1106,114 @@ const BookingPage = ({ onBack }) => {
                       })}
                     </div>
 
-                    {Object.entries(filteredGroupedServices).map(([category, categoryServices]) => (
-                      <div key={category} className="category-group animate-fade-in">
-                        <h3 className="text-sm font-bold text-slate-500 mb-3 capitalize flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                          {category}
-                        </h3>
-                        <div className="gap-3 flex flex-col">
-                          {categoryServices.map((srv) => {
-                            const isSelected = selectedServices.some(s => s.id === srv.id);
-                            const selectedIndex = selectedServices.findIndex(s => s.id === srv.id);
-                            const selectedService = selectedServices.find((s) => s.id === srv.id) || srv;
-                            return (
-                              <div
-                                key={srv.id}
-                                onClick={() => toggleService(srv)}
-                                className={`service-card p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-100 hover:border-slate-300'}`}
-                              >
-                                <div className="flex items-center gap-3 flex-1 me-3">
-                                  <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] select-none ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200 bg-white'}`}>
-                                    {isSelected && (
-                                      selectedServices.length > 1 ? (selectedIndex + 1) : <LuCheck size={14} />
-                                    )}
-                                  </div>
-                                  <div>
-                                    <h3 translate="no" className="notranslate font-semibold text-slate-800">{getServiceDisplayLabel(selectedService, i18n.language?.startsWith('ar'))}</h3>
-                                    {isQuantityBasedService(selectedService) && (
-                                      <p className="text-xs text-amber-600 font-bold mb-0.5">
-                                        {getServiceQuantityText(selectedService, i18n.language?.startsWith('ar'))}
+                    {Object.entries(filteredGroupedServices).map(
+                      ([category, categoryServices]) => (
+                        <div
+                          key={category}
+                          className="category-group animate-fade-in"
+                        >
+                          <h3 className="text-sm font-bold text-slate-500 mb-3 capitalize flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                            {category}
+                          </h3>
+                          <div className="gap-3 flex flex-col">
+                            {categoryServices.map((srv) => {
+                              const isSelected = selectedServices.some(
+                                (s) => s.id === srv.id,
+                              );
+                              const selectedIndex = selectedServices.findIndex(
+                                (s) => s.id === srv.id,
+                              );
+                              const selectedService =
+                                selectedServices.find((s) => s.id === srv.id) ||
+                                srv;
+                              return (
+                                <div
+                                  key={srv.id}
+                                  onClick={() => toggleService(srv)}
+                                  className={`service-card p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? "border-blue-600 bg-blue-50 shadow-md" : "border-slate-100 hover:border-slate-300"}`}
+                                >
+                                  <div className="flex items-center gap-3 flex-1 me-3">
+                                    <div
+                                      className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] select-none ${isSelected ? "bg-blue-600 border-blue-600 text-white" : "border-slate-200 bg-white"}`}
+                                    >
+                                      {isSelected &&
+                                        (selectedServices.length > 1 ? (
+                                          selectedIndex + 1
+                                        ) : (
+                                          <LuCheck size={14} />
+                                        ))}
+                                    </div>
+                                    <div>
+                                      <h3
+                                        translate="no"
+                                        className="notranslate font-semibold text-slate-800"
+                                      >
+                                        {getServiceDisplayLabel(
+                                          selectedService,
+                                          i18n.language?.startsWith("ar"),
+                                        )}
+                                      </h3>
+                                      {isQuantityBasedService(
+                                        selectedService,
+                                      ) && (
+                                        <p className="text-xs text-amber-600 font-bold mb-0.5">
+                                          {getServiceQuantityText(
+                                            selectedService,
+                                            i18n.language?.startsWith("ar"),
+                                          )}
+                                        </p>
+                                      )}
+                                      <p className="text-sm text-slate-500 line-clamp-1">
+                                        {i18n.language?.startsWith("ar") &&
+                                        srv.description_ar
+                                          ? srv.description_ar
+                                          : srv.description}
                                       </p>
-                                    )}
-                                    <p className="text-sm text-slate-500 line-clamp-1">{i18n.language?.startsWith('ar') && srv.description_ar ? srv.description_ar : srv.description}</p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
+                                    <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">
+                                      {getCurrencySymbol(
+                                        providerInfo?.currency,
+                                      )}
+                                    </span>
+                                    {formatPrice(selectedService.price)}
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-1.5 font-bold text-blue-600 shrink-0">
-                                  <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 border border-blue-100">{getCurrencySymbol(providerInfo?.currency)}</span>
-                                  {formatPrice(selectedService.price)}
-                                </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ),
+                    )}
 
                     {Object.keys(filteredGroupedServices).length === 0 && (
                       <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
-                        {t('services.noServicesInCategory', 'No services available in this category.')}
+                        {t(
+                          "services.noServicesInCategory",
+                          "No services available in this category.",
+                        )}
                       </div>
                     )}
                   </div>
                 )}
-
-
               </div>
             )}
 
             {/* Step 2: Date & Time */}
             {step === 2 && (
               <div className="step-content animate-fade-in pb-20">
-                <h2 className="text-lg font-bold text-slate-800 mb-4">{i18n.language?.startsWith('ar') ? 'اختر التاريخ والوقت' : 'Select Date & Time'}</h2>
+                <h2 className="text-lg font-bold text-slate-800 mb-4">
+                  {i18n.language?.startsWith("ar")
+                    ? "اختر التاريخ والوقت"
+                    : "Select Date & Time"}
+                </h2>
 
                 <div className="mb-6">
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">{i18n.language?.startsWith('ar') ? 'التاريخ' : 'Date'}</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    {i18n.language?.startsWith("ar") ? "التاريخ" : "Date"}
+                  </label>
                   <input
                     type="date"
                     value={selectedDate}
@@ -993,12 +1228,20 @@ const BookingPage = ({ onBack }) => {
 
                 {selectedDate && (
                   <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-2">{i18n.language?.startsWith('ar') ? 'الأوقات المتاحة' : 'Available Slots'}</label>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">
+                      {i18n.language?.startsWith("ar")
+                        ? "الأوقات المتاحة"
+                        : "Available Slots"}
+                    </label>
                     {isLoadingSlots ? (
-                      <div className="p-8 text-center"><div className="spinner mx-auto"></div></div>
+                      <div className="p-8 text-center">
+                        <div className="spinner mx-auto"></div>
+                      </div>
                     ) : availableSlots.length === 0 ? (
                       <div className="p-4 bg-amber-50 text-amber-700 rounded-xl text-center text-sm font-medium border border-amber-200">
-                        {i18n.language?.startsWith('ar') ? 'لا توجد أوقات متاحة لهذا التاريخ.' : 'No slots available for the selected date.'}
+                        {i18n.language?.startsWith("ar")
+                          ? "لا توجد أوقات متاحة لهذا التاريخ."
+                          : "No slots available for the selected date."}
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-60 overflow-y-auto p-1 custom-scrollbar">
@@ -1006,7 +1249,7 @@ const BookingPage = ({ onBack }) => {
                           <button
                             key={index}
                             onClick={() => setSelectedTime(slot)}
-                            className={`p-3 rounded-xl font-bold text-sm border transition-all tabular-nums flex items-center justify-center tracking-wide whitespace-nowrap ${selectedTime === slot ? 'bg-blue-600 text-white border-blue-600 shadow-md scale-105' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}
+                            className={`p-3 rounded-xl font-bold text-sm border transition-all tabular-nums flex items-center justify-center tracking-wide whitespace-nowrap ${selectedTime === slot ? "bg-blue-600 text-white border-blue-600 shadow-md scale-105" : "bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50"}`}
                           >
                             {formatTimeTo12Hour(slot, i18n.language)}
                           </button>
@@ -1021,14 +1264,14 @@ const BookingPage = ({ onBack }) => {
                     onClick={handleBackStep}
                     className="px-6 py-3 bg-slate-100 text-slate-700 font-bold rounded-2xl hover:bg-slate-200 transition-all"
                   >
-                    {i18n.language?.startsWith('ar') ? 'رجوع' : 'Back'}
+                    {i18n.language?.startsWith("ar") ? "رجوع" : "Back"}
                   </button>
                   <button
                     disabled={!selectedDate || !selectedTime}
                     onClick={handleNextStep}
                     className="px-6 py-3 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 disabled:opacity-50 transition-all"
                   >
-                    {i18n.language?.startsWith('ar') ? 'التالي' : 'Next'}
+                    {i18n.language?.startsWith("ar") ? "التالي" : "Next"}
                   </button>
                 </div>
               </div>
@@ -1038,10 +1281,14 @@ const BookingPage = ({ onBack }) => {
             {step === 3 && hasWorkers && (
               <div className="step-content animate-fade-in pb-20">
                 <h2 className="text-lg font-bold text-slate-800 mb-1">
-                  {i18n.language?.startsWith('ar') ? 'اختيار الموظف' : 'Select Staff'}
+                  {i18n.language?.startsWith("ar")
+                    ? "اختيار الموظف"
+                    : "Select Staff"}
                 </h2>
                 <p className="text-sm text-slate-400 mb-5">
-                  {i18n.language?.startsWith('ar') ? 'اختر الموظف المفضل لكل خدمة' : 'Choose your preferred staff for each service'}
+                  {i18n.language?.startsWith("ar")
+                    ? "اختر الموظف المفضل لكل خدمة"
+                    : "Choose your preferred staff for each service"}
                 </p>
 
                 {/* Alert if useWorkerFilter is enabled */}
@@ -1052,12 +1299,14 @@ const BookingPage = ({ onBack }) => {
                     </div>
                     <div>
                       <h4 className="font-bold text-amber-900 text-sm mb-1">
-                        {i18n.language?.startsWith('ar') ? 'اختيار الموظف مطلوب' : 'Staff Selection Required'}
+                        {i18n.language?.startsWith("ar")
+                          ? "اختيار الموظف مطلوب"
+                          : "Staff Selection Required"}
                       </h4>
                       <p className="text-xs text-amber-800/80 leading-relaxed font-medium">
-                        {i18n.language?.startsWith('ar')
-                          ? 'يجب اختيار موظف لكل خدمة لإتمام الحجز.'
-                          : 'You must select a staff member for each service to complete your booking.'}
+                        {i18n.language?.startsWith("ar")
+                          ? "يجب اختيار موظف لكل خدمة لإتمام الحجز."
+                          : "You must select a staff member for each service to complete your booking."}
                       </p>
                     </div>
                   </div>
@@ -1068,24 +1317,51 @@ const BookingPage = ({ onBack }) => {
                     const available = getWorkersForService(srv.id);
                     const selectedWorkerId = workerSelections[srv.id] || null;
                     return (
-                      <div key={srv.id} className="bg-slate-50 rounded-2xl border border-slate-200 p-4">
+                      <div
+                        key={srv.id}
+                        className="bg-slate-50 rounded-2xl border border-slate-200 p-4"
+                      >
                         <h4 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                          {getServiceDisplayLabel(srv, i18n.language?.startsWith('ar'))}
+                          {getServiceDisplayLabel(
+                            srv,
+                            i18n.language?.startsWith("ar"),
+                          )}
                         </h4>
                         <div className="grid grid-cols-2 gap-2">
                           {/* "Any Available" — only when useWorkerFilter is DISABLED */}
                           {!providerInfo?.useWorkerFilter && (
                             <button
                               type="button"
-                              onClick={() => handleWorkerSelection(srv.id, null)}
-                              className={`p-3 sm:p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-3 ${!selectedWorkerId ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}
+                              onClick={() =>
+                                handleWorkerSelection(srv.id, null)
+                              }
+                              className={`p-3 sm:p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-3 ${!selectedWorkerId ? "border-blue-600 bg-blue-50 shadow-md" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}
                             >
-                              <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center shadow-inner ${!selectedWorkerId ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'}`}>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                              <div
+                                className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center shadow-inner ${!selectedWorkerId ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"}`}
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="32"
+                                  height="32"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                                  <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
                               </div>
-                              <span className={`text-xs sm:text-sm font-black text-center ${!selectedWorkerId ? 'text-blue-700' : 'text-slate-600'}`}>
-                                {i18n.language?.startsWith('ar') ? 'أي موظف متاح' : 'Any Available'}
+                              <span
+                                className={`text-xs sm:text-sm font-black text-center ${!selectedWorkerId ? "text-blue-700" : "text-slate-600"}`}
+                              >
+                                {i18n.language?.startsWith("ar")
+                                  ? "أي موظف متاح"
+                                  : "Any Available"}
                               </span>
                             </button>
                           )}
@@ -1094,25 +1370,44 @@ const BookingPage = ({ onBack }) => {
                             <button
                               key={w.id}
                               type="button"
-                              onClick={() => handleWorkerSelection(srv.id, w.id)}
-                              className={`p-3 sm:p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-3 ${selectedWorkerId === w.id ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}
+                              onClick={() =>
+                                handleWorkerSelection(srv.id, w.id)
+                              }
+                              className={`p-3 sm:p-4 rounded-3xl border-2 transition-all flex flex-col items-center gap-3 ${selectedWorkerId === w.id ? "border-blue-600 bg-blue-50 shadow-md" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}
                             >
                               {w.photo ? (
-                                <img src={w.photo} alt={w.name} className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-sm border-4 border-white" />
+                                <img
+                                  src={w.photo}
+                                  alt={w.name}
+                                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-sm border-4 border-white"
+                                />
                               ) : (
-                                <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-2xl font-black shadow-inner border-4 border-transparent ${selectedWorkerId === w.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                                  {(i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name))?.charAt(0)?.toUpperCase()}
+                                <div
+                                  className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-2xl font-black shadow-inner border-4 border-transparent ${selectedWorkerId === w.id ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500"}`}
+                                >
+                                  {(i18n.language?.startsWith("ar")
+                                    ? w.name
+                                    : w.name_en || w.name
+                                  )
+                                    ?.charAt(0)
+                                    ?.toUpperCase()}
                                 </div>
                               )}
-                              <span className={`text-xs sm:text-sm font-black text-center ${selectedWorkerId === w.id ? 'text-blue-700' : 'text-slate-600'}`}>
-                                {i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}
+                              <span
+                                className={`text-xs sm:text-sm font-black text-center ${selectedWorkerId === w.id ? "text-blue-700" : "text-slate-600"}`}
+                              >
+                                {i18n.language?.startsWith("ar")
+                                  ? w.name
+                                  : w.name_en || w.name}
                               </span>
                             </button>
                           ))}
 
                           {available.length === 0 && (
                             <div className="col-span-2 text-xs text-slate-400 italic text-center py-2">
-                              {i18n.language?.startsWith('ar') ? 'لا يوجد موظفون متاحون اليوم' : 'No available staff today'}
+                              {i18n.language?.startsWith("ar")
+                                ? "لا يوجد موظفون متاحون اليوم"
+                                : "No available staff today"}
                             </div>
                           )}
                         </div>
@@ -1126,13 +1421,13 @@ const BookingPage = ({ onBack }) => {
                     onClick={handleBackStep}
                     className="px-6 py-3 bg-slate-100 text-slate-700 font-bold rounded-2xl hover:bg-slate-200 transition-all"
                   >
-                    {t('common.back', 'Back')}
+                    {t("common.back", "Back")}
                   </button>
                   <button
                     onClick={handleNextStep}
                     className="px-6 py-3 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-all"
                   >
-                    {i18n.language?.startsWith('ar') ? 'التالي' : 'Next'}
+                    {i18n.language?.startsWith("ar") ? "التالي" : "Next"}
                   </button>
                 </div>
               </div>
@@ -1148,9 +1443,17 @@ const BookingPage = ({ onBack }) => {
                         <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
                           <LuPhone size={16} />
                         </div>
-                        <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') ? 'التحقق من الهاتف' : 'Phone Verification'}</h3>
+                        <h3 className="font-bold text-slate-800">
+                          {i18n.language?.startsWith("ar")
+                            ? "التحقق من الهاتف"
+                            : "Phone Verification"}
+                        </h3>
                       </div>
-                      <p className="text-xs text-slate-400 mb-4">{i18n.language?.startsWith('ar') ? 'يرجى إدخال رقم هاتفك للمتابعة.' : 'Please enter your phone number to continue.'}</p>
+                      <p className="text-xs text-slate-400 mb-4">
+                        {i18n.language?.startsWith("ar")
+                          ? "يرجى إدخال رقم هاتفك للمتابعة."
+                          : "Please enter your phone number to continue."}
+                      </p>
 
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 w-12 flex items-center justify-center pointer-events-none text-slate-400">
@@ -1171,8 +1474,22 @@ const BookingPage = ({ onBack }) => {
                       disabled={!clientPhone || isCheckingLoyalty}
                       className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl shadow-lg shadow-slate-900/20 hover:bg-slate-800 active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
                     >
-                      {isCheckingLoyalty ? (i18n.language?.startsWith('ar') ? 'جاري التحقق...' : 'Checking...') : (i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue')}
-                      {!isCheckingLoyalty && <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>→</span>}
+                      {isCheckingLoyalty
+                        ? i18n.language?.startsWith("ar")
+                          ? "جاري التحقق..."
+                          : "Checking..."
+                        : i18n.language?.startsWith("ar")
+                          ? "متابعة"
+                          : "Continue"}
+                      {!isCheckingLoyalty && (
+                        <span
+                          className={
+                            i18n.language?.startsWith("ar") ? "rotate-180" : ""
+                          }
+                        >
+                          →
+                        </span>
+                      )}
                     </button>
                   </form>
                 ) : (
@@ -1183,7 +1500,11 @@ const BookingPage = ({ onBack }) => {
                         <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                           <LuUser size={16} />
                         </div>
-                        <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') ? 'معلومات التواصل' : 'Contact Info'}</h3>
+                        <h3 className="font-bold text-slate-800">
+                          {i18n.language?.startsWith("ar")
+                            ? "معلومات التواصل"
+                            : "Contact Info"}
+                        </h3>
                       </div>
 
                       <div className="relative">
@@ -1195,7 +1516,11 @@ const BookingPage = ({ onBack }) => {
                           required
                           value={clientName}
                           onChange={(e) => setClientName(e.target.value)}
-                          placeholder={i18n.language?.startsWith('ar') ? 'الاسم الكامل' : 'Full Name'}
+                          placeholder={
+                            i18n.language?.startsWith("ar")
+                              ? "الاسم الكامل"
+                              : "Full Name"
+                          }
                           className="w-full ps-12 pe-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all"
                         />
                       </div>
@@ -1222,14 +1547,21 @@ const BookingPage = ({ onBack }) => {
                           onClick={() => setShowNoteField(true)}
                           className="w-full py-3.5 mt-2 border-2 border-dashed border-slate-200 rounded-xl text-sm font-bold text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 flex items-center justify-center gap-2 transition-all"
                         >
-                          <LuPlus size={16} /> {i18n.language?.startsWith('ar') ? 'إضافة ملاحظة للصالون' : 'Add Note to Salon'}
+                          <LuPlus size={16} />{" "}
+                          {i18n.language?.startsWith("ar")
+                            ? "إضافة ملاحظة للصالون"
+                            : "Add Note to Salon"}
                         </button>
                       ) : (
                         <div className="relative mt-2 animate-in fade-in duration-300">
                           <textarea
                             value={clientNote}
                             onChange={(e) => setClientNote(e.target.value)}
-                            placeholder={i18n.language?.startsWith('ar') ? 'اكتب ملاحظاتك هنا (اختياري)...' : 'Write your notes here (optional)...'}
+                            placeholder={
+                              i18n.language?.startsWith("ar")
+                                ? "اكتب ملاحظاتك هنا (اختياري)..."
+                                : "Write your notes here (optional)..."
+                            }
                             className="w-full p-4 rounded-xl border border-blue-200 bg-blue-50/30 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all h-24 resize-none"
                           />
                         </div>
@@ -1242,27 +1574,39 @@ const BookingPage = ({ onBack }) => {
                         <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                           <LuBanknote size={16} />
                         </div>
-                        <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') ? 'كود الخصم' : 'Promo Code'}</h3>
+                        <h3 className="font-bold text-slate-800">
+                          {i18n.language?.startsWith("ar")
+                            ? "كود الخصم"
+                            : "Promo Code"}
+                        </h3>
                       </div>
                       <div className="flex gap-2">
                         <input
                           type="text"
                           value={promoCodeInput}
                           onChange={(e) => setPromoCodeInput(e.target.value)}
-                          placeholder={i18n.language?.startsWith('ar') ? 'أدخل كود الخصم' : 'Enter promo code'}
+                          placeholder={
+                            i18n.language?.startsWith("ar")
+                              ? "أدخل كود الخصم"
+                              : "Enter promo code"
+                          }
                           className="flex-1 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all uppercase"
                         />
                         <button
                           type="button"
-                          onClick={() => setAppliedPromoCode(promoCodeInput.trim())}
+                          onClick={() =>
+                            setAppliedPromoCode(promoCodeInput.trim())
+                          }
                           className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all"
                         >
-                          {i18n.language?.startsWith('ar') ? 'تطبيق' : 'Apply'}
+                          {i18n.language?.startsWith("ar") ? "تطبيق" : "Apply"}
                         </button>
                       </div>
                       {appliedPromoCode && (
                         <p className="text-xs text-emerald-600 font-bold mt-2">
-                          {i18n.language?.startsWith('ar') ? `كود الخصم: ${appliedPromoCode}` : `Promo Code: ${appliedPromoCode}`}
+                          {i18n.language?.startsWith("ar")
+                            ? `كود الخصم: ${appliedPromoCode}`
+                            : `Promo Code: ${appliedPromoCode}`}
                         </p>
                       )}
                     </div>
@@ -1274,21 +1618,42 @@ const BookingPage = ({ onBack }) => {
 
                       <div className="relative z-10 space-y-4">
                         <div className="flex justify-between items-center text-sm text-slate-300">
-                          <span>{i18n.language?.startsWith('ar') ? 'المجموع الفرعي' : 'Subtotal'}</span>
-                          <span className="font-semibold text-white">{formatPrice(currentSubtotal)}</span>
+                          <span>
+                            {i18n.language?.startsWith("ar")
+                              ? "المجموع الفرعي"
+                              : "Subtotal"}
+                          </span>
+                          <span className="font-semibold text-white">
+                            {formatPrice(currentSubtotal)}
+                          </span>
                         </div>
                         {currentDiscountAmount > 0 && (
                           <div className="flex justify-between items-center text-sm text-emerald-400">
-                            <span>{i18n.language?.startsWith('ar') ? 'الخصم المطبق' : 'Discount Applied'}</span>
-                            <span className="font-bold bg-emerald-500/10 px-2 py-0.5 rounded">- {formatPrice(currentDiscountAmount)}</span>
+                            <span>
+                              {i18n.language?.startsWith("ar")
+                                ? "الخصم المطبق"
+                                : "Discount Applied"}
+                            </span>
+                            <span className="font-bold bg-emerald-500/10 px-2 py-0.5 rounded">
+                              - {formatPrice(currentDiscountAmount)}
+                            </span>
                           </div>
                         )}
                         <div className="pt-4 border-t border-white/10 flex justify-between items-end">
                           <div>
-                            <p className="text-xs text-slate-400 mb-1">{i18n.language?.startsWith('ar') ? 'المبلغ الإجمالي' : 'Total Amount'}</p>
-                            <p className="text-3xl font-black text-white">{formatPrice(currentTotalPrice)}</p>
+                            <p className="text-xs text-slate-400 mb-1">
+                              {i18n.language?.startsWith("ar")
+                                ? "المبلغ الإجمالي"
+                                : "Total Amount"}
+                            </p>
+                            <p className="text-3xl font-black text-white">
+                              {formatPrice(currentTotalPrice)}
+                            </p>
                           </div>
-                          <LuBanknote size={28} className="text-white/20 mb-1" />
+                          <LuBanknote
+                            size={28}
+                            className="text-white/20 mb-1"
+                          />
                         </div>
                       </div>
                     </div>
@@ -1299,14 +1664,20 @@ const BookingPage = ({ onBack }) => {
                         onClick={handleBackStep}
                         className="px-6 py-3.5 bg-slate-100 text-slate-700 font-bold rounded-2xl hover:bg-slate-200 transition-all"
                       >
-                        {i18n.language?.startsWith('ar') ? 'رجوع' : 'Back'}
+                        {i18n.language?.startsWith("ar") ? "رجوع" : "Back"}
                       </button>
                       <button
                         type="submit"
                         disabled={isLoading}
                         className="px-8 py-3.5 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 active:scale-95 disabled:opacity-50 transition-all flex items-center gap-2"
                       >
-                        {isLoading ? (i18n.language?.startsWith('ar') ? 'جاري الإرسال...' : 'Submitting...') : (i18n.language?.startsWith('ar') ? 'تأكيد الحجز' : 'Confirm Booking')}
+                        {isLoading
+                          ? i18n.language?.startsWith("ar")
+                            ? "جاري الإرسال..."
+                            : "Submitting..."
+                          : i18n.language?.startsWith("ar")
+                            ? "تأكيد الحجز"
+                            : "Confirm Booking"}
                       </button>
                     </div>
                   </form>
@@ -1324,13 +1695,17 @@ const BookingPage = ({ onBack }) => {
             <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <LuFileText size={24} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">{t('services.serviceNote', 'Service Note')}</h3>
-            <p className="text-slate-600 text-sm font-medium mb-6 leading-relaxed">{activeNote}</p>
+            <h3 className="text-lg font-bold text-slate-800 mb-2">
+              {t("services.serviceNote", "Service Note")}
+            </h3>
+            <p className="text-slate-600 text-sm font-medium mb-6 leading-relaxed">
+              {activeNote}
+            </p>
             <button
               onClick={() => setShowNoteOverlay(false)}
               className="w-full py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all"
             >
-              {t('common.close', 'Close')}
+              {t("common.close", "Close")}
             </button>
           </div>
         </div>
@@ -1341,13 +1716,23 @@ const BookingPage = ({ onBack }) => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
           <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
             <h3 className="text-lg font-bold text-slate-800 mb-4 text-center">
-              {getServiceDisplayLabel(quantityModalService, i18n.language?.startsWith('ar'))}
+              {getServiceDisplayLabel(
+                quantityModalService,
+                i18n.language?.startsWith("ar"),
+              )}
             </h3>
 
             <div className="flex items-center justify-center gap-4 mb-6">
               <button
                 type="button"
-                onClick={() => setQuantityValue((prev) => Math.max(getServiceMinQuantity(quantityModalService), prev - 1))}
+                onClick={() =>
+                  setQuantityValue((prev) =>
+                    Math.max(
+                      getServiceMinQuantity(quantityModalService),
+                      prev - 1,
+                    ),
+                  )
+                }
                 className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 font-black text-xl hover:bg-slate-200 transition-all"
               >
                 -
@@ -1357,7 +1742,14 @@ const BookingPage = ({ onBack }) => {
               </span>
               <button
                 type="button"
-                onClick={() => setQuantityValue((prev) => Math.min(getServiceMaxQuantity(quantityModalService), prev + 1))}
+                onClick={() =>
+                  setQuantityValue((prev) =>
+                    Math.min(
+                      getServiceMaxQuantity(quantityModalService),
+                      prev + 1,
+                    ),
+                  )
+                }
                 className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 font-black text-xl hover:bg-slate-200 transition-all"
               >
                 +
@@ -1377,7 +1769,7 @@ const BookingPage = ({ onBack }) => {
                 onClick={handleQuantityConfirm}
                 className="flex-1 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all"
               >
-                {t('common.confirm', 'Confirm')}
+                {t("common.confirm", "Confirm")}
               </button>
             </div>
           </div>
@@ -1390,7 +1782,10 @@ const BookingPage = ({ onBack }) => {
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
             <div className="flex-1">
               <div className="text-xs text-slate-400 font-bold uppercase mb-1">
-                {selectedServices.length} {i18n.language?.startsWith('ar') ? 'خدمات محددة' : 'Services Selected'}
+                {selectedServices.length}{" "}
+                {i18n.language?.startsWith("ar")
+                  ? "خدمات محددة"
+                  : "Services Selected"}
               </div>
               <div className="flex items-center gap-3">
                 <div className="text-xl font-black text-slate-900">
@@ -1402,8 +1797,12 @@ const BookingPage = ({ onBack }) => {
               onClick={handleNextStep}
               className="px-8 py-3.5 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-500/30 hover:bg-blue-700 active:scale-95 transition-all flex items-center gap-2"
             >
-              <span>{i18n.language?.startsWith('ar') ? 'التالي' : 'Next'}</span>
-              <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>→</span>
+              <span>{i18n.language?.startsWith("ar") ? "التالي" : "Next"}</span>
+              <span
+                className={i18n.language?.startsWith("ar") ? "rotate-180" : ""}
+              >
+                →
+              </span>
             </button>
           </div>
         </div>

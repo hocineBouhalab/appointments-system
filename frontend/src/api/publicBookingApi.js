@@ -107,6 +107,17 @@ export const publicBookingApi = {
   },
 
   /**
+   * Preview booking price calculation with discounts, loyalty, and offers
+   */
+  getPricePreview: async (businessId, previewData) => {
+    const res = await apiClient.post(
+      `/public/${businessId}/price-preview`,
+      previewData,
+    );
+    return res.data?.data ?? res.data;
+  },
+
+  /**
    * Create public appointment
    */
   createBooking: async (businessId, bookingData) => {

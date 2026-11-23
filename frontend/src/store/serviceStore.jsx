@@ -16,6 +16,44 @@ const useServiceStore = create((set, get) => ({
 
   ToggleService: () => set((state) => ({ serviceModul: !state.serviceModul })),
 
+  // Pure state actions (State Container)
+  addServiceToStore: (newService) => {
+    if (!newService) return;
+    set((state) => ({
+      services: [newService, ...state.services.filter((s) => s.id !== newService.id)],
+    }));
+    const { categoryFilter, statusFilter, searchFilter } = get();
+    get().filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
+  },
+
+  updateServiceInStore: (id, updatedData) => {
+    set((state) => ({
+      services: state.services.map((s) => (s.id === id ? { ...s, ...updatedData } : s)),
+    }));
+    const { categoryFilter, statusFilter, searchFilter } = get();
+    get().filterServiceByCategoryStatus(categoryFilter, statusFilter, searchFilter);
+  },
+
+  removeServiceFromStore: (id) => {
+    set((state) => ({
+      services: state.services.filter((s) => s.id !== id),
+      filteredService: state.filteredService.filter((s) => s.id !== id),
+    }));
+  },
+
+  addCategoryToStore: (newCat) => {
+    if (!newCat) return;
+    set((state) => ({
+      category: [newCat, ...state.category.filter((c) => c.id !== newCat.id)],
+    }));
+  },
+
+  removeCategoryFromStore: (id) => {
+    set((state) => ({
+      category: state.category.filter((c) => c.id !== id),
+    }));
+  },
+
   addService: async (service, notification) => {
     try {
       const date = new Date().toISOString();

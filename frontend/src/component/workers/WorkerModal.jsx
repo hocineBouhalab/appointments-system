@@ -3,6 +3,8 @@ import ReactDOM from "react-dom";
 import { X, Users, Briefcase, Camera, Image as ImageIcon, Trash2 } from "lucide-react";
 import useWorkersStore from "../../store/workersStore";
 import useServiceStore from "../../store/serviceStore";
+import useUiStore from "../../store/uiStore";
+import { workersService } from "../../services/workersService";
 import { useTranslation } from "react-i18next";
 import useAnalyticsStore from "../../store/analyticsStore";
 
@@ -124,12 +126,21 @@ const WorkerModal = () => {
     e.preventDefault();
     if (!worker.name.trim()) return;
 
-    if (editingWorker) {
-      await updateWorker(editingWorker.id, worker);
-    } else {
-      await addWorker(worker);
+    try {
+      const now = new Date().toISOString();
+      if (editingWorker) {
+        await workersService.updateWorker(editingWorker.id, worker);
+        useUiStore.getState().showToast(t("workers.updateSuccess", "تم تحديث بيانات العاملة"), "success");
+      } else {
+        await workersService.addWorker(worker, now);
+        useUiStore.getState().showToast(t("workers.addSuccess", "تمت إضافة العاملة بنجاح"), "success");
+      }
+      useWorkersStore.getState().fetchWorkers();
+      handleClose();
+    } catch (err) {
+      console.error("Worker submit failed:", err);
+      useUiStore.getState().showToast(t("common.error", "حدث خطأ أثناء حفظ البيانات"), "error");
     }
-    handleClose();
   };
 
   return ReactDOM.createPortal(

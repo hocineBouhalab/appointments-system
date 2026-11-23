@@ -669,3 +669,147 @@ export const getPublicLoyaltyStatus = async (
     },
   });
 };
+
+/**
+ * Preview booking price including discounts, offers, promo codes, and loyalty tier
+ * POST /api/v1/public/:businessId/price-preview
+ */
+export const getPublicPricePreview = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: { id: true },
+  });
+
+  if (!business) {
+    return next(new appError("Business not found", 404));
+  }
+
+  const {
+    date = new Date().toISOString().split("T")[0],
+    serviceId,
+    packageId,
+    services: inputServices,
+    clientPhone,
+    promoCode,
+  } = req.body;
+
+  // 1. Resolve client if phone is provided (read-only lookup for visits/loyalty)
+  let existingClient: any = null;
+  let clientVisits = 0;
+  if (clientPhone) {
+    existingClient = await findClientByPhoneOrId(businessId, { phone: clientPhone });
+    if (existingClient) {
+      clientVisits = await getClientActualVisits(businessId, existingClient);
+    }
+  }
+
+  // 2. Resolve items to price
+  const { targetPackage, servicesToBook } = await resolveBookingItems({
+    businessId,
+    serviceId,
+    services: inputServices,
+    packageId,
+  });
+
+  let originalTotal = 0;
+  let finalPrice = 0;
+  let discountAmount = 0;
+  let appliedOffer: any = null;
+  let appliedTier: any = null;
+  const breakdown: any[] = [];
+
+  if (targetPackage) {
+    originalTotal = Number(targetPackage.originalPrice || targetPackage.price);
+    const pricing = await calculateBookingPrice({
+      businessId,
+      packageId: targetPackage.id,
+      itemName: targetPackage.name,
+      date,
+      originalPrice: Number(targetPackage.price),
+      promoCode,
+      clientId: existingClient?.id || null,
+      phone: existingClient?.phone || clientPhone || null,
+      clientVisitCount: clientVisits,
+    });
+
+    finalPrice = pricing.finalPrice;
+    discountAmount = Math.max(0, originalTotal - finalPrice);
+    appliedOffer = pricing.appliedOffer;
+    appliedTier = pricing.appliedTier;
+
+    breakdown.push({
+      name: targetPackage.name,
+      type: "package",
+      id: targetPackage.id,
+      originalPrice: originalTotal,
+      finalPrice,
+      discountAmount,
+      discountSource: pricing.discountSource,
+    });
+  } else {
+    originalTotal = servicesToBook.reduce(
+      (sum, s) => sum + s.price * s.quantity,
+      0,
+    );
+
+    let computedFinalPrice = 0;
+    let computedDiscountAmount = 0;
+
+    for (const s of servicesToBook) {
+      const itemTotal = s.price * s.quantity;
+      const pricing = await calculateBookingPrice({
+        businessId,
+        serviceId: s.serviceId,
+        itemName: s.serviceName,
+        date,
+        originalPrice: itemTotal,
+        promoCode,
+        clientId: existingClient?.id || null,
+        phone: existingClient?.phone || clientPhone || null,
+        clientVisitCount: clientVisits,
+      });
+
+      computedFinalPrice += pricing.finalPrice;
+      computedDiscountAmount += pricing.discountAmount;
+      if (pricing.appliedOffer && !appliedOffer) {
+        appliedOffer = pricing.appliedOffer;
+      }
+      if (pricing.appliedTier && !appliedTier) {
+        appliedTier = pricing.appliedTier;
+      }
+
+      breakdown.push({
+        name: s.serviceName,
+        type: "service",
+        id: s.serviceId,
+        quantity: s.quantity,
+        originalPrice: itemTotal,
+        finalPrice: pricing.finalPrice,
+        discountAmount: pricing.discountAmount,
+        discountSource: pricing.discountSource,
+      });
+    }
+
+    finalPrice = Math.round(computedFinalPrice * 100) / 100;
+    discountAmount = Math.round(computedDiscountAmount * 100) / 100;
+  }
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      originalTotal,
+      finalPrice,
+      discountAmount,
+      appliedOffer,
+      appliedTier,
+      breakdown,
+    },
+  });
+};
+

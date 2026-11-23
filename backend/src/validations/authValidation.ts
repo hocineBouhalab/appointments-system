@@ -2,17 +2,17 @@ import { z } from "zod";
 
 export const registerSchema = z.object({
   body: z.object({
-    email: z.string().email("Invalid email address"),
+    email: z.string().trim().email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
     displayName: z
       .string()
-      .min(2, "Name must be at least 2 characters")
-      .optional(),
+      .trim()
+      .min(2, "Name must be at least 2 characters"),
     businessName: z
       .string()
-      .min(2, "Business name must be at least 2 characters")
-      .optional(),
-    phone: z.string().optional(),
+      .trim()
+      .min(2, "Business name must be at least 2 characters"),
+    phone: z.string().trim().min(6).optional(),
     phoneCountry: z.string().optional().default("SA"),
   }),
 });

@@ -3,6 +3,8 @@ import ReactDOM from "react-dom";
 import { X, Banknote, Tag, FileText, LayoutGrid, Trash2 } from "lucide-react";
 import useServiceStore from "../../store/serviceStore";
 import useAuthStore from "../../store/useAuthStore";
+import useUiStore from "../../store/uiStore";
+import { serviceOfService } from "../../services/serviceOfService";
 import { IoIosAddCircleOutline } from "react-icons/io";
 import ProSelect from "../ui/ProSelect";
 import useAnalyticsStore from "../../store/analyticsStore";
@@ -96,21 +98,28 @@ const ServiceModal = () => {
   const handelSubmit = async (e) => {
     e.preventDefault();
     if (service) {
-      if (editingService) {
-        await updateService(editingService.id, service);
-      } else {
-        await addService(service, {
-          title: t('notifications.newService'),
-          clientName: service.name,
-          amount: service.price,
-          time: date,
-          icon: "👤",
-          uid: user?.uid,
-          type: "service",
-        });
+      try {
+        if (editingService) {
+          await serviceOfService.updateService(editingService.id, service);
+          useUiStore.getState().showToast(t("services.updateSuccess", "تم تعديل الخدمة بنجاح"), "success");
+        } else {
+          await serviceOfService.addService(service, {
+            title: t('notifications.newService'),
+            clientName: service.name,
+            amount: service.price,
+            time: date,
+            icon: "👤",
+            uid: user?.uid,
+            type: "service",
+          }, date);
+          useUiStore.getState().showToast(t("services.addSuccess", "تمت إضافة الخدمة بنجاح"), "success");
+        }
+        useServiceStore.getState().fetchService();
+        handleClose();
+      } catch (err) {
+        console.error("Service submit failed:", err);
+        useUiStore.getState().showToast(t("common.error", "حدث خطأ أثناء حفظ الخدمة"), "error");
       }
-
-      handleClose();
     }
   };
 

@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { publicBookingService } from "../services/publicBookingService";
-import { clientsService } from "../services/clientsService";
 
 const usePublicBookingStore = create((set) => ({
   providerInfo: null,
@@ -18,6 +17,21 @@ const usePublicBookingStore = create((set) => ({
   clientLoyaltyTotalConfirmed: 0,
   clientLoyaltyTier: null,
   isCheckingLoyalty: false,
+  pricePreview: null,
+  isLoadingPricePreview: false,
+
+  fetchPricePreview: async (uid, previewData) => {
+    set({ isLoadingPricePreview: true });
+    try {
+      const data = await publicBookingService.getPricePreview(uid, previewData);
+      set({ pricePreview: data, isLoadingPricePreview: false });
+      return data;
+    } catch (err) {
+      console.warn("fetchPricePreview error:", err);
+      set({ pricePreview: null, isLoadingPricePreview: false });
+      return null;
+    }
+  },
 
   checkLoyaltyStatus: async (uid, phoneNumber) => {
     const normalizedDigits = String(phoneNumber || "").replace(/\D/g, "");
@@ -128,41 +142,13 @@ const usePublicBookingStore = create((set) => ({
         return false;
       }
 
-      // 5. Time is still available — the backend handles client linking/lookup automatically
-      const normalizedNumber = String(appointmentData.number || "").replace(
-        /\D/g,
-        "",
-      );
-      if (normalizedNumber) {
-        appointmentData.clientId = await clientsService.findClientByPhone(
-          uid,
-          normalizedNumber,
-        );
-      }
-
-      // 6. Proceed to save
+      // 3. Proceed to save directly - backend resolves and links client atomically
       const result = await publicBookingService.createAppointment(
         appointmentData,
         uid,
       );
 
       if (result === true || result?.success === true) {
-        try {
-          const syncResult = await clientsService.syncClientFromPublicBooking(
-            appointmentData,
-            uid,
-            new Date().toISOString(),
-          );
-          if (syncResult?.id && !appointmentData.clientId) {
-            appointmentData.clientId = syncResult.id;
-          }
-        } catch (clientErr) {
-          console.warn(
-            "Failed to sync client record after public booking:",
-            clientErr,
-          );
-        }
-
         set({
           isSuccess: true,
           isLoading: false,

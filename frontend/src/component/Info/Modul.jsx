@@ -6,6 +6,7 @@ import useServiceStore from "../../store/serviceStore";
 import useUiStore from "../../store/uiStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import useLoyaltyStore from "../../store/loyaltyStore";
+import { appointmentsService } from "../../services/appointmentsService";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { calculateFinalPrice } from "../../services/offerService";
 import { useTranslation } from "react-i18next";
@@ -804,11 +805,13 @@ const Modul = () => {
         email: value.email || null,
       };
 
+      const now = new Date().toISOString();
       if (isEditMode && editingAppointment?.id) {
-        const result = await editAppointment(
+        const result = await appointmentsService.updateAppointment(
           editingAppointment.id,
           appointmentInfo,
           user,
+          now,
           {
             type: appointmentInfo.status || "pending",
             title: t("notifications.appointmentUpdated", "تم تحديث الموعد"),
@@ -827,9 +830,10 @@ const Modul = () => {
           setEditSuccessData({ id: editingAppointment.id, ...result.data });
         }
       } else {
-        await addAppointements(
+        await appointmentsService.addAppointment(
           appointmentInfo,
           user,
+          now,
           {
             type: "pending",
             title: t("notifications.newAppointment"),
@@ -844,6 +848,10 @@ const Modul = () => {
           },
           services,
         );
+      }
+
+      if (businessUid) {
+        useAppointmentsStore.getState().fetchAppoint(businessUid);
       }
 
       setIsSuccess(true);

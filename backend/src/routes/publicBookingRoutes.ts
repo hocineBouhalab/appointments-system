@@ -11,8 +11,14 @@ import {
   createPublicBooking,
   getPublicLoyaltyStatus,
   getPublicOffers,
+  getPublicPricePreview,
 } from "../controllers/publicBookingController";
 import asyncHandler from "../utils/assyncWrapper";
+import { validate } from "../middlewares/zodValidation";
+import {
+  createAppointmentSchema,
+  pricePreviewSchema,
+} from "../validations/appointmentValidation";
 
 const router = Router();
 
@@ -49,7 +55,18 @@ router.get("/:businessId/advertisement", asyncHandler(getPublicAdvertisement));
 // Client loyalty status for public booking
 router.get("/:businessId/loyalty-status", asyncHandler(getPublicLoyaltyStatus));
 
+// Preview booking price calculation (discounts, loyalty, offers)
+router.post(
+  "/:businessId/price-preview",
+  validate(pricePreviewSchema),
+  asyncHandler(getPublicPricePreview),
+);
+
 // Create a public booking
-router.post("/:businessId/book", asyncHandler(createPublicBooking));
+router.post(
+  "/:businessId/book",
+  validate(createAppointmentSchema),
+  asyncHandler(createPublicBooking),
+);
 
 export default router;

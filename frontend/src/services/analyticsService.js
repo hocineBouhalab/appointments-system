@@ -50,13 +50,17 @@ export const analyticsService = {
         whatsappTemplates: business?.whatsappTemplates || {},
         loyaltyProgram: {
           enabled: Boolean(business?.loyaltyProgram?.enabled),
-          tiers: Array.isArray(business?.loyaltyProgram?.tiers) ? business.loyaltyProgram.tiers : [],
+          tiers: Array.isArray(business?.loyaltyProgram?.tiers)
+            ? business.loyaltyProgram.tiers
+            : [],
           kidsDiscount: business?.loyaltyProgram?.kidsDiscount || {
             enabled: false,
             percentage: 0,
             label: "",
           },
-          discountApplyMode: business?.loyaltyProgram?.discountApplyMode || "all_after_threshold",
+          discountApplyMode:
+            business?.loyaltyProgram?.discountApplyMode ||
+            "all_after_threshold",
         },
         coverImageURL: business?.coverImageURL || "",
         brandDescription: business?.brandDescription || "",
@@ -78,26 +82,25 @@ export const analyticsService = {
     }
   },
 
-  // Legacy stubs (backend automatically computes reports on demand)
-  updateTotal: async () => {},
-  updateCurrentAppointmens: async () => {},
-  updateCurrentClients: async () => {},
-  updateCurrentAvg: async () => {},
-
   // User and Business profile updates (delegated directly to REST APIs)
-  updateUserDataName: (uid, newName) => authApi.updateMe({ displayName: newName }),
+  updateUserDataName: (uid, newName) =>
+    authApi.updateMe({ displayName: newName }),
   updateUserDataPhone: (uid, newPhone) => authApi.updateMe({ phone: newPhone }),
-  updateUserDataPhoneCountry: (uid, newCountry) => authApi.updateMe({ phoneCountry: newCountry }),
-  updateUserDataLanguage: (uid, newLanguage) => authApi.updateMe({ language: newLanguage }),
-  updateUserDataCurrency: (uid, newCurrency) => authApi.updateMe({ currency: newCurrency }),
+  updateUserDataPhoneCountry: (uid, newCountry) =>
+    authApi.updateMe({ phoneCountry: newCountry }),
+  updateUserDataLanguage: (uid, newLanguage) =>
+    authApi.updateMe({ language: newLanguage }),
+  updateUserDataCurrency: (uid, newCurrency) =>
+    authApi.updateMe({ currency: newCurrency }),
   updateUserDataPhoto: (uid, photoURL) => authApi.updateMe({ photoURL }),
 
   updateUserDataNotifications: (uid, notificationsEnabled) =>
-    businessApi.updateSettings({ notificationsEnabled: Boolean(notificationsEnabled) }),
+    businessApi.updateSettings({
+      notificationsEnabled: Boolean(notificationsEnabled),
+    }),
   updateWorkingHours: (uid, workingHours) =>
     businessApi.updateWorkingHours({ workingHours }),
-  updateHolidays: (uid, holidays) =>
-    businessApi.updateHolidays({ holidays }),
+  updateHolidays: (uid, holidays) => businessApi.updateHolidays({ holidays }),
   updateSlotInterval: (uid, interval) =>
     businessApi.updateSettings({ slotInterval: Number(interval) }),
   updateCapacity: (uid, capacity) =>

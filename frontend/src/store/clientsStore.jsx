@@ -135,6 +135,25 @@ const useClientsStore = create((set, get) => ({
     set({ filteredClients: sortClientsList(filteredBase, sortName) });
   },
 
+  // Pure state actions (State Container)
+  addClientToStore: (newClient) => {
+    if (!newClient) return;
+    set((state) => {
+      const updated = [newClient, ...state.clients.filter((c) => c.id !== newClient.id)];
+      return {
+        clients: updated,
+        filteredClients: updated,
+      };
+    });
+  },
+
+  removeClientFromStore: (clientId) => {
+    set((state) => ({
+      clients: state.clients.filter((c) => c.id !== clientId),
+      filteredClients: state.filteredClients.filter((c) => c.id !== clientId),
+    }));
+  },
+
   deleteClient: async (clientId) => {
     const { clients, filteredClients } = get();
     set({

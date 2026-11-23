@@ -1,6 +1,10 @@
+import { publicBookingApi } from "../api/publicBookingApi";
+import { offersApi } from "../api/offersApi";
+
 /**
  * Unified Offer Service
- * Handles all offer and discount logic for both internal and public bookings
+ * Handles all offer and discount logic for both internal and public bookings,
+ * with backend-authoritative calculation via /price-preview and /calculate-discount APIs.
  */
 
 /**
@@ -166,6 +170,68 @@ export const getApplicableOffer = (offers, selectedDate, serviceId, originalPric
   
   console.log("✅ Best offer selected:", bestOffer.name);
   return bestOffer;
+};
+
+/**
+ * Authoritative price preview from Backend pricing engine
+ * Calls POST /api/v1/public/:businessId/price-preview for public bookings
+ * or GET /api/v1/offers/calculate-discount for dashboard bookings.
+ */
+export const fetchBackendPricePreview = async ({
+  businessId,
+  isPublic = false,
+  date,
+  serviceId,
+  services,
+  packageId,
+  clientPhone,
+  promoCode,
+  applyKidsDiscount = false,
+}) => {
+  try {
+    if (isPublic && businessId) {
+      const payload = {
+        date,
+        serviceId,
+        services,
+        packageId,
+        clientPhone,
+        promoCode,
+        applyKidsDiscount,
+      };
+      const res = await publicBookingApi.getPricePreview(businessId, payload);
+      if (res && res.finalPrice !== undefined) {
+        return {
+          finalPrice: Number(res.finalPrice),
+          originalTotal: Number(res.originalTotal ?? 0),
+          discountAmount: Number(res.discountAmount ?? 0),
+          appliedOffer: res.appliedOffer || null,
+          appliedTier: res.appliedTier || null,
+          breakdown: res.breakdown || [],
+        };
+      }
+    } else {
+      // Dashboard calculation
+      const res = await offersApi.calculateDiscount({
+        serviceId,
+        date,
+        promoCode,
+      });
+      if (res && res.finalPrice !== undefined) {
+        return {
+          finalPrice: Number(res.finalPrice),
+          originalTotal: Number(res.originalPrice ?? 0),
+          discountAmount: Number(res.discountAmount ?? 0),
+          appliedOffer: res.appliedOffer || null,
+          appliedTier: res.appliedTier || null,
+          breakdown: [],
+        };
+      }
+    }
+  } catch (error) {
+    console.warn("Backend price preview failed, falling back to local calculation:", error);
+  }
+  return null;
 };
 
 /**

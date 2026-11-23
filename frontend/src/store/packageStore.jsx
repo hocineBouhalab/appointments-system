@@ -30,6 +30,27 @@ const usePackageStore = create((set, get) => ({
     set({ filteredPackages: filtered });
   },
 
+  // Pure state actions
+  addPackageToStore: (newPkg) => {
+    if (!newPkg) return;
+    set((state) => ({ packages: [newPkg, ...state.packages.filter((p) => p.id !== newPkg.id)] }));
+    get().filterPackages();
+  },
+
+  updatePackageInStore: (id, updatedData) => {
+    set((state) => ({
+      packages: state.packages.map((p) => (p.id === id ? { ...p, ...updatedData } : p)),
+    }));
+    get().filterPackages();
+  },
+
+  removePackageFromStore: (id) => {
+    set((state) => ({
+      packages: state.packages.filter((p) => p.id !== id),
+      filteredPackages: state.filteredPackages.filter((p) => p.id !== id),
+    }));
+  },
+
   addPackage: async (packageData) => {
     try {
       const date = new Date().toISOString();

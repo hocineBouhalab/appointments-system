@@ -239,26 +239,28 @@ const Service = () => {
     const date = new Date().toISOString();
 
     try {
-      const categorySnap = await getDocs(
-        query(collection(db, "category"), where("uid", "==", businessUid)),
-      );
-      const servicesSnap = await getDocs(
-        query(collection(db, "services"), where("uid", "==", businessUid)),
-      );
+      const existingCategories = await categoriesApi.getAll();
+      const existingServices = await servicesApi.getAll();
+
+      const categoryList = Array.isArray(existingCategories)
+        ? existingCategories
+        : existingCategories?.data || [];
+      const servicesList = Array.isArray(existingServices)
+        ? existingServices
+        : existingServices?.data || [];
 
       const categoryKeys = new Set(
-        categorySnap.docs.map((docSnap) =>
-          normalizeCatalogKey(docSnap.data().categoryName || ""),
+        categoryList.map((cat) =>
+          normalizeCatalogKey(cat.categoryName || cat.name || ""),
         ),
       );
 
       const serviceKeys = new Set(
-        servicesSnap.docs.map((docSnap) => {
-          const data = docSnap.data();
-          return normalizeCatalogKey(
-            `${data.name_ar || data.name || ""}|${data.category || ""}`,
-          );
-        }),
+        servicesList.map((item) =>
+          normalizeCatalogKey(
+            `${item.name_ar || item.name || ""}|${item.category || item.categoryName || ""}`,
+          ),
+        ),
       );
 
       let createdCategories = 0;

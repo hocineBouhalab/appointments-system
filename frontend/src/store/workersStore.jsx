@@ -45,6 +45,34 @@ const useWorkersStore = create((set, get) => ({
     };
   },
 
+  // Pure state actions (Store as pure state container)
+  addWorkerToStore: (newWorker) => {
+    if (!newWorker) return;
+    set((state) => {
+      const updated = [newWorker, ...state.workers.filter((w) => w.id !== newWorker.id)];
+      return { workers: updated };
+    });
+    get().filterWorkers();
+  },
+
+  updateWorkerInStore: (id, updatedData) => {
+    set((state) => {
+      const updateList = (list) =>
+        list.map((w) => (w.id === id ? { ...w, ...updatedData } : w));
+      return {
+        workers: updateList(state.workers),
+        filteredWorkers: updateList(state.filteredWorkers),
+      };
+    });
+  },
+
+  removeWorkerFromStore: (id) => {
+    set((state) => ({
+      workers: state.workers.filter((w) => w.id !== id),
+      filteredWorkers: state.filteredWorkers.filter((w) => w.id !== id),
+    }));
+  },
+
   addWorker: async (worker) => {
     try {
       const date = new Date().toISOString();

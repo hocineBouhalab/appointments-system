@@ -139,6 +139,57 @@ const useAppointmentsStore = create((set, get) => ({
     set({ filteredData: result });
   },
 
+  // Pure state actions (State Container)
+  addAppointmentToStore: (newApp) => {
+    if (!newApp) return;
+    set((state) => {
+      const updated = [newApp, ...state.Appointments.filter((a) => a.id !== newApp.id)];
+      const { currentStatusFilter, currentServiceFilter } = state;
+      const filtered = updated.filter((app) =>
+        appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
+      );
+      return {
+        Appointments: updated,
+        filteredData: filtered,
+        allDataForAnalytics: updated,
+        AllAppointmentsCount: updated.length,
+      };
+    });
+  },
+
+  updateAppointmentInStore: (id, updatedData) => {
+    set((state) => {
+      const updateList = (list) =>
+        list.map((app) => (app.id === id ? { ...app, ...updatedData } : app));
+      const updatedAppointments = updateList(state.Appointments);
+      const updatedAllData = updateList(state.allDataForAnalytics);
+      const filtered = updatedAppointments.filter((app) =>
+        appointmentMatchesFilters(app, state.currentStatusFilter, state.currentServiceFilter)
+      );
+      return {
+        Appointments: updatedAppointments,
+        filteredData: filtered,
+        allDataForAnalytics: updatedAllData,
+      };
+    });
+  },
+
+  removeAppointmentFromStore: (id) => {
+    set((state) => {
+      const updatedAppointments = state.Appointments.filter((app) => app.id !== id);
+      const updatedAllData = state.allDataForAnalytics.filter((app) => app.id !== id);
+      const filtered = updatedAppointments.filter((app) =>
+        appointmentMatchesFilters(app, state.currentStatusFilter, state.currentServiceFilter)
+      );
+      return {
+        Appointments: updatedAppointments,
+        filteredData: filtered,
+        allDataForAnalytics: updatedAllData,
+        AllAppointmentsCount: updatedAppointments.length,
+      };
+    });
+  },
+
   addAPpointements: async (info, user, item, allServices = []) => {
     try {
       const now = new Date().toISOString();

@@ -108,6 +108,17 @@ export const publicBookingService = {
     }
   },
 
+  // Calculate authoritative price preview directly from backend
+  getPricePreview: async (uid, previewData) => {
+    try {
+      if (!uid || !previewData) return null;
+      return await publicBookingApi.getPricePreview(uid, previewData);
+    } catch (err) {
+      console.warn("Failed to fetch public price preview:", err);
+      return null;
+    }
+  },
+
   createAppointment: async (appointmentData, uid) => {
     try {
       if (
