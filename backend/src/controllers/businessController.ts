@@ -52,8 +52,9 @@ export const getBusinessProfile = async (
     status: "success",
     data: {
       ...business,
+      email: business.owner?.email || null,
+      displayName: business.owner?.displayName || business.name || "",
       photoURL: business.owner?.photoURL || business.logoURL || null,
-      displayName: business.name || business.owner?.displayName || "",
       workingHours: business.workingHours || defaultWorkingHours,
       holidays: business.holidays || [],
       loyaltyProgram: {

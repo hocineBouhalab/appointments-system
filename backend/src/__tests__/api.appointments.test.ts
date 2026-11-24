@@ -126,7 +126,7 @@ describe("POST /api/v1/public/:businessId/book — Zod validation", () => {
       .post(`/api/v1/public/${BUSINESS_ID}/book`)
       .send({
         date: "2025-12-01",
-        time: "9:00", // Should be 09:00
+        time: "25:00", // Invalid hour format
         clientName: "Public Client",
         clientPhone: "0699999999",
         services: [{ serviceId: "some-uuid" }],

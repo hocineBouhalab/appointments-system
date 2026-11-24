@@ -51,9 +51,13 @@ const Settings = () => {
   const user = useAnalyticsStore((state) => state.userData[0]);
 
   const getUserField = (fieldName) => {
-    if (!user) return undefined;
+    const target = user || userInfo;
+    if (!target) return undefined;
     const val =
-      user[fieldName] ?? user[fieldName + " "] ?? user[" " + fieldName];
+      target[fieldName] ??
+      target[fieldName + " "] ??
+      target[" " + fieldName] ??
+      userInfo?.[fieldName];
     return typeof val === "string" ? val.trim() : val;
   };
 
@@ -73,8 +77,12 @@ const Settings = () => {
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [isEditingBrandDescription, setIsEditingBrandDescription] =
     useState(false);
-  const [editFullName, setEditFullName] = useState(user?.displayName || "");
-  const [editPhone, setEditPhone] = useState(user?.phone || "");
+  const [editFullName, setEditFullName] = useState(
+    user?.displayName || userInfo?.displayName || "",
+  );
+  const [editPhone, setEditPhone] = useState(
+    user?.phone || userInfo?.phone || "",
+  );
   const [editBrandDescription, setEditBrandDescription] = useState(
     user?.brandDescription || "",
   );
@@ -413,11 +421,13 @@ const Settings = () => {
     } else if (user?.socialMedia?.showWhatsappTemplates === true || user?.whatsappTemplates?.enabled === true) {
       setShowWhatsappTemplates(true);
     }
-    if (user?.displayName) setEditFullName(user.displayName);
-    if (user?.phone) setEditPhone(user.phone);
+    if (user?.displayName || userInfo?.displayName)
+      setEditFullName(user?.displayName || userInfo?.displayName || "");
+    if (user?.phone || userInfo?.phone)
+      setEditPhone(user?.phone || userInfo?.phone || "");
     if (user?.brandDescription !== undefined)
       setEditBrandDescription(user.brandDescription);
-  }, [user]);
+  }, [user, userInfo]);
 
   const handleWorkingHoursChange = (day, field, value) => {
     setWorkingHours((prev) => ({
@@ -835,13 +845,31 @@ const Settings = () => {
     setIsEditingPhone(true);
   };
 
-  const handleSaveFullName = () => {
-    if (businessUid) updateUserDataName(businessUid, editFullName);
+  const handleSaveFullName = async () => {
+    if (businessUid) {
+      await updateUserDataName(businessUid, editFullName);
+      const currentAuthUser = useAuthStore.getState().user;
+      if (currentAuthUser) {
+        useAuthStore.getState().setUser({
+          ...currentAuthUser,
+          displayName: editFullName,
+        });
+      }
+    }
     setIsEditingFullName(false);
   };
 
-  const handleSavePhone = () => {
-    if (businessUid) updateUserDataPhone(businessUid, editPhone);
+  const handleSavePhone = async () => {
+    if (businessUid) {
+      await updateUserDataPhone(businessUid, editPhone);
+      const currentAuthUser = useAuthStore.getState().user;
+      if (currentAuthUser) {
+        useAuthStore.getState().setUser({
+          ...currentAuthUser,
+          phone: editPhone,
+        });
+      }
+    }
     setIsEditingPhone(false);
   };
 
@@ -1023,6 +1051,7 @@ const Settings = () => {
             <div className="profile-photo-info">
               <h3>
                 {user?.displayName ||
+                  userInfo?.displayName ||
                   t("settings.profilePhoto", "Profile Photo")}
               </h3>
               <p>{t("settings.photoHint", "JPG, PNG or WebP. Max 5MB.")}</p>
@@ -1093,7 +1122,7 @@ const Settings = () => {
                 </div>
                 <div className="item-right item-value-actions">
                   <span className="item-value">
-                    <bdi>{user?.displayName}</bdi>
+                    <bdi>{user?.displayName || userInfo?.displayName || ""}</bdi>
                   </span>
                   <button
                     type="button"
@@ -1117,7 +1146,7 @@ const Settings = () => {
               </div>
               <div className="item-right">
                 <span className="item-value">
-                  <bdi>{user?.email}</bdi>
+                  <bdi>{user?.email || userInfo?.email || ""}</bdi>
                 </span>
               </div>
             </div>
@@ -1163,7 +1192,11 @@ const Settings = () => {
                 </div>
                 <div className="item-right item-value-actions">
                   <span className="item-value">
-                    <bdi>{user?.phone || t("settings.notProvided")}</bdi>
+                    <bdi>
+                      {user?.phone ||
+                        userInfo?.phone ||
+                        t("settings.notProvided")}
+                    </bdi>
                   </span>
                   <button
                     type="button"
