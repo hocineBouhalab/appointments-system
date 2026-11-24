@@ -84,17 +84,18 @@ export const isWorkerBusy = (
 
       for (const s of slot.services) {
         const sDur = Number(s.duration || 30);
+        const sRest = Number(s.restDuration || 0);
         const sEnd = currentStart + sDur;
         const sWorkerId = s.workerId;
 
         if (sWorkerId === workerId) {
           hasWorkerSpecificService = true;
-          if (isTimeOverlapping(slotStart, slotEnd, currentStart, sEnd)) {
+          if (isTimeOverlapping(slotStart, slotEnd, currentStart, sEnd + sRest)) {
             workerOverlapsInSequence = true;
             break;
           }
         }
-        currentStart = sEnd;
+        currentStart = sEnd + sRest;
       }
 
       if (hasWorkerSpecificService) {

@@ -28,6 +28,8 @@ export interface ResolvedBookingItem {
   quantity: number;
   price: number;
   duration: number;
+  hasRest?: boolean;
+  restDuration?: number;
 }
 
 export interface ResolvedBookingItemsResult {
@@ -135,6 +137,8 @@ export const resolveBookingItems = async (
         quantity: 1,
         price: Number(ps.service?.price || 0),
         duration: Number(ps.service?.duration || 30),
+        hasRest: Boolean(ps.service?.hasRest),
+        restDuration: ps.service?.hasRest ? Number(ps.service?.restDuration || 0) : 0,
       };
     });
   } else {
@@ -177,6 +181,8 @@ export const resolveBookingItems = async (
         quantity: item.selectedQuantity || item.quantity || 1,
         price: Number(dbS.price),
         duration: dbS.duration,
+        hasRest: Boolean(dbS.hasRest),
+        restDuration: dbS.hasRest ? Number(dbS.restDuration || 0) : 0,
       };
     });
   }

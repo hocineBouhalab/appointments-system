@@ -109,14 +109,15 @@ export const getWorkerBusyWindowsForAppointments = (bookedSlots = []) => {
 
       slot.services.forEach((s) => {
         const sDur = Number(s.duration || 30);
+        const sRest = Number(s.restDuration || 0);
         const sEnd = currentStart + sDur;
         const wId = s.workerId;
         if (wId) {
           hasIndividualWorkers = true;
           if (!busyMap[wId]) busyMap[wId] = [];
-          busyMap[wId].push({ start: currentStart, end: sEnd });
+          busyMap[wId].push({ start: currentStart, end: sEnd + sRest });
         }
-        currentStart = sEnd;
+        currentStart = sEnd + sRest;
       });
 
       if (hasIndividualWorkers) return;
