@@ -7,9 +7,15 @@ export const serviceItemSchema = z
   .object({
     serviceId: z.string().optional(),
     id: z.string().optional(),
-    workerId: z.string().optional().nullable(),
-    quantity: z.number().optional().default(1),
-    selectedQuantity: z.number().optional(),
+    workerId: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
+    quantity: z
+      .union([z.number(), z.string()])
+      .optional()
+      .transform((v) => Number(v) || 1),
+    selectedQuantity: z
+      .union([z.number(), z.string()])
+      .optional()
+      .transform((v) => (v !== undefined ? Number(v) : undefined)),
   })
   .passthrough()
   .transform((val) => ({
@@ -52,8 +58,11 @@ export const createAppointmentSchema = z.object({
       date: z.string().regex(dateRegex, "Date must be YYYY-MM-DD"),
       time: z.string().regex(timeRegex, "Time must be HH:mm"),
       clientName: z.string().trim().min(1, "Client name is required"),
-      clientPhone: z.string().trim().min(3, "Client phone is required"),
-      notes: z.string().optional().nullable(),
+      name: z.string().trim().optional(),
+      clientPhone: z.string().trim().min(9, "Client phone is required"),
+      number: z.string().trim().optional().nullable(),
+      clientId: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
+      notes: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
       source: z.enum(["dashboard", "public"]).optional().default("dashboard"),
       bookingType: z
         .enum(["normal", "package", "gift_card"])
@@ -62,7 +71,7 @@ export const createAppointmentSchema = z.object({
 
       // Mode 1: Normal booking
       serviceId: z.string().optional(),
-      workerId: z.string().optional().nullable(),
+      workerId: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
       services: z.array(serviceItemSchema).optional(),
 
       // Mode 2: Package booking
@@ -73,10 +82,24 @@ export const createAppointmentSchema = z.object({
       giftCardId: z.string().optional(),
 
       // Promo & Loyalty
-      promoCode: z.string().optional().nullable(),
+      promoCode: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
       applyKidsDiscount: z.boolean().optional().default(false),
     })
     .passthrough()
+    .refine((data) => {
+      const name = (data.clientName || data.name || "").trim();
+      return name.length > 0;
+    }, {
+      message: "Client name is required",
+      path: ["clientName"],
+    })
+    .refine((data) => {
+      const phone = (data.clientPhone || data.number || "").trim();
+      return phone.length >= 3;
+    }, {
+      message: "Client phone is required",
+      path: ["clientPhone"],
+    })
     .refine(
       (data) => {
         const hasServices = Array.isArray(data.services) && data.services.length > 0;
@@ -89,7 +112,12 @@ export const createAppointmentSchema = z.object({
         message: "Must specify at least one service, package, or gift card to book",
         path: ["services"],
       },
-    ),
+    )
+    .transform((data) => ({
+      ...data,
+      clientName: (data.clientName || data.name || "").trim(),
+      clientPhone: (data.clientPhone || data.number || "").trim(),
+    })),
 });
 
 export const updateAppointmentStatusSchema = z.object({
@@ -110,31 +138,40 @@ export const updateAppointmentSchema = z.object({
       date: z.string().regex(dateRegex).optional(),
       time: z.string().regex(timeRegex).optional(),
       clientName: z.string().trim().min(1).optional(),
+      name: z.string().trim().min(1).optional(),
       clientPhone: z.string().trim().min(3).optional(),
-      notes: z.string().optional().nullable(),
+      number: z.string().trim().min(3).optional(),
+      clientId: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
+      notes: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
       status: z
         .enum(["pending", "confirmed", "cancelled", "completed", "no_show"])
         .optional(),
       serviceId: z.string().optional(),
-      workerId: z.string().optional().nullable(),
+      workerId: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
       services: z.array(serviceItemSchema).optional(),
-      promoCode: z.string().optional().nullable(),
+      promoCode: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
       applyKidsDiscount: z.boolean().optional(),
     })
-    .passthrough(),
+    .passthrough()
+    .transform((data) => ({
+      ...data,
+      ...(data.clientName || data.name ? { clientName: (data.clientName || data.name)?.trim() } : {}),
+      ...(data.clientPhone || data.number ? { clientPhone: (data.clientPhone || data.number)?.trim() } : {}),
+    })),
 });
 
 export const pricePreviewSchema = z.object({
   body: z
     .object({
       date: z.string().regex(dateRegex, "Date must be YYYY-MM-DD").optional(),
+      services: z.array(serviceItemSchema).optional(),
       serviceId: z.string().optional(),
       packageId: z.string().optional(),
-      services: z.array(serviceItemSchema).optional(),
-      clientPhone: z.string().optional().nullable(),
-      clientId: z.string().optional().nullable(),
+      giftCardId: z.string().optional(),
       promoCode: z.string().optional().nullable(),
-      applyKidsDiscount: z.boolean().optional().default(false),
+      applyKidsDiscount: z.boolean().optional(),
+      clientPhone: z.string().optional().nullable(),
+      number: z.string().optional().nullable(),
     })
     .passthrough(),
 });

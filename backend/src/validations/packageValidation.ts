@@ -1,22 +1,32 @@
 import { z } from "zod";
 
+const optionalNum = z.preprocess(
+  (val) => (val === "" || val === null || val === undefined ? undefined : Number(val)),
+  z.number().optional(),
+);
+
+const optionalStr = z.preprocess(
+  (val) => (val === "" || val === null || val === undefined ? null : String(val).trim()),
+  z.string().nullable().optional(),
+);
+
 export const createPackageSchema = z.object({
   body: z
     .object({
       name: z.string().trim().min(1, "Package name is required"),
-      name_ar: z.string().optional().nullable(),
-      nameAr: z.string().optional().nullable(),
-      description: z.string().optional().nullable(),
-      description_ar: z.string().optional().nullable(),
-      descriptionAr: z.string().optional().nullable(),
-      packagePrice: z.number().positive().optional(),
-      price: z.number().positive().optional(),
-      totalOriginalPrice: z.number().nonnegative().optional(),
-      originalPrice: z.number().nonnegative().optional(),
-      totalDuration: z.number().int().positive().optional(),
-      duration: z.number().int().positive().optional(),
+      name_ar: optionalStr,
+      nameAr: optionalStr,
+      description: optionalStr,
+      description_ar: optionalStr,
+      descriptionAr: optionalStr,
+      packagePrice: optionalNum,
+      price: optionalNum,
+      totalOriginalPrice: optionalNum,
+      originalPrice: optionalNum,
+      totalDuration: optionalNum,
+      duration: optionalNum,
       isActive: z.boolean().optional().default(true),
-      order: z.number().int().optional().default(0),
+      order: z.preprocess((val) => Number(val) || 0, z.number().optional()),
       serviceIds: z.array(z.string()).optional(),
       services: z
         .array(
@@ -33,8 +43,8 @@ export const createPackageSchema = z.object({
     })
     .refine(
       (data) => {
-        const hasPrice = (data.price !== undefined && data.price > 0) || (data.packagePrice !== undefined && data.packagePrice > 0);
-        return hasPrice;
+        const p = data.price ?? data.packagePrice;
+        return p !== undefined && p > 0;
       },
       {
         message: "Package price is required and must be greater than 0",
@@ -43,8 +53,8 @@ export const createPackageSchema = z.object({
     )
     .refine(
       (data) => {
-        const hasDuration = (data.duration !== undefined && data.duration > 0) || (data.totalDuration !== undefined && data.totalDuration > 0);
-        return hasDuration;
+        const d = data.duration ?? data.totalDuration;
+        return d !== undefined && d > 0;
       },
       {
         message: "Package duration is required and must be greater than 0 minutes",
@@ -67,19 +77,19 @@ export const createPackageSchema = z.object({
 export const updatePackageSchema = z.object({
   body: z.object({
     name: z.string().trim().min(1).optional(),
-    name_ar: z.string().optional().nullable(),
-    nameAr: z.string().optional().nullable(),
-    description: z.string().optional().nullable(),
-    description_ar: z.string().optional().nullable(),
-    descriptionAr: z.string().optional().nullable(),
-    packagePrice: z.number().positive().optional(),
-    price: z.number().positive().optional(),
-    totalOriginalPrice: z.number().nonnegative().optional(),
-    originalPrice: z.number().nonnegative().optional(),
-    totalDuration: z.number().int().positive().optional(),
-    duration: z.number().int().positive().optional(),
+    name_ar: optionalStr,
+    nameAr: optionalStr,
+    description: optionalStr,
+    description_ar: optionalStr,
+    descriptionAr: optionalStr,
+    packagePrice: optionalNum,
+    price: optionalNum,
+    totalOriginalPrice: optionalNum,
+    originalPrice: optionalNum,
+    totalDuration: optionalNum,
+    duration: optionalNum,
     isActive: z.boolean().optional(),
-    order: z.number().int().optional(),
+    order: z.preprocess((val) => (val !== undefined ? Number(val) : undefined), z.number().optional()),
     serviceIds: z.array(z.string()).optional(),
     services: z
       .array(
@@ -98,16 +108,16 @@ export const updatePackageSchema = z.object({
 
 export const togglePackageSchema = z.object({
   body: z.object({
-    isActive: z.boolean().optional(),
+    isActive: z.boolean(),
   }),
 });
 
 export const reorderPackagesSchema = z.object({
   body: z.object({
-    orderedPackages: z.array(
+    orders: z.array(
       z.object({
         id: z.string(),
-        order: z.number().int(),
+        order: z.number(),
       }),
     ),
   }),

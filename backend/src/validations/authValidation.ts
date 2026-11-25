@@ -7,13 +7,24 @@ export const registerSchema = z.object({
     displayName: z
       .string()
       .trim()
-      .min(2, "Name must be at least 2 characters"),
+      .min(1, "Name must be at least 1 character"),
     businessName: z
       .string()
       .trim()
-      .min(2, "Business name must be at least 2 characters"),
-    phone: z.string().trim().min(6).optional(),
-    phoneCountry: z.string().optional().default("SA"),
+      .min(1)
+      .optional()
+      .nullable()
+      .or(z.literal(""))
+      .transform((val) => (val ? val : undefined)),
+    phone: z
+      .union([
+        z.string().trim().min(6, "Phone must be at least 6 digits"),
+        z.literal(""),
+        z.null(),
+      ])
+      .optional()
+      .transform((val) => (val ? val : null)),
+    phoneCountry: z.string().optional().nullable().default("SA"),
   }),
 });
 
@@ -26,12 +37,12 @@ export const loginSchema = z.object({
 
 export const updateMeSchema = z.object({
   body: z.object({
-    displayName: z.string().optional(),
-    phone: z.string().optional(),
-    phoneCountry: z.string().optional(),
-    photoURL: z.string().optional(),
-    language: z.string().optional(),
-    currency: z.string().optional(),
+    displayName: z.string().optional().nullable(),
+    phone: z.string().optional().nullable(),
+    phoneCountry: z.string().optional().nullable(),
+    photoURL: z.string().optional().nullable(),
+    language: z.string().optional().nullable(),
+    currency: z.string().optional().nullable(),
   }),
 });
 

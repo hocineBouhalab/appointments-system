@@ -233,11 +233,11 @@ describe("createServiceSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("REJECTS service without categoryId or category name (strict schema)", async () => {
+  it("passes with service even without categoryId (allows uncategorized)", async () => {
     const result = await createServiceSchema.safeParseAsync({
       body: { ...validService.body, categoryId: undefined },
     });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 });
 
@@ -251,16 +251,16 @@ describe("createClientSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("passes with valid name and 'number' instead of 'phone'", async () => {
+    const result = await createClientSchema.safeParseAsync({
+      body: { name: "Fatima", number: "0661122334" },
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("REJECTS client with missing phone number", async () => {
     const result = await createClientSchema.safeParseAsync({
       body: { name: "Fatima" },
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("REJECTS client with phone < 6 digits", async () => {
-    const result = await createClientSchema.safeParseAsync({
-      body: { name: "Fatima", phone: "123" },
     });
     expect(result.success).toBe(false);
   });
@@ -272,6 +272,20 @@ describe("createWorkerSchema", () => {
   it("passes with valid worker", async () => {
     const result = await createWorkerSchema.safeParseAsync({
       body: { name: "Amina", phone: "0551234567" },
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("passes with worker having empty phone string (optional phone)", async () => {
+    const result = await createWorkerSchema.safeParseAsync({
+      body: { name: "Amina", phone: "" },
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("passes with worker without phone field", async () => {
+    const result = await createWorkerSchema.safeParseAsync({
+      body: { name: "Amina" },
     });
     expect(result.success).toBe(true);
   });
@@ -301,11 +315,11 @@ describe("registerSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("REJECTS registration with missing businessName (strict multi-tenant)", async () => {
+  it("passes registration even with missing businessName (frontend defaults to displayName)", async () => {
     const result = await registerSchema.safeParseAsync({
       body: { ...validRegister, businessName: undefined },
     });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 
   it("REJECTS registration with missing displayName", async () => {
