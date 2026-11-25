@@ -365,27 +365,47 @@ export const notifyOwnerOfNewBooking = async (
     const io = getIo();
     const businessOwner = await prisma.business.findUnique({
       where: { id: businessId },
-      select: { ownerId: true },
+      select: { ownerId: true, name: true },
     });
 
     const clientName =
       formattedAppointment?.client?.name ||
       formattedAppointment?.clientName ||
-      "عميل جديد";
-    const amountStr = formattedAppointment?.price
-      ? `${formattedAppointment.price} د.ج`
-      : undefined;
-    const timeStr = `${formattedAppointment?.date || ""} ${formattedAppointment?.time || ""}`.trim();
+      "عميلة جديدة";
+
+    const servicesList = Array.isArray(formattedAppointment?.services)
+      ? formattedAppointment.services
+      : [];
+
+    const serviceNames =
+      servicesList
+        .map((s: any) => s.serviceName || s.service?.name || s.name)
+        .filter(Boolean)
+        .join(" + ") || "خدمة موعد";
+
+    const workerNames = Array.from(
+      new Set(
+        servicesList
+          .map((s: any) => s.worker?.name || s.workerName)
+          .filter(Boolean),
+      ),
+    ).join("، ");
+
+    const priceNum = Number(formattedAppointment?.price || 0);
+    const amountStr = priceNum > 0 ? `${priceNum}` : null;
+    const dateStr = formattedAppointment?.date || "";
+    const timeStr = formattedAppointment?.time || "";
+    const notificationTimeStr = `${dateStr} الساعة ${timeStr}`.trim();
 
     // 1. Create DB notification record
     const notification = await prisma.notification.create({
       data: {
         businessId,
-        title: `حجز جديد من ${clientName}`,
+        title: `حجز جديد: ${clientName}`,
         clientName,
-        amount: amountStr || null,
-        time: timeStr || null,
-        icon: "📅",
+        amount: amountStr,
+        time: notificationTimeStr || null,
+        icon: "🌸",
         type: "appointment",
       },
     });
@@ -395,9 +415,21 @@ export const notifyOwnerOfNewBooking = async (
     if (businessId) targetRooms.add(`join:${businessId}`);
     if (businessOwner?.ownerId) targetRooms.add(`join:${businessOwner.ownerId}`);
 
+    const realtimePayload = {
+      ...notification,
+      uid: businessOwner?.ownerId || businessId,
+      appointmentId: formattedAppointment?.id,
+      clientName,
+      serviceNames,
+      workerNames: workerNames || null,
+      date: dateStr,
+      time: timeStr,
+      price: priceNum,
+    };
+
     for (const room of targetRooms) {
       io.to(room).emit("appointment:created", formattedAppointment);
-      io.to(room).emit("notification:new", notification);
+      io.to(room).emit("notification:new", realtimePayload);
     }
   } catch (err) {
     // Non-blocking notification

@@ -726,12 +726,14 @@ const BookingPage = ({ onBack }) => {
               <LuCheck size={48} className="text-white drop-shadow-md" />
             </div>
             <h2 className="text-2xl font-black mb-2 text-center">
-              {isAR ? "تم الحجز بنجاح!" : "Booking Successful!"}
+              {isAR ? "يسعدنا لقاؤكِ! تم الحجز بنجاح 🌸" : "Booking Confirmed! We look forward to seeing you"}
             </h2>
             <p className="text-emerald-50 font-medium text-sm leading-relaxed max-w-xs mx-auto text-center">
               {isAR
-                ? "تم إرسال موعدك إلى مزود الخدمة وهو الآن بانتظار التأكيد."
-                : "Your appointment has been sent to the provider and is pending confirmation."}
+                ? clientName || appointmentData.name
+                  ? `أهلاً بكِ أختي ${clientName || appointmentData.name}، تم تسجيل وتثبيت موعدكِ بنجاح في جدولنا. نحن بانتظاركِ بكل حب لتقديم أفضل تجربة تليق بكِ ✨`
+                  : "تم تسجيل وتثبيت موعدكِ بنجاح في جدولنا. نحن بانتظاركِ بكل حب لتقديم أفضل تجربة تليق بكِ ✨"
+                : "Your appointment has been confirmed in our schedule. We look forward to welcoming you!"}
             </p>
           </div>
 
@@ -827,42 +829,38 @@ const BookingPage = ({ onBack }) => {
               </div>
             </div>
 
-            {/* WhatsApp Payment Section */}
+            {/* WhatsApp / Payment Section */}
             {paymentEnabled && (
               <div
-                className={`rounded-2xl overflow-hidden border-2 transition-all ${paymentNumberValid ? "border-green-200 shadow-lg shadow-green-900/5" : "border-amber-200"}`}
+                className={`rounded-2xl overflow-hidden border-2 transition-all ${paymentNumberValid ? "border-green-200 shadow-lg shadow-green-900/5" : "border-emerald-100"}`}
               >
-                <div
-                  className={`px-5 py-3 flex items-center gap-3 ${paymentNumberValid ? "bg-gradient-to-r from-green-500 to-emerald-600" : "bg-amber-500"}`}
-                >
-                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
-                    <IoLogoWhatsapp size={22} className="text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0 text-white">
-                    <h3 className="font-black text-sm">
-                      {isAR
-                        ? "🏦 اكمل الدفع عبر الواتساب"
-                        : "🏦 Complete Payment via WhatsApp"}
-                    </h3>
-                    <p className="text-[11px] text-white/90 font-medium leading-tight mt-0.5">
-                      {isAR
-                        ? "أرسل الإيصال بعد الدفع لتأكيد الحجز فوراً"
-                        : "Send the receipt after payment to confirm immediately"}
-                    </p>
-                  </div>
-                </div>
+                {paymentNumberValid ? (
+                  <>
+                    <div className="px-5 py-3 flex items-center gap-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white">
+                      <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm shrink-0">
+                        <IoLogoWhatsapp size={22} className="text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-black text-sm">
+                          {isAR
+                            ? "💬 تأكيد وتنسيق الموعد عبر الواتساب"
+                            : "💬 Confirm via WhatsApp"}
+                        </h3>
+                        <p className="text-[11px] text-white/90 font-medium leading-tight mt-0.5">
+                          {isAR
+                            ? "تواصلي معنا مباشرة لإرسال التفاصيل وتأكيد الحجز فوراً"
+                            : "Message us directly to send details and confirm right away"}
+                        </p>
+                      </div>
+                    </div>
 
-                <div
-                  className={`p-4 ${paymentNumberValid ? "bg-green-50/70" : "bg-amber-50/70"}`}
-                >
-                  {paymentNumberValid ? (
-                    <div className="space-y-3">
+                    <div className="p-4 bg-green-50/70 space-y-3">
                       <div className="flex items-start gap-2 bg-white border border-green-100 rounded-xl px-3 py-2.5 text-xs text-green-800 font-semibold leading-relaxed">
                         <CheckCircle2Compat />
                         <div className="flex-1">
                           {isAR
-                            ? `سيتم فتح الواتساب مباشرة لرقم: +${waNumberFormatted} مع إرفاق تفاصيل الحجز كاملة (الخدمات، الوقت، العاملات، السعر الإجمالي، تاريخ الموعد بالضبط).`
-                            : `Will open WhatsApp for: +${waNumberFormatted} with the FULL booking details (services, time, staff, exact total, date).`}
+                            ? `يمكنكِ إرسال تفاصيل الموعد مباشرة للصالون عبر الواتساب بنقرة واحدة لتأكيد موعدكِ فوراً.`
+                            : `You can send your booking details directly to the salon on WhatsApp with a single tap.`}
                         </div>
                       </div>
                       <a
@@ -870,7 +868,6 @@ const BookingPage = ({ onBack }) => {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => {
-                          // Optional: send analytics event (non-blocking)
                           try {
                             fetch("/__health", {
                               method: "HEAD",
@@ -890,8 +887,8 @@ const BookingPage = ({ onBack }) => {
                         </div>
                         <span className="tracking-wide">
                           {isAR
-                            ? "إكمال الدفع عبر الواتساب"
-                            : "Complete Payment on WhatsApp"}
+                            ? "مراسلة الصالون عبر الواتساب"
+                            : "Message Salon on WhatsApp"}
                         </span>
                         <LuArrowRight
                           size={18}
@@ -900,28 +897,28 @@ const BookingPage = ({ onBack }) => {
                       </a>
                       <p className="text-center text-[10px] text-green-700/80 font-semibold mt-1">
                         {isAR
-                          ? "بعد الدفع — يأكد إدارة المتجر الحجز من لوحة التحكم ✓"
-                          : "After payment — salon staff confirms from dashboard ✓"}
+                          ? "يسعدنا دائماً الرد على جميع استفساراتكِ وخدمتكِ بأفضل شكل 🌸"
+                          : "We are always delighted to answer any inquiries and serve you best 🌸"}
                       </p>
                     </div>
-                  ) : (
-                    <div className="flex items-start gap-2 bg-white border border-amber-100 rounded-xl px-3 py-3 text-xs text-amber-800 font-semibold leading-relaxed">
-                      <WarnIconCompat />
+                  </>
+                ) : (
+                  <div className="p-4 bg-emerald-50/50">
+                    <div className="flex items-start gap-3 bg-white border border-emerald-100 rounded-xl p-3.5 text-xs text-emerald-900 font-medium leading-relaxed">
+                      <span className="text-xl shrink-0">💳</span>
                       <div>
-                        <p className="font-black text-sm mb-1">
-                          {isAR
-                            ? "⚠️ رقم الواتساب غير مُعرف!"
-                            : "⚠️ WhatsApp number missing!"}
+                        <p className="font-bold text-sm mb-1 text-slate-800">
+                          {isAR ? "طريقة الدفع والتأكيد" : "Payment & Confirmation"}
                         </p>
-                        <p className="text-[11px] text-amber-700 leading-relaxed">
+                        <p className="text-xs text-slate-600 leading-relaxed">
                           {isAR
-                            ? "يرجى من إدارة المتجر إضافة رقم الواتساب في الإعدادات / مواقع التواصل ليتم تفعيل الدفع."
-                            : "Please ask the store to add their WhatsApp number in Settings / Social to enable payment."}
+                            ? "موعدكِ مسجل في جدولنا. الدفع متاح بكل سهولة عند حضوركِ في الصالون (نقداً أو عبر بطاقة مدى/شبكة)."
+                            : "Your appointment is confirmed. Payment can be made easily upon arrival at the salon (Cash or Card)."}
                         </p>
                       </div>
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             )}
 

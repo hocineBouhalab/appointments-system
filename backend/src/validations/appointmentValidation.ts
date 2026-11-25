@@ -59,7 +59,7 @@ export const createAppointmentSchema = z.object({
       time: z.string().regex(timeRegex, "Time must be HH:mm"),
       clientName: z.string().trim().min(1, "Client name is required"),
       name: z.string().trim().optional(),
-      clientPhone: z.string().trim().min(9, "Client phone is required"),
+      clientPhone: z.string().trim().min(9, "Client phone is required and must be at least 9 digits"),
       number: z.string().trim().optional().nullable(),
       clientId: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
       notes: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),

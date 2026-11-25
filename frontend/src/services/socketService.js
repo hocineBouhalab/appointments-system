@@ -46,9 +46,13 @@ export const getSocket = () => {
     // Real-time Event Listeners
     socketInstance.on("notification:new", (notification) => {
       useNotificationsStore.getState().addNotification(notification);
-      useUiStore
-        .getState()
-        .showToast(notification.title || "إشعار جديد", "info");
+
+      const clientName = notification.clientName || "عميلة جديدة";
+      const services = notification.serviceNames ? ` • ${notification.serviceNames}` : "";
+      const time = notification.time ? ` (${notification.time})` : "";
+      const toastText = `✨ حجز جديد: ${clientName}${services}${time}`;
+
+      useUiStore.getState().showToast(toastText, "success");
     });
 
     socketInstance.on("appointment:created", (appointment) => {

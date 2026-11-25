@@ -374,8 +374,8 @@ const PackageBooking = ({ onBack }) => {
           <div className="success-icon">
             <LuCheck size={40} />
           </div>
-          <h2>{t('appointments.bookingSuccess', 'Booking Successful!')}</h2>
-          <p>{t('appointments.bookingSuccessDesc', 'Your appointment has been sent to the provider and is pending confirmation.')}</p>
+          <h2>{t('appointments.bookingSuccess', 'يسعدنا لقاؤكِ! تم تأكيد حجز الباقة 🌸')}</h2>
+          <p>{t('appointments.bookingSuccessDesc', 'تم تسجيل وتثبيت حجزكِ بنجاح في جدولنا. نحن بانتظاركِ بكل حب لتقديم أفضل تجربة تليق بكِ ✨')}</p>
           <div className="success-details">
             <div className="mb-2">
               <strong className="block text-slate-400 text-xs uppercase mb-1">{t('packages.title', 'Package')}:</strong>
