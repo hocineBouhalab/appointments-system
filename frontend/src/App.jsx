@@ -54,6 +54,10 @@ const TermsOfService = lazy(() => import("./login/TermsOfService"));
 const GiftCards = lazy(() => import("./component/giftcards/GiftCards"));
 const Packages = lazy(() => import("./component/packages/Packages"));
 const StaffAccounts = lazy(() => import("./component/settings/StaffAccounts"));
+import MaintenancePage from "./component/MaintenancePage";
+
+// 🛠️ تفعيل وضع الصيانة فوراً على كامل المنصة أثناء ترحيل قاعدة البيانات
+const IS_MAINTENANCE_MODE = true;
 
 const PageFallback = () => (
   <div className="w-full min-h-[calc(100vh-70px)] flex items-center justify-center">
@@ -156,6 +160,10 @@ const StaffAccountsPage = ({ status }) => (
 );
 
 function App() {
+  if (IS_MAINTENANCE_MODE) {
+    return <MaintenancePage />;
+  }
+
   const status = useAppointmentsStore((state) => state.Modul);
   console.log("🔴 APP RENDER - Modul status:", status);
   const notificationModul = useNotificationsStore(
