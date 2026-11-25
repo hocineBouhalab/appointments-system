@@ -60,6 +60,11 @@ const PageFallback = () => (
   </div>
 );
 
+import MaintenancePage from "./component/MaintenancePage";
+
+// 🛠️ بدّل القيمة إلى true لتفعيل وضع الصيانة فوراً على كامل النظام
+const IS_MAINTENANCE_MODE = false;
+
 // صفحة غلاف المودلز الموحدة لتجنب التكرار
 const PageLayout = ({ children, status }) => (
   <>
@@ -69,6 +74,10 @@ const PageLayout = ({ children, status }) => (
 );
 
 function App() {
+  if (IS_MAINTENANCE_MODE) {
+    return <MaintenancePage />;
+  }
+
   const status = useAppointmentsStore((state) => state.Modul);
   const notificationModul = useNotificationsStore(
     (state) => state.notificationModul,
