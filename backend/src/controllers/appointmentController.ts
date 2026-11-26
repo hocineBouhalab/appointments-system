@@ -339,12 +339,38 @@ export const getAllAppointments = async (
       where: whereClause,
       include: {
         services: {
-          include: {
-            service: true,
-            worker: true,
+          select: {
+            id: true,
+            appointmentId: true,
+            serviceId: true,
+            workerId: true,
+            serviceName: true,
+            price: true,
+            duration: true,
+            quantity: true,
+            service: {
+              select: {
+                id: true,
+                name: true,
+                nameAr: true,
+              },
+            },
+            worker: {
+              select: {
+                id: true,
+                name: true,
+                nameEn: true,
+              },
+            },
           },
         },
-        client: true,
+        client: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+          },
+        },
       },
       orderBy: [{ date: "desc" }, { time: "desc" }],
       skip,

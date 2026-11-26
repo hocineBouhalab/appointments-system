@@ -86,7 +86,6 @@ const InfoSection = () => {
     (state) => state.openCreateModal,
   );
 
-  const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
   const data2 = useAppointmentsStore((state) => state.filteredData); // القائمة المرئية (المفلترة والمجزأة)
   const userInfo = useAuthStore((state) => state.user);
@@ -116,7 +115,6 @@ const InfoSection = () => {
   const fetchSummaryReport = useAnalyticsStore(
     (state) => state.fetchSummaryReport,
   );
-  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const growthPercent = useAnalyticsStore((state) => state.growthPercent);
 
   const deleteAppointment = useAppointmentsStore(
@@ -130,7 +128,6 @@ const InfoSection = () => {
   useEffect(() => {
     if (businessUid) {
       fetchSummaryReport();
-      const unsubTrigger = trigger(businessUid);
 
       // Show professional welcome warning immediately once per session
       const hasSeenWarning = sessionStorage.getItem("nexus_welcome_warning");
@@ -146,17 +143,9 @@ const InfoSection = () => {
         });
       }
 
-      return () => {
-        unsubTrigger && unsubTrigger();
-      };
     }
-  }, [businessUid, fetchSummaryReport, trigger, showConfirm, t]);
+  }, [businessUid, fetchSummaryReport, showConfirm, t]);
 
-  useEffect(() => {
-    if (businessUid) {
-      fetchTotalUser(businessUid);
-    }
-  }, [businessUid, fetchTotalUser]);
 
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);

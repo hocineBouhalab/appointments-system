@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexus-cache-v2';
+const CACHE_NAME = 'nexus-cache-v3';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -28,6 +28,15 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const requestUrl = new URL(event.request.url);
+  const isApiRequest =
+    requestUrl.origin === self.location.origin &&
+    /^\/api(?:\/|$)/.test(requestUrl.pathname);
+
+  if (event.request.method !== 'GET' || isApiRequest) {
+    return;
+  }
+
   // Use a Network First strategy
   event.respondWith(
     fetch(event.request)

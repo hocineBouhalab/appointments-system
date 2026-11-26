@@ -32,10 +32,19 @@ export const getAllServices = async (
     prisma.service.findMany({
       where: { businessId },
       include: {
-        category: true,
+        category: {
+          select: { categoryName: true },
+        },
         workerSpecializations: {
-          include: {
-            worker: true,
+          select: {
+            workerId: true,
+            worker: {
+              select: {
+                id: true,
+                name: true,
+                nameEn: true,
+              },
+            },
           },
         },
       },

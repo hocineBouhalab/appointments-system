@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { serviceOfService } from "../services/serviceOfService";
 
+let serviceFetchPromise = null;
+
 const useServiceStore = create((set, get) => ({
   serviceModul: false,
   services: [],
@@ -72,7 +74,19 @@ const useServiceStore = create((set, get) => ({
     const load = async () => {
       try {
         set({ serviceListenerCount: 1 });
-        const data = await serviceOfService.fetchService();
+        if (!serviceFetchPromise) {
+          const request = serviceOfService.fetchService();
+          serviceFetchPromise = request;
+          request.then(
+            () => {
+              if (serviceFetchPromise === request) serviceFetchPromise = null;
+            },
+            () => {
+              if (serviceFetchPromise === request) serviceFetchPromise = null;
+            },
+          );
+        }
+        const data = await serviceFetchPromise;
         if (cancelled) return;
         set({ services: data || [] });
         const { categoryFilter, statusFilter, searchFilter } = get();

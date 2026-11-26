@@ -1,4 +1,3 @@
-import React from "react";
 import "./sidebar.css";
 import { GoChevronLeft, GoChevronRight, GoPeople } from "react-icons/go";
 import { HiOutlineUsers } from "react-icons/hi2";
@@ -24,17 +23,9 @@ const Sidebar = () => {
   const { t, i18n } = useTranslation();
 
   const userData = useAnalyticsStore((state) => state.userData);
-  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userRole = user?.role || userData?.[0]?.role || "admin";
   const isReceptionist = String(userRole).toLowerCase() === "receptionist";
 
-  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
-
-  React.useEffect(() => {
-    if (businessUid) {
-      fetchTotalUser(businessUid);
-    }
-  }, [fetchTotalUser, businessUid]);
 
   return (
     <>

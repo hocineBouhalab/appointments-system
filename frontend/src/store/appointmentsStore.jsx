@@ -3,6 +3,9 @@ import { appointmentsService, formatAppointmentForFrontend } from "../services/a
 import useUiStore from "./uiStore";
 import { parseLocalDate } from "../services/timeUtils";
 
+let appointmentsFetchPromise = null;
+let appointmentsFetchUid = null;
+
 const normalizeText = (value) => (value || "").toString().trim().toLowerCase();
 
 const appointmentMatchesServiceFilter = (appointment, serviceFilter) => {
@@ -69,7 +72,27 @@ const useAppointmentsStore = create((set, get) => ({
       try {
         set({ listenerCount: 1, currentUid: uid });
 
-        const data = await appointmentsService.fetchAppointments(uid);
+        if (!appointmentsFetchPromise || appointmentsFetchUid !== uid) {
+          const request = appointmentsService.fetchAppointments(uid);
+          appointmentsFetchUid = uid;
+          appointmentsFetchPromise = request;
+          request.then(
+            () => {
+              if (appointmentsFetchPromise === request) {
+                appointmentsFetchPromise = null;
+                appointmentsFetchUid = null;
+              }
+            },
+            () => {
+              if (appointmentsFetchPromise === request) {
+                appointmentsFetchPromise = null;
+                appointmentsFetchUid = null;
+              }
+            },
+          );
+        }
+
+        const data = await appointmentsFetchPromise;
         if (cancelled) return;
 
         const sortedData = Array.isArray(data) ? data : [];
