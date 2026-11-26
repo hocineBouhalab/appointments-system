@@ -221,10 +221,21 @@ export const getPublicServices = async (
   const services = await prisma.service.findMany({
     where: { businessId, isActive: true },
     include: {
-      category: true,
+      category: {
+        select: {
+          categoryName: true,
+        },
+      },
       workerSpecializations: {
-        include: {
-          worker: true,
+        select: {
+          workerId: true,
+          worker: {
+            select: {
+              id: true,
+              name: true,
+              nameEn: true,
+            },
+          },
         },
       },
     },

@@ -1,8 +1,11 @@
 import { create } from "zustand";
 import { publicBookingService } from "../services/publicBookingService";
 
-const usePublicBookingStore = create((set) => ({
+const providerDataRequests = new Map();
+
+const usePublicBookingStore = create((set, get) => ({
   providerInfo: null,
+  loadedProviderId: null,
   services: [],
   workers: [],
   packages: [],
@@ -67,47 +70,63 @@ const usePublicBookingStore = create((set) => ({
   },
 
   fetchProviderData: async (uid) => {
+    if (!uid) return;
+    if (get().loadedProviderId === uid && get().providerInfo) return;
+
+    const pendingRequest = providerDataRequests.get(uid);
+    if (pendingRequest) return pendingRequest;
+
     set({ isLoading: true, error: null });
-    try {
-      const providerInfo = await publicBookingService.fetchProviderInfo(uid);
-      if (!providerInfo) {
+    const request = (async () => {
+      try {
+        const providerInfo = await publicBookingService.fetchProviderInfo(uid);
+        if (!providerInfo) {
+          set({
+            error: "Provider not found. Please check the URL.",
+            isLoading: false,
+          });
+          return;
+        }
+
+        const [services, workers, packages] = await Promise.all([
+          publicBookingService.fetchProviderServices(uid),
+          publicBookingService.fetchPublicWorkers(uid),
+          import("../services/packageService").then(({ packageService }) =>
+            packageService.fetchPublicPackages(uid),
+          ),
+        ]);
+
         set({
-          error: "Provider not found. Please check the URL.",
+          providerInfo,
+          services,
+          workers,
+          packages,
+          offers: providerInfo.offers || [],
+          holidays: providerInfo.holidays,
+          slotInterval: providerInfo.slotInterval,
+          capacity: providerInfo.capacity,
+          useFixedInterval: providerInfo.useFixedInterval,
+          loadedProviderId: uid,
           isLoading: false,
         });
-        return;
+      } catch (err) {
+        console.error("Store error:", err);
+        let errorMessage = err.message || "Failed to load booking page";
+        if (
+          typeof errorMessage === "string" &&
+          errorMessage.toLowerCase().includes("offline")
+        ) {
+          errorMessage =
+            "عذراً، يبدو أنك غير متصل بالإنترنت. يرجى التحقق من الاتصال والمحاولة مرة أخرى.";
+        }
+        set({ error: errorMessage, isLoading: false });
+      } finally {
+        providerDataRequests.delete(uid);
       }
+    })();
 
-      const services = await publicBookingService.fetchProviderServices(uid);
-      const workers = await publicBookingService.fetchPublicWorkers(uid);
-
-      const { packageService } = await import("../services/packageService");
-      const packages = await packageService.fetchPublicPackages(uid);
-
-      set({
-        providerInfo,
-        services,
-        workers,
-        packages,
-        offers: providerInfo.offers || [],
-        holidays: providerInfo.holidays,
-        slotInterval: providerInfo.slotInterval,
-        capacity: providerInfo.capacity,
-        useFixedInterval: providerInfo.useFixedInterval,
-        isLoading: false,
-      });
-    } catch (err) {
-      console.error("Store error:", err);
-      let errorMessage = err.message || "Failed to load booking page";
-      if (
-        typeof errorMessage === "string" &&
-        errorMessage.toLowerCase().includes("offline")
-      ) {
-        errorMessage =
-          "عذراً، يبدو أنك غير متصل بالإنترنت. يرجى التحقق من الاتصال والمحاولة مرة أخرى.";
-      }
-      set({ error: errorMessage, isLoading: false });
-    }
+    providerDataRequests.set(uid, request);
+    return request;
   },
 
   submitBooking: async (
