@@ -264,6 +264,18 @@
   "settings": {
     "title": "الإعدادات",
     "subtitle": "إدارة تفضيلاتك ومعلومات حسابك",
+    "changePassword": "تغيير كلمة المرور",
+    "changePasswordDescription": "حدّث كلمة مرور حسابك للحفاظ على أمانه.",
+    "currentPassword": "كلمة المرور الحالية",
+    "newPassword": "كلمة المرور الجديدة",
+    "confirmPassword": "تأكيد كلمة المرور الجديدة",
+    "passwordMismatch": "كلمتا المرور الجديدتان غير متطابقتين.",
+    "passwordMinLength": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.",
+    "passwordChanged": "تم تغيير كلمة المرور بنجاح.",
+    "passwordChangeFailed": "تعذر تغيير كلمة المرور. تحقق من كلمة المرور الحالية وحاول مرة أخرى.",
+    "savePassword": "حفظ كلمة المرور",
+    "savingPassword": "جارٍ الحفظ...",
+    "backToSettings": "العودة",
     "salonCountry": "دولة الصالون",
     "countries": {
       "sa": "المملكة العربية السعودية",

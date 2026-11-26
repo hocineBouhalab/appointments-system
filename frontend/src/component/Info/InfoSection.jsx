@@ -146,7 +146,6 @@ const InfoSection = () => {
     }
   }, [businessUid, fetchSummaryReport, showConfirm, t]);
 
-
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -481,7 +480,7 @@ const InfoSection = () => {
                         </button>
                         {/* Feature Toggle for Deletion */}
                         {/* eslint-disable-next-line no-constant-condition */}
-                        {false ? (
+                        {true ? (
                           <button
                             type="button"
                             className="edite-item cursor-pointer text-red-600 hover:bg-red-50 transition-all"

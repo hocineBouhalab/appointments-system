@@ -188,11 +188,23 @@ export const getClientById = async (
     where: { id, businessId },
     include: {
       appointments: {
-        include: {
+        select: {
+          id: true,
+          date: true,
+          time: true,
+          duration: true,
+          price: true,
+          status: true,
+          createdAt: true,
           services: {
-            include: {
-              service: true,
-              worker: true,
+            select: {
+              serviceName: true,
+              service: {
+                select: {
+                  name: true,
+                  nameAr: true,
+                },
+              },
             },
           },
         },

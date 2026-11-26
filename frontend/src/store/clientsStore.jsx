@@ -92,6 +92,8 @@ const filterAndSortClients = (clients, filters, loyaltyConfig) => {
   return sortClientsList(filtered, sortName);
 };
 
+let clientInfoRequestId = 0;
+
 const useClientsStore = create((set, get) => ({
   clients: [],
   filteredClients: [],
@@ -241,14 +243,18 @@ const useClientsStore = create((set, get) => ({
   },
 
   fetchClientInfo: async (clientId) => {
+    const requestId = ++clientInfoRequestId;
+    set({ clientInfo: [] });
     try {
       await clientsService.fetchClientInfo(clientId, (data) => {
+        if (requestId !== clientInfoRequestId) return;
         set({ clientInfo: data });
-        console.log("client", data);
       });
     } catch (err) {
-      console.error("failed to fetch client info", err);
-      set({ clientInfo: [] });
+      if (requestId === clientInfoRequestId) {
+        console.error("failed to fetch client info", err);
+        set({ clientInfo: [] });
+      }
     }
   },
 
@@ -257,7 +263,6 @@ const useClientsStore = create((set, get) => ({
       const number = Number(phoneNumber);
       await clientsService.findClientByPhone(number, (data) => {
         set({ clientInfo: data });
-        console.log("client", data);
       });
     } catch (err) {
       console.error("failed to fetch client info", err);

@@ -1,6 +1,12 @@
 export const ROUTE_ACCESS = {
   admin: ["/dashboard", "/appointments", "/daily-appointments", "/clients", "/client/:clientId", "/loyalty", "/offers", "/giftcards", "/reports", "/services", "/packages", "/workers", "/settings", "/staff-accounts"],
-  receptionist: ["/dashboard", "/appointments", "/daily-appointments", "/giftcards"],
+  receptionist: [
+    "/dashboard",
+    "/appointments",
+    "/daily-appointments",
+    "/giftcards",
+    "/settings/change-password",
+  ],
 };
 
 export const RECEPTIONIST_ALLOWED_PATHS = new Set(ROUTE_ACCESS.receptionist);

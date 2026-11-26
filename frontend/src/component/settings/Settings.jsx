@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import { Link } from "react-router-dom";
 import {
   IoPersonOutline,
   IoMailOutline,
@@ -992,6 +993,26 @@ const Settings = () => {
           )}
         </p>
       </div>
+
+      <Link
+        to="/settings/change-password"
+        className="mb-6 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-inherit shadow-sm transition hover:border-blue-300 hover:shadow-md"
+      >
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+          <IoShieldCheckmarkOutline size={24} />
+        </span>
+        <span className="flex flex-col gap-1">
+          <span className="font-bold text-slate-800">
+            {t("settings.changePassword", "Change password")}
+          </span>
+          <span className="text-sm text-slate-500">
+            {t(
+              "settings.changePasswordDescription",
+              "Update your account password.",
+            )}
+          </span>
+        </span>
+      </Link>
 
       <div className="setting-info">
         <div className="profile-card">

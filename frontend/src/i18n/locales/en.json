@@ -266,6 +266,18 @@
   "settings": {
     "title": "Settings",
     "subtitle": "Manage your preferences and account information",
+    "changePassword": "Change password",
+    "changePasswordDescription": "Update your account password to keep it secure.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordMismatch": "The new passwords do not match.",
+    "passwordMinLength": "The password must be at least 6 characters.",
+    "passwordChanged": "Password changed successfully.",
+    "passwordChangeFailed": "Could not change the password. Check your current password and try again.",
+    "savePassword": "Save password",
+    "savingPassword": "Saving...",
+    "backToSettings": "Back",
     "salonCountry": "Salon Country",
     "countries": {
       "sa": "Saudi Arabia",

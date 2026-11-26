@@ -25,7 +25,9 @@ const Sidebar = () => {
   const userData = useAnalyticsStore((state) => state.userData);
   const userRole = user?.role || userData?.[0]?.role || "admin";
   const isReceptionist = String(userRole).toLowerCase() === "receptionist";
-
+  const settingsPath = isReceptionist
+    ? "/settings/change-password"
+    : "/settings";
 
   return (
     <>
@@ -198,7 +200,7 @@ const Sidebar = () => {
 
         <div className="user">
           <div className={`user-profile transition-all duration-300 overflow-hidden ${sidestatus ? "lg:justify-center lg:p-0 lg:gap-0 lg:w-[50px] lg:h-[50px] lg:mx-auto" : "w-[90%] h-[80%] px-[15px] gap-[13px]"}`}>
-            <Link to="/settings" className={`cursor-pointer shrink-0 ${sidestatus ? "lg:flex lg:items-center lg:justify-center lg:w-full lg:h-full" : ""}`}>
+            <Link to={settingsPath} className={`cursor-pointer shrink-0 ${sidestatus ? "lg:flex lg:items-center lg:justify-center lg:w-full lg:h-full" : ""}`}>
               {(user?.photoURL || userData[0]?.photoURL) ? (
                 <div className={`rounded-xl overflow-hidden shadow-glow transition-all ring-2 ring-primary/30 shrink-0 ${sidestatus ? "lg:w-9 lg:h-9 w-10 h-10" : "w-10 h-10"}`}>
                   <img src={user?.photoURL || userData[0]?.photoURL} alt="Profile" className="w-full h-full object-cover" />

@@ -57,6 +57,9 @@ import MaintenancePage from "./component/MaintenancePage";
 
 // 🛠️ تفعيل وضع الصيانة فوراً على كامل المنصة أثناء ترحيل قاعدة البيانات
 const IS_MAINTENANCE_MODE = false;
+const ChangePassword = lazy(
+  () => import("./component/settings/ChangePassword"),
+);
 
 const PageFallback = () => (
   <div className="w-full min-h-[calc(100vh-70px)] flex items-center justify-center">
@@ -282,6 +285,14 @@ function AppContent() {
                     <PageLayout status={status}>
                       <Settings />
                       {serviceModul && <ServiceModal />}
+                    </PageLayout>
+                  }
+                />
+                <Route
+                  path="/settings/change-password"
+                  element={
+                    <PageLayout status={status}>
+                      <ChangePassword />
                     </PageLayout>
                   }
                 />
