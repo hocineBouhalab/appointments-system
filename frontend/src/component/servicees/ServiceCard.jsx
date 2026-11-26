@@ -5,14 +5,13 @@ import useAnalyticsStore from "../../store/analyticsStore";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import useUiStore from "../../store/uiStore";
-import useAppointmentsStore from "../../store/appointmentsStore";
 
 // dnd-kit imports
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-const SortableServiceCard = ({ s, openMenuId, setOpenMenuId, handleEdit, handleDelete, activeService, allAppointments, currency, t, i18n }) => {
+const SortableServiceCard = ({ s, openMenuId, setOpenMenuId, handleEdit, handleDelete, activeService, currency, t, i18n }) => {
   const {
     attributes,
     listeners,
@@ -102,7 +101,7 @@ const SortableServiceCard = ({ s, openMenuId, setOpenMenuId, handleEdit, handleD
         <div className="flex items-center gap-2 text-cyan-500">
           <TrendingUp size={16} />
           <span className="text-sm font-medium text-gray-600">
-            {allAppointments.filter(app => app.serviceId === s.id || app.service?.toLowerCase() === s.name?.toLowerCase()).length} {t('services.bookings')}
+            {Number(s.totalBookingCount || 0)} {t('services.bookings')}
           </span>
         </div>
 
@@ -152,7 +151,6 @@ const ServiceCard = () => {
   const isFilterActive = categoryFilter !== "All Category" || statusFilter !== "All Status" || searchFilter !== "";
 
   const currency = useAnalyticsStore((state) => state.currency);
-  const allAppointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ البيانات الكاملة للحسابات
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -216,7 +214,7 @@ const ServiceCard = () => {
     return (
       <>
         {filteredService.map((s) => (
-          <SortableServiceCard key={s.id} s={s} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} handleEdit={handleEdit} handleDelete={handleDelete} activeService={activeService} allAppointments={allAppointments} currency={currency} t={t} i18n={i18n} />
+          <SortableServiceCard key={s.id} s={s} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} handleEdit={handleEdit} handleDelete={handleDelete} activeService={activeService} currency={currency} t={t} i18n={i18n} />
         ))}
       </>
     );
@@ -226,7 +224,7 @@ const ServiceCard = () => {
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={filteredService.map(s => s.id)} strategy={rectSortingStrategy}>
         {filteredService.map((s) => (
-          <SortableServiceCard key={s.id} s={s} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} handleEdit={handleEdit} handleDelete={handleDelete} activeService={activeService} allAppointments={allAppointments} currency={currency} t={t} i18n={i18n} />
+          <SortableServiceCard key={s.id} s={s} openMenuId={openMenuId} setOpenMenuId={setOpenMenuId} handleEdit={handleEdit} handleDelete={handleDelete} activeService={activeService} currency={currency} t={t} i18n={i18n} />
         ))}
       </SortableContext>
     </DndContext>

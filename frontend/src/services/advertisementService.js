@@ -1,5 +1,5 @@
-import { db } from "../firebase";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import businessApi from "../api/businessApi";
+import publicBookingApi from "../api/publicBookingApi";
 
 const DEFAULT_AD = {
   isEnabled: false,
@@ -13,15 +13,11 @@ const DEFAULT_AD = {
 export const advertisementService = {
   saveAdvertisement: async (uid, advertisementData) => {
     try {
-      const docRef = doc(db, "users", uid, "settings", "advertisements");
-      await setDoc(docRef, {
-        ...advertisementData,
-        updatedAt: new Date().toISOString(),
-      }, { merge: true });
+      const result = await businessApi.updateAdvertisement(advertisementData);
 
       // local backup
       try { localStorage.setItem(`ad_${uid}`, JSON.stringify(advertisementData)); } catch (e) {}
-      return { ...advertisementData };
+      return result || { ...advertisementData };
     } catch (err) {
       // fallback to localStorage
       try {
@@ -35,9 +31,8 @@ export const advertisementService = {
 
   getAdvertisement: async (uid) => {
     try {
-      const docRef = doc(db, "users", uid, "settings", "advertisements");
-      const snap = await getDoc(docRef);
-      if (snap.exists()) return snap.data();
+      const ad = await publicBookingApi.getAdvertisement(uid);
+      if (ad) return ad;
     } catch (err) {
       // ignore
     }

@@ -33,3 +33,16 @@ eslint-report*.json
 eslint-errors-only.txt
 lint-*.txt
 lint-*.json
+
+# Case Study & Portfolio Drafts (keep local only)
+PORTFOLIO_CASE_STUDY_DRAFT.md
+
+# Non-essential scripts & secondary files (kept locally)
+setup-vps.sh
+backend/scripts/*
+!backend/scripts/migrate-from-firebase.ts
+backend/serviceAccountKey.json
+backend/ecosystem.config.cjs
+backend/ARCHITECTURE_GUIDE.md
+frontend/firestore.rules
+frontend/README.md

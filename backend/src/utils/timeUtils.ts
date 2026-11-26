@@ -35,6 +35,22 @@ export const getDayOfWeek = (dateString: string): string => {
   return dateObj.toLocaleDateString("en-US", { weekday: "long" });
 };
 
+export const formatTimeTo12Hour = (
+  timeStr: string,
+  language = "en",
+): string => {
+  if (!timeStr) return "";
+  const [h, m] = String(timeStr).split(":").map(Number);
+  const suffixEn = h >= 12 ? "PM" : "AM";
+  const suffixAr = h >= 12 ? "مساءً" : "صباحاً";
+  const isAr = language?.startsWith("ar");
+
+  const hour12 = h % 12 || 12;
+  const minuteStr = String(m).padStart(2, "0");
+
+  return `${hour12}:${minuteStr} ${isAr ? suffixAr : suffixEn}`;
+};
+
 /**
  * Checks if a specific worker is already booked during [slotStart, slotEnd]
  */
@@ -46,18 +62,49 @@ export const isWorkerBusy = (
     time: string;
     duration: number;
     workerIds?: any;
+    services?: any;
   }>,
 ): boolean => {
   return bookedSlots.some((slot) => {
-    const bStart = timeToMinutes(slot.time);
-    const bEnd = bStart + slot.duration;
     const workerIds: string[] = Array.isArray(slot.workerIds)
       ? (slot.workerIds as string[])
       : [];
 
-    return (
-      workerIds.includes(workerId) &&
-      isTimeOverlapping(slotStart, slotEnd, bStart, bEnd)
-    );
+    if (!workerIds.includes(workerId)) {
+      return false;
+    }
+
+    const bStart = timeToMinutes(slot.time);
+
+    // If individual services are recorded with workers, check the specific service window
+    if (Array.isArray(slot.services) && slot.services.length > 0) {
+      let currentStart = bStart;
+      let hasWorkerSpecificService = false;
+      let workerOverlapsInSequence = false;
+
+      for (const s of slot.services) {
+        const sDur = Number(s.duration || 30);
+        const sRest = Number(s.restDuration || 0);
+        const sEnd = currentStart + sDur;
+        const sWorkerId = s.workerId;
+
+        if (sWorkerId === workerId) {
+          hasWorkerSpecificService = true;
+          if (isTimeOverlapping(slotStart, slotEnd, currentStart, sEnd + sRest)) {
+            workerOverlapsInSequence = true;
+            break;
+          }
+        }
+        currentStart = sEnd + sRest;
+      }
+
+      if (hasWorkerSpecificService) {
+        return workerOverlapsInSequence;
+      }
+    }
+
+    // Fallback: entire appointment window
+    const bEnd = bStart + slot.duration;
+    return isTimeOverlapping(slotStart, slotEnd, bStart, bEnd);
   });
 };

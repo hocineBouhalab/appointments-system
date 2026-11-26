@@ -28,11 +28,12 @@ const formatAppointment = (app: any) => {
     discount: app.discount ? Number(app.discount) : 0,
     services: app.services
       ? app.services.map((as: any) => ({
-          ...as,
-          price: Number(as.price),
-          service: as.service || null,
-          worker: as.worker || null,
-        }))
+        ...as,
+        price: Number(as.price),
+        service: as.service || null,
+        worker: as.worker || null,
+        workerName: as.worker?.name || as.workerName || null,
+      }))
       : [],
   };
 };
@@ -58,7 +59,10 @@ export const getAvailableSlotsController = async (
   const parsedServiceIds: string[] | undefined = Array.isArray(serviceIds)
     ? serviceIds
     : typeof serviceIds === "string"
-      ? serviceIds.split(",").map((s) => s.trim()).filter(Boolean)
+      ? serviceIds
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
       : undefined;
 
   const result = await getAvailableSlots({
@@ -185,7 +189,9 @@ export const createAppointment = async (
       let appliedOfferId: string | null = null;
 
       if (targetPackage) {
-        originalTotal = Number(targetPackage.originalPrice || targetPackage.price);
+        originalTotal = Number(
+          targetPackage.originalPrice || targetPackage.price,
+        );
         const pricing = await calculateBookingPrice({
           businessId,
           packageId: targetPackage.id,
@@ -206,21 +212,32 @@ export const createAppointment = async (
           0,
         );
 
-        const primaryService = servicesToBook[0];
-        const pricing = await calculateBookingPrice({
-          businessId,
-          serviceId: primaryService.serviceId,
-          itemName: primaryService.serviceName,
-          date,
-          originalPrice: originalTotal,
-          promoCode,
-          clientVisitCount: client.visitCount,
-          applyKidsDiscount,
-        });
+        // Calculate pricing service-by-service to support multi-service loyalty, offers, and discounts
+        let computedFinalPrice = 0;
+        let computedDiscountAmount = 0;
 
-        finalPrice = pricing.finalPrice;
-        discountAmount = pricing.discountAmount;
-        appliedOfferId = pricing.appliedOffer?.id || null;
+        for (const s of servicesToBook) {
+          const serviceItemTotal = s.price * s.quantity;
+          const servicePricing = await calculateBookingPrice({
+            businessId,
+            serviceId: s.serviceId,
+            itemName: s.serviceName,
+            date,
+            originalPrice: serviceItemTotal,
+            promoCode,
+            clientVisitCount: client.visitCount,
+            applyKidsDiscount,
+          });
+
+          computedFinalPrice += servicePricing.finalPrice;
+          computedDiscountAmount += servicePricing.discountAmount;
+          if (servicePricing.appliedOffer?.id && !appliedOfferId) {
+            appliedOfferId = servicePricing.appliedOffer.id;
+          }
+        }
+
+        finalPrice = Math.round(computedFinalPrice * 100) / 100;
+        discountAmount = Math.round(computedDiscountAmount * 100) / 100;
       }
 
       // Deduct Gift Card balance if applied
@@ -322,12 +339,38 @@ export const getAllAppointments = async (
       where: whereClause,
       include: {
         services: {
-          include: {
-            service: true,
-            worker: true,
+          select: {
+            id: true,
+            appointmentId: true,
+            serviceId: true,
+            workerId: true,
+            serviceName: true,
+            price: true,
+            duration: true,
+            quantity: true,
+            service: {
+              select: {
+                id: true,
+                name: true,
+                nameAr: true,
+              },
+            },
+            worker: {
+              select: {
+                id: true,
+                name: true,
+                nameEn: true,
+              },
+            },
           },
         },
-        client: true,
+        client: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+          },
+        },
       },
       orderBy: [{ date: "desc" }, { time: "desc" }],
       skip,
@@ -379,6 +422,249 @@ export const getAppointmentById = async (
   });
 };
 
+// @route   PATCH /api/v1/appointment/:id
+// @desc    Update appointment details
+export const updateAppointment = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.businessId as string;
+  const id = req.params.id as string;
+  const {
+    date,
+    time,
+    clientName,
+    clientPhone,
+    notes,
+    status,
+    services,
+    workerId,
+    applyKidsDiscount,
+  } = req.body;
+
+  const existing = await prisma.appointment.findFirst({
+    where: { id, businessId },
+    include: {
+      services: {
+        include: {
+          service: true,
+          worker: true,
+        },
+      },
+      client: true,
+    },
+  });
+
+  if (!existing) {
+    return next(new appError("الموعد غير موجود", 404));
+  }
+
+  const newDate = date || existing.date;
+  const newTime = time ? padTime(time) : existing.time;
+  const dateOrTimeChanged =
+    (date && date !== existing.date) ||
+    (time && padTime(time) !== existing.time);
+  const servicesOrWorkerChanged =
+    (Array.isArray(services) && services.length > 0) || workerId !== undefined;
+
+  // Resolve client info
+  const targetClientName = clientName || existing.clientName;
+  const targetClientPhone = clientPhone || existing.clientPhone;
+  const client = await resolveBookingClient({
+    businessId,
+    clientName: targetClientName,
+    clientPhone: targetClientPhone,
+    source: existing.source || "admin_panel",
+  });
+
+  // Reconstruct inputServices fallback from existing services if not provided
+  const inputServices =
+    Array.isArray(services) && services.length > 0
+      ? services
+      : existing.services.map((s) => ({
+        serviceId: s.serviceId,
+        workerId: workerId !== undefined ? workerId : s.workerId,
+        quantity: s.quantity,
+      }));
+
+  const { targetPackage, servicesToBook, dbServices } =
+    await resolveBookingItems({
+      businessId,
+      bookingType: "normal",
+      services: inputServices,
+      workerId: workerId,
+    });
+
+  let validationResult: any = null;
+  let finalPrice = Number(existing.price);
+  let originalTotal = Number(existing.originalPrice || existing.price);
+  let discountAmount = Number(existing.discount || 0);
+  let appliedOfferId = existing.offerId;
+
+  // Validate constraints and recalculate pricing if date, time, services, or workers changed
+  if (dateOrTimeChanged || servicesOrWorkerChanged) {
+    validationResult = await validateBookingConstraints({
+      businessId,
+      date: newDate,
+      time: newTime,
+      servicesWithWorkers: servicesToBook,
+      preFetchedServices: dbServices,
+      excludeAppointmentId: id,
+    });
+
+    originalTotal = servicesToBook.reduce(
+      (sum, s) => sum + s.price * s.quantity,
+      0,
+    );
+
+    let computedFinalPrice = 0;
+    let computedDiscountAmount = 0;
+    appliedOfferId = null;
+
+    for (const s of servicesToBook) {
+      const serviceItemTotal = s.price * s.quantity;
+      const servicePricing = await calculateBookingPrice({
+        businessId,
+        serviceId: s.serviceId,
+        itemName: s.serviceName,
+        date: newDate,
+        originalPrice: serviceItemTotal,
+        promoCode: existing.promoCode,
+        clientVisitCount: client.visitCount,
+        applyKidsDiscount: Boolean(applyKidsDiscount),
+      });
+
+      computedFinalPrice += servicePricing.finalPrice;
+      computedDiscountAmount += servicePricing.discountAmount;
+      if (servicePricing.appliedOffer?.id && !appliedOfferId) {
+        appliedOfferId = servicePricing.appliedOffer.id;
+      }
+    }
+
+    finalPrice = Math.round(computedFinalPrice * 100) / 100;
+    discountAmount = Math.round(computedDiscountAmount * 100) / 100;
+
+    // Check Gift Card balance if applied
+    const verifiedGiftCard = await resolveGiftCard(
+      businessId,
+      existing.giftCardId,
+    );
+    if (verifiedGiftCard) {
+      const giftAmount = Number(verifiedGiftCard.amount);
+      const giftDeduction = Math.min(finalPrice, giftAmount);
+      finalPrice = Math.max(0, finalPrice - giftDeduction);
+      discountAmount += giftDeduction;
+    }
+  }
+
+  const executeUpdate = async () => {
+    return prisma.$transaction(async (tx) => {
+      // 1. Update Appointment Record
+      await tx.appointment.update({
+        where: { id },
+        data: {
+          ...(date && { date: newDate }),
+          ...(time && { time: newTime }),
+          clientName: client.name,
+          clientPhone: client.phone,
+          ...(notes !== undefined && { notes }),
+          ...(status && { status: status as AppointmentStatus }),
+          ...(dateOrTimeChanged || servicesOrWorkerChanged
+            ? {
+              price: new Prisma.Decimal(finalPrice),
+              originalPrice: new Prisma.Decimal(originalTotal),
+              discount: new Prisma.Decimal(discountAmount),
+              duration: validationResult?.totalDuration || existing.duration,
+              offerId: appliedOfferId,
+            }
+            : {}),
+        },
+      });
+
+      // 2. Update AppointmentServices if services or workers changed
+      if (servicesOrWorkerChanged || dateOrTimeChanged) {
+        await tx.appointmentService.deleteMany({
+          where: { appointmentId: id },
+        });
+
+        await tx.appointmentService.createMany({
+          data: servicesToBook.map((s) => ({
+            appointmentId: id,
+            serviceId: s.serviceId,
+            workerId: s.workerId || null,
+            serviceName: s.serviceName,
+            price: new Prisma.Decimal(s.price),
+            duration: s.duration,
+            quantity: s.quantity,
+          })),
+        });
+      }
+
+      // 3. Synchronize PublicBookedSlot
+      const workerIds: string[] = Array.from(
+        new Set(
+          servicesToBook
+            .map((s) => s.workerId)
+            .filter((wid): wid is string => Boolean(wid)),
+        ),
+      );
+
+      await tx.publicBookedSlot.updateMany({
+        where: { appointmentId: id },
+        data: {
+          ...(date && { date: newDate }),
+          ...(time && { time: newTime }),
+          ...(status && { status: status as AppointmentStatus }),
+          ...(dateOrTimeChanged || servicesOrWorkerChanged
+            ? {
+              duration: validationResult?.totalDuration || existing.duration,
+              workerIds: workerIds as Prisma.InputJsonValue,
+              services: servicesToBook as unknown as Prisma.InputJsonValue,
+            }
+            : {}),
+        },
+      });
+
+      return tx.appointment.findUnique({
+        where: { id },
+        include: {
+          services: {
+            include: {
+              service: true,
+              worker: true,
+            },
+          },
+          client: true,
+          publicSlot: true,
+        },
+      });
+    });
+  };
+
+  let appointmentResult: any = null;
+  if (dateOrTimeChanged) {
+    appointmentResult = await withBookingLock(
+      businessId,
+      newDate,
+      newTime,
+      executeUpdate,
+    );
+  } else {
+    appointmentResult = await executeUpdate();
+  }
+
+  if (!appointmentResult) {
+    return next(new appError("حدث خطأ أثناء تحديث الموعد", 500));
+  }
+
+  res.status(200).json({
+    status: "success",
+    message: "تم تحديث الموعد بنجاح",
+    data: formatAppointment(appointmentResult),
+  });
+};
+
 // @route   PATCH /api/v1/appointment/:id/status
 // @desc    Update appointment status and synchronize public slot + client stats
 export const updateAppointmentStatus = async (
@@ -424,15 +710,44 @@ export const updateAppointmentStatus = async (
     });
 
     // 3. Update Client Stats if status changed to 'completed'
-    if (status === "completed" && previousStatus !== "completed" && existing.clientId) {
-      await tx.client.update({
-        where: { id: existing.clientId },
-        data: {
-          visitCount: { increment: 1 },
-          totalSpent: { increment: app.price },
-          lastVisit: new Date(),
-        },
-      });
+    // let isQualifed = false;
+    // const clientApp = await tx.appointment.findMany({
+    //   where: {
+    //     id: existing.clientId as string,
+    //     status: "completed",
+    //     date: existing.date,
+    //   },
+    // });
+
+    // if (clientApp.length === 0) {
+    //   isQualifed = true;
+    // }
+
+    if (existing) {
+      if (
+        status === "completed" &&
+        previousStatus !== "completed" &&
+        existing.clientId
+      ) {
+        const otherCompletedOnSameDay = await tx.appointment.findFirst({
+          where: {
+            businessId,
+            clientId: existing.clientId,
+            date: existing.date,
+            status: "completed",
+            id: { not: id },
+          },
+        });
+
+        await tx.client.update({
+          where: { id: existing.clientId },
+          data: {
+            ...(!otherCompletedOnSameDay && { visitCount: { increment: 1 } }),
+            totalSpent: { increment: app.price },
+            lastVisit: new Date(),
+          },
+        });
+      }
     }
 
     return app;
@@ -445,8 +760,13 @@ export const updateAppointmentStatus = async (
       where: { id: businessId },
       select: { ownerId: true },
     });
-    if (businessOwner?.ownerId) {
-      io.to(`join:${businessOwner.ownerId}`).emit(
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+    if (businessOwner?.ownerId)
+      targetRooms.add(`join:${businessOwner.ownerId}`);
+
+    for (const room of targetRooms) {
+      io.to(room).emit(
         "appointment:status-updated",
         formatAppointment(updatedAppointment),
       );
@@ -491,8 +811,13 @@ export const deleteAppointment = async (
       where: { id: businessId },
       select: { ownerId: true },
     });
-    if (businessOwner?.ownerId) {
-      io.to(`join:${businessOwner.ownerId}`).emit("appointment:deleted", {
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+    if (businessOwner?.ownerId)
+      targetRooms.add(`join:${businessOwner.ownerId}`);
+
+    for (const room of targetRooms) {
+      io.to(room).emit("appointment:deleted", {
         id,
       });
     }

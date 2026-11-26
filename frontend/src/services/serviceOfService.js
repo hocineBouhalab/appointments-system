@@ -1,75 +1,43 @@
-import React from "react";
-import { db } from "../firebase";
-import {
-  addDoc,
-  collection,
-  doc,
-  increment,
-  onSnapshot,
-  query,
-  updateDoc,
-  where,
-  deleteDoc,
-  writeBatch,
-} from "firebase/firestore";
+import servicesApi from "../api/servicesApi";
+import categoriesApi from "../api/categoriesApi";
 import useNotificationsStore from "../store/notificationsStore";
-import useAuthStore from "../store/useAuthStore";
 
 export const serviceOfService = {
   addService: async (service, notification, date) => {
     try {
-      const user = useAuthStore.getState().user;
-      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
-
-      const myCollection = collection(db, "services");
-      await addDoc(myCollection, {
+      await servicesApi.create({
         ...service,
         createdAt: date,
-        uid: businessUid,
-        totalBookingCount: 0,
-        totalBookingPrice: 0,
       });
       await useNotificationsStore.getState().addNotification(notification);
-      console.info("add service succsesful");
+      console.info("add service successful");
     } catch (err) {
       console.error("failed to add service", err);
     }
   },
 
-  fetchService: (Data) => {
+  fetchService: async (Data) => {
     try {
-      const user = useAuthStore.getState().user;
-      if (!user) return;
-      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
-
-      const myCollection = collection(db, "services");
-      const q = query(myCollection, where("uid", "==", businessUid));
-      const unsub = onSnapshot(q, (snapshot) => {
-        const data = snapshot.docs.map((app) => ({
-          id: app.id,
-          ...app.data(),
-        }));
-        data.sort((a, b) => (a.order || 0) - (b.order || 0));
+      const data = await servicesApi.getAll();
+      data.sort((a, b) => (a.order || 0) - (b.order || 0));
+      if (typeof Data === "function") {
         Data(data);
-      }, (error) => {
-        console.error("Firestore error in fetchService:", error);
-      });
-      console.info("fetch service succsesful");
-
-      return unsub;
+      }
+      console.info("fetch service successful");
+      return data;
     } catch (err) {
       console.error("failed to load Services", err);
+      if (typeof Data === "function") {
+        Data([]);
+      }
+      return [];
     }
   },
 
   activeService: async (id, active) => {
     try {
-      const myCollection = collection(db, "services");
-      const docref = doc(myCollection, id);
-      await updateDoc(docref, {
-        isActive: active,
-      });
-      console.info("succes to active ", id);
+      await servicesApi.toggleActive(id);
+      console.info("success to active", id);
     } catch (err) {
       console.error("failed to active", err, id);
     }
@@ -77,14 +45,9 @@ export const serviceOfService = {
 
   addCategory: async (category, date) => {
     try {
-      const user = useAuthStore.getState().user;
-      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
-      const myCollection = collection(db, "category");
-
-      await addDoc(myCollection, {
+      await categoriesApi.create({
         ...category,
         createdAt: date,
-        uid: businessUid,
       });
       console.info("add category done");
     } catch {
@@ -92,32 +55,25 @@ export const serviceOfService = {
     }
   },
 
-  fetchCategory: (onData) => {
+  fetchCategory: async (onData) => {
     try {
-      const myCollection = collection(db, "category");
-      const user = useAuthStore.getState().user;
-      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
-      const q = query(myCollection, where("uid", "==", businessUid));
-
-      const unsub = onSnapshot(q, (snapshot) => {
-        const data = snapshot.docs.map((app) => ({
-          id: app.id,
-          ...app.data(),
-        }));
+      const data = await categoriesApi.getAll();
+      if (typeof onData === "function") {
         onData(data);
-      }, (error) => {
-        console.error("Firestore error in fetchCategory:", error);
-      });
-      return unsub;
+      }
+      return data;
     } catch (err) {
       console.error("failed to fetch category", err);
+      if (typeof onData === "function") {
+        onData([]);
+      }
+      return [];
     }
   },
 
   deleteCategory: async (id) => {
     try {
-      const docRef = doc(db, "category", id);
-      await deleteDoc(docRef);
+      await categoriesApi.delete(id);
       console.info("Category deleted successfully");
     } catch (err) {
       console.error("Failed to delete category:", err);
@@ -125,69 +81,28 @@ export const serviceOfService = {
     }
   },
 
-  totalServicesActive: (onData) => {
+  totalServicesActive: async (onData) => {
     try {
-      const user = useAuthStore.getState().user;
-      if (!user) return;
-      const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
-
-      const myCollection = collection(db, "services");
-      const q = query(
-        myCollection,
-        where("uid", "==", businessUid)
-      );
-
-      const unsub = onSnapshot(q, (snapshot) => {
-        const data = snapshot.docs.map((sr) => ({
-          id: sr.id,
-          ...sr.data(),
-        }));
-
-        const totalSum = data.reduce((sum, item) => {
-          return sum + Number(item.price || 0);
-        }, 0);
-
+      const data = await servicesApi.getAll();
+      const totalSum = data.reduce((sum, item) => {
+        return sum + Number(item.price || 0);
+      }, 0);
+      if (typeof onData === "function") {
         onData(totalSum);
-      }, (error) => {
-        console.error("Firestore error in totalServicesActive:", error);
-      });
-      return unsub;
+      }
+      return totalSum;
     } catch (err) {
       console.error("failed to calc total services price", err);
-    }
-  },
-
-  editeBookingServiceConfirme: async (serviceId, price) => {
-    try {
-      const myCollection = collection(db, "services");
-      const docRef = doc(myCollection, serviceId);
-      await updateDoc(docRef, {
-        totalBookingCount: increment(1),
-        totalBookingPrice: increment(Number(price)),
-      });
-      console.info("successful update", serviceId);
-    } catch (err) {
-      console.error("failed to edit booking service count", err);
-    }
-  },
-  editeBookingServiceCancel: async (serviceId, price) => {
-    try {
-      const myCollection = collection(db, "services");
-      const docRef = doc(myCollection, serviceId);
-      await updateDoc(docRef, {
-        totalBookingCount: increment(-1),
-        totalBookingPrice: increment(-Number(price)),
-      });
-      console.info("successful decrement", serviceId);
-    } catch (err) {
-      console.error("failed to decrement booking service count", err);
+      if (typeof onData === "function") {
+        onData(0);
+      }
+      return 0;
     }
   },
 
   updateService: async (id, updatedData) => {
     try {
-      const docRef = doc(db, "services", id);
-      await updateDoc(docRef, updatedData);
+      await servicesApi.update(id, updatedData);
       console.info("Service updated successfully");
     } catch (err) {
       console.error("Failed to update service:", err);
@@ -197,8 +112,7 @@ export const serviceOfService = {
 
   deleteService: async (id) => {
     try {
-      const docRef = doc(db, "services", id);
-      await deleteDoc(docRef);
+      await servicesApi.delete(id);
       console.info("Service deleted successfully");
     } catch (err) {
       console.error("Failed to delete service:", err);
@@ -208,12 +122,8 @@ export const serviceOfService = {
 
   updateServicesOrder: async (orderedServices) => {
     try {
-      const batch = writeBatch(db);
-      orderedServices.forEach((service, index) => {
-        const docRef = doc(db, "services", service.id);
-        batch.update(docRef, { order: index });
-      });
-      await batch.commit();
+      const orderedIds = orderedServices.map((s) => s.id);
+      await servicesApi.reorder(orderedIds);
       console.info("Services order updated successfully");
     } catch (err) {
       console.error("Failed to update services order:", err);

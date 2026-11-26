@@ -14,7 +14,15 @@ import {
   executeBookingTransaction,
   notifyOwnerOfNewBooking,
 } from "../services/bookingPipelineService";
+import {
+  getBusinessLoyaltyConfig,
+  findClientByPhoneOrId,
+  getClientActualVisits,
+  evaluateQualifyingLoyaltyTier,
+  getNextLoyaltyTier,
+} from "../services/loyaltyService";
 import { withBookingLock } from "../utils/distributedLock";
+import logger from "../lib/logger";
 
 // Format appointment for public response (hide sensitive data)
 const formatPublicAppointment = (app: any) => ({
@@ -33,6 +41,67 @@ const formatPublicAppointment = (app: any) => ({
     : [],
 });
 
+const normalizePublicPackage = (pkg: any) => {
+  const safeServices = Array.isArray(pkg?.services) ? pkg.services : [];
+
+  return {
+    ...pkg,
+    id: pkg?.id,
+    name: pkg?.name || "",
+    name_ar: pkg?.nameAr || pkg?.name_ar || pkg?.name || "",
+    description: pkg?.description || "",
+    description_ar:
+      pkg?.descriptionAr || pkg?.description_ar || pkg?.description || "",
+    packagePrice: Number(pkg?.price ?? pkg?.packagePrice ?? 0),
+    totalOriginalPrice: Number(
+      pkg?.originalPrice ?? pkg?.totalOriginalPrice ?? 0,
+    ),
+    price: Number(pkg?.price ?? pkg?.packagePrice ?? 0),
+    originalPrice: Number(pkg?.originalPrice ?? pkg?.totalOriginalPrice ?? 0),
+    totalDuration: Number(pkg?.duration ?? pkg?.totalDuration ?? 0),
+    duration: Number(pkg?.duration ?? pkg?.totalDuration ?? 0),
+    services: safeServices.map((link: any) => {
+      const service = link?.service || link;
+      return {
+        ...service,
+        id: service?.id || link?.serviceId || link?.id,
+        name: service?.name || "",
+        name_ar: service?.nameAr || service?.name_ar || service?.name || "",
+        price: Number(service?.price ?? 0),
+        duration: Number(service?.duration ?? 0),
+      };
+    }),
+  };
+};
+
+// Helper to resolve business ID whether ID or ownerId is passed
+const resolveBusinessId = async (idOrOwnerId: string): Promise<string> => {
+  if (!idOrOwnerId) return idOrOwnerId;
+  const business = await prisma.business.findFirst({
+    where: {
+      OR: [{ id: idOrOwnerId }, { ownerId: idOrOwnerId }],
+    },
+    select: { id: true },
+  });
+  return business ? business.id : idOrOwnerId;
+};
+
+// Helper to format service identically to internal services for frontend compatibility
+const formatPublicService = (service: any) => ({
+  ...service,
+  price: Number(service.price),
+  name_ar: service.nameAr || service.name_ar || service.name || "",
+  description_ar:
+    service.descriptionAr ||
+    service.description_ar ||
+    service.description ||
+    "",
+  quantityLabel_ar: service.quantityLabelAr || service.quantityLabel_ar || "",
+  category: service.categoryName || service.category?.categoryName || "",
+  workers: service.workerSpecializations?.map((ws: any) => ws.worker) || [],
+  workerIds: service.workerSpecializations?.map((ws: any) => ws.workerId) || [],
+});
+
 // @route   GET /api/v1/public/:businessId/info
 // @desc    Get public business info (name, logo, working hours, social media)
 export const getPublicBusinessInfo = async (
@@ -40,31 +109,102 @@ export const getPublicBusinessInfo = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
-  const business = await prisma.business.findUnique({
-    where: { id: businessId },
-    select: {
-      id: true,
-      name: true,
-      brandDescription: true,
-      coverImageURL: true,
-      logoURL: true,
-      workingHours: true,
-      holidays: true,
-      socialMedia: true,
-      slotInterval: true,
-      useWorkerFilter: true,
-    },
-  });
+  const [business, offers] = await Promise.all([
+    prisma.business.findUnique({
+      where: { id: businessId },
+      select: {
+        id: true,
+        name: true,
+        brandDescription: true,
+        coverImageURL: true,
+        logoURL: true,
+        workingHours: true,
+        holidays: true,
+        socialMedia: true,
+        slotInterval: true,
+        useWorkerFilter: true,
+        owner: {
+          select: {
+            displayName: true,
+            photoURL: true,
+          },
+        },
+      },
+    }),
+    prisma.offer.findMany({
+      where: { businessId, enabled: true },
+      select: {
+        id: true,
+        name: true,
+        discountType: true,
+        discountValue: true,
+        dayType: true,
+        specificDate: true,
+        startDate: true,
+        endDate: true,
+        weeklyDays: true,
+        specificDays: true,
+        promoCode: true,
+        includedServices: true,
+        enabled: true,
+      },
+    }),
+  ]);
 
   if (!business) {
     return next(new appError("Business not found", 404));
   }
 
+  const photoURL = business.owner?.photoURL || business.logoURL || null;
+  const displayName = business.name || business.owner?.displayName || "";
+
   res.status(200).json({
     status: "success",
-    data: business,
+    data: {
+      ...business,
+      photoURL,
+      displayName,
+      offers,
+    },
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/offers
+// @desc    Get active offers for public booking page
+export const getPublicOffers = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
+
+  const offers = await prisma.offer.findMany({
+    where: { businessId, enabled: true },
+    select: {
+      id: true,
+      name: true,
+      discountType: true,
+      discountValue: true,
+      dayType: true,
+      specificDate: true,
+      startDate: true,
+      endDate: true,
+      weeklyDays: true,
+      specificDays: true,
+      promoCode: true,
+      includedServices: true,
+      enabled: true,
+    },
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: offers.length,
+    data: offers,
   });
 };
 
@@ -75,31 +215,26 @@ export const getPublicServices = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   const services = await prisma.service.findMany({
     where: { businessId, isActive: true },
-    select: {
-      id: true,
-      name: true,
-      nameAr: true,
-      description: true,
-      descriptionAr: true,
-      price: true,
-      duration: true,
-      color: true,
-      hasRest: true,
-      restDuration: true,
-      categoryId: true,
-      categoryName: true,
+    include: {
+      category: true,
+      workerSpecializations: {
+        include: {
+          worker: true,
+        },
+      },
     },
-    orderBy: { order: "asc" },
+    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
   });
 
   res.status(200).json({
     status: "success",
     results: services.length,
-    data: services.map((s) => ({ ...s, price: Number(s.price) })),
+    data: services.map(formatPublicService),
   });
 };
 
@@ -110,7 +245,8 @@ export const getPublicPackages = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   const packages = await prisma.package.findMany({
     where: { businessId, isActive: true },
@@ -135,11 +271,54 @@ export const getPublicPackages = async (
   res.status(200).json({
     status: "success",
     results: packages.length,
-    data: packages.map((p) => ({
-      ...p,
-      price: Number(p.price),
-      originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
-    })),
+    data: packages.map(normalizePublicPackage),
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/workers
+// @desc    Get active workers with their specializations for public booking page
+export const getPublicWorkers = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
+
+  const workers = await prisma.worker.findMany({
+    where: { businessId, isActive: true },
+    select: {
+      id: true,
+      name: true,
+      nameEn: true,
+      photo: true,
+      workingDays: true,
+      isActive: true,
+      specializations: {
+        select: {
+          serviceId: true,
+        },
+      },
+    },
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: workers.length,
+    data: workers.map((w) => {
+      const specIds = w.specializations.map((s) => s.serviceId);
+      return {
+        id: w.id,
+        name: w.name,
+        name_en: w.nameEn || w.name,
+        nameEn: w.nameEn,
+        photo: w.photo,
+        workingDays: w.workingDays,
+        isActive: true,
+        specializations: specIds,
+        specializedServices: specIds,
+      };
+    }),
   });
 };
 
@@ -150,7 +329,8 @@ export const getPublicAvailableSlots = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
   const { date, serviceIds, packageId } = req.query as {
     date: string;
     serviceIds?: string | string[];
@@ -164,7 +344,10 @@ export const getPublicAvailableSlots = async (
   const parsedServiceIds: string[] | undefined = Array.isArray(serviceIds)
     ? serviceIds
     : typeof serviceIds === "string"
-      ? serviceIds.split(",").map((s) => s.trim()).filter(Boolean)
+      ? serviceIds
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
       : undefined;
 
   const result = await getAvailableSlots({
@@ -173,6 +356,10 @@ export const getPublicAvailableSlots = async (
     serviceIds: parsedServiceIds,
     packageId,
   });
+
+  logger.info(
+    `Available slots for business ${businessId} on ${date}: ${JSON.stringify(result)}`,
+  );
 
   res.status(200).json({
     status: "success",
@@ -187,7 +374,8 @@ export const getPublicAvailableWorkers = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
   const { date, time, serviceId, duration } = req.query as {
     date: string;
     time: string;
@@ -214,6 +402,45 @@ export const getPublicAvailableWorkers = async (
   });
 };
 
+// @route   GET /api/v1/public/:businessId/booked-slots
+// @desc    Get booked slots for a date (for client-side schedule rendering)
+export const getPublicBookedSlots = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
+  const { date } = req.query as { date: string };
+
+  if (!date) {
+    return next(new appError("date query parameter is required", 400));
+  }
+
+  const slots = await prisma.publicBookedSlot.findMany({
+    where: {
+      businessId,
+      date,
+      status: { in: ["pending", "confirmed"] },
+    },
+    select: {
+      id: true,
+      time: true,
+      duration: true,
+      serviceId: true,
+      services: true,
+      workerIds: true,
+      status: true,
+    },
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: slots.length,
+    data: slots,
+  });
+};
+
 // @route   GET /api/v1/public/:businessId/advertisement
 // @desc    Get advertisement banner for public page
 export const getPublicAdvertisement = async (
@@ -221,7 +448,8 @@ export const getPublicAdvertisement = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   const ad = await prisma.advertisement.findUnique({
     where: { businessId },
@@ -240,7 +468,8 @@ export const createPublicBooking = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const businessId = req.params.businessId as string;
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
 
   // Verify business exists
   const business = await prisma.business.findUnique({
@@ -268,6 +497,9 @@ export const createPublicBooking = async (
 
   if (!clientName || !clientPhone) {
     return next(new appError("اسم العميل ورقم الهاتف مطلوبان", 400));
+  }
+  if (!date || !time) {
+    return next(new appError("التاريخ والوقت مطلوبان", 400));
   }
 
   const formattedTime = padTime(time);
@@ -312,7 +544,9 @@ export const createPublicBooking = async (
       let appliedOfferId: string | null = null;
 
       if (targetPackage) {
-        originalTotal = Number(targetPackage.originalPrice || targetPackage.price);
+        originalTotal = Number(
+          targetPackage.originalPrice || targetPackage.price,
+        );
         const pricing = await calculateBookingPrice({
           businessId,
           packageId: targetPackage.id,
@@ -320,6 +554,8 @@ export const createPublicBooking = async (
           date,
           originalPrice: Number(targetPackage.price),
           promoCode,
+          clientId: client.id,
+          phone: client.phone,
           clientVisitCount: client.visitCount,
         });
         finalPrice = pricing.finalPrice;
@@ -330,19 +566,34 @@ export const createPublicBooking = async (
           (sum, s) => sum + s.price * s.quantity,
           0,
         );
-        const primaryService = servicesToBook[0];
-        const pricing = await calculateBookingPrice({
-          businessId,
-          serviceId: primaryService.serviceId,
-          itemName: primaryService.serviceName,
-          date,
-          originalPrice: originalTotal,
-          promoCode,
-          clientVisitCount: client.visitCount,
-        });
-        finalPrice = pricing.finalPrice;
-        discountAmount = pricing.discountAmount;
-        appliedOfferId = pricing.appliedOffer?.id || null;
+
+        // Calculate pricing service-by-service for multi-service discounts & loyalty
+        let computedFinalPrice = 0;
+        let computedDiscountAmount = 0;
+
+        for (const s of servicesToBook) {
+          const serviceItemTotal = s.price * s.quantity;
+          const servicePricing = await calculateBookingPrice({
+            businessId,
+            serviceId: s.serviceId,
+            itemName: s.serviceName,
+            date,
+            originalPrice: serviceItemTotal,
+            promoCode,
+            clientId: client.id,
+            phone: client.phone,
+            clientVisitCount: client.visitCount,
+          });
+
+          computedFinalPrice += servicePricing.finalPrice;
+          computedDiscountAmount += servicePricing.discountAmount;
+          if (servicePricing.appliedOffer?.id && !appliedOfferId) {
+            appliedOfferId = servicePricing.appliedOffer.id;
+          }
+        }
+
+        finalPrice = Math.round(computedFinalPrice * 100) / 100;
+        discountAmount = Math.round(computedDiscountAmount * 100) / 100;
       }
 
       // 5. Save atomically
@@ -364,10 +615,7 @@ export const createPublicBooking = async (
       });
 
       // 6. Notify business owner (persists DB notification & emits Socket.IO event)
-      await notifyOwnerOfNewBooking(
-        businessId,
-        savedAppointment,
-      );
+      await notifyOwnerOfNewBooking(businessId, savedAppointment);
 
       return savedAppointment;
     },
@@ -379,3 +627,189 @@ export const createPublicBooking = async (
     data: formatPublicAppointment(appointmentResult),
   });
 };
+
+// @route   GET /api/v1/public/:businessId/loyalty-status
+// @desc    Check loyalty tier and qualification for public booking page
+export const getPublicLoyaltyStatus = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
+  const { phone } = req.query as { phone?: string };
+
+  const config = await getBusinessLoyaltyConfig(businessId);
+  if (!config || !config.enabled) {
+    return res.status(200).json({
+      status: "success",
+      data: {
+        loyaltyEnabled: false,
+        visits: 0,
+        currentTier: null,
+      },
+    });
+  }
+
+  const client = await findClientByPhoneOrId(businessId, { phone });
+  const visits = client ? await getClientActualVisits(businessId, client) : 0;
+  const currentTier = evaluateQualifyingLoyaltyTier(config, visits);
+  const { nextTier, visitsNeeded } = getNextLoyaltyTier(config, visits);
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      loyaltyEnabled: true,
+      visits,
+      totalSpent: client?.totalSpent || 0,
+      currentTier,
+      nextTier,
+      visitsNeeded,
+      kidsDiscount: config.kidsDiscount || null,
+    },
+  });
+};
+
+/**
+ * Preview booking price including discounts, offers, promo codes, and loyalty tier
+ * POST /api/v1/public/:businessId/price-preview
+ */
+export const getPublicPricePreview = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const rawBusinessId = req.params.businessId as string;
+  const businessId = await resolveBusinessId(rawBusinessId);
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: { id: true },
+  });
+
+  if (!business) {
+    return next(new appError("Business not found", 404));
+  }
+
+  const {
+    date = new Date().toISOString().split("T")[0],
+    serviceId,
+    packageId,
+    services: inputServices,
+    clientPhone,
+    promoCode,
+  } = req.body;
+
+  // 1. Resolve client if phone is provided (read-only lookup for visits/loyalty)
+  let existingClient: any = null;
+  let clientVisits = 0;
+  if (clientPhone) {
+    existingClient = await findClientByPhoneOrId(businessId, { phone: clientPhone });
+    if (existingClient) {
+      clientVisits = await getClientActualVisits(businessId, existingClient);
+    }
+  }
+
+  // 2. Resolve items to price
+  const { targetPackage, servicesToBook } = await resolveBookingItems({
+    businessId,
+    serviceId,
+    services: inputServices,
+    packageId,
+  });
+
+  let originalTotal = 0;
+  let finalPrice = 0;
+  let discountAmount = 0;
+  let appliedOffer: any = null;
+  let appliedTier: any = null;
+  const breakdown: any[] = [];
+
+  if (targetPackage) {
+    originalTotal = Number(targetPackage.originalPrice || targetPackage.price);
+    const pricing = await calculateBookingPrice({
+      businessId,
+      packageId: targetPackage.id,
+      itemName: targetPackage.name,
+      date,
+      originalPrice: Number(targetPackage.price),
+      promoCode,
+      clientId: existingClient?.id || null,
+      phone: existingClient?.phone || clientPhone || null,
+      clientVisitCount: clientVisits,
+    });
+
+    finalPrice = pricing.finalPrice;
+    discountAmount = Math.max(0, originalTotal - finalPrice);
+    appliedOffer = pricing.appliedOffer;
+    appliedTier = pricing.appliedTier;
+
+    breakdown.push({
+      name: targetPackage.name,
+      type: "package",
+      id: targetPackage.id,
+      originalPrice: originalTotal,
+      finalPrice,
+      discountAmount,
+      discountSource: pricing.discountSource,
+    });
+  } else {
+    originalTotal = servicesToBook.reduce(
+      (sum, s) => sum + s.price * s.quantity,
+      0,
+    );
+
+    let computedFinalPrice = 0;
+    let computedDiscountAmount = 0;
+
+    for (const s of servicesToBook) {
+      const itemTotal = s.price * s.quantity;
+      const pricing = await calculateBookingPrice({
+        businessId,
+        serviceId: s.serviceId,
+        itemName: s.serviceName,
+        date,
+        originalPrice: itemTotal,
+        promoCode,
+        clientId: existingClient?.id || null,
+        phone: existingClient?.phone || clientPhone || null,
+        clientVisitCount: clientVisits,
+      });
+
+      computedFinalPrice += pricing.finalPrice;
+      computedDiscountAmount += pricing.discountAmount;
+      if (pricing.appliedOffer && !appliedOffer) {
+        appliedOffer = pricing.appliedOffer;
+      }
+      if (pricing.appliedTier && !appliedTier) {
+        appliedTier = pricing.appliedTier;
+      }
+
+      breakdown.push({
+        name: s.serviceName,
+        type: "service",
+        id: s.serviceId,
+        quantity: s.quantity,
+        originalPrice: itemTotal,
+        finalPrice: pricing.finalPrice,
+        discountAmount: pricing.discountAmount,
+        discountSource: pricing.discountSource,
+      });
+    }
+
+    finalPrice = Math.round(computedFinalPrice * 100) / 100;
+    discountAmount = Math.round(computedDiscountAmount * 100) / 100;
+  }
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      originalTotal,
+      finalPrice,
+      discountAmount,
+      appliedOffer,
+      appliedTier,
+      breakdown,
+    },
+  });
+};
+

@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import usePackageStore from "../../store/packageStore";
 import useServiceStore from "../../store/serviceStore";
 import useUiStore from "../../store/uiStore";
+import { packageService } from "../../services/packageService";
 import { useTranslation } from "react-i18next";
 import { formatMoney } from "../../services/currencyUtils";
 import useAnalyticsStore from "../../store/analyticsStore";
@@ -87,14 +88,19 @@ const PackageModal = () => {
     };
 
     try {
+      const now = new Date().toISOString();
       if (editingPackage) {
-        await updatePackage(editingPackage.id, packageData);
+        await packageService.updatePackage(editingPackage.id, packageData);
+        showToast(t("packages.updateSuccess", "تم تعديل الباقة بنجاح"), "success");
       } else {
-        await addPackage(packageData);
+        await packageService.addPackage(packageData, now);
+        showToast(t("packages.addSuccess", "تمت إضافة الباقة بنجاح"), "success");
       }
+      usePackageStore.getState().fetchPackages();
       TogglePackageModul();
     } catch (error) {
-      console.error(error);
+      console.error("Package submit error:", error);
+      showToast(t("common.error", "حدث خطأ أثناء حفظ الباقة"), "error");
     } finally {
       setIsSubmitting(false);
     }

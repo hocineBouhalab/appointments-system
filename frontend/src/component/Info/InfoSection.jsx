@@ -11,9 +11,7 @@ import { IoCallOutline } from "react-icons/io5";
 import { BsThreeDots } from "react-icons/bs";
 import { HiOutlineChatAlt2 } from "react-icons/hi";
 import useAppointmentsStore from "../../store/appointmentsStore";
-import useClientsStore from "../../store/clientsStore";
 import useAuthStore from "../../store/useAuthStore";
-import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import AppointmentSkeleton from "./AppointmentSkeleton";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
@@ -39,7 +37,7 @@ const TwoDotsText = ({ text, className }) => {
 
         while (low <= high) {
           const mid = Math.floor((low + high) / 2);
-          const trial = text.slice(0, mid) + '..';
+          const trial = text.slice(0, mid) + "..";
           textNode.textContent = trial;
 
           if (textNode.offsetWidth <= container.clientWidth) {
@@ -58,16 +56,23 @@ const TwoDotsText = ({ text, className }) => {
 
     checkTruncation();
     const timeoutId = setTimeout(checkTruncation, 50);
-    window.addEventListener('resize', checkTruncation);
+    window.addEventListener("resize", checkTruncation);
     return () => {
       clearTimeout(timeoutId);
-      window.removeEventListener('resize', checkTruncation);
+      window.removeEventListener("resize", checkTruncation);
     };
   }, [text]);
 
   return (
-    <h1 ref={containerRef} className={`w-full min-w-0 overflow-hidden ${className || ''}`}>
-      <span ref={textRef} dir="ltr" className="whitespace-nowrap inline-block max-w-none">
+    <h1
+      ref={containerRef}
+      className={`w-full min-w-0 overflow-hidden ${className || ""}`}
+    >
+      <span
+        ref={textRef}
+        dir="ltr"
+        className="whitespace-nowrap inline-block max-w-none"
+      >
         {displayText}
       </span>
     </h1>
@@ -77,116 +82,70 @@ const TwoDotsText = ({ text, className }) => {
 const InfoSection = () => {
   const { t, i18n } = useTranslation();
   const { showConfirm, showToast } = useUiStore();
-  const openCreateModal = useAppointmentsStore((state) => state.openCreateModal);
+  const openCreateModal = useAppointmentsStore(
+    (state) => state.openCreateModal,
+  );
 
-  const trigger = useAppointmentsStore((state) => state.fetchAppoint);
   const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
   const data2 = useAppointmentsStore((state) => state.filteredData); // القائمة المرئية (المفلترة والمجزأة)
-  const user = useAuthStore((state) => state.user);
-  const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
+  const userInfo = useAuthStore((state) => state.user);
+  const user = userInfo?.user;
+  const businessUid =
+    userInfo?.role === "receptionist" ? user?.businessId || null : user?.id;
 
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
-  const clients = useClientsStore((state) => state.clients);
-  const fetchClient = useClientsStore((state) => state.fetchClient);
   const filterByStatus = useAppointmentsStore((state) => state.filterByStatus);
 
   const sortData = [...data2].sort((a, b) => {
     return new Date(b.date) - new Date(a.date);
   });
-  const confirmeLength = data.filter((item) => item.status === "confirmed");
-  const pendingLength = data.filter((item) => item.status === "pending");
 
-  const calcNewClients = useClientsStore((state) => state.calcNewClients);
-
-  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
-  const calcGrowth = useAnalyticsStore((state) => state.calcGrowth);
+  const statusBreakdown = useAnalyticsStore((state) => state.statusBreakdown);
+  const confirmedCount = Number(statusBreakdown.confirmed || 0);
+  const pendingCount = Number(statusBreakdown.pending || 0);
+  const totalAppointments = useAnalyticsStore(
+    (state) => state.totalAppointments,
+  );
+  const totalClients = useAnalyticsStore((state) => state.totalClients);
+  const newClientsToday = useAnalyticsStore((state) => state.newClientsToday);
+  const growthMonthPercent = useAnalyticsStore(
+    (state) => state.growthMonthPercent,
+  );
+  const fetchSummaryReport = useAnalyticsStore(
+    (state) => state.fetchSummaryReport,
+  );
   const growthPercent = useAnalyticsStore((state) => state.growthPercent);
 
   const deleteAppointment = useAppointmentsStore(
     (state) => state.deleteAppointment,
   );
 
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = date.getMonth();
-
-  const computeTotal = useAnalyticsStore((state) => state.computeTotalFromAppointments);
   const total = useAnalyticsStore((state) => state.total);
   const userData = useAnalyticsStore((state) => state.userData[0]);
+
   const currency = useAnalyticsStore((state) => state.currency);
-  const updateTotal = useAnalyticsStore((state) => state.updateTotal);
-  const monthlyRevenu = useAnalyticsStore((state) => state.chartReport);
-  const calcMonthlyAppointments = useAnalyticsStore(
-    (state) => state.calcMonthlyAppointments,
-  );
-  const growthMonthPercent = useAnalyticsStore(
-    (state) => state.growthMonthPercent,
-  );
-  const calcAppointmentsGrowth = useAnalyticsStore(
-    (state) => state.calcAppointmentsGrowth,
-  );
-  let Revenu = monthlyRevenu(month, data);
-
-  useEffect(() => {
-    if (!businessUid) return;
-
-    const sendMonthlyRevenu = async () => {
-      const revenue = monthlyRevenu(month, data);
-      const monthlyKey = `${year}-${month}`;
-
-      if ((monthlyKey && revenue) || revenue === 0) {
-        await updateTotal(monthlyKey, revenue, businessUid);
-      }
-    };
-
-    sendMonthlyRevenu();
-  }, [month, year, data, monthlyRevenu, updateTotal, businessUid]);
-
-  useEffect(() => {
-    if (data) {
-      computeTotal(data);
-    }
-  }, [data, computeTotal]);
-
-  useEffect(() => {
-    if (data && businessUid) {
-      calcMonthlyAppointments(data, businessUid);
-    }
-  }, [data, businessUid, calcMonthlyAppointments]);
-
-  useEffect(() => {
-    if (data && user?.uid && userData) {
-      calcGrowth(data);
-      calcAppointmentsGrowth(data);
-    }
-  }, [data, user?.uid, userData, calcGrowth, calcAppointmentsGrowth]);
-
   useEffect(() => {
     if (businessUid) {
-      const unsubTrigger = trigger(businessUid);
-      const unsubfetchClient = fetchClient(businessUid);
+      fetchSummaryReport();
 
       // Show professional welcome warning immediately once per session
-      const hasSeenWarning = sessionStorage.getItem('nexus_welcome_warning');
+      const hasSeenWarning = sessionStorage.getItem("nexus_welcome_warning");
       if (!hasSeenWarning) {
         showConfirm({
-          title: t('appointments.welcomeWarningTitle'),
-          text: t('appointments.welcomeWarningDesc'),
-          confirmButtonText: t('common.yes'),
-          cancelButtonText: t('common.cancel'),
+          title: t("appointments.welcomeWarningTitle"),
+          text: t("appointments.welcomeWarningDesc"),
+          confirmButtonText: t("common.yes"),
+          cancelButtonText: t("common.cancel"),
           onConfirm: () => {
-            sessionStorage.setItem('nexus_welcome_warning', 'true');
+            sessionStorage.setItem("nexus_welcome_warning", "true");
           },
         });
       }
 
-      return () => {
-        unsubTrigger && unsubTrigger();
-        unsubfetchClient && unsubfetchClient();
-      };
     }
-  }, [businessUid, fetchClient, trigger, showConfirm, t]);
+  }, [businessUid, fetchSummaryReport, showConfirm, t]);
+
 
   const [color, setcolor] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -208,19 +167,12 @@ const InfoSection = () => {
     setShowCustomerNoteOverlay(true);
   };
 
-  const editeBookingServiceConfirme = useServiceStore(
-    (state) => state.editeBookingServiceConfirme,
-  );
-  const editeBookingServiceCancel = useServiceStore(
-    (state) => state.editeBookingServiceCancel,
-  );
-
-  const handleConfirm = async (id, name, price, serviceId) => {
+  const handleConfirm = async (id, name, price) => {
     try {
       await confirmBtn(id, {
         id: id,
         type: "confirmed",
-        title: t('notifications.newConfirmed'),
+        title: t("notifications.newConfirmed"),
         clientName: name,
         amount: price,
         timestamp: new Date().toLocaleTimeString([], {
@@ -229,23 +181,19 @@ const InfoSection = () => {
         }),
         uid: user.uid,
       });
-      await editeBookingServiceConfirme(
-        serviceId,
-        price,
-      );
-      showToast(t('notifications.confirmedAppointment'), "success");
+      showToast(t("notifications.confirmedAppointment"), "success");
     } catch (err) {
       console.error("Confirm error:", err);
-      showToast(t('common.error'), "error");
+      showToast(t("common.error"), "error");
     }
   };
 
-  const handleCancel = async (id, name, price, serviceId) => {
+  const handleCancel = async (id, name, price) => {
     try {
       await cancelBtn(id, {
         id: id,
         type: "cancelled",
-        title: t('notifications.newCancelled'),
+        title: t("notifications.newCancelled"),
         clientName: name,
         amount: price,
         timestamp: new Date().toLocaleTimeString([], {
@@ -254,18 +202,14 @@ const InfoSection = () => {
         }),
         uid: user.uid,
       });
-      await editeBookingServiceCancel(
-        serviceId,
-        price,
-      );
-      showToast(t('notifications.cancelledAppointment'), "warning");
+      showToast(t("notifications.cancelledAppointment"), "warning");
     } catch (err) {
       console.error("Cancel error:", err);
-      showToast(t('common.error'), "error");
+      showToast(t("common.error"), "error");
     }
   };
 
-  const isInitialLoading = !user || !data || !clients;
+  const isInitialLoading = !user || !data;
 
   if (isInitialLoading) {
     return (
@@ -277,21 +221,22 @@ const InfoSection = () => {
           </div>
         </div>
         <p className="mt-4 text-blue-400 font-medium animate-pulse">
-          {t('dashboard.loadingDashboard')}
+          {t("dashboard.loadingDashboard")}
         </p>
       </div>
     );
   }
-
-  const newClientsCount = calcNewClients(clients) || 0;
-
   return (
     <>
       <div className="info" data-aos="fade-up">
         <div className="info-head" data-aos="fade-up">
           <div className="welcome" data-aos="fade-right">
-            <h1>{t('dashboard.welcomeBack', { name: userData?.displayName || user?.displayName })}</h1>
-            <p>{t('dashboard.activitySummary')}</p>
+            <h1>
+              {t("dashboard.welcomeBack", {
+                name: userData?.displayName || user?.displayName,
+              })}
+            </h1>
+            <p>{t("dashboard.activitySummary")}</p>
           </div>
           <div className="carts">
             <div
@@ -301,9 +246,11 @@ const InfoSection = () => {
             >
               <div className="card-decoration"></div>
               <div className="card-info">
-                <h4>{t('dashboard.totalAppointments')}</h4>
-                <h1> {data?.length || 0} </h1>
-                <p>{growthMonthPercent}% {t('common.fromLastMonth')}</p>
+                <h4>{t("dashboard.totalAppointments")}</h4>
+                <h1>{totalAppointments}</h1>
+                <p>
+                  {growthMonthPercent}% {t("common.fromLastMonth")}
+                </p>
               </div>
               <LuCalendar className="icn-calen" />
             </div>
@@ -314,10 +261,10 @@ const InfoSection = () => {
             >
               <div className="card-decoration"></div>
               <div className="card-info">
-                <h4>{t('dashboard.confirmed')}</h4>
-                <h1>{confirmeLength?.length || 0}</h1>
+                <h4>{t("dashboard.confirmed")}</h4>
+                <h1>{confirmedCount}</h1>
                 <h3 className="text-gray-500 font-medium text-sm ">
-                  {pendingLength?.length || 0} {t('dashboard.pending')}
+                  {pendingCount} {t("dashboard.pending")}
                 </h3>
               </div>
               <FaArrowTrendUp className="icn-calen" />
@@ -329,12 +276,14 @@ const InfoSection = () => {
             >
               <div className="card-decoration"></div>
               <div className="card-info">
-                <h4>{t('dashboard.clients')}</h4>
-                <h1>{clients?.length || 0}</h1>
+                <h4>{t("dashboard.clients")}</h4>
+                <h1>{totalClients}</h1>
                 <p>
-                  +{newClientsCount} {t('common.new')}{" "}
-                  {newClientsCount === 1 ? t('dashboard.client') : t('dashboard.clients')}{" "}
-                  {t('common.thisDay')}
+                  +{newClientsToday} {t("common.new")}{" "}
+                  {newClientsToday === 1
+                    ? t("dashboard.client")
+                    : t("dashboard.clients")}{" "}
+                  {t("common.thisDay")}
                 </p>
               </div>
               <GoPeople className="icn-calen" />
@@ -346,7 +295,7 @@ const InfoSection = () => {
             >
               <div className="card-decoration"></div>
               <div className="card-info">
-                <h4>{t('dashboard.revenue')}</h4>
+                <h4>{t("dashboard.revenue")}</h4>
                 <div className="relative group w-full min-w-0 cursor-default">
                   <div className="absolute inset-0 z-10"></div>
                   <TwoDotsText
@@ -355,10 +304,15 @@ const InfoSection = () => {
                   />
                   <div className="absolute top-full mt-2 start-0 opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-300 bg-[#1e293b] text-white text-[13px] font-black py-2.5 px-4 rounded-xl shadow-2xl z-[100] whitespace-nowrap scale-95 group-hover:scale-100 origin-top-left border border-slate-700/50 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                    <span dir="ltr">{formatMoney(total || 0, currency, i18n.language)}</span>
+                    <span dir="ltr">
+                      {formatMoney(total || 0, currency, i18n.language)}
+                    </span>
                   </div>
                 </div>
-                <p>{growthPercent > 0 && "+"}{growthPercent}% {t('common.growthFromLastMonth')}</p>
+                <p>
+                  {growthPercent > 0 && "+"}
+                  {growthPercent}% {t("common.growthFromLastMonth")}
+                </p>
               </div>
               <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-black text-xl shadow-md border border-blue-100">
                 {getCurrencySymbol(currency)}
@@ -368,7 +322,7 @@ const InfoSection = () => {
         </div>
         <div className="info-body" data-aos="fade-up">
           <div className="info-body-head">
-            <h1>{t('dashboard.upcomingAppointments')}</h1>
+            <h1>{t("dashboard.upcomingAppointments")}</h1>
             <div className="category-status">
               <button
                 onClick={() => {
@@ -377,7 +331,7 @@ const InfoSection = () => {
                 }}
                 className={`${color === "all" && "all"}`}
               >
-                {t('common.all')}
+                {t("common.all")}
               </button>
               <button
                 onClick={() => {
@@ -386,7 +340,7 @@ const InfoSection = () => {
                 }}
                 className={`${color === "confirmed" && "confirmed"}`}
               >
-                {t('dashboard.confirmed')}
+                {t("dashboard.confirmed")}
               </button>
               <button
                 onClick={() => {
@@ -395,7 +349,7 @@ const InfoSection = () => {
                 }}
                 className={`${color === "pending" && "pending"}`}
               >
-                {t('dashboard.pending')}
+                {t("dashboard.pending")}
               </button>
               <button
                 onClick={() => {
@@ -404,7 +358,7 @@ const InfoSection = () => {
                 }}
                 className={`${color === "cancelled" && "cancelled"}`}
               >
-                {t('dashboard.cancelled')}
+                {t("dashboard.cancelled")}
               </button>
             </div>
           </div>
@@ -423,7 +377,9 @@ const InfoSection = () => {
                 >
                   <div className="name-logo">
                     <div className="h-10 w-10 rounded-full bg-[#D1EAFB] flex items-center justify-center text-[#3A63EB] text-sm font-semibold shadow-sm">
-                      {(doc.name || doc.clientName) ? (doc.name || doc.clientName).slice(0, 2).toUpperCase() : "??"}
+                      {doc.name || doc.clientName
+                        ? (doc.name || doc.clientName).slice(0, 2).toUpperCase()
+                        : "??"}
                     </div>
                     <div className="name">
                       <div className="flex items-center gap-2">
@@ -431,9 +387,11 @@ const InfoSection = () => {
                         {doc.customerNote && (
                           <button
                             type="button"
-                            onClick={() => handleShowCustomerNote(doc.customerNote)}
+                            onClick={() =>
+                              handleShowCustomerNote(doc.customerNote)
+                            }
                             className="w-6 h-6 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center hover:bg-amber-100 transition-all shadow-sm border border-amber-100 animate-pulse"
-                            title={t('services.viewCustomerNote')}
+                            title={t("services.viewCustomerNote")}
                           >
                             <HiOutlineChatAlt2 size={14} />
                           </button>
@@ -442,15 +400,22 @@ const InfoSection = () => {
                       <div className="flex flex-wrap gap-1 mt-1">
                         {doc.services && doc.services.length > 0 ? (
                           doc.services.map((s, i) => (
-                            <span key={i} className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap">
-                              {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : (s.name || s.service || s.serviceName)}
+                            <span
+                              key={i}
+                              className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap"
+                            >
+                              {i18n.language?.startsWith("ar") &&
+                                s?.service?.name_ar
+                                ? s?.service?.name_ar
+                                : s?.service?.name || s?.serviceName}
                             </span>
                           ))
                         ) : (
                           <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100">
-                            {i18n.language?.startsWith('ar') && (doc.service_ar || doc.serviceName_ar)
-                              ? (doc.service_ar || doc.serviceName_ar)
-                              : (doc.service || doc.serviceName || "Unknown")}
+                            {i18n.language?.startsWith("ar") &&
+                              (doc.service_ar || doc.service)
+                              ? doc.service_ar || doc.service
+                              : doc.service || "Unknown"}
                           </span>
                         )}
                       </div>
@@ -474,7 +439,9 @@ const InfoSection = () => {
                     />
                     <div className="absolute bottom-full mb-2 end-0 opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-300 bg-[#1e293b] text-white text-[13px] font-black py-2.5 px-4 rounded-xl shadow-2xl z-[100] whitespace-nowrap scale-95 group-hover:scale-100 origin-bottom-right border border-slate-700/50 flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                      <span dir="ltr">{formatMoney(doc.price, currency, i18n.language)}</span>
+                      <span dir="ltr">
+                        {formatMoney(doc.price, currency, i18n.language)}
+                      </span>
                     </div>
                   </div>
                   <div className="status ">
@@ -496,31 +463,21 @@ const InfoSection = () => {
                           type="button"
                           className={`edite-item cursor-pointer transition-all ${doc.status === "confirmed" ? "hidden" : ""} `}
                           onClick={() => {
-                            handleConfirm(
-                              doc.id,
-                              doc.name,
-                              doc.price,
-                              doc.serviceId,
-                            );
+                            handleConfirm(doc.id, doc.name, doc.price);
                             setOpenMenuId(null);
                           }}
                         >
-                          {t('common.confirm')}
+                          {t("common.confirm")}
                         </button>
                         <button
                           type="button"
                           className={`edite-item cursor-pointer transition-all ${doc.status === "cancelled" ? "hidden" : ""} `}
                           onClick={() => {
-                            handleCancel(
-                              doc.id,
-                              doc.name,
-                              doc.price,
-                              doc.serviceId,
-                            );
+                            handleCancel(doc.id, doc.name, doc.price);
                             setOpenMenuId(null);
                           }}
                         >
-                          {t('common.cancel')}
+                          {t("common.cancel")}
                         </button>
                         {/* Feature Toggle for Deletion */}
                         {/* eslint-disable-next-line no-constant-condition */}
@@ -531,22 +488,29 @@ const InfoSection = () => {
                             onClick={() => {
                               setOpenMenuId(null);
                               showConfirm({
-                                title: t('dashboard.deleteConfirmTitle'),
-                                text: t('dashboard.deleteConfirmText'),
-                                confirmButtonText: t('dashboard.deleteConfirmYes'),
-                                cancelButtonText: t('dashboard.deleteConfirmNo'),
+                                title: t("dashboard.deleteConfirmTitle"),
+                                text: t("dashboard.deleteConfirmText"),
+                                confirmButtonText: t(
+                                  "dashboard.deleteConfirmYes",
+                                ),
+                                cancelButtonText: t(
+                                  "dashboard.deleteConfirmNo",
+                                ),
                                 onConfirm: () => {
                                   deleteAppointment(
                                     doc.id,
                                     doc.serviceId,
                                     doc.price,
                                   );
-                                  showToast(t('dashboard.deletedText') || "Deleted", "success");
-                                }
+                                  showToast(
+                                    t("dashboard.deletedText") || "Deleted",
+                                    "success",
+                                  );
+                                },
                               });
                             }}
                           >
-                            {t('common.delete')}
+                            {t("common.delete")}
                           </button>
                         ) : (
                           <button
@@ -555,7 +519,7 @@ const InfoSection = () => {
                             title="قريباً / Coming Soon"
                             disabled
                           >
-                            {t('common.delete')}
+                            {t("common.delete")}
                           </button>
                         )}
                       </div>
@@ -572,8 +536,12 @@ const InfoSection = () => {
                   disabled={isLoadingMore}
                   className="px-8 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-bold text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all flex items-center gap-2 shadow-sm active:scale-95 disabled:opacity-50"
                 >
-                  {isLoadingMore ? <div className="spinner-small" /> : <BsThreeDots />}
-                  {t('common.loadMore')}
+                  {isLoadingMore ? (
+                    <div className="spinner-small" />
+                  ) : (
+                    <BsThreeDots />
+                  )}
+                  {t("common.loadMore")}
                 </button>
               </div>
             )}
@@ -586,44 +554,48 @@ const InfoSection = () => {
                   <LuCalendar className="text-4xl text-blue-500 opacity-20" />
                 </div>
                 <h2 className="text-xl font-bold text-gray-800 mb-2">
-                  {t('dashboard.noAppointments')}
+                  {t("dashboard.noAppointments")}
                 </h2>
                 <p className="text-gray-500 max-w-xs mx-auto mb-6">
-                  {t('dashboard.noAppointmentsDesc')}
+                  {t("dashboard.noAppointmentsDesc")}
                 </p>
                 <button
                   onClick={() => openCreateModal()}
                   className="bg-blue-600 hover:bg-blue-700 cursor-pointer text-white px-6 py-2 rounded-lg font-medium transition-all shadow-md active:scale-95"
                 >
-                  {t('dashboard.scheduleNow')}
+                  {t("dashboard.scheduleNow")}
                 </button>
               </div>
             )}
           </div>
         </div>
       </div>
-      {showCustomerNoteOverlay && activeCustomerNote && createPortal(
-        <div className="fixed inset-0 bg-[#0f172a]/80 backdrop-blur-xl z-[100001] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-lg rounded-[2.5rem] sm:rounded-[3rem] p-6 sm:p-10 shadow-2xl animate-in zoom-in duration-300 border-2 border-white/20 overflow-hidden relative">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-amber-50 text-amber-500 rounded-2xl sm:rounded-3xl flex items-center justify-center mb-6 sm:mb-8 mx-auto shadow-inner">
-              <HiOutlineChatAlt2 size={32} />
+      {showCustomerNoteOverlay &&
+        activeCustomerNote &&
+        createPortal(
+          <div className="fixed inset-0 bg-[#0f172a]/80 backdrop-blur-xl z-[100001] flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
+            <div className="bg-white w-full max-w-lg rounded-[2.5rem] sm:rounded-[3rem] p-6 sm:p-10 shadow-2xl animate-in zoom-in duration-300 border-2 border-white/20 overflow-hidden relative">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-amber-50 text-amber-500 rounded-2xl sm:rounded-3xl flex items-center justify-center mb-6 sm:mb-8 mx-auto shadow-inner">
+                <HiOutlineChatAlt2 size={32} />
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4 text-center">
+                {t("services.customerNote")}
+              </h3>
+              <div className="max-h-[40vh] sm:max-h-[50vh] overflow-y-auto custom-scrollbar mb-8 sm:mb-10 text-center">
+                <p className="text-slate-600 font-bold text-base sm:text-lg leading-relaxed px-2 sm:px-4">
+                  {activeCustomerNote}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowCustomerNoteOverlay(false)}
+                className="w-full h-14 sm:h-16 bg-blue-600 text-white rounded-2xl sm:rounded-[1.5rem] font-black text-lg sm:text-xl hover:bg-blue-700 transition-all active:scale-[0.98] shadow-xl shadow-blue-500/20"
+              >
+                {t("modal.understood")}
+              </button>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mb-4 text-center">
-              {t('services.customerNote')}
-            </h3>
-            <div className="max-h-[40vh] sm:max-h-[50vh] overflow-y-auto custom-scrollbar mb-8 sm:mb-10 text-center">
-              <p className="text-slate-600 font-bold text-base sm:text-lg leading-relaxed px-2 sm:px-4">{activeCustomerNote}</p>
-            </div>
-            <button
-              onClick={() => setShowCustomerNoteOverlay(false)}
-              className="w-full h-14 sm:h-16 bg-blue-600 text-white rounded-2xl sm:rounded-[1.5rem] font-black text-lg sm:text-xl hover:bg-blue-700 transition-all active:scale-[0.98] shadow-xl shadow-blue-500/20"
-            >
-              {t('modal.understood')}
-            </button>
-          </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 };

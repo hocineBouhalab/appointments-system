@@ -28,6 +28,8 @@ export interface ResolvedBookingItem {
   quantity: number;
   price: number;
   duration: number;
+  hasRest?: boolean;
+  restDuration?: number;
 }
 
 export interface ResolvedBookingItemsResult {
@@ -108,14 +110,37 @@ export const resolveBookingItems = async (
     }
 
     dbServices = targetPackage.services.map((ps: any) => ps.service);
-    servicesToBook = targetPackage.services.map((ps: any) => ({
-      serviceId: ps.service.id,
-      serviceName: ps.service.name,
-      workerId: packageWorkers[ps.service.id] || workerId || null,
-      quantity: 1,
-      price: Number(ps.service.price),
-      duration: ps.service.duration,
-    }));
+    servicesToBook = targetPackage.services.map((ps: any) => {
+      const sId = ps.service?.id || ps.serviceId;
+      const joinId = ps.id;
+
+      const inputItem = Array.isArray(inputServices)
+        ? inputServices.find(
+            (item: any) =>
+              (item.serviceId &&
+                (item.serviceId === sId || item.serviceId === joinId)) ||
+              (item.id && (item.id === sId || item.id === joinId)),
+          )
+        : null;
+
+      const resolvedWorker =
+        packageWorkers[sId] ||
+        (joinId ? packageWorkers[joinId] : null) ||
+        inputItem?.workerId ||
+        workerId ||
+        null;
+
+      return {
+        serviceId: sId,
+        serviceName: ps.service?.name || "خدمة",
+        workerId: resolvedWorker,
+        quantity: 1,
+        price: Number(ps.service?.price || 0),
+        duration: Number(ps.service?.duration || 30),
+        hasRest: Boolean(ps.service?.hasRest),
+        restDuration: ps.service?.hasRest ? Number(ps.service?.restDuration || 0) : 0,
+      };
+    });
   } else {
     let rawList: any[] = [];
     if (Array.isArray(inputServices) && inputServices.length > 0) {
@@ -126,7 +151,14 @@ export const resolveBookingItems = async (
       throw new appError("يرجى تحديد الخدمات المراد حجزها", 400);
     }
 
-    const sIds = rawList.map((s) => s.serviceId);
+    const sIds = rawList
+      .map((s) => s.serviceId || s.id)
+      .filter((id): id is string => Boolean(id));
+
+    if (sIds.length === 0) {
+      throw new appError("يرجى تحديد الخدمات المراد حجزها بشكل صحيح", 400);
+    }
+
     dbServices = await prisma.service.findMany({
       where: { id: { in: sIds }, businessId, isActive: true },
     });
@@ -134,10 +166,11 @@ export const resolveBookingItems = async (
     const sMap = new Map(dbServices.map((s) => [s.id, s]));
 
     servicesToBook = rawList.map((item) => {
-      const dbS = sMap.get(item.serviceId);
+      const resolvedId = item.serviceId || item.id;
+      const dbS = sMap.get(resolvedId);
       if (!dbS) {
         throw new appError(
-          `الخدمة ذات المعرف ${item.serviceId} غير متاحة`,
+          `الخدمة ذات المعرف ${resolvedId || "غير محدد"} غير متاحة`,
           404,
         );
       }
@@ -145,9 +178,11 @@ export const resolveBookingItems = async (
         serviceId: dbS.id,
         serviceName: dbS.name,
         workerId: item.workerId || null,
-        quantity: item.quantity || 1,
+        quantity: item.selectedQuantity || item.quantity || 1,
         price: Number(dbS.price),
         duration: dbS.duration,
+        hasRest: Boolean(dbS.hasRest),
+        restDuration: dbS.hasRest ? Number(dbS.restDuration || 0) : 0,
       };
     });
   }
@@ -330,41 +365,71 @@ export const notifyOwnerOfNewBooking = async (
     const io = getIo();
     const businessOwner = await prisma.business.findUnique({
       where: { id: businessId },
-      select: { ownerId: true },
+      select: { ownerId: true, name: true },
     });
 
     const clientName =
       formattedAppointment?.client?.name ||
       formattedAppointment?.clientName ||
-      "عميل جديد";
-    const amountStr = formattedAppointment?.price
-      ? `${formattedAppointment.price} د.ج`
-      : undefined;
-    const timeStr = `${formattedAppointment?.date || ""} ${formattedAppointment?.time || ""}`.trim();
+      "عميلة جديدة";
+
+    const servicesList = Array.isArray(formattedAppointment?.services)
+      ? formattedAppointment.services
+      : [];
+
+    const serviceNames =
+      servicesList
+        .map((s: any) => s.serviceName || s.service?.name || s.name)
+        .filter(Boolean)
+        .join(" + ") || "خدمة موعد";
+
+    const workerNames = Array.from(
+      new Set(
+        servicesList
+          .map((s: any) => s.worker?.name || s.workerName)
+          .filter(Boolean),
+      ),
+    ).join("، ");
+
+    const priceNum = Number(formattedAppointment?.price || 0);
+    const amountStr = priceNum > 0 ? `${priceNum}` : null;
+    const dateStr = formattedAppointment?.date || "";
+    const timeStr = formattedAppointment?.time || "";
+    const notificationTimeStr = `${dateStr} الساعة ${timeStr}`.trim();
 
     // 1. Create DB notification record
     const notification = await prisma.notification.create({
       data: {
         businessId,
-        title: `حجز جديد من ${clientName}`,
+        title: `حجز جديد: ${clientName}`,
         clientName,
-        amount: amountStr || null,
-        time: timeStr || null,
-        icon: "📅",
+        amount: amountStr,
+        time: notificationTimeStr || null,
+        icon: "🌸",
         type: "appointment",
       },
     });
 
-    // 2. Real-time emit to business owner room
-    if (businessOwner?.ownerId) {
-      io.to(`join:${businessOwner.ownerId}`).emit(
-        "appointment:created",
-        formattedAppointment,
-      );
-      io.to(`join:${businessOwner.ownerId}`).emit(
-        "notification:new",
-        notification,
-      );
+    // 2. Real-time emit to business and owner rooms
+    const targetRooms = new Set<string>();
+    if (businessId) targetRooms.add(`join:${businessId}`);
+    if (businessOwner?.ownerId) targetRooms.add(`join:${businessOwner.ownerId}`);
+
+    const realtimePayload = {
+      ...notification,
+      uid: businessOwner?.ownerId || businessId,
+      appointmentId: formattedAppointment?.id,
+      clientName,
+      serviceNames,
+      workerNames: workerNames || null,
+      date: dateStr,
+      time: timeStr,
+      price: priceNum,
+    };
+
+    for (const room of targetRooms) {
+      io.to(room).emit("appointment:created", formattedAppointment);
+      io.to(room).emit("notification:new", realtimePayload);
     }
   } catch (err) {
     // Non-blocking notification

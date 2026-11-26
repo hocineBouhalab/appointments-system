@@ -33,9 +33,20 @@ setupSocketIo(httpServer);
 app.use(helmet());
 app.use(requestLogger);
 app.use(cookieParser());
+// Multi-origin CORS support (e.g. for Vercel preview URLs + custom domain)
+const rawClientUrls = process.env.CLIENT_URL || "http://localhost:5173";
+const allowedOrigins = rawClientUrls.split(",").map((s) => s.trim().replace(/\/$/, ""));
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const isAllowed =
+        allowedOrigins.includes("*") ||
+        allowedOrigins.includes(origin) ||
+        allowedOrigins.some((ao) => origin.startsWith(ao));
+      return callback(null, isAllowed ? true : origin);
+    },
     credentials: true,
   }),
 );
@@ -48,20 +59,20 @@ app.use("/api/health", healthRouter);
 // Public Routes (no authentication required)
 app.use("/api/v1/public", publicBookingRoutes);
 
-// Protected API Routes
-app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/category", categoryRoutes);
-app.use("/api/v1/worker", workerRoutes);
-app.use("/api/v1/service", serviceRoutes);
-app.use("/api/v1/client", clientRoutes);
-app.use("/api/v1/business", businessRoutes);
-app.use("/api/v1/offer", offerRoutes);
-app.use("/api/v1/package", packageRoutes);
-app.use("/api/v1/giftcard", giftCardRoutes);
-app.use("/api/v1/loyalty", loyaltyRoutes);
-app.use("/api/v1/appointment", appointmentRoutes);
-app.use("/api/v1/notification", notificationRoutes);
-app.use("/api/v1/report", reportRoutes);
+// Protected API Routes (supports both singular and plural for maximum client compatibility)
+app.use(["/api/v1/auth"], authRoutes);
+app.use(["/api/v1/category", "/api/v1/categories"], categoryRoutes);
+app.use(["/api/v1/worker", "/api/v1/workers"], workerRoutes);
+app.use(["/api/v1/service", "/api/v1/services"], serviceRoutes);
+app.use(["/api/v1/client", "/api/v1/clients"], clientRoutes);
+app.use(["/api/v1/business", "/api/v1/businesses"], businessRoutes);
+app.use(["/api/v1/offer", "/api/v1/offers"], offerRoutes);
+app.use(["/api/v1/package", "/api/v1/packages"], packageRoutes);
+app.use(["/api/v1/giftcard", "/api/v1/giftcards", "/api/v1/gift-cards"], giftCardRoutes);
+app.use(["/api/v1/loyalty"], loyaltyRoutes);
+app.use(["/api/v1/appointment", "/api/v1/appointments"], appointmentRoutes);
+app.use(["/api/v1/notification", "/api/v1/notifications"], notificationRoutes);
+app.use(["/api/v1/report", "/api/v1/reports"], reportRoutes);
 
 // 404 Handler
 app.all("{*path}", (req, res, next) => {
@@ -71,7 +82,7 @@ app.all("{*path}", (req, res, next) => {
 // Global Error Handler
 app.use(globalError);
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 httpServer.listen(PORT, () => {
   console.log(`🚀 Server is running on port ${PORT}`);

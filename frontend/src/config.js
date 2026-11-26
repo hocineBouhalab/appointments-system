@@ -1,5 +1,5 @@
 export const APP_CONFIG = {
-  ALLOW_SIGNUP: false, // Set to true to enable public registration, false to hide/disable
+  ALLOW_SIGNUP: true, // Set to true to enable public registration, false to hide/disable
   ENABLE_TEMPLATE_TRANSFER: false, // Set to true to enable template copy/paste buttons on the services page
   // Enable or disable the "Add Price List" seed/import button
   ENABLE_PRICE_LIST_SEED: false, // Set to true to allow adding the full price list via the Services page

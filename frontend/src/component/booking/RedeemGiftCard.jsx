@@ -7,7 +7,6 @@ import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGi
 import SocialMediaLinks from "./SocialMediaLinks";
 import useAnalyticsStore from "../../store/analyticsStore";
 import {
-  getAvailableSlotsForMultiService,
   calculateTotalDuration,
   getServiceTimeline,
   getAssignableWorkersForService,
@@ -16,6 +15,7 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
+import { publicBookingService } from "../../services/publicBookingService";
 import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
 
 const RedeemGiftCard = ({ onBack }) => {
@@ -36,6 +36,7 @@ const RedeemGiftCard = ({ onBack }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [validationError, setValidationError] = useState(null);
+  const [availableSlots, setAvailableSlots] = useState([]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -43,25 +44,27 @@ const RedeemGiftCard = ({ onBack }) => {
 
     // Validation
     const cleanNumber = phoneNumber.replace(/\D/g, "");
-    if (cleanNumber.length < 9) {
+    if (cleanNumber.length < 8) {
       setSearchError(i18n.language?.startsWith('ar') ? "الرجاء إدخال رقم هاتف صحيح" : "Please enter a valid phone number");
       return;
     }
 
-    // Add 966 logic if not present, but for now we search exactly what's entered or clean it
-    const searchNum = phoneNumber;
+    const searchNum = phoneNumber.trim();
+    const targetUid = providerInfo?.id || uid;
 
     setIsSearching(true);
+    setSearchError("");
     try {
-      const found = await giftCardService.findGiftCardByPhone(uid, searchNum);
+      const found = await giftCardService.findGiftCardByPhone(targetUid, searchNum);
       if (found) {
         setGiftCard(found);
         setStep(2);
       } else {
         setSearchError(i18n.language?.startsWith('ar') ? "عذراً، لم نتمكن من العثور على بطاقة إهداء صالحة بهذا الرقم." : "Sorry, we couldn't find a valid gift card with this number.");
       }
-    } catch {
-      setSearchError(i18n.language?.startsWith('ar') ? "حدث خطأ أثناء البحث، يرجى المحاولة مرة أخرى." : "Error searching, please try again.");
+    } catch (err) {
+      const msg = err.message || (i18n.language?.startsWith('ar') ? "حدث خطأ أثناء البحث، يرجى المحاولة مرة أخرى." : "Error searching, please try again.");
+      setSearchError(msg);
     } finally {
       setIsSearching(false);
     }
@@ -83,10 +86,27 @@ const RedeemGiftCard = ({ onBack }) => {
     return new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: 'long' });
   }, [selectedDate]);
 
-  const selectedServicesToBook = useMemo(() => {
+  const cardServices = useMemo(() => {
     if (!giftCard) return [];
-    return giftCard.services.filter((_, idx) => selectedServiceIndexes.includes(idx));
-  }, [giftCard, selectedServiceIndexes]);
+    if (Array.isArray(giftCard.services) && giftCard.services.length > 0) {
+      return giftCard.services;
+    }
+    if (Array.isArray(giftCard.includedServices)) {
+      return giftCard.includedServices.map((item) => {
+        if (typeof item === "string") {
+          const s = services?.find((srv) => srv.id === item);
+          return s || { id: item, name: "خدمة", price: 0, duration: 30 };
+        }
+        return item;
+      });
+    }
+    return services || [];
+  }, [giftCard, services]);
+
+  const selectedServicesToBook = useMemo(() => {
+    if (!giftCard || !Array.isArray(cardServices) || cardServices.length === 0) return [];
+    return cardServices.filter((_, idx) => selectedServiceIndexes.includes(idx));
+  }, [giftCard, cardServices, selectedServiceIndexes]);
 
   const currentSequenceTimeline = useMemo(() => {
     if (selectedServicesToBook.length === 0) return [];
@@ -126,23 +146,22 @@ const RedeemGiftCard = ({ onBack }) => {
     return new Date(year, month - 1, day);
   };
 
-  const availableSlots = selectedDate && providerInfo?.workingHours && selectedServicesToBook.length > 0
-    ? getAvailableSlotsForMultiService(
-      getSafeLocalDate(selectedDate),
-      providerInfo.workingHours,
-      providerInfo.holidays || [],
-      bookedSlots,
-      selectedServicesToBook,
-      getDayCapacities(),
-      providerInfo.slotInterval || 30,
-      providerInfo.useFixedInterval ?? true,
-      providerInfo.capacity ?? 1,
-      workers,
-      servicesMap,
-      providerInfo.useWorkerFilter ?? false,
-      workerSelections
-    )
-    : [];
+  useEffect(() => {
+    const loadAvailableSlots = async () => {
+      if (!uid || !selectedDate || selectedServicesToBook.length === 0) {
+        setAvailableSlots([]);
+        return;
+      }
+
+      const slots = await publicBookingService.fetchAvailableSlots(uid, {
+        date: selectedDate,
+        serviceIds: selectedServicesToBook.map((service) => service.id),
+      });
+      setAvailableSlots(Array.isArray(slots) ? slots : []);
+    };
+
+    loadAvailableSlots();
+  }, [uid, selectedDate, selectedServicesToBook]);
 
   const handleNextToWorkers = () => {
     if (!selectedDate || !selectedTime) return;
@@ -154,7 +173,14 @@ const RedeemGiftCard = ({ onBack }) => {
   const getWorkersForService = (serviceId) => {
     if (!workers || workers.length === 0) return [];
 
-    let filtered = workers.filter(w => w.isActive && w.specializations && w.specializations.includes(serviceId));
+    let filtered = workers.filter((w) => {
+      const active = w.isActive !== false;
+      const rawSpecs = w.specializations || w.specializedServices || [];
+      const specIds = Array.isArray(rawSpecs)
+        ? rawSpecs.map((s) => (typeof s === 'object' && s !== null ? s.serviceId : s))
+        : [];
+      return active && (specIds.length === 0 || specIds.includes(serviceId));
+    });
     if (providerInfo?.useWorkerFilter && filtered.length === 0) return [];
     if (selectedDayName) filtered = filtered.filter(w => w.workingDays?.[selectedDayName]);
     if (providerInfo?.useWorkerFilter && filtered.length === 0) return [];
@@ -224,6 +250,8 @@ const RedeemGiftCard = ({ onBack }) => {
       time: selectedTime,
       services: selectedServicesToBook.map(s => ({
         ...s,
+        id: s.id || "",
+        serviceId: s.id || "",
         workerId: workerSelections[s.id] || null,
         workerName: getWorkerName(workerSelections[s.id]) || null
       })),
@@ -231,6 +259,8 @@ const RedeemGiftCard = ({ onBack }) => {
       service: giftCard.isPackage ? giftCard.packageName : (selectedServicesToBook.length > 1 ? `${selectedServicesToBook[0].name} +${selectedServicesToBook.length - 1}` : selectedServicesToBook[0].name),
       service_ar: giftCard.isPackage ? giftCard.packageName_ar : (selectedServicesToBook.length > 1 ? `${selectedServicesToBook[0].name_ar || selectedServicesToBook[0].name} +${selectedServicesToBook.length - 1}` : (selectedServicesToBook[0].name_ar || selectedServicesToBook[0].name)),
       workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
+      workerId: Object.values(workerSelections).find(Boolean) || null,
+      packageWorkers: workerSelections,
       price: giftCard.totalPrice,
       duration: calculateTotalDuration(selectedServicesToBook),
       status: "pending",
@@ -247,12 +277,13 @@ const RedeemGiftCard = ({ onBack }) => {
     if (success) {
       // Partially redeem gift card — wrap in try/catch with retry so a network hiccup
       // doesn't silently leave the card marked as available after a successful booking.
+      const totalCardServicesCount = cardServices.length || 1;
       try {
-        await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, giftCard.services.length);
+        await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, totalCardServicesCount);
       } catch (redeemErr) {
         console.error("Failed to mark gift card as used, retrying…", redeemErr);
         try {
-          await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, giftCard.services.length);
+          await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, totalCardServicesCount);
         } catch (retryErr) {
           console.error("Retry also failed. Gift card may still appear available:", retryErr);
         }
@@ -277,8 +308,8 @@ const RedeemGiftCard = ({ onBack }) => {
           </h2>
           <p className="text-slate-500 font-medium mb-8">
             {i18n.language?.startsWith('ar')
-              ? `بانتظارك في موعدك يوم ${selectedDate} الساعة ${selectedTime}`
-              : `We are waiting for you on ${selectedDate} at ${selectedTime}`}
+              ? `بانتظارك في موعدك يوم ${selectedDate} الساعة ${formatTimeTo12Hour(selectedTime, i18n.language)}`
+              : `We are waiting for you on ${selectedDate} at ${formatTimeTo12Hour(selectedTime, i18n.language)}`}
           </p>
           <button
             onClick={() => window.location.reload()}
@@ -367,46 +398,52 @@ const RedeemGiftCard = ({ onBack }) => {
               </div>
 
               <div className="space-y-3 mb-8">
-                {giftCard.services.map((s, idx) => {
-                  const isUsed = (giftCard.usedServiceIndexes || []).includes(idx);
-                  const isSelected = selectedServiceIndexes.includes(idx);
+                {cardServices.length === 0 ? (
+                  <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl text-center text-slate-500 font-medium">
+                    {i18n.language?.startsWith('ar') ? 'لا توجد خدمات متاحة في هذه البطاقة' : 'No services available in this card'}
+                  </div>
+                ) : (
+                  cardServices.map((s, idx) => {
+                    const isUsed = (giftCard.usedServiceIndexes || []).includes(idx);
+                    const isSelected = selectedServiceIndexes.includes(idx);
 
-                  return (
-                    <button
-                      key={idx}
-                      disabled={isUsed}
-                      onClick={() => {
-                        if (isSelected) {
-                          setSelectedServiceIndexes(prev => prev.filter(i => i !== idx));
-                        } else {
-                          setSelectedServiceIndexes(prev => [...prev, idx]);
-                        }
-                      }}
-                      className={`w-full p-4 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer ${isUsed
-                          ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
-                          : isSelected
-                            ? 'bg-emerald-50 border-emerald-500 shadow-md'
-                            : 'bg-white border-slate-200 hover:border-emerald-300'
-                        }`}
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 transition-colors ${isUsed ? 'bg-slate-200 border-slate-300 text-slate-400' :
-                            isSelected ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300'
-                          }`}>
-                          {(isSelected || isUsed) && <LuCheck size={14} />}
+                    return (
+                      <button
+                        key={idx}
+                        disabled={isUsed}
+                        onClick={() => {
+                          if (isSelected) {
+                            setSelectedServiceIndexes(prev => prev.filter(i => i !== idx));
+                          } else {
+                            setSelectedServiceIndexes(prev => [...prev, idx]);
+                          }
+                        }}
+                        className={`w-full p-4 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer ${isUsed
+                            ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
+                            : isSelected
+                              ? 'bg-emerald-50 border-emerald-500 shadow-md'
+                              : 'bg-white border-slate-200 hover:border-emerald-300'
+                          }`}
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 transition-colors ${isUsed ? 'bg-slate-200 border-slate-300 text-slate-400' :
+                              isSelected ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300'
+                            }`}>
+                            {(isSelected || isUsed) && <LuCheck size={14} />}
+                          </div>
+                          <span className={`font-bold ${isUsed ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
+                            {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                          </span>
                         </div>
-                        <span className={`font-bold ${isUsed ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
-                          {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
-                        </span>
-                      </div>
-                      {isUsed && (
-                        <span className="text-xs font-bold text-slate-400 bg-slate-200 px-2 py-1 rounded-md">
-                          {i18n.language?.startsWith('ar') ? 'مستخدمة' : 'Used'}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                        {isUsed && (
+                          <span className="text-xs font-bold text-slate-400 bg-slate-200 px-2 py-1 rounded-md">
+                            {i18n.language?.startsWith('ar') ? 'مستخدمة' : 'Used'}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
               </div>
 
               <button
@@ -477,7 +514,7 @@ const RedeemGiftCard = ({ onBack }) => {
                             : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-600"
                             }`}
                         >
-                          {providerInfo?.use12HourFormat ? formatTimeTo12Hour(slot, i18n.language) : slot}
+                          {formatTimeTo12Hour(slot, i18n.language)}
                         </button>
                       ))}
                     </div>

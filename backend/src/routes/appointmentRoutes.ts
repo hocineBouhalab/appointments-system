@@ -5,6 +5,7 @@ import {
   createAppointment,
   getAllAppointments,
   getAppointmentById,
+  updateAppointment,
   updateAppointmentStatus,
   deleteAppointment,
 } from "../controllers/appointmentController";
@@ -14,6 +15,7 @@ import {
   availableSlotsQuerySchema,
   availableWorkersQuerySchema,
   createAppointmentSchema,
+  updateAppointmentSchema,
   updateAppointmentStatusSchema,
 } from "../validations/appointmentValidation";
 import asyncHandler from "../utils/assyncWrapper";
@@ -46,6 +48,7 @@ router
 router
   .route("/:id")
   .get(asyncHandler(getAppointmentById))
+  .patch(validate(updateAppointmentSchema), asyncHandler(updateAppointment))
   .delete(asyncHandler(deleteAppointment));
 
 // 5. Update Status & Synchronize Public Booked Slot

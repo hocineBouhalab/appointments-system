@@ -91,18 +91,18 @@ const BookingGateway = () => {
             
             {/* Provider Brand Info */}
             <div className="absolute bottom-0 left-0 w-full p-6 md:p-10 flex items-end gap-6">
-              {providerInfo.photoURL ? (
+              {(providerInfo.photoURL || providerInfo.logoURL) ? (
                 <div className="shrink-0 w-24 h-24 md:w-32 md:h-32 rounded-2xl overflow-hidden shadow-2xl ring-4 ring-white/20 bg-white">
-                  <img src={providerInfo.photoURL} alt={providerInfo.displayName} className="w-full h-full object-cover" />
+                  <img src={providerInfo.photoURL || providerInfo.logoURL} alt={providerInfo.displayName || providerInfo.name} className="w-full h-full object-cover" />
                 </div>
               ) : (
                 <div className="shrink-0 w-24 h-24 md:w-32 md:h-32 rounded-2xl bg-blue-600 flex items-center justify-center shadow-2xl ring-4 ring-white/20 text-white text-5xl font-black">
-                  {providerInfo.displayName?.charAt(0).toUpperCase()}
+                  {(providerInfo.displayName || providerInfo.name || "B")?.charAt(0).toUpperCase()}
                 </div>
               )}
               
               <div className="pb-2 text-white drop-shadow-md flex-1">
-                <h1 className="text-3xl md:text-5xl font-black mb-2 tracking-tight">{providerInfo.displayName}</h1>
+                <h1 className="text-3xl md:text-5xl font-black mb-2 tracking-tight">{providerInfo.displayName || providerInfo.name}</h1>
                 {providerInfo.brandDescription && (
                   <p className="text-sm md:text-base text-slate-200 line-clamp-2 max-w-2xl font-medium">
                     {providerInfo.brandDescription}

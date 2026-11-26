@@ -9,6 +9,31 @@ import {
   isWorkerBusy,
 } from "../utils/timeUtils";
 
+const normalizeDayConfig = (dayConfig: any) => {
+  if (!dayConfig || typeof dayConfig !== "object") return dayConfig;
+
+  const normalized = { ...dayConfig };
+  if (normalized.isOpen === undefined && normalized.isClosed !== undefined) {
+    normalized.isOpen = !normalized.isClosed;
+  }
+  if (normalized.isClosed === undefined && normalized.isOpen !== undefined) {
+    normalized.isClosed = !normalized.isOpen;
+  }
+
+  return normalized;
+};
+
+const normalizeWorkingHours = (workingHours: any) => {
+  if (!workingHours || typeof workingHours !== "object") return {};
+
+  return Object.fromEntries(
+    Object.entries(workingHours).map(([day, config]) => [
+      day,
+      normalizeDayConfig(config),
+    ]),
+  );
+};
+
 export {
   padTime,
   timeToMinutes,
@@ -116,10 +141,10 @@ export const getAvailableSlots = async (params: {
   }
 
   // 3. Check Working Hours
-  const workingHours: any = business.workingHours || {};
-  const dayConfig = workingHours[dayOfWeek];
+  const workingHours: any = normalizeWorkingHours(business.workingHours || {});
+  const dayConfig = normalizeDayConfig(workingHours[dayOfWeek]);
 
-  if (!dayConfig || !dayConfig.isOpen || !dayConfig.start || !dayConfig.end) {
+  if (!dayConfig || dayConfig.isOpen === false || !dayConfig.start || !dayConfig.end) {
     return {
       date,
       dayOfWeek,
@@ -199,12 +224,23 @@ export const getAvailableSlots = async (params: {
   const interval = business.slotInterval || 30;
   const candidateSlots: string[] = [];
 
+  // Determine current date and time for past slot elimination
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const isToday = date === todayStr;
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
   for (
     let slotStart = dayStartMins;
     slotStart + totalDuration <= dayEndMins;
     slotStart += interval
   ) {
     const slotEnd = slotStart + totalDuration;
+
+    // Filter past slots if date is today (give 5-minute grace threshold)
+    if (isToday && slotStart <= currentMinutes + 5) {
+      continue;
+    }
 
     // Check break time overlap
     if (
@@ -229,40 +265,91 @@ export const getAvailableSlots = async (params: {
 
     // Check capacity & worker availability
     if (business.useWorkerFilter) {
-      const primaryServiceId = resolvedServices[0]?.id;
-      const eligibleWorkers = activeWorkers.filter((w) => {
-        const worksToday = w.workingDays?.[dayOfWeek] === true;
-        const isSpecialized = w.specializations.some(
-          (sp: any) => sp.serviceId === primaryServiceId,
-        );
-        if (!worksToday || !isSpecialized) return false;
+      // Build potential timeline for this slot to check all services in sequence
+      const dummyTimeline = buildServiceTimeline(
+        slotStart,
+        resolvedServices.map((s) => ({
+          id: s.id,
+          name: s.name,
+          duration: s.duration,
+          hasRest: s.hasRest,
+          restDuration: s.restDuration,
+        })),
+      );
 
-        // Use unified worker busy check
-        return !isWorkerBusy(w.id, slotStart, slotEnd, bookedSlots);
-      });
+      // Verify that every service in this sequence has at least one free specialized worker
+      let allServicesHaveFreeWorker = true;
+      for (const serviceSlot of dummyTimeline) {
+        const eligibleWorkers = activeWorkers.filter((w) => {
+          const worksToday =
+            !w.workingDays || Object.keys(w.workingDays).length === 0
+              ? true
+              : w.workingDays?.[dayOfWeek] === true;
+          const isSpecialized = w.specializations.some(
+            (sp: any) => sp.serviceId === serviceSlot.serviceId,
+          );
+          if (!worksToday || !isSpecialized) return false;
 
-      if (eligibleWorkers.length === 0) {
+          return !isWorkerBusy(
+            w.id,
+            serviceSlot.startMinutes,
+            serviceSlot.endMinutes + serviceSlot.restDuration,
+            bookedSlots,
+          );
+        });
+
+        if (eligibleWorkers.length === 0) {
+          allServicesHaveFreeWorker = false;
+          break;
+        }
+      }
+
+      if (!allServicesHaveFreeWorker) {
         continue;
       }
     } else {
-      // Check service capacity
-      const primaryService = resolvedServices[0];
-      const capacity =
-        primaryService.capacityByDay?.[dayOfWeek] ??
-        primaryService.capacity ??
-        1;
+      // General salon capacity check when worker filter is disabled
+      // Build dummy timeline for services in sequence to verify capacity along the sequence
+      const dummyTimeline = buildServiceTimeline(
+        slotStart,
+        resolvedServices.map((s) => ({
+          id: s.id,
+          name: s.name,
+          duration: s.duration,
+          hasRest: s.hasRest,
+          restDuration: s.restDuration,
+        })),
+      );
 
-      // Count overlapping bookings for this service
-      const overlappingBookings = bookedSlots.filter((b) => {
-        const bStart = timeToMinutes(b.time);
-        const bEnd = bStart + b.duration;
-        return (
-          b.serviceId === primaryService.id &&
-          isTimeOverlapping(slotStart, slotEnd, bStart, bEnd)
-        );
-      }).length;
+      const resolvedMap = new Map(resolvedServices.map((s) => [s.id, s]));
+      let capacityExceeded = false;
 
-      if (!primaryService.allowParallel && overlappingBookings >= capacity) {
+      for (const serviceSlot of dummyTimeline) {
+        const srv = resolvedMap.get(serviceSlot.serviceId);
+        if (!srv) continue;
+
+        const serviceCapacity =
+          srv.capacityByDay?.[dayOfWeek] ??
+          srv.capacity ??
+          1;
+
+        const svcSlotStart = serviceSlot.startMinutes;
+        const svcSlotEnd =
+          serviceSlot.endMinutes + (serviceSlot.restDuration || 0);
+
+        const overlappingCount = bookedSlots.filter((b) => {
+          const bStart = timeToMinutes(b.time);
+          const bEnd = bStart + b.duration;
+          return isTimeOverlapping(svcSlotStart, svcSlotEnd, bStart, bEnd);
+        }).length;
+
+        if (!srv.allowParallel && overlappingCount >= serviceCapacity) {
+          capacityExceeded = true;
+          break;
+        }
+      }
+
+      if (capacityExceeded) {
         continue;
       }
     }
@@ -372,13 +459,20 @@ export const validateBookingConstraints = async (params: {
     quantity?: number;
   }>;
   preFetchedServices?: any[];
+  excludeAppointmentId?: string;
 }): Promise<{
   totalDuration: number;
   resolvedServices: any[];
   timeline: ServiceSlotTimeline[];
 }> => {
-  const { businessId, date, time, servicesWithWorkers, preFetchedServices } =
-    params;
+  const {
+    businessId,
+    date,
+    time,
+    servicesWithWorkers,
+    preFetchedServices,
+    excludeAppointmentId,
+  } = params;
 
   // 1. Fetch Business
   const business = await prisma.business.findUnique({
@@ -406,6 +500,16 @@ export const validateBookingConstraints = async (params: {
   const slotStartMins = timeToMinutes(time);
   const dayStartMins = timeToMinutes(dayConfig.start);
   const dayEndMins = timeToMinutes(dayConfig.end);
+
+  // Validate that time has not already passed if booking for today
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  if (date === todayStr) {
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    if (slotStartMins < currentMinutes) {
+      throw new appError("لا يمكن حجز موعد في وقت قد مضى", 400);
+    }
+  }
 
   if (slotStartMins < dayStartMins) {
     throw new appError("الوقت المختار يسبق مواعيد بدء دوام المركز", 400);
@@ -489,8 +593,9 @@ export const validateBookingConstraints = async (params: {
 
       // Check working day
       if (
-        !worker.workingDays ||
-        (worker.workingDays as any)[dayOfWeek] !== true
+        worker.workingDays &&
+        Object.keys(worker.workingDays).length > 0 &&
+        (worker.workingDays as any)[dayOfWeek] === false
       ) {
         throw new appError(
           `العاملة ${worker.name} لا تعمل في يوم ${dayOfWeek}`,
@@ -517,6 +622,9 @@ export const validateBookingConstraints = async (params: {
       businessId,
       date,
       status: { not: "cancelled" },
+      ...(excludeAppointmentId
+        ? { appointmentId: { not: excludeAppointmentId } }
+        : {}),
     },
   });
 
@@ -535,6 +643,29 @@ export const validateBookingConstraints = async (params: {
       if (workerConflict) {
         throw new appError(
           `العاملة المختارة مشغولة بموعد آخر في هذا التوقيت`,
+          409,
+        );
+      }
+    } else {
+      // In non-worker-filter mode, verify salon capacity is not exceeded during this specific service slot
+      const targetService = dbServicesMap.get(slot.serviceId) || dbServices[0];
+      const serviceCapacity =
+        targetService.capacityByDay?.[dayOfWeek] ??
+        targetService.capacity ??
+        1;
+
+      const slotStart = slot.startMinutes;
+      const slotEnd = slot.endMinutes + (slot.restDuration || 0);
+
+      const overlappingCount = existingBooked.filter((b) => {
+        const bStart = timeToMinutes(b.time);
+        const bEnd = bStart + b.duration;
+        return isTimeOverlapping(slotStart, slotEnd, bStart, bEnd);
+      }).length;
+
+      if (!targetService.allowParallel && overlappingCount >= serviceCapacity) {
+        throw new appError(
+          `تم اكتمال عدد الحجوزات المتاحة لخدمة ${targetService.name || slot.serviceName} في هذا التوقيت`,
           409,
         );
       }

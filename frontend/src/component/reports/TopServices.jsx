@@ -1,50 +1,51 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import "./topservices.css";
-import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import useAnalyticsStore from "../../store/analyticsStore";
-import useAppointmentsStore from "../../store/appointmentsStore";
-import { stringToColor } from "../../services/colorUtils";
+import { reportsApi } from "../../api/reportsApi";
 
 const TopServices = () => {
   const { t, i18n } = useTranslation();
 
   const currency = useAnalyticsStore((state) => state.currency);
-  const services = useServiceStore((state) => state.services);
-  const fetchService = useServiceStore((state) => state.fetchService);
-  const Appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
+  const [serviceData, setServiceData] = useState([]);
 
-  const servicesStats = useMemo(() => {
-    if (!services || !Appointments) return [];
+  useEffect(() => {
+    let active = true;
+    reportsApi
+      .getServiceBreakdown()
+      .then((response) => {
+        if (active) setServiceData(Array.isArray(response) ? response : []);
+      })
+      .catch((error) => {
+        console.error("Failed to load top services:", error);
+      });
 
-    return services.map((service, index) => {
-      const serviceAppointments = Appointments.filter(app =>
-        (app.serviceId === service.id || (app.service || "").toLowerCase() === (service.name || "").toLowerCase()) &&
-        app.status === "confirmed"
-      );
+    return () => {
+      active = false;
+    };
+  }, []);
 
-      const totalRevenue = serviceAppointments.reduce((sum, app) => sum + (Number(app.price) || 0), 0);
-      const totalCount = serviceAppointments.length;
-
-      return {
-        ...service,
-        totalBookingPrice: totalRevenue,
-        totalBookingCount: totalCount,
-        color: stringToColor(service.id || service.name)
-      };
-    }).sort((a, b) => b.totalBookingPrice - a.totalBookingPrice);
-  }, [services, Appointments]);
+  const servicesStats = useMemo(
+    () =>
+      serviceData
+        .map((service) => ({
+          id: service.serviceId,
+          name: service.serviceName,
+          totalBookingPrice: Number(service.revenue || 0),
+          totalBookingCount: Number(service.bookingCount || 0),
+          color: service.color,
+        }))
+        .sort((a, b) => b.totalBookingPrice - a.totalBookingPrice),
+    [serviceData],
+  );
 
   const maxServiceRevenu = useMemo(() => {
     if (servicesStats.length === 0) return 1;
     const max = Math.max(0, ...servicesStats.map((s) => s.totalBookingPrice));
     return max <= 0 ? 1 : max;
   }, [servicesStats]);
-
-  useEffect(() => {
-    fetchService();
-  }, [fetchService]);
 
   return (
     <div className="topservices w-full h-full">

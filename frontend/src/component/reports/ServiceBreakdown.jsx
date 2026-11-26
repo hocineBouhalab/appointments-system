@@ -1,32 +1,39 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 import "./servicebreakdown.css";
-import useServiceStore from "../../store/serviceStore";
 import { useTranslation } from "react-i18next";
-import useAppointmentsStore from "../../store/appointmentsStore";
-import { stringToColor } from "../../services/colorUtils";
+import { reportsApi } from "../../api/reportsApi";
 
 const ServiceBreakdown = () => {
   const { t } = useTranslation();
-  const services = useServiceStore((state) => state.services);
-  const Appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
+  const [serviceData, setServiceData] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    reportsApi
+      .getServiceBreakdown()
+      .then((response) => {
+        if (active) setServiceData(Array.isArray(response) ? response : []);
+      })
+      .catch((error) => {
+        console.error("Failed to load service breakdown:", error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const breakdownData = useMemo(() => {
-    if (!services || !Appointments) return [];
-
-    return services.map((service, index) => {
-      const count = Appointments.filter(app =>
-        (app.serviceId === service.id || (app.service || "").toLowerCase() === (service.name || "").toLowerCase()) &&
-        app.status === "confirmed"
-      ).length;
-
+    return serviceData.map((service) => {
       return {
-        ...service,
-        totalBookingCount: count,
-        color: stringToColor(service.id || service.name)
+        id: service.serviceId,
+        name: service.serviceName,
+        totalBookingCount: service.bookingCount,
+        color: service.color,
       };
-    }).filter(s => s.totalBookingCount > 0);
-  }, [services, Appointments]);
+    });
+  }, [serviceData]);
 
   return (
     <div className="service-breakdown w-full h-full">

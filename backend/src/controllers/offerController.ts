@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
-import { Prisma } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { calculateBookingPrice } from "../services/pricingService";
 
 // @route   GET /api/v1/offer
@@ -100,7 +100,8 @@ export const createOffer = async (
       endDate: dayType === "dateRange" ? endDate : null,
       weeklyDays: dayType === "weekly" ? weeklyDays : Prisma.DbNull,
       specificDays: dayType === "weekly" ? weeklyDays : Prisma.DbNull,
-      promoCode: dayType === "promoCode" ? promoCode?.trim().toUpperCase() : null,
+      promoCode:
+        dayType === "promoCode" ? promoCode?.trim().toUpperCase() : null,
       requiresPromoCode: dayType === "promoCode",
       includedServices,
     },
@@ -190,7 +191,12 @@ export const deleteOffer = async (
   next: NextFunction,
 ) => {
   const businessId = req.businessId;
+  const user = req.user;
   const id = req.params.id as string;
+
+  if (user?.role !== UserRole.admin || user?.businessId !== businessId) {
+    return next(new appError("You are not authorized to delete offers", 403));
+  }
 
   const existing = await prisma.offer.findFirst({
     where: { id, businessId },
@@ -280,4 +286,3 @@ export const calculateDiscount = async (
     data: result,
   });
 };
-

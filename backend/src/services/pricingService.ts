@@ -3,6 +3,7 @@ import { getDayOfWeek } from "../utils/timeUtils";
 import {
   getBusinessLoyaltyConfig,
   findClientByPhoneOrId,
+  getClientActualVisits,
   evaluateQualifyingLoyaltyTier,
 } from "./loyaltyService";
 import appError from "../utils/appError";
@@ -48,7 +49,7 @@ export const calculateOfferDiscountAmount = (
     return (originalPrice * discountVal) / 100;
   }
   if (offer.discountType === "fixed_price") {
-    return Math.max(0, discountVal);
+    return Math.max(0, originalPrice - discountVal);
   }
   return Math.min(originalPrice, discountVal);
 };
@@ -68,15 +69,25 @@ export const findBestApplicableOffer = (
   const matchingOffers = offers.filter((offer) => {
     if (!offer.enabled) return false;
 
-    // Check included services
+    // Check included services (empty array means all services)
     const services = Array.isArray(offer.includedServices)
       ? offer.includedServices
       : [];
-    if (!services.includes(serviceId)) return false;
+    if (services.length > 0 && !services.includes(serviceId)) return false;
+
+    // Check promo code if required on this offer
+    if (offer.promoCode && offer.promoCode.trim() !== "") {
+      if (!enteredPromoCode) return false;
+      const match =
+        offer.promoCode.trim().toUpperCase() ===
+        enteredPromoCode.trim().toUpperCase();
+      if (!match) return false;
+      if (offer.dayType === "promoCode") return true;
+    }
 
     // Check day/schedule condition
     const dayType = offer.dayType;
-    if (dayType === "all") {
+    if (!dayType || dayType === "all" || dayType === "daily") {
       return true;
     } else if (dayType === "specific") {
       return offer.specificDate === date;
@@ -203,10 +214,15 @@ export const calculateBookingPrice = async (
   ) {
     let visits = clientVisitCount ?? 0;
 
-    // Only query DB for visits if not explicitly passed
-    if (clientVisitCount === undefined) {
-      const client = await findClientByPhoneOrId(businessId, { clientId, phone });
-      visits = client ? client.visitCount : 0;
+    // Check DB for visits if not explicitly passed or if passed as 0
+    if (clientVisitCount === undefined || clientVisitCount === 0) {
+      const client = await findClientByPhoneOrId(businessId, {
+        clientId,
+        phone,
+      });
+      if (client) {
+        visits = await getClientActualVisits(businessId, client);
+      }
     }
 
     // Evaluate tier using unified logic

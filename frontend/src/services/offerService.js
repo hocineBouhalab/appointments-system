@@ -1,6 +1,10 @@
+import { publicBookingApi } from "../api/publicBookingApi";
+import { offersApi } from "../api/offersApi";
+
 /**
  * Unified Offer Service
- * Handles all offer and discount logic for both internal and public bookings
+ * Handles all offer and discount logic for both internal and public bookings,
+ * with backend-authoritative calculation via /price-preview and /calculate-discount APIs.
  */
 
 /**
@@ -76,16 +80,28 @@ export const getApplicableOffer = (offers, selectedDate, serviceId, originalPric
       console.log("  ❌ Disabled");
       return false;
     }
-    if (!offer.includedServices || !Array.isArray(offer.includedServices)) {
-      console.log("  ❌ Invalid includedServices");
-      return false;
-    }
-    if (!offer.includedServices.includes(serviceId)) {
-      console.log("  ❌ Service not in includedServices:", offer.includedServices);
-      return false;
+    // Check included services (empty means all services)
+    if (Array.isArray(offer.includedServices) && offer.includedServices.length > 0) {
+      if (!offer.includedServices.includes(serviceId)) {
+        console.log("  ❌ Service not in includedServices:", offer.includedServices);
+        return false;
+      }
     }
     
-    if (offer.dayType === 'specific' && offer.specificDate) {
+    if (offer.promoCode) {
+      if (!enteredPromoCode) {
+        console.log("  ❌ Promo code required but none entered");
+        return false;
+      }
+      const match = offer.promoCode.trim().toUpperCase() === enteredPromoCode.trim().toUpperCase();
+      console.log("  🎫 Promo code check:", offer.promoCode, "vs", enteredPromoCode, "->", match ? "✅ MATCH" : "❌");
+      if (!match) return false;
+      if (offer.dayType === "promoCode") return true;
+    }
+
+    if (!offer.dayType || offer.dayType === "all" || offer.dayType === "daily") {
+      return true;
+    } else if (offer.dayType === 'specific' && offer.specificDate) {
       // Check if date matches exactly
       const [offerYear, offerMonth, offerDay] = offer.specificDate.split('-');
       const offerDateObj = new Date(offerYear, offerMonth - 1, offerDay);
@@ -105,17 +121,22 @@ export const getApplicableOffer = (offers, selectedDate, serviceId, originalPric
       const match = selectedDateObj >= startDateObj && selectedDateObj <= endDateObj;
       console.log("  📅 Date range check:", offer.startDate, "to", offer.endDate, "vs", selectedDate, "->", match ? "✅ MATCH" : "❌");
       return match;
-    } else if (offer.dayType === 'weekly' && Array.isArray(offer.weeklyDays)) {
+    } else if (offer.dayType === 'weekly') {
+      const days = Array.isArray(offer.weeklyDays) && offer.weeklyDays.length > 0
+        ? offer.weeklyDays
+        : Array.isArray(offer.specificDays)
+          ? offer.specificDays
+          : [];
       // Check if day of week matches
-      const match = offer.weeklyDays.includes(dayOfWeek);
-      console.log("  📅 Weekly check:", dayOfWeek, "in", offer.weeklyDays, "->", match ? "✅ MATCH" : "❌");
+      const match = days.includes(dayOfWeek);
+      console.log("  📅 Weekly check:", dayOfWeek, "in", days, "->", match ? "✅ MATCH" : "❌");
       return match;
     } else if (offer.dayType === 'promoCode' && offer.promoCode) {
       if (!enteredPromoCode) {
         console.log("  ❌ Promo code required but none entered");
         return false;
       }
-      const match = offer.promoCode.toUpperCase() === enteredPromoCode.toUpperCase();
+      const match = offer.promoCode.trim().toUpperCase() === enteredPromoCode.trim().toUpperCase();
       console.log("  🎫 Promo code check:", offer.promoCode, "vs", enteredPromoCode, "->", match ? "✅ MATCH" : "❌");
       return match;
     }
@@ -149,6 +170,68 @@ export const getApplicableOffer = (offers, selectedDate, serviceId, originalPric
   
   console.log("✅ Best offer selected:", bestOffer.name);
   return bestOffer;
+};
+
+/**
+ * Authoritative price preview from Backend pricing engine
+ * Calls POST /api/v1/public/:businessId/price-preview for public bookings
+ * or GET /api/v1/offers/calculate-discount for dashboard bookings.
+ */
+export const fetchBackendPricePreview = async ({
+  businessId,
+  isPublic = false,
+  date,
+  serviceId,
+  services,
+  packageId,
+  clientPhone,
+  promoCode,
+  applyKidsDiscount = false,
+}) => {
+  try {
+    if (isPublic && businessId) {
+      const payload = {
+        date,
+        serviceId,
+        services,
+        packageId,
+        clientPhone,
+        promoCode,
+        applyKidsDiscount,
+      };
+      const res = await publicBookingApi.getPricePreview(businessId, payload);
+      if (res && res.finalPrice !== undefined) {
+        return {
+          finalPrice: Number(res.finalPrice),
+          originalTotal: Number(res.originalTotal ?? 0),
+          discountAmount: Number(res.discountAmount ?? 0),
+          appliedOffer: res.appliedOffer || null,
+          appliedTier: res.appliedTier || null,
+          breakdown: res.breakdown || [],
+        };
+      }
+    } else {
+      // Dashboard calculation
+      const res = await offersApi.calculateDiscount({
+        serviceId,
+        date,
+        promoCode,
+      });
+      if (res && res.finalPrice !== undefined) {
+        return {
+          finalPrice: Number(res.finalPrice),
+          originalTotal: Number(res.originalPrice ?? 0),
+          discountAmount: Number(res.discountAmount ?? 0),
+          appliedOffer: res.appliedOffer || null,
+          appliedTier: res.appliedTier || null,
+          breakdown: [],
+        };
+      }
+    }
+  } catch (error) {
+    console.warn("Backend price preview failed, falling back to local calculation:", error);
+  }
+  return null;
 };
 
 /**

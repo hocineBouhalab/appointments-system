@@ -2,9 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
 import { defaultWorkingHours } from "../config/defaultWorkingHours";
-import { normalizePhoneNumber, extractPhoneCore } from "../utils/phoneUtils";
 import { hashPassword } from "../config/authentication";
-import crypto from "crypto";
 
 // @route   GET /api/v1/business
 // @desc    Get complete business details, settings, and profile
@@ -33,6 +31,7 @@ export const getBusinessProfile = async (
           currency: true,
           subscriptionPlan: true,
           clientType: true,
+          role: true,
         },
       },
     },
@@ -42,13 +41,35 @@ export const getBusinessProfile = async (
     return next(new appError("Business not found", 404));
   }
 
+  const rawLoyaltyProgram =
+    business.loyaltyProgram &&
+    typeof business.loyaltyProgram === "object" &&
+    !Array.isArray(business.loyaltyProgram)
+      ? (business.loyaltyProgram as Record<string, any>)
+      : {};
+
   res.status(200).json({
     status: "success",
     data: {
       ...business,
+      email: business.owner?.email || null,
+      displayName: business.owner?.displayName || business.name || "",
+      photoURL: business.owner?.photoURL || business.logoURL || null,
       workingHours: business.workingHours || defaultWorkingHours,
       holidays: business.holidays || [],
-      loyaltyProgram: business.loyaltyProgram || { enabled: false, tiers: [] },
+      loyaltyProgram: {
+        enabled: Boolean(rawLoyaltyProgram.enabled),
+        tiers: Array.isArray(rawLoyaltyProgram.tiers)
+          ? rawLoyaltyProgram.tiers
+          : [],
+        kidsDiscount: rawLoyaltyProgram.kidsDiscount || {
+          enabled: false,
+          percentage: 0,
+          label: "",
+        },
+        discountApplyMode:
+          rawLoyaltyProgram.discountApplyMode || "all_after_threshold",
+      },
       socialMedia: business.socialMedia || {},
       whatsappTemplates: business.whatsappTemplates || {},
     },
@@ -105,7 +126,6 @@ export const updateBusinessSettings = async (
     use12HourFormat,
     useWorkerFilter,
     notificationsEnabled,
-    country,
   } = req.body;
 
   const updated = await prisma.business.update({
@@ -116,7 +136,6 @@ export const updateBusinessSettings = async (
       ...(use12HourFormat !== undefined && { use12HourFormat }),
       ...(useWorkerFilter !== undefined && { useWorkerFilter }),
       ...(notificationsEnabled !== undefined && { notificationsEnabled }),
-      ...(country !== undefined && { country }),
     },
   });
 
@@ -493,5 +512,44 @@ export const deleteStaffAccount = async (
   res.status(200).json({
     status: "success",
     message: "Staff account deleted successfully",
+  });
+};
+
+// @route   POST /api/v1/business/reset-trial
+// @desc    Reset trial account data (appointments, clients, public slots)
+export const resetTrialAccount = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.businessId;
+  if (!businessId) {
+    return next(new appError("No business associated with this account", 400));
+  }
+
+  const [, delApps, delSlots, delClients] = await prisma.$transaction([
+    prisma.appointmentService.deleteMany({
+      where: { appointment: { businessId } },
+    }),
+    prisma.appointment.deleteMany({
+      where: { businessId },
+    }),
+    prisma.publicBookedSlot.deleteMany({
+      where: { businessId },
+    }),
+    prisma.client.deleteMany({
+      where: { businessId },
+    }),
+  ]);
+
+  res.status(200).json({
+    status: "success",
+    message: "Trial account reset completed successfully",
+    data: {
+      deletedAppointments: delApps.count,
+      deletedPublicSlots: delSlots.count,
+      deletedClients: delClients.count,
+      resetServices: 0,
+    },
   });
 };

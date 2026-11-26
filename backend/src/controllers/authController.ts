@@ -300,6 +300,14 @@ export const updateMe = async (
     },
   });
 
+  // Keep business logoURL in sync with profile photo
+  if (photoURL !== undefined) {
+    await prisma.business.updateMany({
+      where: { ownerId: req.user.id },
+      data: { logoURL: photoURL || null },
+    });
+  }
+
   const { password: _, ...safeUser } = updatedUser;
 
   res.status(200).json({

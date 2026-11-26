@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
-import asyncHandler from "../utils/assyncWrapper";
 
 // Helper to format service for frontend compatibility
 const formatService = (service: any) => {
@@ -29,23 +28,47 @@ export const getAllServices = async (
     return next(new appError("No business associated with this account", 400));
   }
 
-  const services = await prisma.service.findMany({
-    where: { businessId },
-    include: {
-      category: true,
-      workerSpecializations: {
-        include: {
-          worker: true,
+  const [services, serviceBookingCounts] = await Promise.all([
+    prisma.service.findMany({
+      where: { businessId },
+      include: {
+        category: {
+          select: { categoryName: true },
+        },
+        workerSpecializations: {
+          select: {
+            workerId: true,
+            worker: {
+              select: {
+                id: true,
+                name: true,
+                nameEn: true,
+              },
+            },
+          },
         },
       },
-    },
-    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
-  });
+      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+    }),
+    prisma.appointmentService.groupBy({
+      by: ["serviceId"],
+      where: { appointment: { businessId } },
+      _count: { id: true },
+    }),
+  ]);
+  const bookingCountByService = new Map(
+    serviceBookingCounts.map((row) => [row.serviceId, row._count.id]),
+  );
 
   res.status(200).json({
     status: "success",
     results: services.length,
-    data: services.map(formatService),
+    data: services.map((service) =>
+      formatService({
+        ...service,
+        totalBookingCount: bookingCountByService.get(service.id) || 0,
+      }),
+    ),
   });
 };
 

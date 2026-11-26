@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AreaChart,
   Area,
@@ -8,14 +8,29 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import useAppointmentsStore from "../../store/appointmentsStore";
-import useAnalyticsStore from "../../store/analyticsStore";
+import { reportsApi } from "../../api/reportsApi";
 import { useTranslation } from "react-i18next";
 
 const Charts = ({ currencySymbol = "$" }) => {
   const { t, i18n } = useTranslation();
-  const appointments = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات
-  const chartReport = useAnalyticsStore((state) => state.chartReport);
+  const [monthlyData, setMonthlyData] = useState([]);
+  const currentYear = new Date().getFullYear();
+
+  useEffect(() => {
+    let active = true;
+    reportsApi
+      .getMonthly({ year: currentYear })
+      .then((data) => {
+        if (active) setMonthlyData(Array.isArray(data) ? data : []);
+      })
+      .catch((error) => {
+        console.error("Failed to load monthly report data:", error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentYear]);
 
   const dataForChart = useMemo(() => {
     const months = [
@@ -35,9 +50,9 @@ const Charts = ({ currencySymbol = "$" }) => {
 
     return months.map((month, index) => ({
       name: month,
-      revenue: chartReport(index, appointments) || 0,
+      revenue: Number(monthlyData[index]?.revenue || 0),
     }));
-  }, [appointments, chartReport, t]);
+  }, [monthlyData, t]);
 
   const maxRevenue = useMemo(() => {
     const max = Math.max(...dataForChart.map((d) => d.revenue), 1000);

@@ -13,6 +13,7 @@ import {
   createStaffAccount,
   updateStaffAccount,
   deleteStaffAccount,
+  resetTrialAccount,
 } from "../controllers/businessController";
 import { protect } from "../middlewares/protect";
 import { validate } from "../middlewares/zodValidation";
@@ -94,5 +95,8 @@ router
   .route("/staff/:id")
   .patch(validate(updateStaffSchema), asyncHandler(updateStaffAccount))
   .delete(asyncHandler(deleteStaffAccount));
+
+// 10. Reset Trial Data
+router.post("/reset-trial", asyncHandler(resetTrialAccount));
 
 export default router;

@@ -4,7 +4,12 @@ import useUiStore from "./uiStore";
 import i18n from "../i18n/i18n";
 
 const useLoyaltyStore = create((set, get) => ({
-  loyaltyConfig: { enabled: false, tiers: [] },
+  loyaltyConfig: {
+    enabled: false,
+    tiers: [],
+    kidsDiscount: { enabled: false, percentage: 0, label: "" },
+    discountApplyMode: "all_after_threshold",
+  },
   isLoading: false,
 
   loyaltyListenerCount: 0,
@@ -18,7 +23,17 @@ const useLoyaltyStore = create((set, get) => ({
 
     if (currentUid !== uid) {
       if (unsubLoyalty) unsubLoyalty();
-      set({ loyaltyConfig: { enabled: false, tiers: [] }, loyaltyListenerCount: 0, currentUid: uid, unsubLoyalty: null });
+      set({
+        loyaltyConfig: {
+          enabled: false,
+          tiers: [],
+          kidsDiscount: { enabled: false, percentage: 0, label: "" },
+          discountApplyMode: "all_after_threshold",
+        },
+        loyaltyListenerCount: 0,
+        currentUid: uid,
+        unsubLoyalty: null,
+      });
       loyaltyListenerCount = 0;
     }
 
@@ -42,8 +57,11 @@ const useLoyaltyStore = create((set, get) => ({
         set({ loyaltyListenerCount: Math.max(0, currentCount) });
         if (currentCount <= 0) {
           const unsub = get().unsubLoyalty;
-          if (unsub) unsub();
-          set({ unsubLoyalty: null, loyaltyListenerCount: 0, currentUid: null });
+          set({
+            unsubLoyalty: null,
+            loyaltyListenerCount: 0,
+            currentUid: null,
+          });
         }
       }, 0);
     };
@@ -52,11 +70,45 @@ const useLoyaltyStore = create((set, get) => ({
   updateLoyaltyConfig: async (uid, updatedConfig) => {
     set({ isLoading: true });
     try {
-      await loyaltyService.updateLoyaltyConfig(uid, updatedConfig);
-      useUiStore.getState().showToast(i18n.t("loyalty.saveSuccess", "Loyalty settings saved successfully"), "success");
+      const savedConfig = await loyaltyService.updateLoyaltyConfig(
+        uid,
+        updatedConfig,
+      );
+      const mergedConfig = {
+        enabled: Boolean(
+          updatedConfig?.enabled ?? get().loyaltyConfig?.enabled,
+        ),
+        tiers: Array.isArray(updatedConfig?.tiers)
+          ? updatedConfig.tiers
+          : get().loyaltyConfig?.tiers || [],
+        kidsDiscount: updatedConfig?.kidsDiscount ||
+          get().loyaltyConfig?.kidsDiscount || {
+            enabled: false,
+            percentage: 0,
+            label: "",
+          },
+        discountApplyMode:
+          updatedConfig?.discountApplyMode ||
+          get().loyaltyConfig?.discountApplyMode ||
+          "all_after_threshold",
+      };
+      set({ loyaltyConfig: mergedConfig });
+      useUiStore
+        .getState()
+        .showToast(
+          i18n.t("loyalty.saveSuccess", "Loyalty settings saved successfully"),
+          "success",
+        );
+      return savedConfig;
     } catch (err) {
       console.error("Store error:", err);
-      useUiStore.getState().showToast(i18n.t("loyalty.saveError", "Failed to save loyalty settings"), "error");
+      useUiStore
+        .getState()
+        .showToast(
+          i18n.t("loyalty.saveError", "Failed to save loyalty settings"),
+          "error",
+        );
+      throw err;
     } finally {
       set({ isLoading: false });
     }
@@ -64,21 +116,24 @@ const useLoyaltyStore = create((set, get) => ({
 
   addTier: async (uid, tier) => {
     const currentConfig = get().loyaltyConfig;
-    const newTiers = [...(currentConfig.tiers || []), { ...tier, id: crypto.randomUUID() }];
+    const newTiers = [
+      ...(currentConfig.tiers || []),
+      { ...tier, id: crypto.randomUUID() },
+    ];
     await get().updateLoyaltyConfig(uid, { ...currentConfig, tiers: newTiers });
   },
 
   updateTier: async (uid, tierId, updatedTierData) => {
     const currentConfig = get().loyaltyConfig;
-    const newTiers = (currentConfig.tiers || []).map(t => 
-      t.id === tierId ? { ...t, ...updatedTierData } : t
+    const newTiers = (currentConfig.tiers || []).map((t) =>
+      t.id === tierId ? { ...t, ...updatedTierData } : t,
     );
     await get().updateLoyaltyConfig(uid, { ...currentConfig, tiers: newTiers });
   },
 
   deleteTier: async (uid, tierId) => {
     const currentConfig = get().loyaltyConfig;
-    const newTiers = (currentConfig.tiers || []).filter(t => t.id !== tierId);
+    const newTiers = (currentConfig.tiers || []).filter((t) => t.id !== tierId);
     await get().updateLoyaltyConfig(uid, { ...currentConfig, tiers: newTiers });
   },
 
@@ -89,13 +144,19 @@ const useLoyaltyStore = create((set, get) => ({
 
   updateKidsDiscount: async (uid, kidsDiscountConfig) => {
     const currentConfig = get().loyaltyConfig;
-    await get().updateLoyaltyConfig(uid, { ...currentConfig, kidsDiscount: kidsDiscountConfig });
+    await get().updateLoyaltyConfig(uid, {
+      ...currentConfig,
+      kidsDiscount: kidsDiscountConfig,
+    });
   },
 
   updateDiscountApplyMode: async (uid, mode) => {
     const currentConfig = get().loyaltyConfig;
-    await get().updateLoyaltyConfig(uid, { ...currentConfig, discountApplyMode: mode });
-  }
+    await get().updateLoyaltyConfig(uid, {
+      ...currentConfig,
+      discountApplyMode: mode,
+    });
+  },
 }));
 
 export default useLoyaltyStore;

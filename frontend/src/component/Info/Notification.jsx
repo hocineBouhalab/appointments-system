@@ -16,7 +16,13 @@ const NotificationPanel = () => {
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currencySymbol = getCurrencySymbol(userData?.currency);
   const notificationFiltred = notification.filter(
-    (not) => not.uid === user.uid,
+    (not) =>
+      !user ||
+      !not.uid ||
+      not.uid === user.uid ||
+      not.businessId === user.businessId ||
+      not.businessId === user.businessUid ||
+      not.uid === user.businessUid,
   );
 
   return (
@@ -57,6 +63,11 @@ const NotificationPanel = () => {
 
                   <p className="p-notif-desc">
                     {item.icon} { item.type === "service" ? t('notifications.serviceName') : t('notifications.transactionFor')} <b>{item.clientName}</b>
+                    {item.serviceNames && (
+                      <span className="p-notif-services-sub">
+                        ✨ {item.serviceNames}
+                      </span>
+                    )}
                     {item.amount && ` ${t('notifications.withAmount', { symbol: currencySymbol, amount: item.amount })}`}
                   </p>
 

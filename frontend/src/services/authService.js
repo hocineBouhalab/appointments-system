@@ -1,43 +1,27 @@
-import {
-  onAuthStateChanged,
-  signOut,
-} from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase";
+import authApi from "../api/authApi";
+import useAuthStore from "../store/useAuthStore";
 
 export const authService = {
+  /**
+   * Initialize auth by checking current session with backend HttpOnly cookie.
+   */
   initAuth: (onUserChanged) => {
-    const unsubscribe = onAuthStateChanged(auth, async (client) => {
-      if (!client) {
-        onUserChanged(null);
-        return;
-      }
+    useAuthStore
+      .getState()
+      .initAuth()
+      .then((user) => {
+        if (typeof onUserChanged === "function") onUserChanged(user);
+      })
+      .catch(() => {
+        if (typeof onUserChanged === "function") onUserChanged(null);
+      });
 
-      try {
-        const profileSnap = await getDoc(doc(db, "users", client.uid));
-        const profile = profileSnap.exists() ? profileSnap.data() : {};
-
-        if (profile.isActive === false || profile.accountStatus === "disabled") {
-          await signOut(auth);
-          onUserChanged(null);
-          return;
-        }
-      } catch (error) {
-        console.error("Auth profile validation failed:", error);
-      }
-
-      onUserChanged(client);
-    });
-    return unsubscribe;
+    return () => {};
   },
 
-  logout: async () => {
-    try {
-      await signOut(auth);
-      return true;
-    } catch (error) {
-      console.error("Logout error:", error.message);
-      throw error;
-    }
-  },
+  login: (credentials) => authApi.login(credentials),
+  register: (userData) => authApi.register(userData),
+  logout: () => authApi.logout(),
 };
+
+export default authService;

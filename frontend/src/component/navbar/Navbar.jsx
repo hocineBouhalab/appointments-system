@@ -58,7 +58,6 @@ const Navbar = () => {
   const fetchClient = useClientsStore((state) => state.fetchClient);
   const fetchService = useServiceStore((state) => state.fetchService);
   const fetchCategory = useServiceStore((state) => state.fetchCategory);
-  const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const fetchWorkers = useWorkersStore((state) => state.fetchWorkers);
   const businessUid = user?.role === "receptionist" ? user?.businessUid || null : user?.businessUid || user?.uid;
 
@@ -68,7 +67,6 @@ const Navbar = () => {
       const unsubCli = fetchClient(businessUid);
       const unsubSer = fetchService();
       const unsubCat = fetchCategory();
-      const unsubUser = fetchTotalUser(businessUid);
       const unsubWorkers = fetchWorkers();
       
       return () => {
@@ -76,11 +74,10 @@ const Navbar = () => {
         if (unsubCli) unsubCli();
         if (unsubSer) unsubSer();
         if (unsubCat) unsubCat();
-        if (unsubUser) unsubUser();
         if (unsubWorkers) unsubWorkers();
       };
     }
-  }, [businessUid, fetchAppoint, fetchClient, fetchService, fetchCategory, fetchTotalUser, fetchWorkers]);
+  }, [businessUid, fetchAppoint, fetchClient, fetchService, fetchCategory, fetchWorkers]);
 
   const toggleLanguage = () => {
     const newLang = i18n.language === 'ar' ? 'en' : 'ar';
