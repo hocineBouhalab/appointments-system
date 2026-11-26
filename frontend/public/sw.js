@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexus-cache-v3';
+const CACHE_NAME = 'nexus-cache-v4';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -29,31 +29,51 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(event.request.url);
+  const isHttpRequest =
+    requestUrl.protocol === 'http:' || requestUrl.protocol === 'https:';
+  const isSameOrigin = requestUrl.origin === self.location.origin;
   const isApiRequest =
-    requestUrl.origin === self.location.origin &&
+    isSameOrigin &&
     /^\/api(?:\/|$)/.test(requestUrl.pathname);
 
-  if (event.request.method !== 'GET' || isApiRequest) {
+  if (
+    event.request.method !== 'GET' ||
+    !isHttpRequest ||
+    !isSameOrigin ||
+    isApiRequest
+  ) {
     return;
   }
 
-  // Use a Network First strategy
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // If the response is valid, clone it and update the cache
-        if (!response || response.status !== 200 || response.type !== 'basic') {
-          return response;
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(event.request);
+
+      if (response.status === 200 && response.type === 'basic') {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(event.request, response.clone());
+        } catch (cacheError) {
+          console.warn('Service worker could not cache response:', cacheError);
         }
-        const responseToCache = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
-        return response;
-      })
-      .catch(() => {
-        // If network fails (offline), fallback to cache
-        return caches.match(event.request);
-      })
-  );
+      }
+
+      return response;
+    } catch (networkError) {
+      try {
+        const cachedResponse = await caches.match(event.request);
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+      } catch (cacheError) {
+        console.error('Service worker cache lookup failed:', cacheError);
+      }
+
+      console.warn('Service worker request failed:', networkError);
+      return new Response('Network unavailable and resource is not cached.', {
+        status: 503,
+        statusText: 'Service Unavailable',
+      });
+    }
+  })());
 });
