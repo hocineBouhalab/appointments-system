@@ -58,8 +58,6 @@ export const publicBookingApi = {
     const res = await apiClient.get(`/public/${businessId}/available-slots`, {
       params,
     });
-    console.log("res", res.data);
-
     return res.data?.data ?? res.data;
   },
 

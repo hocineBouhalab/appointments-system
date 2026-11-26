@@ -15,13 +15,13 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
-import { publicBookingService } from "../../services/publicBookingService";
+import useAvailableSlots from "../../hooks/useAvailableSlots";
 import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
 
 const RedeemGiftCard = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, bookedSlots, isLoading, fetchBookedSlotsForDate, submitBooking, services, workers } = usePublicBookingStore();
+  const { providerInfo, bookedSlots, fetchBookedSlotsForDate, submitBooking, services, workers } = usePublicBookingStore();
 
   const [step, setStep] = useState(1);
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -36,7 +36,6 @@ const RedeemGiftCard = ({ onBack }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [validationError, setValidationError] = useState(null);
-  const [availableSlots, setAvailableSlots] = useState([]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -108,6 +107,17 @@ const RedeemGiftCard = ({ onBack }) => {
     return cardServices.filter((_, idx) => selectedServiceIndexes.includes(idx));
   }, [giftCard, cardServices, selectedServiceIndexes]);
 
+  const {
+    availableSlots,
+    isLoadingAvailableSlots,
+    availabilityError,
+    retryAvailableSlots,
+  } = useAvailableSlots(
+    uid,
+    selectedDate,
+    selectedServicesToBook.map((service) => service.id),
+  );
+
   const currentSequenceTimeline = useMemo(() => {
     if (selectedServicesToBook.length === 0) return [];
     const sequenceStart = new Date(`1970-01-01T${padTime(selectedTime || "00:00")}:00`);
@@ -145,23 +155,6 @@ const RedeemGiftCard = ({ onBack }) => {
     const [year, month, day] = dateStr.split('-').map(Number);
     return new Date(year, month - 1, day);
   };
-
-  useEffect(() => {
-    const loadAvailableSlots = async () => {
-      if (!uid || !selectedDate || selectedServicesToBook.length === 0) {
-        setAvailableSlots([]);
-        return;
-      }
-
-      const slots = await publicBookingService.fetchAvailableSlots(uid, {
-        date: selectedDate,
-        serviceIds: selectedServicesToBook.map((service) => service.id),
-      });
-      setAvailableSlots(Array.isArray(slots) ? slots : []);
-    };
-
-    loadAvailableSlots();
-  }, [uid, selectedDate, selectedServicesToBook]);
 
   const handleNextToWorkers = () => {
     if (!selectedDate || !selectedTime) return;
@@ -501,8 +494,21 @@ const RedeemGiftCard = ({ onBack }) => {
               {selectedDate && (
                 <div className="mb-6 animate-fade-in">
                   <h3 className="text-md font-bold text-slate-700 mb-3">{t('modal.availableSlots', 'Available Slots')}</h3>
-                  {isLoading ? (
+                  {isLoadingAvailableSlots ? (
                     <div className="flex justify-center p-4"><div className="spinner-small border-emerald-600"></div></div>
+                  ) : availabilityError ? (
+                    <div className="p-4 bg-rose-50 text-rose-700 rounded-lg text-center text-sm font-medium border border-rose-200">
+                      {i18n.language?.startsWith("ar")
+                        ? "تعذر تحميل الأوقات المتاحة. يرجى المحاولة مرة أخرى."
+                        : "Could not load available times. Please try again."}
+                      <button
+                        type="button"
+                        onClick={retryAvailableSlots}
+                        className="block mx-auto mt-2 font-bold underline"
+                      >
+                        {i18n.language?.startsWith("ar") ? "إعادة المحاولة" : "Retry"}
+                      </button>
+                    </div>
                   ) : availableSlots.length > 0 ? (
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                       {availableSlots.map(slot => (

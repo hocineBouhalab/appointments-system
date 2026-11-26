@@ -35,7 +35,7 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
-import { publicBookingService } from "../../services/publicBookingService";
+import useAvailableSlots from "../../hooks/useAvailableSlots";
 import {
   applyQuantityToService,
   getServiceDisplayLabel,
@@ -97,7 +97,6 @@ const BookingPage = ({ onBack }) => {
     workers,
     bookedSlots,
     isLoading,
-    isLoadingSlots,
     error,
     isSuccess,
     lastBooking,
@@ -137,7 +136,16 @@ const BookingPage = ({ onBack }) => {
   const [quantityValue, setQuantityValue] = useState(1);
   const [promoCodeInput, setPromoCodeInput] = useState("");
   const [appliedPromoCode, setAppliedPromoCode] = useState("");
-  const [availableSlots, setAvailableSlots] = useState([]);
+  const {
+    availableSlots,
+    isLoadingAvailableSlots,
+    availabilityError,
+    retryAvailableSlots,
+  } = useAvailableSlots(
+    uid,
+    selectedDate,
+    selectedServices.map((service) => service.id),
+  );
 
   const resetSchedulingSelection = () => {
     setSelectedTime("");
@@ -269,23 +277,6 @@ const BookingPage = ({ onBack }) => {
       fetchBookedSlotsForDate(uid, selectedDate);
     }
   }, [uid, selectedDate, fetchBookedSlotsForDate]);
-
-  useEffect(() => {
-    const loadAvailableSlots = async () => {
-      if (!uid || !selectedDate || selectedServices.length === 0) {
-        setAvailableSlots([]);
-        return;
-      }
-
-      const slots = await publicBookingService.fetchAvailableSlots(uid, {
-        date: selectedDate,
-        serviceIds: selectedServices.map((service) => service.id),
-      });
-      setAvailableSlots(Array.isArray(slots) ? slots : []);
-    };
-
-    loadAvailableSlots();
-  }, [uid, selectedDate, selectedServices]);
 
   // Synchronize price preview with authoritative backend pricing engine
   useEffect(() => {
@@ -1231,9 +1222,22 @@ const BookingPage = ({ onBack }) => {
                         ? "الأوقات المتاحة"
                         : "Available Slots"}
                     </label>
-                    {isLoadingSlots ? (
+                    {isLoadingAvailableSlots ? (
                       <div className="p-8 text-center">
                         <div className="spinner mx-auto"></div>
+                      </div>
+                    ) : availabilityError ? (
+                      <div className="p-4 bg-rose-50 text-rose-700 rounded-xl text-center text-sm font-medium border border-rose-200">
+                        {i18n.language?.startsWith("ar")
+                          ? "تعذر تحميل الأوقات المتاحة. يرجى المحاولة مرة أخرى."
+                          : "Could not load available times. Please try again."}
+                        <button
+                          type="button"
+                          onClick={retryAvailableSlots}
+                          className="block mx-auto mt-2 font-bold underline"
+                        >
+                          {i18n.language?.startsWith("ar") ? "إعادة المحاولة" : "Retry"}
+                        </button>
                       </div>
                     ) : availableSlots.length === 0 ? (
                       <div className="p-4 bg-amber-50 text-amber-700 rounded-xl text-center text-sm font-medium border border-amber-200">

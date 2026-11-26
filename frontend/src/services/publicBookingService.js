@@ -40,14 +40,11 @@ export const publicBookingService = {
 
   // Fetch only active services for this provider
   fetchProviderServices: async (uid) => {
-    try {
-      const services = await publicBookingApi.getServices(uid);
-      return services;
-    } catch (err) {
-      console.error("Failed to fetch public services:", err);
-      useUiStore.getState().showToast("Failed to load services.", "error");
-      return [];
+    const services = await publicBookingApi.getServices(uid);
+    if (!Array.isArray(services)) {
+      throw new Error("Invalid services response from server");
     }
+    return services;
   },
 
   fetchBookedSlots: async (uid, date) => {
@@ -66,25 +63,26 @@ export const publicBookingService = {
     uid,
     { date, serviceIds = [], packageId = null } = {},
   ) => {
-    try {
-      if (!uid || !date) return [];
-      const response = await publicBookingApi.getAvailableSlots(uid, {
-        date,
-        serviceIds: Array.isArray(serviceIds)
-          ? serviceIds
-          : [serviceIds].filter(Boolean),
-        packageId,
-      });
-
-      const payload = Array.isArray(response)
-        ? response
-        : response?.availableSlots || response?.data || [];
-
-      return Array.isArray(payload) ? payload : [];
-    } catch (err) {
-      console.error("Failed to fetch available public slots:", err);
-      return [];
+    if (!uid || !date) {
+      throw new Error("Business ID and date are required to load available slots");
     }
+
+    const response = await publicBookingApi.getAvailableSlots(uid, {
+      date,
+      serviceIds: Array.isArray(serviceIds)
+        ? serviceIds
+        : [serviceIds].filter(Boolean),
+      packageId,
+    });
+
+    const payload = Array.isArray(response)
+      ? response
+      : response?.availableSlots || response?.data;
+
+    if (!Array.isArray(payload)) {
+      throw new Error("Invalid available slots response from server");
+    }
+    return payload;
   },
 
   // Fetch active workers for a specific provider (public booking page)

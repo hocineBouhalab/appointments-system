@@ -27,10 +27,7 @@ export const serviceOfService = {
       return data;
     } catch (err) {
       console.error("failed to load Services", err);
-      if (typeof Data === "function") {
-        Data([]);
-      }
-      return [];
+      throw err;
     }
   },
 

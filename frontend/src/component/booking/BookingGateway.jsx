@@ -36,6 +36,14 @@ const BookingGateway = () => {
         <div className="bg-rose-50 border border-rose-100 p-8 rounded-3xl shadow-sm max-w-md w-full">
           <h2 className="text-2xl font-black text-slate-800 mb-2">{t('reports.error') || "Error"}</h2>
           <p className="text-slate-600 font-medium mb-6">{error || "Provider not found"}</p>
+          <button
+            type="button"
+            onClick={() => uid && fetchProviderData(uid)}
+            disabled={isLoading}
+            className="px-5 py-3 rounded-xl bg-blue-600 text-white font-bold disabled:opacity-50"
+          >
+            {i18n.language?.startsWith("ar") ? "إعادة المحاولة" : "Retry"}
+          </button>
         </div>
       </div>
     );

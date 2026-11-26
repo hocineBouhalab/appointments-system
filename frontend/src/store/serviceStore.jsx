@@ -67,13 +67,14 @@ const useServiceStore = create((set, get) => ({
   },
 
   serviceListenerCount: 0,
+  serviceLoadError: null,
   unsubService: null,
   fetchService: () => {
     let cancelled = false;
 
     const load = async () => {
       try {
-        set({ serviceListenerCount: 1 });
+        set({ serviceListenerCount: 1, serviceLoadError: null });
         if (!serviceFetchPromise) {
           const request = serviceOfService.fetchService();
           serviceFetchPromise = request;
@@ -88,7 +89,7 @@ const useServiceStore = create((set, get) => ({
         }
         const data = await serviceFetchPromise;
         if (cancelled) return;
-        set({ services: data || [] });
+        set({ services: data || [], serviceLoadError: null });
         const { categoryFilter, statusFilter, searchFilter } = get();
         get().filterServiceByCategoryStatus(
           categoryFilter,
@@ -99,7 +100,11 @@ const useServiceStore = create((set, get) => ({
       } catch (err) {
         if (cancelled) return;
         console.error("Store: failed to fetch service", err);
-        set({ serviceListenerCount: 0, unsubService: null });
+        set({
+          serviceListenerCount: 0,
+          serviceLoadError: err,
+          unsubService: null,
+        });
       }
     };
 

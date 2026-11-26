@@ -42,6 +42,66 @@ export {
   getDayOfWeek,
 };
 
+export const countOverlappingBookingsForService = (
+  serviceId: string,
+  slotStart: number,
+  slotEnd: number,
+  bookedSlots: Array<{
+    time: string;
+    duration: number;
+    serviceId?: string | null;
+    services?: unknown;
+  }>,
+): number =>
+  bookedSlots.filter((bookedSlot) => {
+    const bookedServices = Array.isArray(bookedSlot.services)
+      ? (bookedSlot.services as Array<{
+          serviceId?: string;
+          id?: string;
+          duration?: number;
+          restDuration?: number;
+        }>)
+      : [];
+
+    if (bookedServices.length > 0) {
+      let serviceStart = timeToMinutes(bookedSlot.time);
+      let foundService = false;
+      let overlaps = false;
+
+      for (const bookedService of bookedServices) {
+        const duration = Number(bookedService.duration || 30);
+        const restDuration = Number(bookedService.restDuration || 0);
+        if (
+          (bookedService.serviceId || bookedService.id) === serviceId
+        ) {
+          foundService = true;
+          if (
+            isTimeOverlapping(
+              slotStart,
+              slotEnd,
+              serviceStart,
+              serviceStart + duration + restDuration,
+            )
+          ) {
+            overlaps = true;
+          }
+        }
+        serviceStart += duration + restDuration;
+      }
+
+      if (foundService) return overlaps;
+    }
+
+    if (bookedSlot.serviceId !== serviceId) return false;
+    const bookedStart = timeToMinutes(bookedSlot.time);
+    return isTimeOverlapping(
+      slotStart,
+      slotEnd,
+      bookedStart,
+      bookedStart + bookedSlot.duration,
+    );
+  }).length;
+
 export interface ServiceSlotTimeline {
   serviceId: string;
   serviceName: string;
@@ -337,11 +397,12 @@ export const getAvailableSlots = async (params: {
         const svcSlotEnd =
           serviceSlot.endMinutes + (serviceSlot.restDuration || 0);
 
-        const overlappingCount = bookedSlots.filter((b) => {
-          const bStart = timeToMinutes(b.time);
-          const bEnd = bStart + b.duration;
-          return isTimeOverlapping(svcSlotStart, svcSlotEnd, bStart, bEnd);
-        }).length;
+        const overlappingCount = countOverlappingBookingsForService(
+          srv.id,
+          svcSlotStart,
+          svcSlotEnd,
+          bookedSlots,
+        );
 
         if (!srv.allowParallel && overlappingCount >= serviceCapacity) {
           capacityExceeded = true;
@@ -657,11 +718,12 @@ export const validateBookingConstraints = async (params: {
       const slotStart = slot.startMinutes;
       const slotEnd = slot.endMinutes + (slot.restDuration || 0);
 
-      const overlappingCount = existingBooked.filter((b) => {
-        const bStart = timeToMinutes(b.time);
-        const bEnd = bStart + b.duration;
-        return isTimeOverlapping(slotStart, slotEnd, bStart, bEnd);
-      }).length;
+      const overlappingCount = countOverlappingBookingsForService(
+        targetService.id,
+        slotStart,
+        slotEnd,
+        existingBooked,
+      );
 
       if (!targetService.allowParallel && overlappingCount >= serviceCapacity) {
         throw new appError(

@@ -19,7 +19,7 @@ import {
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
-import { publicBookingService } from "../../services/publicBookingService";
+import useAvailableSlots from "../../hooks/useAvailableSlots";
 import {
   FileText,
   Check,
@@ -58,6 +58,10 @@ const Modul = () => {
   const { showToast } = useUiStore();
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
+  const serviceListenerCount = useServiceStore(
+    (state) => state.serviceListenerCount,
+  );
+  const serviceLoadError = useServiceStore((state) => state.serviceLoadError);
   const serviceFiltred = services.filter((sr) => sr.isActive === true);
 
   const user = useAuthStore((state) => state.user);
@@ -93,7 +97,6 @@ const Modul = () => {
   const [selectedServices, setSelectedServices] = useState([]);
   const [workerSelections, setWorkerSelections] = useState({}); // { serviceId: workerId | null }
   const [bookedSlots, setBookedSlots] = useState([]);
-  const [isFetchingSlots, setIsFetchingSlots] = useState(false);
   const [activeServiceNote, setActiveServiceNote] = useState(null);
   const [showNoteOverlay, setShowNoteOverlay] = useState(false);
   const [isCheckingPhone, setIsCheckingPhone] = useState(false);
@@ -106,7 +109,16 @@ const Modul = () => {
   const [promoCodeInput, setPromoCodeInput] = useState("");
   const [appliedPromoCode, setAppliedPromoCode] = useState("");
   const [offers, setOffers] = useState([]);
-  const [availableSlots, setAvailableSlots] = useState([]);
+  const {
+    availableSlots,
+    isLoadingAvailableSlots,
+    availabilityError,
+    retryAvailableSlots,
+  } = useAvailableSlots(
+    businessUid,
+    value.date,
+    selectedServices.map((service) => service.id),
+  );
 
   const showServiceNote = (service) => {
     if (service?.note && service.note.trim()) {
@@ -408,23 +420,25 @@ const Modul = () => {
 
   // Fetch booked slots
   useEffect(() => {
-    if (businessUid && value.date) {
-      const fetchBooked = async () => {
-        setIsFetchingSlots(true);
-        try {
-          const slots = await publicBookingApi.getBookedSlots(
-            businessUid,
-            value.date,
-          );
-          setBookedSlots(Array.isArray(slots) ? slots : []);
-        } catch (err) {
-          console.error("Failed to fetch booked slots:", err);
-        } finally {
-          setIsFetchingSlots(false);
-        }
-      };
-      fetchBooked();
+    if (!businessUid || !value.date) {
+      setBookedSlots([]);
+      return;
     }
+
+    let active = true;
+    setBookedSlots([]);
+    publicBookingApi
+      .getBookedSlots(businessUid, value.date)
+      .then((slots) => {
+        if (active) setBookedSlots(Array.isArray(slots) ? slots : []);
+      })
+      .catch((err) => {
+        if (active) console.error("Failed to fetch booked slots:", err);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [businessUid, value.date]);
 
   useEffect(() => {
@@ -603,24 +617,6 @@ const Modul = () => {
       ? worker.name
       : worker.name_en || worker.name;
   };
-
-  useEffect(() => {
-    const loadAvailableSlots = async () => {
-      if (!businessUid || !value.date || selectedServices.length === 0) {
-        setAvailableSlots([]);
-        return;
-      }
-
-      const slots = await publicBookingService.fetchAvailableSlots(businessUid, {
-        date: value.date,
-        serviceIds: selectedServices.map((service) => service.id),
-      });
-      
-      setAvailableSlots(Array.isArray(slots) ? slots : []);
-    };
-
-    loadAvailableSlots();
-  }, [businessUid, value.date, selectedServices]);
 
   const checkClientByPhone = async () => {
     if (!value.number || value.number.length < 8) return;
@@ -1030,6 +1026,29 @@ const Modul = () => {
                       </span>
                     </div>
                     <div className="grid grid-cols-1 gap-3">
+                      {serviceListenerCount > 0 && serviceOptions.length === 0 && (
+                        <div className="flex justify-center p-6">
+                          <div className="spinner-small border-primary" />
+                        </div>
+                      )}
+                      {serviceLoadError && serviceOptions.length === 0 && (
+                        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-center">
+                          <p className="text-sm font-bold text-rose-700 mb-3">
+                            {i18n.language?.startsWith("ar")
+                              ? "تعذر تحميل الخدمات. تحقق من الاتصال ثم أعد المحاولة."
+                              : "Could not load services. Check your connection and try again."}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={fetchService}
+                            className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold"
+                          >
+                            {i18n.language?.startsWith("ar")
+                              ? "إعادة المحاولة"
+                              : "Retry"}
+                          </button>
+                        </div>
+                      )}
                       {serviceOptions.map((srv) => {
                         const isSelected = selectedServices.some(
                           (s) => s.id === srv.id,
@@ -1145,12 +1164,25 @@ const Modul = () => {
                           <Clock className="text-primary" size={20} />
                           {t("modal.time")}
                         </h3>
-                        {isFetchingSlots ? (
+                        {isLoadingAvailableSlots ? (
                           <div className="flex flex-col items-center py-12 gap-3">
                             <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
                             <p className="text-xs font-bold text-slate-400">
                               {t("common.loading")}
                             </p>
+                          </div>
+                        ) : availabilityError ? (
+                          <div className="p-4 bg-rose-50 text-rose-700 rounded-3xl text-center text-sm font-medium border border-rose-200">
+                            {i18n.language?.startsWith("ar")
+                              ? "تعذر تحميل الأوقات المتاحة. يرجى المحاولة مرة أخرى."
+                              : "Could not load available times. Please try again."}
+                            <button
+                              type="button"
+                              onClick={retryAvailableSlots}
+                              className="block mx-auto mt-2 font-bold underline"
+                            >
+                              {i18n.language?.startsWith("ar") ? "إعادة المحاولة" : "Retry"}
+                            </button>
                           </div>
                         ) : availableSlots.length === 0 ? (
                           <div className="p-8 bg-slate-50 rounded-3xl text-center border-2 border-dashed border-slate-200">
