@@ -3,6 +3,7 @@ import useAppointmentsStore from "../store/appointmentsStore";
 import useNotificationsStore from "../store/notificationsStore";
 import useServiceStore from "../store/serviceStore";
 import useUiStore from "../store/uiStore";
+import useAnalyticsStore from "../store/analyticsStore";
 
 const getSocketUrl = () => {
   if (import.meta.env.VITE_SOCKET_URL) {
@@ -59,6 +60,7 @@ export const getSocket = () => {
       useAppointmentsStore
         .getState()
         .handleRealtimeAppointmentCreated(appointment);
+      useAnalyticsStore.getState().fetchSummaryReport();
     });
 
     socketInstance.on("appointment:status-updated", (appointment) => {

@@ -5,6 +5,7 @@ import { parseLocalDate } from "../services/timeUtils";
 
 let appointmentsFetchPromise = null;
 let appointmentsFetchUid = null;
+let appointmentsFetchRevision = null;
 
 const normalizeText = (value) => (value || "").toString().trim().toLowerCase();
 
@@ -40,6 +41,7 @@ const useAppointmentsStore = create((set, get) => ({
   totalPages: 0,
   hasMore: true,
   isFetchingMore: false,
+  appointmentsRevision: 0,
   Modul: false,
   modalMode: "create",
   editingAppointment: null,
@@ -76,24 +78,39 @@ const useAppointmentsStore = create((set, get) => ({
           const request = appointmentsService.fetchAppointments(uid);
           appointmentsFetchUid = uid;
           appointmentsFetchPromise = request;
+          appointmentsFetchRevision = get().appointmentsRevision;
           request.then(
             () => {
               if (appointmentsFetchPromise === request) {
                 appointmentsFetchPromise = null;
                 appointmentsFetchUid = null;
+                appointmentsFetchRevision = null;
               }
             },
             () => {
               if (appointmentsFetchPromise === request) {
                 appointmentsFetchPromise = null;
                 appointmentsFetchUid = null;
+                appointmentsFetchRevision = null;
               }
             },
           );
         }
 
-        const data = await appointmentsFetchPromise;
+        const request = appointmentsFetchPromise;
+        const requestRevision = appointmentsFetchRevision;
+        const data = await request;
         if (cancelled) return;
+
+        if (requestRevision !== get().appointmentsRevision) {
+          set({ listenerCount: 0, unsubListeners: null });
+          if (get().currentUid === uid) {
+            setTimeout(() => {
+              if (get().currentUid === uid) get().fetchAppoint(uid);
+            }, 0);
+          }
+          return;
+        }
 
         const sortedData = Array.isArray(data) ? data : [];
         const { currentStatusFilter, currentServiceFilter } = get();
@@ -181,6 +198,7 @@ const useAppointmentsStore = create((set, get) => ({
         Appointments: updated,
         filteredData: filtered,
         allDataForAnalytics: updated,
+        appointmentsRevision: state.appointmentsRevision + 1,
         AllAppointmentsCount:
           (state.AllAppointmentsCount || state.Appointments.length) +
           (alreadyExists ? 0 : 1),
@@ -201,6 +219,7 @@ const useAppointmentsStore = create((set, get) => ({
         Appointments: updatedAppointments,
         filteredData: filtered,
         allDataForAnalytics: updatedAllData,
+        appointmentsRevision: state.appointmentsRevision + 1,
       };
     });
   },
@@ -216,6 +235,7 @@ const useAppointmentsStore = create((set, get) => ({
         Appointments: updatedAppointments,
         filteredData: filtered,
         allDataForAnalytics: updatedAllData,
+        appointmentsRevision: state.appointmentsRevision + 1,
         AllAppointmentsCount: Math.max(
           0,
           (state.AllAppointmentsCount || state.Appointments.length) - 1,
@@ -277,7 +297,8 @@ const useAppointmentsStore = create((set, get) => ({
     set({
       Appointments: updatedAppointments,
       filteredData: filtered,
-      allDataForAnalytics: updatedAllData
+      allDataForAnalytics: updatedAllData,
+      appointmentsRevision: get().appointmentsRevision + 1,
     });
 
     try {
@@ -345,6 +366,7 @@ const useAppointmentsStore = create((set, get) => ({
       Appointments: removeFromList(Appointments),
       filteredData: removeFromList(filteredData),
       allDataForAnalytics: removeFromList(allDataForAnalytics),
+      appointmentsRevision: get().appointmentsRevision + 1,
       AllAppointmentsCount: Math.max(
         0,
         (get().AllAppointmentsCount || Appointments.length) - 1,
@@ -417,6 +439,7 @@ const useAppointmentsStore = create((set, get) => ({
       Appointments: updatedList,
       filteredData: filtered,
       allDataForAnalytics: updatedAnalytics,
+      appointmentsRevision: get().appointmentsRevision + 1,
       AllAppointmentsCount: (get().AllAppointmentsCount || 0) + 1,
     });
   },
@@ -435,6 +458,7 @@ const useAppointmentsStore = create((set, get) => ({
       Appointments: updatedList,
       filteredData: filtered,
       allDataForAnalytics: updatedAnalytics,
+      appointmentsRevision: get().appointmentsRevision + 1,
     });
   },
 
@@ -451,6 +475,7 @@ const useAppointmentsStore = create((set, get) => ({
       Appointments: updatedList,
       filteredData: filtered,
       allDataForAnalytics: updatedAnalytics,
+      appointmentsRevision: get().appointmentsRevision + 1,
       AllAppointmentsCount: Math.max(
         0,
         (get().AllAppointmentsCount || Appointments.length) - 1,
