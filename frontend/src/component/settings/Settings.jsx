@@ -514,7 +514,19 @@ const Settings = () => {
     }
 
     if (businessUid) {
-      await updateWorkingHours(businessUid, normalizedWorkingHours);
+      try {
+        await updateWorkingHours(businessUid, normalizedWorkingHours);
+      } catch (error) {
+        console.error("Failed to save business working hours:", error);
+        showToast(
+          i18n.language?.startsWith("ar")
+            ? "تعذر حفظ ساعات العمل. تحقق من الاتصال ثم أعد المحاولة."
+            : "Could not save working hours. Check your connection and try again.",
+          "error",
+        );
+        return;
+      }
+
       setWorkingHours(normalizedWorkingHours);
       showToast(
         t("settings.hoursUpdated") || "Hours updated successfully",

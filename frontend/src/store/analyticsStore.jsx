@@ -199,12 +199,8 @@ const useAnalyticsStore = create((set, get) => ({
   },
 
   updateWorkingHours: async (uid, workingHours) => {
-    try {
-      await analyticsService.updateWorkingHours(uid, workingHours);
-      updateUserDataState(set, { workingHours });
-    } catch {
-      useUiStore.getState().showToast("Failed to update working hours.", "error");
-    }
+    await analyticsService.updateWorkingHours(uid, workingHours);
+    updateUserDataState(set, { workingHours });
   },
 
   updateHolidays: async (uid, holidays) => {

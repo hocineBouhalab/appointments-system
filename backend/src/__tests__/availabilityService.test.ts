@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { countOverlappingBookingsForService } from "../services/availabilityService";
+import {
+  countOverlappingBookingsForService,
+  normalizeDayConfig,
+} from "../services/availabilityService";
+
+describe("normalizeDayConfig", () => {
+  it("treats a legacy isClosed=false day with working hours as open", () => {
+    expect(
+      normalizeDayConfig({
+        isClosed: false,
+        start: "09:00",
+        end: "17:00",
+      }),
+    ).toMatchObject({ isOpen: true, isClosed: false });
+  });
+});
 
 describe("countOverlappingBookingsForService", () => {
   it("does not count an overlapping appointment for a different service", () => {

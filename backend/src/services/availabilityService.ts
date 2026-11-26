@@ -9,7 +9,7 @@ import {
   isWorkerBusy,
 } from "../utils/timeUtils";
 
-const normalizeDayConfig = (dayConfig: any) => {
+export const normalizeDayConfig = (dayConfig: any) => {
   if (!dayConfig || typeof dayConfig !== "object") return dayConfig;
 
   const normalized = { ...dayConfig };
@@ -23,7 +23,7 @@ const normalizeDayConfig = (dayConfig: any) => {
   return normalized;
 };
 
-const normalizeWorkingHours = (workingHours: any) => {
+export const normalizeWorkingHours = (workingHours: any) => {
   if (!workingHours || typeof workingHours !== "object") return {};
 
   return Object.fromEntries(
@@ -552,9 +552,14 @@ export const validateBookingConstraints = async (params: {
   }
 
   // Check Working Hours
-  const workingHours: any = business.workingHours || {};
-  const dayConfig = workingHours[dayOfWeek];
-  if (!dayConfig || !dayConfig.isOpen) {
+  const workingHours = normalizeWorkingHours(business.workingHours || {});
+  const dayConfig = normalizeDayConfig(workingHours[dayOfWeek]);
+  if (
+    !dayConfig ||
+    dayConfig.isOpen === false ||
+    !dayConfig.start ||
+    !dayConfig.end
+  ) {
     throw new appError("المركز مغلق في هذا اليوم", 400);
   }
 

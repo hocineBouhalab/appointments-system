@@ -480,7 +480,7 @@ const InfoSection = () => {
                         </button>
                         {/* Feature Toggle for Deletion */}
                         {/* eslint-disable-next-line no-constant-condition */}
-                        {true ? (
+                        {false ? (
                           <button
                             type="button"
                             className="edite-item cursor-pointer text-red-600 hover:bg-red-50 transition-all"
