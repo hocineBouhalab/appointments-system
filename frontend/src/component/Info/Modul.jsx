@@ -75,11 +75,14 @@ const Modul = () => {
   const editingAppointment = useAppointmentsStore(
     (state) => state.editingAppointment,
   );
-  const addAppointements = useAppointmentsStore(
-    (state) => state.addAPpointements,
+  const addAppointmentToStore = useAppointmentsStore(
+    (state) => state.addAppointmentToStore,
   );
-  const editAppointment = useAppointmentsStore(
-    (state) => state.editAppointment,
+  const updateAppointmentInStore = useAppointmentsStore(
+    (state) => state.updateAppointmentInStore,
+  );
+  const fetchSummaryReport = useAnalyticsStore(
+    (state) => state.fetchSummaryReport,
   );
 
   const [step, setStep] = useState(1);
@@ -823,10 +826,11 @@ const Modul = () => {
           services,
         );
         if (result?.data) {
+          updateAppointmentInStore(editingAppointment.id, result.data);
           setEditSuccessData({ id: editingAppointment.id, ...result.data });
         }
       } else {
-        await appointmentsService.addAppointment(
+        const createdAppointment = await appointmentsService.addAppointment(
           appointmentInfo,
           user,
           now,
@@ -844,11 +848,10 @@ const Modul = () => {
           },
           services,
         );
+        addAppointmentToStore(createdAppointment);
       }
 
-      if (businessUid) {
-        useAppointmentsStore.getState().fetchAppoint(businessUid);
-      }
+      await fetchSummaryReport();
 
       setIsSuccess(true);
       showToast(
