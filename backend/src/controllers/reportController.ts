@@ -19,43 +19,110 @@ export const getReportSummary = async (
     endDate?: string;
   };
 
-  // Base filter: only completed appointments
-  const dateFilter: any = { businessId, status: "completed" };
+  // Match dashboard revenue semantics: confirmed appointments count as booked revenue.
+  const dateFilter: any = { businessId, status: "confirmed" };
   if (startDate && endDate) {
     dateFilter.date = { gte: startDate, lte: endDate };
   }
 
-  const [completedAppointments, totalClients, allStatuses] = await Promise.all([
-    prisma.appointment.findMany({
+  const todayStart = new Date();
+  todayStart.setUTCHours(0, 0, 0, 0);
+  const tomorrowStart = new Date(todayStart);
+  tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1);
+  const weekStart = new Date(todayStart);
+  weekStart.setUTCDate(weekStart.getUTCDate() - weekStart.getUTCDay());
+  const weekEnd = new Date(weekStart);
+  weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+  const weekStartDate = weekStart.toISOString().slice(0, 10);
+  const weekEndDate = weekEnd.toISOString().slice(0, 10);
+  const now = new Date();
+  const monthStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+  );
+  const previousMonthStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1),
+  );
+  const nextMonthStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+  );
+
+  const [
+    confirmedAppointmentsByDay,
+    totalClients,
+    newClientsToday,
+    currentMonthClients,
+    previousMonthClients,
+    allStatuses,
+    weeklyAppointments,
+    clientsWithAppointments,
+  ] = await Promise.all([
+    prisma.appointment.groupBy({
+      by: ["date"],
       where: dateFilter,
-      select: { price: true, date: true },
+      _count: { id: true },
+      _sum: { price: true },
     }),
     prisma.client.count({ where: { businessId } }),
+    prisma.client.count({
+      where: {
+        businessId,
+        createdAt: { gte: todayStart, lt: tomorrowStart },
+      },
+    }),
+    prisma.client.count({
+      where: { businessId, createdAt: { gte: monthStart, lt: nextMonthStart } },
+    }),
+    prisma.client.count({
+      where: {
+        businessId,
+        createdAt: { gte: previousMonthStart, lt: monthStart },
+      },
+    }),
     prisma.appointment.groupBy({
-      by: ["status"],
+      by: ["date", "status"],
       where: {
         businessId,
         ...(startDate && endDate ? { date: { gte: startDate, lte: endDate } } : {}),
       },
       _count: { id: true },
+      _sum: { price: true },
+    }),
+    prisma.appointment.groupBy({
+      by: ["date", "status"],
+      where: {
+        businessId,
+        date: { gte: weekStartDate, lte: weekEndDate },
+      },
+      _count: { id: true },
+    }),
+    prisma.appointment.groupBy({
+      by: ["clientId"],
+      where: {
+        businessId,
+        clientId: { not: null },
+        ...(startDate && endDate ? { date: { gte: startDate, lte: endDate } } : {}),
+      },
     }),
   ]);
 
-  const totalRevenue = completedAppointments.reduce(
-    (sum, a) => sum + Number(a.price),
+  const totalRevenue = confirmedAppointmentsByDay.reduce(
+    (sum, row) => sum + Number(row._sum.price || 0),
     0,
   );
-
-  const totalCompletedCount = completedAppointments.length;
+  const totalConfirmedCount = confirmedAppointmentsByDay.reduce(
+    (sum, row) => sum + row._count.id,
+    0,
+  );
   const avgOrderValue =
-    totalCompletedCount > 0
-      ? Math.round((totalRevenue / totalCompletedCount) * 100) / 100
+    totalConfirmedCount > 0
+      ? Math.round((totalRevenue / totalConfirmedCount) * 100) / 100
       : 0;
 
   // Build status breakdown map
   const statusBreakdown: Record<string, number> = {};
   for (const s of allStatuses) {
-    statusBreakdown[s.status] = s._count.id;
+    statusBreakdown[s.status] =
+      (statusBreakdown[s.status] || 0) + s._count.id;
   }
 
   const totalAppointments = Object.values(statusBreakdown).reduce(
@@ -64,7 +131,6 @@ export const getReportSummary = async (
   );
 
   // Growth calculation compared to previous month
-  const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth();
   const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
@@ -73,11 +139,35 @@ export const getReportSummary = async (
   const currentPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
   const prevPrefix = `${prevYear}-${String(prevMonth + 1).padStart(2, "0")}`;
 
-  const currentMonthApps = completedAppointments.filter((a) => a.date?.startsWith(currentPrefix));
-  const prevMonthApps = completedAppointments.filter((a) => a.date?.startsWith(prevPrefix));
+  const currentMonthApps = confirmedAppointmentsByDay.filter((row) =>
+    row.date.startsWith(currentPrefix),
+  );
+  const prevMonthApps = confirmedAppointmentsByDay.filter((row) =>
+    row.date.startsWith(prevPrefix),
+  );
 
-  const currentMonthRevenue = currentMonthApps.reduce((sum, a) => sum + Number(a.price || 0), 0);
-  const prevMonthRevenue = prevMonthApps.reduce((sum, a) => sum + Number(a.price || 0), 0);
+  const currentMonthRevenue = currentMonthApps.reduce(
+    (sum, row) => sum + Number(row._sum.price || 0),
+    0,
+  );
+  const prevMonthRevenue = prevMonthApps.reduce(
+    (sum, row) => sum + Number(row._sum.price || 0),
+    0,
+  );
+  const currentMonthConfirmedCount = currentMonthApps.reduce(
+    (sum, row) => sum + row._count.id,
+    0,
+  );
+  const prevMonthConfirmedCount = prevMonthApps.reduce(
+    (sum, row) => sum + row._count.id,
+    0,
+  );
+  const currentMonthAppointmentCount = allStatuses
+    .filter((row) => row.date.startsWith(currentPrefix))
+    .reduce((sum, row) => sum + row._count.id, 0);
+  const previousMonthAppointmentCount = allStatuses
+    .filter((row) => row.date.startsWith(prevPrefix))
+    .reduce((sum, row) => sum + row._count.id, 0);
 
   const calcPercentDiff = (curr: number, prev: number) => {
     if (prev === 0) return curr > 0 ? "100.00" : "0.00";
@@ -85,10 +175,23 @@ export const getReportSummary = async (
   };
 
   const growthRevenue = calcPercentDiff(currentMonthRevenue, prevMonthRevenue);
-  const growthAppointments = calcPercentDiff(currentMonthApps.length, prevMonthApps.length);
+  const growthAppointments = calcPercentDiff(
+    currentMonthAppointmentCount,
+    previousMonthAppointmentCount,
+  );
+  const growthClients = calcPercentDiff(
+    currentMonthClients,
+    previousMonthClients,
+  );
 
-  const currentAvg = currentMonthApps.length > 0 ? currentMonthRevenue / currentMonthApps.length : 0;
-  const prevAvg = prevMonthApps.length > 0 ? prevMonthRevenue / prevMonthApps.length : 0;
+  const currentAvg =
+    currentMonthConfirmedCount > 0
+      ? currentMonthRevenue / currentMonthConfirmedCount
+      : 0;
+  const prevAvg =
+    prevMonthConfirmedCount > 0
+      ? prevMonthRevenue / prevMonthConfirmedCount
+      : 0;
   const growthAvgOrderValue = calcPercentDiff(currentAvg, prevAvg);
 
   res.status(200).json({
@@ -97,11 +200,16 @@ export const getReportSummary = async (
       totalRevenue: Math.round(totalRevenue * 100) / 100,
       currentMonthRevenue: Math.round(currentMonthRevenue * 100) / 100,
       totalAppointments,
-      totalCompletedAppointments: totalCompletedCount,
+      totalConfirmedAppointments: totalConfirmedCount,
       totalClients,
+      newClientsToday,
+      weeklyAppointments,
+      dailyAppointmentStats: allStatuses,
+      uniqueClients: clientsWithAppointments.length,
       avgOrderValue,
       growthRevenue,
       growthAppointments,
+      growthClients,
       growthAvgOrderValue,
       statusBreakdown,
     },
@@ -123,70 +231,65 @@ export const getMonthlyReport = async (
   const { year } = req.query;
   const targetYear = year ? String(year) : new Date().getFullYear().toString();
 
-  // Fetch all completed appointments for the year
-  const appointments = await prisma.appointment.findMany({
-    where: {
-      businessId,
-      status: "completed",
-      date: {
-        gte: `${targetYear}-01-01`,
-        lte: `${targetYear}-12-31`,
-      },
-    },
-    select: { date: true, price: true },
-  });
-
-  // Fetch clients created in this year
-  const yearStart = new Date(`${targetYear}-01-01T00:00:00Z`);
-  const yearEnd = new Date(`${targetYear}-12-31T23:59:59Z`);
-
-  const clients = await prisma.client.findMany({
-    where: {
-      businessId,
-      createdAt: { gte: yearStart, lte: yearEnd },
-    },
-    select: { createdAt: true },
-  });
-
-  // Build monthly data (Jan=1 to Dec=12)
-  const monthlyData: Array<{
-    month: number;
-    monthName: string;
-    revenue: number;
-    appointments: number;
-    newClients: number;
-  }> = [];
-
   const monthNames = [
     "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
     "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
   ];
 
-  for (let m = 1; m <= 12; m++) {
-    const prefix = `${targetYear}-${String(m).padStart(2, "0")}`;
+  // ✅ DB-level groupBy — returns at most 365 rows (one per day), grouped into 12 months in JS
+  // For client count per month we use $queryRaw with EXTRACT(MONTH) → returns exactly 12 rows max
+  const [appointmentsByDay, clientsByMonth] = await Promise.all([
+    prisma.appointment.groupBy({
+      by: ["date"],
+      where: {
+        businessId,
+        status: "confirmed",
+        date: {
+          gte: `${targetYear}-01-01`,
+          lte: `${targetYear}-12-31`,
+        },
+      },
+      _count: { id: true },
+      _sum: { price: true },
+    }),
+    prisma.$queryRaw<{ month: number; count: bigint }[]>`
+      SELECT EXTRACT(MONTH FROM "createdAt")::int AS month, COUNT(*)::bigint AS count
+      FROM "Client"
+      WHERE "businessId" = ${businessId}
+        AND "createdAt" >= ${new Date(`${targetYear}-01-01T00:00:00Z`)}
+        AND "createdAt" <= ${new Date(`${targetYear}-12-31T23:59:59Z`)}
+      GROUP BY EXTRACT(MONTH FROM "createdAt")
+    `,
+  ]);
 
-    const monthAppointments = appointments.filter((a) =>
-      a.date.startsWith(prefix),
-    );
-
-    const monthRevenue = monthAppointments.reduce(
-      (sum, a) => sum + Number(a.price),
-      0,
-    );
-
-    const monthClients = clients.filter((c) => {
-      const d = new Date(c.createdAt);
-      return d.getMonth() + 1 === m;
-    });
-
-    monthlyData.push({
-      month: m,
-      monthName: monthNames[m - 1],
-      revenue: Math.round(monthRevenue * 100) / 100,
-      appointments: monthAppointments.length,
-      newClients: monthClients.length,
+  // Aggregate days → months
+  const apptMonthMap = new Map<string, { count: number; revenue: number }>();
+  for (const row of appointmentsByDay) {
+    const monthKey = row.date.substring(0, 7); // "YYYY-MM"
+    const existing = apptMonthMap.get(monthKey) || { count: 0, revenue: 0 };
+    apptMonthMap.set(monthKey, {
+      count: existing.count + row._count.id,
+      revenue: existing.revenue + Number(row._sum.price || 0),
     });
   }
+
+  const clientMonthMap = new Map<number, number>();
+  for (const row of clientsByMonth) {
+    clientMonthMap.set(row.month, Number(row.count));
+  }
+
+  const monthlyData = Array.from({ length: 12 }, (_, i) => {
+    const m = i + 1;
+    const key = `${targetYear}-${String(m).padStart(2, "0")}`;
+    const appt = apptMonthMap.get(key) || { count: 0, revenue: 0 };
+    return {
+      month: m,
+      monthName: monthNames[i],
+      revenue: Math.round(appt.revenue * 100) / 100,
+      appointments: appt.count,
+      newClients: clientMonthMap.get(m) || 0,
+    };
+  });
 
   res.status(200).json({
     status: "success",
@@ -232,7 +335,7 @@ export const getTopServices = async (
       where: {
         appointment: {
           businessId,
-          status: "completed",
+          status: "confirmed",
           date: { gte: startDate as string, lte: endDate as string },
         },
       },
@@ -296,7 +399,7 @@ export const getServiceBreakdown = async (
   const dateFilter: any = {
     appointment: {
       businessId,
-      status: "completed",
+      status: "confirmed",
     },
   };
 
@@ -307,26 +410,26 @@ export const getServiceBreakdown = async (
     };
   }
 
-  const breakdown = await prisma.appointmentService.groupBy({
-    by: ["serviceId", "serviceName"],
-    where: dateFilter,
-    _count: { id: true },
-    _sum: { price: true },
-  });
+  // ✅ Run groupBy and color fetch in parallel — eliminates sequential round-trip
+  const [breakdown, services] = await Promise.all([
+    prisma.appointmentService.groupBy({
+      by: ["serviceId", "serviceName"],
+      where: dateFilter,
+      _count: { id: true },
+      _sum: { price: true },
+    }),
+    prisma.service.findMany({
+      where: { businessId },
+      select: { id: true, color: true },
+    }),
+  ]);
+  const colorMap = new Map(services.map((s) => [s.id, s.color]));
 
   const totalBookings = breakdown.reduce((sum, b) => sum + b._count.id, 0);
   const totalRevenue = breakdown.reduce(
     (sum, b) => sum + Number(b._sum.price || 0),
     0,
   );
-
-  // Fetch service colors for chart display
-  const serviceIds = breakdown.map((b) => b.serviceId);
-  const services = await prisma.service.findMany({
-    where: { id: { in: serviceIds } },
-    select: { id: true, color: true, name: true },
-  });
-  const colorMap = new Map(services.map((s) => [s.id, s.color]));
 
   const data = breakdown
     .map((b) => ({

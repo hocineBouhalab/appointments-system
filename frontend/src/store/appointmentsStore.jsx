@@ -33,8 +33,10 @@ const useAppointmentsStore = create((set, get) => ({
   filteredData: [],
   allDataForAnalytics: [],
   AllAppointmentsCount: 0,
-  lastDoc: null,
+  currentPage: 0,
+  totalPages: 0,
   hasMore: true,
+  isFetchingMore: false,
   Modul: false,
   modalMode: "create",
   editingAppointment: null,
@@ -81,8 +83,11 @@ const useAppointmentsStore = create((set, get) => ({
           Appointments: sortedData,
           filteredData: filtered,
           allDataForAnalytics: sortedData,
-          AllAppointmentsCount: sortedData.length,
-          hasMore: false,
+          AllAppointmentsCount: Number(data?.total) || sortedData.length,
+          currentPage: Number(data?.page) || 1,
+          totalPages: Number(data?.totalPages) || 1,
+          hasMore:
+            (Number(data?.page) || 1) < (Number(data?.totalPages) || 1),
           listenerCount: 0,
           unsubListeners: null,
         });
@@ -143,6 +148,7 @@ const useAppointmentsStore = create((set, get) => ({
   addAppointmentToStore: (newApp) => {
     if (!newApp) return;
     set((state) => {
+      const alreadyExists = state.Appointments.some((a) => a.id === newApp.id);
       const updated = [newApp, ...state.Appointments.filter((a) => a.id !== newApp.id)];
       const { currentStatusFilter, currentServiceFilter } = state;
       const filtered = updated.filter((app) =>
@@ -152,7 +158,9 @@ const useAppointmentsStore = create((set, get) => ({
         Appointments: updated,
         filteredData: filtered,
         allDataForAnalytics: updated,
-        AllAppointmentsCount: updated.length,
+        AllAppointmentsCount:
+          (state.AllAppointmentsCount || state.Appointments.length) +
+          (alreadyExists ? 0 : 1),
       };
     });
   },
@@ -185,7 +193,10 @@ const useAppointmentsStore = create((set, get) => ({
         Appointments: updatedAppointments,
         filteredData: filtered,
         allDataForAnalytics: updatedAllData,
-        AllAppointmentsCount: updatedAppointments.length,
+        AllAppointmentsCount: Math.max(
+          0,
+          (state.AllAppointmentsCount || state.Appointments.length) - 1,
+        ),
       };
     });
   },
@@ -310,7 +321,11 @@ const useAppointmentsStore = create((set, get) => ({
     set({
       Appointments: removeFromList(Appointments),
       filteredData: removeFromList(filteredData),
-      allDataForAnalytics: removeFromList(allDataForAnalytics)
+      allDataForAnalytics: removeFromList(allDataForAnalytics),
+      AllAppointmentsCount: Math.max(
+        0,
+        (get().AllAppointmentsCount || Appointments.length) - 1,
+      ),
     });
 
     try {
@@ -323,23 +338,24 @@ const useAppointmentsStore = create((set, get) => ({
   },
 
   fetchMore: async (uid) => {
-    const lastDoc = get().lastDoc;
-    if (!lastDoc || !uid) return;
+    const { currentPage, hasMore, isFetchingMore } = get();
+    if (!uid || !hasMore || isFetchingMore) return;
 
+    set({ isFetchingMore: true });
     try {
-      const snapshot = await appointmentsService.fetchMoreAppointments(uid, lastDoc);
-      if (snapshot.empty) {
+      const page = await appointmentsService.fetchMoreAppointments(
+        uid,
+        currentPage + 1,
+      );
+      if (page.data.length === 0) {
         set({ hasMore: false });
         return;
       }
 
-      const newData = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      }));
-
-      const lastVisible = snapshot.docs[snapshot.docs.length - 1];
-      const allData = [...get().Appointments, ...newData];
+      const { Appointments } = get();
+      const existingIds = new Set(Appointments.map((app) => app.id));
+      const newData = page.data.filter((app) => !existingIds.has(app.id));
+      const allData = [...Appointments, ...newData];
 
       // Keep current filters applied
       const { currentStatusFilter, currentServiceFilter } = get();
@@ -350,12 +366,17 @@ const useAppointmentsStore = create((set, get) => ({
       set({
         Appointments: allData,
         filteredData: filtered,
-        lastDoc: lastVisible,
-        hasMore: newData.length === 50
+        allDataForAnalytics: allData,
+        AllAppointmentsCount: Number(page.total) || get().AllAppointmentsCount,
+        currentPage: page.page,
+        totalPages: page.totalPages,
+        hasMore: page.page < page.totalPages,
       });
     } catch (error) {
       console.error("Error fetching more appointments:", error);
       useUiStore.getState().showToast("Failed to load more appointments.", "error");
+    } finally {
+      set({ isFetchingMore: false });
     }
   },
 
@@ -407,6 +428,10 @@ const useAppointmentsStore = create((set, get) => ({
       Appointments: updatedList,
       filteredData: filtered,
       allDataForAnalytics: updatedAnalytics,
+      AllAppointmentsCount: Math.max(
+        0,
+        (get().AllAppointmentsCount || Appointments.length) - 1,
+      ),
     });
   },
 }));

@@ -11,7 +11,11 @@ const formatClient = (client: any) => {
     ...client,
     number: client.phone,
     joinedAt: client.createdAt,
-    appointmentsCount: client.visitCount || client.appointments?.length || 0,
+    appointmentsCount:
+      client.appointmentsCount ??
+      client.visitCount ??
+      client.appointments?.length ??
+      0,
   };
 };
 
@@ -68,13 +72,72 @@ export const getAllClients = async (
     }),
   ]);
 
+  const clientIds = clients.map((client) => client.id);
+  const [appointmentCounts, confirmedSpending, loyaltyVisitDates] =
+    clientIds.length > 0
+      ? await Promise.all([
+          prisma.appointment.groupBy({
+            by: ["clientId"],
+            where: { businessId, clientId: { in: clientIds } },
+            _count: { id: true },
+          }),
+          prisma.appointment.groupBy({
+            by: ["clientId"],
+            where: {
+              businessId,
+              clientId: { in: clientIds },
+              status: "confirmed",
+            },
+            _sum: { price: true },
+          }),
+          prisma.appointment.groupBy({
+            by: ["clientId", "date"],
+            where: {
+              businessId,
+              clientId: { in: clientIds },
+              status: { in: ["confirmed", "completed"] },
+            },
+          }),
+        ])
+      : [[], [], []];
+
+  const appointmentCountByClient = new Map(
+    appointmentCounts
+      .filter((row) => row.clientId)
+      .map((row) => [row.clientId as string, row._count.id]),
+  );
+  const confirmedSpendByClient = new Map(
+    confirmedSpending
+      .filter((row) => row.clientId)
+      .map((row) => [row.clientId as string, Number(row._sum.price || 0)]),
+  );
+  const loyaltyVisitCountByClient = new Map<string, number>();
+  for (const row of loyaltyVisitDates) {
+    if (!row.clientId) continue;
+    loyaltyVisitCountByClient.set(
+      row.clientId,
+      (loyaltyVisitCountByClient.get(row.clientId) || 0) + 1,
+    );
+  }
+
   res.status(200).json({
     status: "success",
     results: clients.length,
     total: totalCount,
     page: pageNum,
     totalPages: Math.ceil(totalCount / take),
-    data: clients.map(formatClient),
+    data: clients.map((client) =>
+      formatClient({
+        ...client,
+        appointmentsCount:
+          appointmentCountByClient.get(client.id) ?? client.visitCount,
+        totalSpent: confirmedSpendByClient.has(client.id)
+          ? confirmedSpendByClient.get(client.id)
+          : client.totalSpent,
+        loyaltyVisitCount:
+          loyaltyVisitCountByClient.get(client.id) ?? client.visitCount,
+      }),
+    ),
   });
 };
 

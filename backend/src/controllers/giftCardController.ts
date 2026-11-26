@@ -16,18 +16,58 @@ const resolveBusinessId = async (idOrOwnerId: string): Promise<string> => {
   return business ? business.id : idOrOwnerId;
 };
 
+const getServiceNameMap = async (businessId: string) => {
+  const services = await prisma.service.findMany({
+    where: { businessId },
+    select: { id: true, name: true, nameAr: true },
+  });
+  return new Map(
+    services.map((service) => [
+      service.id,
+      { name: service.name, nameAr: service.nameAr },
+    ]),
+  );
+};
+
 // Formats gift card output with parsed services and metadata for UI compatibility
-export const formatGiftCardResponse = (card: any) => {
+export const formatGiftCardResponse = (
+  card: any,
+  serviceNameMap: Map<string, { name: string; nameAr: string | null }> = new Map(),
+) => {
   if (!card) return null;
   let meta: any = {};
   if (card.includedServices && typeof card.includedServices === "object") {
     meta = card.includedServices;
   }
-  const services = Array.isArray(meta.services)
+  const rawServices = Array.isArray(meta.services)
     ? meta.services
     : Array.isArray(card.includedServices)
       ? card.includedServices
       : [];
+  const services = rawServices.map((service: any, index: number) => {
+    const item = service && typeof service === "object" ? service : {};
+    const serviceId = String(
+      typeof service === "string"
+        ? service
+        : item.serviceId || item.id || "",
+    );
+    const catalogService = serviceNameMap.get(serviceId);
+    return {
+      ...item,
+      id: item.id || serviceId || `gift-service-${index}`,
+      serviceId: item.serviceId || serviceId || null,
+      name:
+        catalogService?.name ||
+        item.name ||
+        item.serviceName ||
+        item.name_ar ||
+        item.nameAr ||
+        serviceId ||
+        "Service",
+      name_ar:
+        catalogService?.nameAr || item.name_ar || item.nameAr || null,
+    };
+  });
   const usedServiceIndexes = Array.isArray(meta.usedServiceIndexes)
     ? meta.usedServiceIndexes
     : [];
@@ -88,7 +128,7 @@ export const getAllGiftCards = async (
     ];
   }
 
-  const [totalCount, cards] = await Promise.all([
+  const [totalCount, cards, serviceNameMap] = await Promise.all([
     prisma.giftCard.count({ where: whereClause }),
     prisma.giftCard.findMany({
       where: whereClause,
@@ -96,6 +136,7 @@ export const getAllGiftCards = async (
       skip,
       take,
     }),
+    getServiceNameMap(businessId),
   ]);
 
   res.status(200).json({
@@ -104,7 +145,7 @@ export const getAllGiftCards = async (
     total: totalCount,
     page: pageNum,
     totalPages: Math.ceil(totalCount / take),
-    data: cards.map(formatGiftCardResponse),
+    data: cards.map((card) => formatGiftCardResponse(card, serviceNameMap)),
   });
 };
 
@@ -218,9 +259,10 @@ export const lookupGiftCardByPhone = async (
     });
   }
 
+  const serviceNameMap = await getServiceNameMap(card.businessId);
   res.status(200).json({
     status: "success",
-    data: formatGiftCardResponse(card),
+    data: formatGiftCardResponse(card, serviceNameMap),
   });
 };
 
@@ -242,9 +284,10 @@ export const getGiftCardById = async (
     return next(new appError("Gift card not found", 404));
   }
 
+  const serviceNameMap = await getServiceNameMap(card.businessId);
   res.status(200).json({
     status: "success",
-    data: formatGiftCardResponse(card),
+    data: formatGiftCardResponse(card, serviceNameMap),
   });
 };
 
@@ -350,10 +393,11 @@ export const createGiftCard = async (
     console.warn("Failed to create notification for gift card:", notifErr);
   }
 
+  const serviceNameMap = await getServiceNameMap(businessId);
   res.status(201).json({
     status: "success",
     message: "Gift card created successfully",
-    data: formatGiftCardResponse(newCard),
+    data: formatGiftCardResponse(newCard, serviceNameMap),
   });
 };
 
@@ -388,10 +432,11 @@ export const updateGiftCardStatus = async (
     },
   });
 
+  const serviceNameMap = await getServiceNameMap(card.businessId);
   res.status(200).json({
     status: "success",
     message: `Gift card status updated to ${status}`,
-    data: formatGiftCardResponse(updated),
+    data: formatGiftCardResponse(updated, serviceNameMap),
   });
 };
 
@@ -463,10 +508,11 @@ export const redeemGiftCard = async (
     },
   });
 
+  const serviceNameMap = await getServiceNameMap(updated.businessId);
   res.status(200).json({
     status: "success",
     message: isFullyUsed ? "Gift card marked as fully used" : "Gift card service usage updated",
-    data: formatGiftCardResponse(updated),
+    data: formatGiftCardResponse(updated, serviceNameMap),
   });
 };
 

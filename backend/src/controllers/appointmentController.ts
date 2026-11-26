@@ -28,12 +28,12 @@ const formatAppointment = (app: any) => {
     discount: app.discount ? Number(app.discount) : 0,
     services: app.services
       ? app.services.map((as: any) => ({
-          ...as,
-          price: Number(as.price),
-          service: as.service || null,
-          worker: as.worker || null,
-          workerName: as.worker?.name || as.workerName || null,
-        }))
+        ...as,
+        price: Number(as.price),
+        service: as.service || null,
+        worker: as.worker || null,
+        workerName: as.worker?.name || as.workerName || null,
+      }))
       : [],
   };
 };
@@ -60,9 +60,9 @@ export const getAvailableSlotsController = async (
     ? serviceIds
     : typeof serviceIds === "string"
       ? serviceIds
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
       : undefined;
 
   const result = await getAvailableSlots({
@@ -457,10 +457,10 @@ export const updateAppointment = async (
     Array.isArray(services) && services.length > 0
       ? services
       : existing.services.map((s) => ({
-          serviceId: s.serviceId,
-          workerId: workerId !== undefined ? workerId : s.workerId,
-          quantity: s.quantity,
-        }));
+        serviceId: s.serviceId,
+        workerId: workerId !== undefined ? workerId : s.workerId,
+        quantity: s.quantity,
+      }));
 
   const { targetPackage, servicesToBook, dbServices } =
     await resolveBookingItems({
@@ -546,12 +546,12 @@ export const updateAppointment = async (
           ...(status && { status: status as AppointmentStatus }),
           ...(dateOrTimeChanged || servicesOrWorkerChanged
             ? {
-                price: new Prisma.Decimal(finalPrice),
-                originalPrice: new Prisma.Decimal(originalTotal),
-                discount: new Prisma.Decimal(discountAmount),
-                duration: validationResult?.totalDuration || existing.duration,
-                offerId: appliedOfferId,
-              }
+              price: new Prisma.Decimal(finalPrice),
+              originalPrice: new Prisma.Decimal(originalTotal),
+              discount: new Prisma.Decimal(discountAmount),
+              duration: validationResult?.totalDuration || existing.duration,
+              offerId: appliedOfferId,
+            }
             : {}),
         },
       });
@@ -592,10 +592,10 @@ export const updateAppointment = async (
           ...(status && { status: status as AppointmentStatus }),
           ...(dateOrTimeChanged || servicesOrWorkerChanged
             ? {
-                duration: validationResult?.totalDuration || existing.duration,
-                workerIds: workerIds as Prisma.InputJsonValue,
-                services: servicesToBook as unknown as Prisma.InputJsonValue,
-              }
+              duration: validationResult?.totalDuration || existing.duration,
+              workerIds: workerIds as Prisma.InputJsonValue,
+              services: servicesToBook as unknown as Prisma.InputJsonValue,
+            }
             : {}),
         },
       });

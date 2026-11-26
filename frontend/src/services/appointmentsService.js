@@ -41,9 +41,12 @@ export const appointmentsService = {
   // Fetch dashboard appointments from the backend
   fetchAppointments: async (uid, onData) => {
     try {
-      const data = await appointmentsApi.getAll({ limit: 200, page: 1 });
-      const list = Array.isArray(data) ? data : data?.data || [];
-      const formatted = list.map(formatAppointmentForFrontend);
+      const response = await appointmentsApi.getAll({ limit: 50, page: 1 });
+      const appointments = Array.isArray(response) ? response : [];
+      const formatted = appointments.map(formatAppointmentForFrontend);
+      formatted.total = response?.total ?? formatted.length;
+      formatted.page = response?.page ?? 1;
+      formatted.totalPages = response?.totalPages ?? 1;
 
       if (typeof onData === "function") {
         onData(formatted);
@@ -64,10 +67,10 @@ export const appointmentsService = {
     let isSubscribed = true;
 
     appointmentsApi
-      .getAll({ limit: 500 })
-      .then((data) => {
+      .getAll({ limit: 50, page: 1 })
+      .then((appointments) => {
         if (!isSubscribed) return;
-        const list = Array.isArray(data) ? data : data?.data || [];
+        const list = Array.isArray(appointments) ? appointments : [];
         const formatted = list.map(formatAppointmentForFrontend);
         if (typeof onData === "function") {
           onData(formatted);
@@ -254,11 +257,14 @@ export const appointmentsService = {
   },
 
   // Fetch more appointments for pagination
-  fetchMoreAppointments: async (uid, lastDoc) => {
-    // In API mode, pagination can be handled with page number
+  fetchMoreAppointments: async (uid, page) => {
+    const response = await appointmentsApi.getAll({ limit: 50, page });
+    const appointments = Array.isArray(response) ? response : [];
     return {
-      empty: true,
-      docs: [],
+      data: appointments.map(formatAppointmentForFrontend),
+      total: response?.total ?? appointments.length,
+      page: response?.page ?? page,
+      totalPages: response?.totalPages ?? page,
     };
   },
 };

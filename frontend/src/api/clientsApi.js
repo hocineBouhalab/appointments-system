@@ -3,7 +3,13 @@ import apiClient from "./apiClient";
 export const clientsApi = {
   getAll: async (params = {}) => {
     const res = await apiClient.get("/clients", { params });
-    return res.data?.data ?? res.data;
+    const list = res.data?.data ?? res.data;
+    if (Array.isArray(list)) {
+      list.total = res.data?.total ?? list.length;
+      list.page = res.data?.page ?? 1;
+      list.totalPages = res.data?.totalPages ?? 1;
+    }
+    return list;
   },
 
   getById: async (id) => {

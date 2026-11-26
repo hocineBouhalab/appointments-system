@@ -11,9 +11,7 @@ import { IoCallOutline } from "react-icons/io5";
 import { BsThreeDots } from "react-icons/bs";
 import { HiOutlineChatAlt2 } from "react-icons/hi";
 import useAppointmentsStore from "../../store/appointmentsStore";
-import useClientsStore from "../../store/clientsStore";
 import useAuthStore from "../../store/useAuthStore";
-import useServiceStore from "../../store/serviceStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import AppointmentSkeleton from "./AppointmentSkeleton";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
@@ -98,87 +96,41 @@ const InfoSection = () => {
 
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
-  const clients = useClientsStore((state) => state.clients);
-  const fetchClient = useClientsStore((state) => state.fetchClient);
   const filterByStatus = useAppointmentsStore((state) => state.filterByStatus);
 
   const sortData = [...data2].sort((a, b) => {
     return new Date(b.date) - new Date(a.date);
   });
 
-  const confirmeLength = data.filter((item) => item.status === "confirmed");
-  const pendingLength = data.filter((item) => item.status === "pending");
-
+  const statusBreakdown = useAnalyticsStore((state) => state.statusBreakdown);
+  const confirmedCount = Number(statusBreakdown.confirmed || 0);
+  const pendingCount = Number(statusBreakdown.pending || 0);
+  const totalAppointments = useAnalyticsStore(
+    (state) => state.totalAppointments,
+  );
+  const totalClients = useAnalyticsStore((state) => state.totalClients);
+  const newClientsToday = useAnalyticsStore((state) => state.newClientsToday);
+  const growthMonthPercent = useAnalyticsStore(
+    (state) => state.growthMonthPercent,
+  );
+  const fetchSummaryReport = useAnalyticsStore(
+    (state) => state.fetchSummaryReport,
+  );
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
-
-  const calcGrowth = useAnalyticsStore((state) => state.calcGrowth);
   const growthPercent = useAnalyticsStore((state) => state.growthPercent);
 
   const deleteAppointment = useAppointmentsStore(
     (state) => state.deleteAppointment,
   );
 
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = date.getMonth();
-
-  const computeTotal = useAnalyticsStore(
-    (state) => state.computeTotalFromAppointments,
-  );
   const total = useAnalyticsStore((state) => state.total);
   const userData = useAnalyticsStore((state) => state.userData[0]);
 
   const currency = useAnalyticsStore((state) => state.currency);
-  const updateTotal = useAnalyticsStore((state) => state.updateTotal);
-  const monthlyRevenu = useAnalyticsStore((state) => state.chartReport);
-  const calcMonthlyAppointments = useAnalyticsStore(
-    (state) => state.calcMonthlyAppointments,
-  );
-  const growthMonthPercent = useAnalyticsStore(
-    (state) => state.growthMonthPercent,
-  );
-  const calcAppointmentsGrowth = useAnalyticsStore(
-    (state) => state.calcAppointmentsGrowth,
-  );
-
-  useEffect(() => {
-    if (!businessUid) return;
-
-    const sendMonthlyRevenu = async () => {
-      const revenue = monthlyRevenu(month, data);
-      const monthlyKey = `${year}-${month}`;
-
-      if ((monthlyKey && revenue) || revenue === 0) {
-        await updateTotal(monthlyKey, revenue, businessUid);
-      }
-    };
-
-    sendMonthlyRevenu();
-  }, [month, year, data, monthlyRevenu, updateTotal, businessUid]);
-
-  useEffect(() => {
-    if (data) {
-      computeTotal(data);
-    }
-  }, [data, computeTotal]);
-
-  useEffect(() => {
-    if (data && businessUid) {
-      calcMonthlyAppointments(data, businessUid);
-    }
-  }, [data, businessUid, calcMonthlyAppointments]);
-
-  useEffect(() => {
-    if (data && user?.uid && userData) {
-      calcGrowth(data);
-      calcAppointmentsGrowth(data);
-    }
-  }, [data, user?.uid, userData, calcGrowth, calcAppointmentsGrowth]);
-
   useEffect(() => {
     if (businessUid) {
+      fetchSummaryReport();
       const unsubTrigger = trigger(businessUid);
-      const unsubfetchClient = fetchClient(businessUid);
 
       // Show professional welcome warning immediately once per session
       const hasSeenWarning = sessionStorage.getItem("nexus_welcome_warning");
@@ -196,10 +148,9 @@ const InfoSection = () => {
 
       return () => {
         unsubTrigger && unsubTrigger();
-        unsubfetchClient && unsubfetchClient();
       };
     }
-  }, [businessUid, fetchClient, trigger, showConfirm, t]);
+  }, [businessUid, fetchSummaryReport, trigger, showConfirm, t]);
 
   useEffect(() => {
     if (businessUid) {
@@ -269,7 +220,7 @@ const InfoSection = () => {
     }
   };
 
-  const isInitialLoading = !user || !data || !clients;
+  const isInitialLoading = !user || !data;
 
   if (isInitialLoading) {
     return (
@@ -286,14 +237,6 @@ const InfoSection = () => {
       </div>
     );
   }
-  const todayDate = new Date().toISOString().split("T")[0];
-
-  const newClientsCount = clients
-    ? clients.filter(
-        (client) =>
-          new Date(client.createdAt).toISOString().split("T")[0] === todayDate,
-      ).length
-    : 0;
   return (
     <>
       <div className="info" data-aos="fade-up">
@@ -315,7 +258,7 @@ const InfoSection = () => {
               <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t("dashboard.totalAppointments")}</h4>
-                <h1> {data?.length || 0} </h1>
+                <h1>{totalAppointments}</h1>
                 <p>
                   {growthMonthPercent}% {t("common.fromLastMonth")}
                 </p>
@@ -330,9 +273,9 @@ const InfoSection = () => {
               <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t("dashboard.confirmed")}</h4>
-                <h1>{confirmeLength?.length || 0}</h1>
+                <h1>{confirmedCount}</h1>
                 <h3 className="text-gray-500 font-medium text-sm ">
-                  {pendingLength?.length || 0} {t("dashboard.pending")}
+                  {pendingCount} {t("dashboard.pending")}
                 </h3>
               </div>
               <FaArrowTrendUp className="icn-calen" />
@@ -345,10 +288,10 @@ const InfoSection = () => {
               <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t("dashboard.clients")}</h4>
-                <h1>{clients?.length || 0}</h1>
+                <h1>{totalClients}</h1>
                 <p>
-                  +{newClientsCount} {t("common.new")}{" "}
-                  {newClientsCount === 1
+                  +{newClientsToday} {t("common.new")}{" "}
+                  {newClientsToday === 1
                     ? t("dashboard.client")
                     : t("dashboard.clients")}{" "}
                   {t("common.thisDay")}
@@ -473,7 +416,7 @@ const InfoSection = () => {
                               className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100 whitespace-nowrap"
                             >
                               {i18n.language?.startsWith("ar") &&
-                              s?.service?.name_ar
+                                s?.service?.name_ar
                                 ? s?.service?.name_ar
                                 : s?.service?.name || s?.serviceName}
                             </span>
@@ -481,7 +424,7 @@ const InfoSection = () => {
                         ) : (
                           <span className="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[9px] font-black rounded border border-blue-100">
                             {i18n.language?.startsWith("ar") &&
-                            (doc.service_ar || doc.service)
+                              (doc.service_ar || doc.service)
                               ? doc.service_ar || doc.service
                               : doc.service || "Unknown"}
                           </span>

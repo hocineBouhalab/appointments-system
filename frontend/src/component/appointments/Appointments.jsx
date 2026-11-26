@@ -11,35 +11,29 @@ import { HiOutlineCalendar, HiOutlineListBullet } from "react-icons/hi2";
 
 const Appointments = () => {
   const { t } = useTranslation();
-  const data = useAppointmentsStore((state) => state.allDataForAnalytics);
   const trigger = useAppointmentsStore((state) => state.fetchAppoint);
+  const totalCount = useAppointmentsStore(
+    (state) => state.AllAppointmentsCount,
+  );
   const user = useAuthStore((state) => state.user?.user || state.user);
   const businessUid =
     user?.role === "receptionist"
       ? user?.businessId || user?.businessUid || null
       : user?.businessId || user?.uid;
-  const confirmed = data.filter((app) => app.status === "confirmed");
-  const pending = data.filter((app) => app.status === "pending");
-  const cancelled = data.filter((app) => app.status === "cancelled");
-
-  const [viewMode, setViewMode] = useState("calendar"); // 'calendar' or 'list'
-
-  const calcMonthlyAppointments = useAnalyticsStore(
-    (state) => state.calcMonthlyAppointments,
+  const statusBreakdown = useAnalyticsStore((state) => state.statusBreakdown);
+  const fetchSummaryReport = useAnalyticsStore(
+    (state) => state.fetchSummaryReport,
   );
 
-  useEffect(() => {
-    if (data && businessUid) {
-      calcMonthlyAppointments(data, businessUid);
-    }
-  }, [data, businessUid, calcMonthlyAppointments]);
+  const [viewMode, setViewMode] = useState("calendar"); // 'calendar' or 'list'
 
   useEffect(() => {
     if (businessUid) {
       const unsub = trigger(businessUid);
+      fetchSummaryReport();
       return () => unsub && unsub();
     }
-  }, [businessUid, trigger]);
+  }, [businessUid, trigger, fetchSummaryReport]);
 
   return (
     <>
@@ -83,19 +77,19 @@ const Appointments = () => {
         <div className="carts-appointments">
           <div className="cart-appointments shadow-lg rounded-xl">
             <p>{t("appointments.total")}</p>
-            <h1 className="text-blue-600">{data?.length}</h1>
+            <h1 className="text-blue-600">{totalCount}</h1>
           </div>
           <div className="cart-appointments shadow-lg rounded-xl">
             <p>{t("appointments.confirmed")}</p>
-            <h1 className="text-green-600">{confirmed?.length}</h1>
+            <h1 className="text-green-600">{statusBreakdown.confirmed || 0}</h1>
           </div>
           <div className="cart-appointments shadow-lg rounded-xl">
             <p>{t("appointments.pending")}</p>
-            <h1 className="text-orange-400">{pending?.length}</h1>
+            <h1 className="text-orange-400">{statusBreakdown.pending || 0}</h1>
           </div>
           <div className="cart-appointments shadow-lg rounded-xl">
             <p>{t("appointments.cancelled")}</p>
-            <h1 className="text-red-500">{cancelled?.length}</h1>
+            <h1 className="text-red-500">{statusBreakdown.cancelled || 0}</h1>
           </div>
         </div>
 

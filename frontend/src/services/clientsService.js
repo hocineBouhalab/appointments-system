@@ -149,9 +149,9 @@ export const clientsService = {
     }
   },
 
-  fetchClients: async (uid, onData) => {
+  fetchClients: async (uid, onData, params = {}) => {
     try {
-      const data = await clientsApi.getAll();
+      const data = await clientsApi.getAll({ limit: 50, ...params });
       if (typeof onData === "function") {
         onData(data);
       }

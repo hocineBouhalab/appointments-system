@@ -8,19 +8,47 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import useAppointmentsStore from "../../store/appointmentsStore";
+import useAnalyticsStore from "../../store/analyticsStore";
 import { useTranslation } from "react-i18next";
 
 const Chart2 = () => {
   const { t } = useTranslation();
-  const chartLines = useAppointmentsStore((state) => state.chartLines);
+  const weeklyAppointments = useAnalyticsStore(
+    (state) => state.weeklyAppointments,
+  );
 
   const data = useMemo(() => {
-    return chartLines().map((d) => ({
-      ...d,
-      name: t(`days.${d.name}`, d.name),
-    }));
-  }, [chartLines, t]);
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const countsByDate = new Map();
+    weeklyAppointments.forEach((row) => {
+      const counts = countsByDate.get(row.date) || {};
+      counts[row.status] = row._count?.id || 0;
+      countsByDate.set(row.date, counts);
+    });
+
+    const today = new Date();
+    const weekStart = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+    );
+    weekStart.setUTCDate(weekStart.getUTCDate() - weekStart.getUTCDay());
+
+    return days.map((day, index) => {
+      const date = new Date(weekStart);
+      date.setUTCDate(weekStart.getUTCDate() + index);
+      const dateKey = [
+        date.getUTCFullYear(),
+        String(date.getUTCMonth() + 1).padStart(2, "0"),
+        String(date.getUTCDate()).padStart(2, "0"),
+      ].join("-");
+      const counts = countsByDate.get(dateKey) || {};
+      return {
+        name: t(`days.${day}`, day),
+        confirmed: counts.confirmed || 0,
+        pending: counts.pending || 0,
+        cancelled: counts.cancelled || 0,
+      };
+    });
+  }, [weeklyAppointments, t]);
 
   return (
     <div className="w-full h-87.5 md:h-100 bg-white rounded-2xl p-4 md:p-6 border border-slate-100 shadow-sm flex flex-col">

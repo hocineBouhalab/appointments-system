@@ -27,7 +27,8 @@ const filterLoyaltyClients = (clients, loyaltyConfig) => {
     ...loyaltyConfig.tiers.map((tier) => tier.requiredBookings),
   );
   return clients.filter(
-    (client) => Number(client.visitCount || 0) >= minBookings,
+    (client) =>
+      Number(client.loyaltyVisitCount ?? client.visitCount ?? 0) >= minBookings,
   );
 };
 
@@ -47,7 +48,9 @@ const sortClientsList = (clients, sortName) => {
 
     case "Appointments":
       return [...clients].sort(
-        (a, b) => Number(b.visitCount || 0) - Number(a.visitCount || 0),
+        (a, b) =>
+          Number(b.appointmentsCount ?? b.visitCount ?? 0) -
+          Number(a.appointmentsCount ?? a.visitCount ?? 0),
       );
 
     case "Last Visit":
@@ -67,10 +70,38 @@ const sortClientsList = (clients, sortName) => {
   }
 };
 
+const filterAndSortClients = (clients, filters, loyaltyConfig) => {
+  const { query = "", sortName = "Date Added", loyaltyOnly = false } = filters;
+  let filtered = clients;
+
+  if (query.trim()) {
+    filtered = filtered.filter((client) => {
+      const targetName = (client.name || "").toLowerCase();
+      const targetPhone = String(client.phone || client.number || "");
+      return (
+        targetName.includes(query.toLowerCase()) ||
+        targetPhone.includes(query)
+      );
+    });
+  }
+
+  if (loyaltyOnly) {
+    filtered = filterLoyaltyClients(filtered, loyaltyConfig);
+  }
+
+  return sortClientsList(filtered, sortName);
+};
+
 const useClientsStore = create((set, get) => ({
   clients: [],
   filteredClients: [],
   clientInfo: [],
+  totalCount: 0,
+  currentPage: 0,
+  totalPages: 0,
+  hasMore: false,
+  isFetchingMore: false,
+  currentFilters: { query: "", sortName: "Date Added", loyaltyOnly: false },
 
   listenerCount: 0,
   unsubListeners: null,
@@ -84,13 +115,27 @@ const useClientsStore = create((set, get) => ({
     const load = async () => {
       try {
         set({ listenerCount: 1, currentUid: uid });
-        const data = await clientsService.fetchClients(uid);
+        const data = await clientsService.fetchClients(uid, null, {
+          page: 1,
+          limit: 50,
+        });
         if (cancelled) return;
         const list = Array.isArray(data) ? data : [];
+        const { currentFilters } = get();
+        const loyaltyConfig = useLoyaltyStore.getState().loyaltyConfig;
         const sortedData = sortClientsList(list, "Date Added");
         set({
           clients: sortedData,
-          filteredClients: sortedData,
+          filteredClients: filterAndSortClients(
+            sortedData,
+            currentFilters,
+            loyaltyConfig,
+          ),
+          totalCount: Number(data?.total) || sortedData.length,
+          currentPage: Number(data?.page) || 1,
+          totalPages: Number(data?.totalPages) || 1,
+          hasMore:
+            (Number(data?.page) || 1) < (Number(data?.totalPages) || 1),
           listenerCount: 0,
           unsubListeners: null,
         });
@@ -107,6 +152,46 @@ const useClientsStore = create((set, get) => ({
     };
   },
 
+  fetchMoreClients: async (uid) => {
+    const { currentPage, hasMore, isFetchingMore } = get();
+    if (!uid || !hasMore || isFetchingMore) return;
+
+    set({ isFetchingMore: true });
+    try {
+      const data = await clientsService.fetchClients(uid, null, {
+        page: currentPage + 1,
+        limit: 50,
+      });
+      const nextClients = Array.isArray(data) ? data : [];
+      const state = get();
+      const existingIds = new Set(state.clients.map((client) => client.id));
+      const clients = [
+        ...state.clients,
+        ...nextClients.filter((client) => !existingIds.has(client.id)),
+      ];
+      const loyaltyConfig = useLoyaltyStore.getState().loyaltyConfig;
+
+      set({
+        clients,
+        filteredClients: filterAndSortClients(
+          clients,
+          state.currentFilters,
+          loyaltyConfig,
+        ),
+        totalCount: Number(data?.total) || state.totalCount,
+        currentPage: Number(data?.page) || currentPage + 1,
+        totalPages: Number(data?.totalPages) || state.totalPages,
+        hasMore:
+          (Number(data?.page) || currentPage + 1) <
+          (Number(data?.totalPages) || state.totalPages),
+      });
+    } catch (err) {
+      console.error("Store: failed to fetch more clients", err);
+    } finally {
+      set({ isFetchingMore: false });
+    }
+  },
+
   applyClientFilters: ({
     query = "",
     sortName = "Date Added",
@@ -114,25 +199,11 @@ const useClientsStore = create((set, get) => ({
   } = {}) => {
     const all = get().clients;
     const loyaltyConfig = useLoyaltyStore.getState().loyaltyConfig;
-
-    let baseClients = all;
-
-    if (query.trim()) {
-      baseClients = all.filter((client) => {
-        const targetName = (client.name || "").toLowerCase();
-        const targetPhone = String(client.phone || client.number || "");
-        return (
-          targetName.includes(query.toLowerCase()) ||
-          targetPhone.includes(query)
-        );
-      });
-    }
-
-    const filteredBase = loyaltyOnly
-      ? filterLoyaltyClients(baseClients, loyaltyConfig)
-      : baseClients;
-
-    set({ filteredClients: sortClientsList(filteredBase, sortName) });
+    const currentFilters = { query, sortName, loyaltyOnly };
+    set({
+      currentFilters,
+      filteredClients: filterAndSortClients(all, currentFilters, loyaltyConfig),
+    });
   },
 
   // Pure state actions (State Container)
@@ -143,6 +214,7 @@ const useClientsStore = create((set, get) => ({
       return {
         clients: updated,
         filteredClients: updated,
+        totalCount: state.totalCount + 1,
       };
     });
   },
@@ -159,6 +231,7 @@ const useClientsStore = create((set, get) => ({
     set({
       clients: clients.filter((c) => c.id !== clientId),
       filteredClients: filteredClients.filter((c) => c.id !== clientId),
+      totalCount: Math.max(0, get().totalCount - 1),
     });
     try {
       await clientsService.deleteClient(clientId);

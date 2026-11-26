@@ -39,7 +39,9 @@ PORTFOLIO_CASE_STUDY_DRAFT.md
 
 # Non-essential scripts & secondary files (kept locally)
 setup-vps.sh
-backend/scripts/
+backend/scripts/*
+!backend/scripts/migrate-from-firebase.ts
+backend/serviceAccountKey.json
 backend/ecosystem.config.cjs
 backend/ARCHITECTURE_GUIDE.md
 frontend/firestore.rules

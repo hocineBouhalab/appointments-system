@@ -8,7 +8,6 @@ import { LuTrendingUp } from "react-icons/lu";
 import { Search } from "lucide-react";
 import ServiceCard from "./ServiceCard";
 import useServiceStore from "../../store/serviceStore";
-import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
 import ProSelect from "../ui/ProSelect";
@@ -37,11 +36,6 @@ const Service = () => {
   const searchFilter = useServiceStore((state) => state.searchFilter);
   const setFilters = useServiceStore((state) => state.setFilters);
 
-  const appointments = useAppointmentsStore(
-    (state) => state.allDataForAnalytics,
-  ); // ✅ استخدام كل البيانات للحسابات
-  const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
-
   const services = useServiceStore((state) => state.services);
   const total = useServiceStore((state) => state.total);
   const computeTotalServicesPrice = useServiceStore(
@@ -58,35 +52,34 @@ const Service = () => {
 
   const currency = useAnalyticsStore((state) => state.currency);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
-
-  const calcMonthlyAppointments = useAnalyticsStore(
-    (state) => state.calcMonthlyAppointments,
+  const totalAppointments = useAnalyticsStore(
+    (state) => state.totalAppointments,
+  );
+  const fetchSummaryReport = useAnalyticsStore(
+    (state) => state.fetchSummaryReport,
   );
   const [isImportingCatalog, setIsImportingCatalog] = useState(false);
 
   useEffect(() => {
-    if (appointments && businessUid) {
-      calcMonthlyAppointments(appointments, businessUid);
-    } else {
-      console.info("data still loading");
-    }
-  }, [appointments, calcMonthlyAppointments, businessUid]);
-
-  useEffect(() => {
-    let unsubAppoint, unsubUser;
+    let unsubUser;
     if (businessUid) {
-      unsubAppoint = fetchAppoint(businessUid);
       unsubUser = fetchTotalUser(businessUid);
+      fetchSummaryReport();
     }
     const unsubCategory = fetchCategory();
     const unsubService = fetchService();
     return () => {
-      unsubAppoint?.();
       unsubUser?.();
       unsubCategory?.();
       unsubService?.();
     };
-  }, [businessUid, fetchAppoint, fetchTotalUser, fetchCategory, fetchService]);
+  }, [
+    businessUid,
+    fetchSummaryReport,
+    fetchTotalUser,
+    fetchCategory,
+    fetchService,
+  ]);
 
   // ✅ حساب مجموع أسعار الخدمات محلياً بدل listener منفصل
   useEffect(() => {
@@ -487,7 +480,7 @@ const Service = () => {
               <p>{t("services.totalBookings")}</p>
               <LuTrendingUp className="cart-icn text-cyan-500" />
             </div>
-            <h1 className="text-cyan-500">{appointments?.length || 0}</h1>
+            <h1 className="text-cyan-500">{totalAppointments || 0}</h1>
           </div>
           <div
             className="cart-service service-stat-card shadow-lg rounded-xl"

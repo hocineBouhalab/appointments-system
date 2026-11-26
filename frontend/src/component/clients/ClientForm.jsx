@@ -6,7 +6,6 @@ import {
 } from "react-icons/hi";
 import "./clients.css";
 import useClientsStore from "../../store/clientsStore";
-import useAppointmentsStore from "../../store/appointmentsStore"; // ✅ تم الإصلاح: استيراد المتجر
 import { HiOutlineUserGroup } from "react-icons/hi";
 import useAuthStore from "../../store/useAuthStore";
 import useUiStore from "../../store/uiStore";
@@ -21,6 +20,7 @@ const ClientsCard = () => {
   const { t, i18n } = useTranslation();
   const [showMenu, setShowMenu] = useState(null);
   const [visibleCount, setVisibleCount] = useState(50);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const { showConfirm, showToast } = useUiStore();
   const user = useAuthStore((state) => state.user);
 
@@ -29,12 +29,10 @@ const ClientsCard = () => {
       ? user?.businessUid || null
       : user?.businessUid || user?.uid;
   const fetchClient = useClientsStore((state) => state.fetchClient);
+  const fetchMoreClients = useClientsStore((state) => state.fetchMoreClients);
+  const hasMoreClients = useClientsStore((state) => state.hasMore);
   const deleteClient = useClientsStore((state) => state.deleteClient);
   const filteredClients = useClientsStore((state) => state.filteredClients);
-  const fetchAppoint = useAppointmentsStore((state) => state.fetchAppoint);
-  const allAppointments = useAppointmentsStore(
-    (state) => state.allDataForAnalytics,
-  );
   const userData = useAnalyticsStore((state) => state.userData[0]);
 
   const loyaltyConfig = useLoyaltyStore((state) => state.loyaltyConfig);
@@ -55,30 +53,26 @@ const ClientsCard = () => {
   useEffect(() => {
     if (businessUid) {
       fetchClient(businessUid);
-      fetchAppoint(businessUid);
       fetchLoyaltyConfig(businessUid);
     }
-  }, [fetchClient, fetchAppoint, fetchLoyaltyConfig, businessUid]);
+  }, [fetchClient, fetchLoyaltyConfig, businessUid]);
+
+  const handleLoadMore = async () => {
+    setIsLoadingMore(true);
+    await fetchMoreClients(businessUid);
+    setVisibleCount((count) => count + 50);
+    setIsLoadingMore(false);
+  };
 
   return (
     <>
       <div className="clients-form ">
         {filteredClients?.length > 0 ? (
           filteredClients.slice(0, visibleCount).map((client) => {
-            const clientAppts = (allAppointments || []).filter((app) => {
-              const p1 = String(app.number || "").replace(/\D/g, "");
-              const p2 = String(client.number || "").replace(/\D/g, "");
-              if (!p1 || !p2) return false;
-              if (p1 === p2) return true;
-
-              const core1 = p1.length >= 9 ? p1.slice(-9) : p1;
-              const core2 = p2.length >= 9 ? p2.slice(-9) : p2;
-              return core1 === core2 && core1.length >= 8;
-            });
-            const apptsCount = clientAppts.length;
-            const totalSpent = clientAppts
-              .filter((app) => app.status === "confirmed")
-              .reduce((sum, app) => sum + Number(app.price || 0), 0);
+            const apptsCount = Number(
+              client.appointmentsCount ?? client.visitCount ?? 0,
+            );
+            const totalSpent = Number(client.totalSpent || 0);
 
             let clientTier = null;
             if (loyaltyConfig?.enabled && loyaltyConfig?.tiers?.length > 0) {
@@ -86,18 +80,9 @@ const ClientsCard = () => {
                 (a, b) => b.requiredBookings - a.requiredBookings,
               );
 
-              const uniqueDates = new Set();
-              clientAppts.forEach((app) => {
-                if (app.status === "confirmed" || app.status === "completed") {
-                  const dateKey =
-                    app.date ||
-                    (app.createdAt
-                      ? new Date(app.createdAt).toISOString().split("T")[0]
-                      : null);
-                  if (dateKey) uniqueDates.add(dateKey);
-                }
-              });
-              const confirmedCount = uniqueDates.size;
+              const confirmedCount = Number(
+                client.loyaltyVisitCount ?? client.visitCount ?? 0,
+              );
 
               const discountApplyMode =
                 loyaltyConfig.discountApplyMode || "all_after_threshold";
@@ -264,13 +249,18 @@ const ClientsCard = () => {
         )}
       </div>
 
-      {filteredClients?.length > visibleCount && (
+      {hasMoreClients && (
         <div className="flex justify-center mt-8 mb-4">
           <button
-            onClick={() => setVisibleCount((prev) => prev + 50)}
-            className="px-6 py-2.5 bg-white border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-sm"
+            onClick={handleLoadMore}
+            disabled={isLoadingMore}
+            className="px-6 py-2.5 bg-white border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-sm disabled:opacity-50"
           >
-            {i18n.language?.startsWith("ar") ? "عرض المزيد" : "Load More"}
+            {isLoadingMore
+              ? t("common.loading", "Loading...")
+              : i18n.language?.startsWith("ar")
+                ? "تحميل 50 آخرين"
+                : "Load 50 more"}
           </button>
         </div>
       )}
