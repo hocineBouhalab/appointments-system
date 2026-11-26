@@ -261,6 +261,7 @@ export const clientsService = {
       console.info("success delete", clientId);
     } catch (err) {
       console.error("failed to delete client", err);
+      throw err;
     }
   },
 

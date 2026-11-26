@@ -229,16 +229,26 @@ const useClientsStore = create((set, get) => ({
   },
 
   deleteClient: async (clientId) => {
-    const { clients, filteredClients } = get();
-    set({
-      clients: clients.filter((c) => c.id !== clientId),
-      filteredClients: filteredClients.filter((c) => c.id !== clientId),
-      totalCount: Math.max(0, get().totalCount - 1),
-    });
     try {
       await clientsService.deleteClient(clientId);
+      set((state) => {
+        const clientExists = state.clients.some(
+          (client) => client.id === clientId,
+        );
+        return {
+          clients: state.clients.filter((client) => client.id !== clientId),
+          filteredClients: state.filteredClients.filter(
+            (client) => client.id !== clientId,
+          ),
+          totalCount: Math.max(
+            0,
+            state.totalCount - (clientExists ? 1 : 0),
+          ),
+        };
+      });
     } catch (err) {
       console.error("failed to delete client", err);
+      throw err;
     }
   },
 

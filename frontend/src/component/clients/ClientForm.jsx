@@ -164,12 +164,25 @@ const ClientsCard = () => {
                               text: t("clients.deleteConfirmText"),
                               confirmButtonText: t("clients.deleteConfirmYes"),
                               cancelButtonText: t("clients.deleteConfirmNo"),
-                              onConfirm: () => {
-                                deleteClient(client.id);
-                                showToast(
-                                  t("clients.deleteSuccess"),
-                                  "success",
-                                );
+                              onConfirm: async () => {
+                                try {
+                                  await deleteClient(client.id);
+                                  showToast(
+                                    t("clients.deleteSuccess"),
+                                    "success",
+                                  );
+                                } catch (error) {
+                                  console.error(
+                                    "Failed to delete client from the list:",
+                                    error,
+                                  );
+                                  showToast(
+                                    i18n.language?.startsWith("ar")
+                                      ? "تعذر حذف العميل. يرجى المحاولة مرة أخرى."
+                                      : "Could not delete the client. Please try again.",
+                                    "error",
+                                  );
+                                }
                               },
                             });
                           }}

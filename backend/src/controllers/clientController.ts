@@ -341,7 +341,7 @@ export const deleteClient = async (
   const user = req.user;
   const id = req.params.id as string;
 
-  if (user?.role !== UserRole.admin || !user?.businessId || !businessId) {
+  if (user?.role !== UserRole.admin || !businessId) {
     return next(new appError("You are not authorized to delete clients", 403));
   }
 
