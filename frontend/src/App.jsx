@@ -74,10 +74,10 @@ const PageLayout = ({ children, status }) => (
 );
 
 function App() {
-  if (IS_MAINTENANCE_MODE) {
-    return <MaintenancePage />;
-  }
+  return IS_MAINTENANCE_MODE ? <MaintenancePage /> : <AppContent />;
+}
 
+function AppContent() {
   const status = useAppointmentsStore((state) => state.Modul);
   const notificationModul = useNotificationsStore(
     (state) => state.notificationModul,
