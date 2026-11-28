@@ -24,6 +24,7 @@ import appointmentRoutes from "./routes/appointmentRoutes";
 import notificationRoutes from "./routes/notificationRoutes";
 import reportRoutes from "./routes/reportRoutes";
 import publicBookingRoutes from "./routes/publicBookingRoutes";
+import { initWorkers, closeWorkers } from "./workers";
 
 const app = express();
 const httpServer = createServer(app);
@@ -86,4 +87,26 @@ const PORT = process.env.PORT || 5001;
 
 httpServer.listen(PORT, () => {
   console.log(`🚀 Server is running on port ${PORT}`);
+  // Initialize BullMQ Workers for background processing
+  try {
+    initWorkers();
+  } catch (err) {
+    console.warn("⚠️ Failed to initialize background workers:", err);
+  }
 });
+
+// Graceful Shutdown
+const handleShutdown = async (signal: string) => {
+  console.log(`\n🛑 Received ${signal}. Shutting down gracefully...`);
+  try {
+    await closeWorkers();
+  } catch (_) {}
+
+  httpServer.close(() => {
+    console.log("👋 HTTP server closed. Goodbye!");
+    process.exit(0);
+  });
+};
+
+process.on("SIGTERM", () => handleShutdown("SIGTERM"));
+process.on("SIGINT", () => handleShutdown("SIGINT"));

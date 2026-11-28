@@ -32,7 +32,21 @@ const useAvailableSlots = (businessId, date, serviceIds) => {
         serviceIds: serviceIdsKey.split(","),
       })
       .then((slots) => {
-        if (active) setAvailableSlots(slots);
+        if (active) {
+          // Client-side safeguard: filter out past slots if date is today in client's local time
+          const now = new Date();
+          const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+          let safeSlots = Array.isArray(slots) ? slots : [];
+          if (date === todayStr) {
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            safeSlots = safeSlots.filter((slot) => {
+              const [h, m] = String(slot).split(":").map(Number);
+              const slotMins = (h || 0) * 60 + (m || 0);
+              return slotMins > currentMinutes;
+            });
+          }
+          setAvailableSlots(safeSlots);
+        }
       })
       .catch((error) => {
         if (active) setAvailabilityError(error);

@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
+import { enqueueColorizeServicesJob } from "../queues/serviceQueue";
 
 // Helper to format service for frontend compatibility
 const formatService = (service: any) => {
@@ -485,3 +486,35 @@ export const toggleServiceActive = async (
     data: formatService(updated),
   });
 };
+
+// @route   POST /api/v1/service/colorize-services
+// @desc    Dispatch background BullMQ job to assign distinct colors to services
+export const triggerColorizeServicesJob = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = req.businessId;
+  const { all = false, force = true } = req.body || {};
+
+  // If user is admin and explicitly requests all=true, target all businesses
+  const targetBusinessId = all && req.user?.role === "admin" ? undefined : businessId;
+
+  const job = await enqueueColorizeServicesJob({
+    businessId: targetBusinessId,
+    forceOverwrite: Boolean(force),
+  });
+
+  res.status(202).json({
+    status: "success",
+    message: targetBusinessId
+      ? "تم إرسال مهمة تلوين خدمات الصالون إلى الخلفية بنجاح"
+      : "تم إرسال مهمة تلوين جميع خدمات المنصة إلى الخلفية بنجاح",
+    data: {
+      jobId: job.id,
+      queueName: job.queueName,
+      businessId: targetBusinessId || "all",
+    },
+  });
+};
+

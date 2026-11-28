@@ -7,6 +7,7 @@ import {
   deleteService,
   reorderServices,
   toggleServiceActive,
+  triggerColorizeServicesJob,
 } from "../controllers/serviceController";
 import { protect } from "../middlewares/protect";
 import { validate } from "../middlewares/zodValidation";
@@ -25,6 +26,8 @@ router
   .route("/")
   .get(asyncHandler(getAllServices))
   .post(validate(createServiceSchema), asyncHandler(createService));
+
+router.post("/colorize-services", asyncHandler(triggerColorizeServicesJob));
 
 router.patch(
   "/reorder",

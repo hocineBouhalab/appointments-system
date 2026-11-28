@@ -7,6 +7,8 @@ import {
   isTimeOverlapping,
   getDayOfWeek,
   isWorkerBusy,
+  getTimezoneForCountry,
+  getNowInTimezone,
 } from "../utils/timeUtils";
 
 export const normalizeDayConfig = (dayConfig: any) => {
@@ -176,6 +178,7 @@ export const getAvailableSlots = async (params: {
       slotInterval: true,
       useFixedInterval: true,
       useWorkerFilter: true,
+      country: true,
     },
   });
 
@@ -284,11 +287,10 @@ export const getAvailableSlots = async (params: {
   const interval = business.slotInterval || 30;
   const candidateSlots: string[] = [];
 
-  // Determine current date and time for past slot elimination
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  // Determine current date and time for past slot elimination based on business timezone (e.g. Asia/Riyadh for Saudi Arabia)
+  const timeZone = getTimezoneForCountry(business.country);
+  const { todayStr, currentMinutes } = getNowInTimezone(timeZone);
   const isToday = date === todayStr;
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
   for (
     let slotStart = dayStartMins;
@@ -567,11 +569,10 @@ export const validateBookingConstraints = async (params: {
   const dayStartMins = timeToMinutes(dayConfig.start);
   const dayEndMins = timeToMinutes(dayConfig.end);
 
-  // Validate that time has not already passed if booking for today
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  // Validate that time has not already passed if booking for today (in business timezone)
+  const timeZone = getTimezoneForCountry(business.country);
+  const { todayStr, currentMinutes } = getNowInTimezone(timeZone);
   if (date === todayStr) {
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
     if (slotStartMins < currentMinutes) {
       throw new appError("لا يمكن حجز موعد في وقت قد مضى", 400);
     }

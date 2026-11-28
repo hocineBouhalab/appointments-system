@@ -52,6 +52,59 @@ export const formatTimeTo12Hour = (
 };
 
 /**
+ * Maps country code to primary timezone, defaulting to Saudi Arabia (Asia/Riyadh)
+ */
+export const getTimezoneForCountry = (country?: string | null): string => {
+  const map: Record<string, string> = {
+    SA: "Asia/Riyadh",
+    AE: "Asia/Dubai",
+    KW: "Asia/Kuwait",
+    QA: "Asia/Qatar",
+    BH: "Asia/Bahrain",
+    OM: "Asia/Muscat",
+    EG: "Africa/Cairo",
+  };
+  if (country && map[country.toUpperCase()]) {
+    return map[country.toUpperCase()];
+  }
+  return "Asia/Riyadh";
+};
+
+/**
+ * Returns current date string (YYYY-MM-DD) and current minutes from midnight in the given timezone.
+ */
+export const getNowInTimezone = (
+  timeZone = "Asia/Riyadh",
+): { todayStr: string; currentMinutes: number } => {
+  try {
+    const dtf = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    const parts = dtf.formatToParts(new Date()).reduce((acc: any, p) => {
+      acc[p.type] = p.value;
+      return acc;
+    }, {});
+    const todayStr = `${parts.year}-${parts.month}-${parts.day}`;
+    const hour = parseInt(parts.hour, 10);
+    const minute = parseInt(parts.minute, 10);
+    const currentMinutes = hour * 60 + minute;
+    return { todayStr, currentMinutes };
+  } catch {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    return { todayStr, currentMinutes };
+  }
+};
+
+/**
  * Checks if a specific worker is already booked during [slotStart, slotEnd]
  */
 export const isWorkerBusy = (
