@@ -1571,7 +1571,7 @@ const BookingPage = ({ onBack }) => {
                     </div>
 
                     {/* Promo Code Input */}
-                    <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4">
+                    <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4 overflow-hidden">
                       <div className="flex items-center gap-3 mb-2">
                         <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                           <LuBanknote size={16} />
@@ -1582,7 +1582,7 @@ const BookingPage = ({ onBack }) => {
                             : "Promo Code"}
                         </h3>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex items-center gap-2">
                         <input
                           type="text"
                           value={promoCodeInput}
@@ -1592,14 +1592,14 @@ const BookingPage = ({ onBack }) => {
                               ? "أدخل كود الخصم"
                               : "Enter promo code"
                           }
-                          className="flex-1 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all uppercase"
+                          className="min-w-0 flex-1 px-3.5 sm:px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all uppercase"
                         />
                         <button
                           type="button"
                           onClick={() =>
                             setAppliedPromoCode(promoCodeInput.trim())
                           }
-                          className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all"
+                          className="shrink-0 px-4 sm:px-6 py-3 bg-slate-900 text-white font-bold text-sm rounded-xl hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap"
                         >
                           {i18n.language?.startsWith("ar") ? "تطبيق" : "Apply"}
                         </button>

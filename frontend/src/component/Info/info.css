@@ -2,9 +2,27 @@
    NEXUS — Dashboard / Info Section (Premium)
    ================================================ */
 
-body {
-  background-color: var(--nx-bg);
-  height: 100vh;
+/* ── Container Layout Constraints ── */
+.info {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.info-head {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.info-body {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 /* ── Welcome Section ── */
@@ -28,17 +46,22 @@ body {
 
 /* ── Stat Cards Grid ── */
 .carts {
-  height: 200px;
   display: flex;
   gap: 20px;
   justify-content: center;
-  padding: 30px 0;
+  padding: 30px 35px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .card {
-  width: 22%;
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--nx-gradient-card);
-  height: 100%;
+  min-height: 140px;
   display: flex;
   justify-content: space-between;
   padding: 22px;
@@ -46,7 +69,6 @@ body {
   transition: all 0.3s var(--nx-ease);
   border: 1px solid var(--nx-border);
   box-shadow: var(--nx-shadow-card);
-  position: relative;
   position: relative;
   align-items: center;
   z-index: 1;
@@ -251,6 +273,9 @@ body {
   padding: 0;
   min-height: 200px;
   gap: 10px;
+  width: calc(100% - 70px);
+  max-width: calc(100% - 70px);
+  box-sizing: border-box;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -448,15 +473,20 @@ body {
     height: auto !important;
     padding: 20px !important;
     gap: 12px;
-    margin-top: 35px;
+    margin-top: 15px;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
   }
 
   .card {
     width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
     min-height: 110px;
     border-top: none !important;
     border-inline-start: 3px solid var(--nx-primary);
+    box-sizing: border-box;
   }
 
   .card:nth-child(2) {
@@ -480,13 +510,18 @@ body {
   }
 
   .appointments-dashboard {
-    overflow-x: auto;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: calc(100% - 30px) !important;
+    max-width: calc(100% - 30px) !important;
     margin: 15px !important;
-    padding: 10px !important;
+    padding: 5px 2px 12px 2px !important;
+    box-sizing: border-box;
   }
 
   .appointment-dashboard {
-    min-width: 750px;
+    min-width: 700px;
+    box-sizing: border-box;
   }
 
   .info-body-head {
@@ -506,14 +541,21 @@ body {
 
 @media (max-width: 768px) {
   .carts {
-    grid-template-columns: 1fr;
-    padding: 15px !important;
-    gap: 10px;
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    padding: 15px 12px !important;
+    gap: 12px;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
   }
 
   .card {
+    width: 100% !important;
+    max-width: 100% !important;
     min-height: 95px;
     padding: 18px;
+    box-sizing: border-box;
   }
 
   .card-info h4 {
@@ -553,11 +595,6 @@ body {
     visibility: visible !important;
   }
 
-  .edite-btn {
-    opacity: 1 !important;
-    visibility: visible !important;
-  }
-
   .info-body-head h1 {
     font-size: 18px;
   }
@@ -570,9 +607,28 @@ body {
 }
 
 @media (max-width: 480px) {
+  .carts {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    padding: 12px 10px !important;
+    gap: 10px;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
   .card {
+    width: 100% !important;
+    max-width: 100% !important;
     min-height: 85px;
     padding: 14px;
+    box-sizing: border-box;
+  }
+
+  .appointments-dashboard {
+    width: calc(100% - 20px) !important;
+    max-width: calc(100% - 20px) !important;
+    margin: 15px 10px !important;
   }
 
   .card-info h1 {

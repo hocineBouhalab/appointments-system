@@ -4,6 +4,9 @@
 
 .nav-side {
   display: flex;
+  min-width: 0;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 /* ── Main Content Area ── */
@@ -11,6 +14,9 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
+  max-width: 100vw;
+  overflow-x: hidden;
   margin-inline-start: 0;
   transition: margin-inline-start 0.3s var(--nx-ease);
   min-height: 100vh;
