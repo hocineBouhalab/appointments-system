@@ -33,6 +33,9 @@ const formatAppointment = (app: any) => {
         service: as.service || null,
         worker: as.worker || null,
         workerName: as.worker?.name || as.workerName || null,
+        serviceId: as.serviceId || as.service?.id || as.id,
+        name: as.service?.name || as.serviceName || "",
+        name_ar: as.service?.nameAr || as.service?.name_ar || as.serviceName || "",
       }))
       : [],
   };
@@ -50,10 +53,11 @@ export const getAvailableSlotsController = async (
     return next(new appError("No business associated with this account", 400));
   }
 
-  const { date, serviceIds, packageId } = req.query as {
+  const { date, serviceIds, packageId, excludeAppointmentId } = req.query as {
     date: string;
     serviceIds?: string | string[];
     packageId?: string;
+    excludeAppointmentId?: string;
   };
 
   const parsedServiceIds: string[] | undefined = Array.isArray(serviceIds)
@@ -70,6 +74,7 @@ export const getAvailableSlotsController = async (
     date,
     serviceIds: parsedServiceIds,
     packageId,
+    excludeAppointmentId: excludeAppointmentId ? String(excludeAppointmentId) : undefined,
   });
 
   res.status(200).json({

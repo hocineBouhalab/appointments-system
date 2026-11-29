@@ -342,10 +342,11 @@ export const getPublicAvailableSlots = async (
 ) => {
   const rawBusinessId = req.params.businessId as string;
   const businessId = await resolveBusinessId(rawBusinessId);
-  const { date, serviceIds, packageId } = req.query as {
+  const { date, serviceIds, packageId, excludeAppointmentId } = req.query as {
     date: string;
     serviceIds?: string | string[];
     packageId?: string;
+    excludeAppointmentId?: string;
   };
 
   if (!date) {
@@ -366,6 +367,7 @@ export const getPublicAvailableSlots = async (
     date,
     serviceIds: parsedServiceIds,
     packageId,
+    excludeAppointmentId: excludeAppointmentId ? String(excludeAppointmentId) : undefined,
   });
 
   logger.info(

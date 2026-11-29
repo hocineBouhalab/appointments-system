@@ -46,7 +46,7 @@ export const publicBookingApi = {
    */
   getAvailableSlots: async (
     businessId,
-    { date, serviceIds = [], packageId },
+    { date, serviceIds = [], packageId, excludeAppointmentId },
   ) => {
     const params = { date };
     if (serviceIds.length > 0) {
@@ -54,6 +54,9 @@ export const publicBookingApi = {
     }
     if (packageId) {
       params.packageId = packageId;
+    }
+    if (excludeAppointmentId) {
+      params.excludeAppointmentId = excludeAppointmentId;
     }
     const res = await apiClient.get(`/public/${businessId}/available-slots`, {
       params,

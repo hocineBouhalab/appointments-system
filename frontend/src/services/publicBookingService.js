@@ -61,7 +61,7 @@ export const publicBookingService = {
   // This is now the single source of truth for business rules.
   fetchAvailableSlots: async (
     uid,
-    { date, serviceIds = [], packageId = null } = {},
+    { date, serviceIds = [], packageId = null, excludeAppointmentId = null } = {},
   ) => {
     if (!uid || !date) {
       throw new Error("Business ID and date are required to load available slots");
@@ -73,6 +73,7 @@ export const publicBookingService = {
         ? serviceIds
         : [serviceIds].filter(Boolean),
       packageId,
+      excludeAppointmentId,
     });
 
     const payload = Array.isArray(response)

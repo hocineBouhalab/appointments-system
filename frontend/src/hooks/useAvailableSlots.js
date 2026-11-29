@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { publicBookingService } from "../services/publicBookingService";
 
-const useAvailableSlots = (businessId, date, serviceIds) => {
+const useAvailableSlots = (businessId, date, serviceIds, options = {}) => {
+  const excludeAppointmentId =
+    typeof options === "string" ? options : options?.excludeAppointmentId || null;
   const serviceIdsKey = (serviceIds || []).filter(Boolean).join(",");
   const [availableSlots, setAvailableSlots] = useState([]);
   const [isLoadingAvailableSlots, setIsLoadingAvailableSlots] = useState(false);
@@ -30,6 +32,7 @@ const useAvailableSlots = (businessId, date, serviceIds) => {
       .fetchAvailableSlots(businessId, {
         date,
         serviceIds: serviceIdsKey.split(","),
+        excludeAppointmentId,
       })
       .then((slots) => {
         if (active) {
@@ -58,7 +61,7 @@ const useAvailableSlots = (businessId, date, serviceIds) => {
     return () => {
       active = false;
     };
-  }, [businessId, date, serviceIdsKey, requestVersion]);
+  }, [businessId, date, serviceIdsKey, excludeAppointmentId, requestVersion]);
 
   return {
     availableSlots,

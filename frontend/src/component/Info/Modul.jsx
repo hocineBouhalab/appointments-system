@@ -112,6 +112,7 @@ const Modul = () => {
   const [promoCodeInput, setPromoCodeInput] = useState("");
   const [appliedPromoCode, setAppliedPromoCode] = useState("");
   const [offers, setOffers] = useState([]);
+  const isEditMode = modalMode === "edit" && !!editingAppointment;
   const {
     availableSlots,
     isLoadingAvailableSlots,
@@ -121,7 +122,21 @@ const Modul = () => {
     businessUid,
     value.date,
     selectedServices.map((service) => service.id),
+    { excludeAppointmentId: isEditMode ? editingAppointment?.id : undefined },
   );
+
+  const displayAvailableSlots = useMemo(() => {
+    if (
+      isEditMode &&
+      editingAppointment?.time &&
+      editingAppointment?.date === value.date
+    ) {
+      if (!availableSlots.includes(editingAppointment.time)) {
+        return [...availableSlots, editingAppointment.time].sort();
+      }
+    }
+    return availableSlots;
+  }, [availableSlots, isEditMode, editingAppointment, value.date]);
 
   const showServiceNote = (service) => {
     if (service?.note && service.note.trim()) {
@@ -182,7 +197,6 @@ const Modul = () => {
           kidsDiscount: { enabled: false, percentage: 0, label: "" },
           discountApplyMode: "all_after_threshold",
         };
-  const isEditMode = modalMode === "edit" && !!editingAppointment;
 
   const serviceOptions = useMemo(() => {
     const map = new Map();
@@ -451,17 +465,58 @@ const Modul = () => {
       services.map((service) => [service.id, service]),
     );
     const existingServices = editingAppointment.services?.length
-      ? editingAppointment.services.map((serviceEntry) => ({
-          ...(allServicesMap[serviceEntry.id] || serviceEntry),
-          ...serviceEntry,
-        }))
+      ? editingAppointment.services.map((serviceEntry) => {
+          const actualServiceId =
+            serviceEntry.serviceId ||
+            serviceEntry.service?.id ||
+            serviceEntry.id;
+          const catalogService =
+            allServicesMap[actualServiceId] ||
+            allServicesMap[serviceEntry.id] ||
+            serviceEntry.service ||
+            {};
+
+          return {
+            ...catalogService,
+            ...serviceEntry,
+            id: actualServiceId,
+            serviceId: actualServiceId,
+            appointmentServiceId: serviceEntry.id,
+            name:
+              catalogService.name ||
+              serviceEntry.name ||
+              serviceEntry.serviceName ||
+              serviceEntry.service?.name ||
+              "",
+            name_ar:
+              catalogService.name_ar ||
+              catalogService.nameAr ||
+              serviceEntry.name_ar ||
+              serviceEntry.serviceName ||
+              serviceEntry.service?.nameAr ||
+              serviceEntry.service?.name ||
+              catalogService.name ||
+              "",
+            price: Number(serviceEntry.price ?? catalogService.price ?? 0),
+            duration: Number(
+              serviceEntry.duration ?? catalogService.duration ?? 30,
+            ),
+            allowParallel:
+              catalogService.allowParallel ??
+              serviceEntry.allowParallel ??
+              false,
+            workerId: serviceEntry.workerId || null,
+          };
+        })
       : (() => {
-          const fallbackService = allServicesMap[editingAppointment.serviceId];
-          if (!fallbackService && !editingAppointment.serviceId) return [];
+          const actualServiceId = editingAppointment.serviceId;
+          const fallbackService = allServicesMap[actualServiceId];
+          if (!fallbackService && !actualServiceId) return [];
           return [
             {
               ...(fallbackService || {}),
-              id: editingAppointment.serviceId,
+              id: actualServiceId,
+              serviceId: actualServiceId,
               name: editingAppointment.service || fallbackService?.name || "",
               name_ar:
                 editingAppointment.service_ar ||
@@ -566,13 +621,16 @@ const Modul = () => {
     }
 
     if (selectedDayName && value.time) {
+      const otherLockedSelections = { ...workerSelections };
+      delete otherLockedSelections[serviceId];
+
       return getAssignableWorkersForService({
         sequenceTimeline: currentSequenceTimeline,
         targetServiceId: serviceId,
         workers,
         dayName: selectedDayName,
         workerBusyWindows: currentWorkerBusyWindows,
-        lockedSelections: workerSelections,
+        lockedSelections: otherLockedSelections,
       });
     }
 
@@ -1187,7 +1245,7 @@ const Modul = () => {
                               {i18n.language?.startsWith("ar") ? "إعادة المحاولة" : "Retry"}
                             </button>
                           </div>
-                        ) : availableSlots.length === 0 ? (
+                        ) : displayAvailableSlots.length === 0 ? (
                           <div className="p-8 bg-slate-50 rounded-3xl text-center border-2 border-dashed border-slate-200">
                             <Clock
                               size={32}
@@ -1199,7 +1257,7 @@ const Modul = () => {
                           </div>
                         ) : (
                           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                            {availableSlots.map((slot) => (
+                            {displayAvailableSlots.map((slot) => (
                               <button
                                 key={slot}
                                 onClick={() =>

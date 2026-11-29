@@ -159,6 +159,7 @@ export const getAvailableSlots = async (params: {
   date: string; // "YYYY-MM-DD"
   serviceIds?: string[];
   packageId?: string;
+  excludeAppointmentId?: string;
 }): Promise<{
   date: string;
   dayOfWeek: string;
@@ -269,6 +270,9 @@ export const getAvailableSlots = async (params: {
       businessId,
       date,
       status: { not: "cancelled" },
+      ...(params.excludeAppointmentId
+        ? { appointmentId: { not: params.excludeAppointmentId } }
+        : {}),
     },
   });
 

@@ -170,21 +170,13 @@ export const getAssignableWorkersForService = ({
       if (worker.workingDays[dayName] === false) return false;
     }
 
-    // 2. Check specialization
+    // 3. Check specialization
     const rawSpecs = worker.specializations || worker.specializedServices || [];
     const specIds = Array.isArray(rawSpecs)
       ? rawSpecs.map((s) => (typeof s === "object" && s !== null ? s.serviceId : s))
       : [];
     const isSpecialized = specIds.length === 0 || specIds.includes(targetServiceId);
     if (!isSpecialized) return false;
-
-    // 3. Check locked selection
-    if (
-      lockedSelections?.[targetServiceId] &&
-      worker.id !== lockedSelections[targetServiceId]
-    ) {
-      return false;
-    }
 
     // 4. Check if worker is busy with another booking at this exact time window
     if (targetEndMins > targetStartMins && workerBusyWindows[worker.id]) {
