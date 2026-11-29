@@ -42,7 +42,8 @@ INTERVIEW_TECHNICAL_DEEP_DIVE.md
 setup-vps.sh
 backend/scripts/*
 !backend/scripts/migrate-from-firebase.ts
-!backend/scripts/trigger-colorize-job.ts
+backend/prisma/seed.ts
+frontend/src/services/serviceCatalogSeed.js
 backend/serviceAccountKey.json
 backend/ecosystem.config.cjs
 backend/ARCHITECTURE_GUIDE.md
