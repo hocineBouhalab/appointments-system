@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import "./service.css";
 import { IoIosAdd } from "react-icons/io";
 import { IoCashOutline } from "react-icons/io5";
@@ -15,12 +15,7 @@ import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
 import servicesApi from "../../api/servicesApi";
 import categoriesApi from "../../api/categoriesApi";
-import packagesApi from "../../api/packagesApi";
 import { APP_CONFIG } from "../../config";
-import {
-  SERVICE_CATALOG,
-  normalizeCatalogKey,
-} from "../../services/serviceCatalogSeed";
 
 const Service = () => {
   const { t, i18n } = useTranslation();
@@ -58,7 +53,6 @@ const Service = () => {
   const fetchSummaryReport = useAnalyticsStore(
     (state) => state.fetchSummaryReport,
   );
-  const [isImportingCatalog, setIsImportingCatalog] = useState(false);
 
   useEffect(() => {
     let unsubUser;
@@ -209,197 +203,6 @@ const Service = () => {
     }
   };
 
-  const handleSeedCatalog = async () => {
-    if (!user?.uid) {
-      alert("You must be logged in first.");
-      return;
-    }
-
-    if (!businessUid) {
-      alert(
-        "Your account is not linked to a valid business profile. Please log in with the business owner account.",
-      );
-      return;
-    }
-
-    const confirmed = window.confirm(
-      "This will add the service catalog from the uploaded price list if it is missing. Existing items will be kept. Continue?",
-    );
-
-    if (!confirmed) return;
-
-    setIsImportingCatalog(true);
-    const date = new Date().toISOString();
-
-    try {
-      const existingCategories = await categoriesApi.getAll();
-      const existingServices = await servicesApi.getAll();
-
-      const categoryList = Array.isArray(existingCategories)
-        ? existingCategories
-        : existingCategories?.data || [];
-      const servicesList = Array.isArray(existingServices)
-        ? existingServices
-        : existingServices?.data || [];
-
-      const categoryKeys = new Set(
-        categoryList.map((cat) =>
-          normalizeCatalogKey(cat.categoryName || cat.name || ""),
-        ),
-      );
-
-      const serviceKeys = new Set(
-        servicesList.map((item) =>
-          normalizeCatalogKey(
-            `${item.name_ar || item.name || ""}|${item.category || item.categoryName || ""}`,
-          ),
-        ),
-      );
-
-      let createdCategories = 0;
-      let createdServices = 0;
-
-      for (const catalogItem of SERVICE_CATALOG) {
-        const categoryKey = normalizeCatalogKey(catalogItem.category || "");
-        if (!categoryKey || categoryKeys.has(categoryKey)) continue;
-
-        await categoriesApi.create({
-          categoryName: catalogItem.category,
-          color: catalogItem.color || "#3b82f6",
-          createdAt: date,
-        });
-
-        categoryKeys.add(categoryKey);
-        createdCategories += 1;
-      }
-
-      for (const serviceItem of SERVICE_CATALOG) {
-        const serviceKey = normalizeCatalogKey(
-          `${serviceItem.name_ar || serviceItem.name}|${serviceItem.category}`,
-        );
-        if (!serviceKey || serviceKeys.has(serviceKey)) continue;
-
-        await servicesApi.create({
-          ...serviceItem,
-          createdAt: date,
-        });
-
-        serviceKeys.add(serviceKey);
-        createdServices += 1;
-      }
-
-      // After adding services, create packages from the "Special Offers" definitions
-      try {
-        const existingPkgs = await packagesApi.getAll();
-        const existingPkgKeys = new Set(
-          (existingPkgs || []).map((d) =>
-            normalizeCatalogKey(d.name_ar || d.name || ""),
-          ),
-        );
-
-        // re-fetch services to get their document ids
-        const servicesAfter = await servicesApi.getAll();
-        const servicesByNameAr = new Map();
-        (servicesAfter || []).forEach((d) => {
-          const key = normalizeCatalogKey(d.name_ar || d.name || "");
-          servicesByNameAr.set(key, d);
-        });
-
-        const packageDefs = [
-          {
-            name: "Hair + Beard + Face Massage + Wash + Blow Dry",
-            name_ar: "شعر + لحية + مسك + غسيل + سشوار",
-            packagePrice: 150,
-            components_ar: [
-              "قص الشعر",
-              "حلاقة اللحية",
-              "مسك الوجه",
-              "غسيل الشعر",
-              "سشوار",
-            ],
-            description: "",
-            description_ar: "",
-          },
-          {
-            name: "Haircut + Wash + Nose Cleaning",
-            name_ar: "حلاقة الشعر + غسيل + تنظيف/لصقة الأنف",
-            packagePrice: 50,
-            components_ar: ["قص الشعر", "غسيل الشعر", "شمع الأنف"],
-            description: "",
-            description_ar: "",
-          },
-          {
-            name: "Full Face Wax",
-            name_ar: "الوجه كامل بالشمع",
-            packagePrice: 50,
-            components_ar: ["الوجه كامل بالشمع"],
-            description: "",
-            description_ar: "",
-          },
-        ];
-
-        let createdPackages = 0;
-
-        for (const pkgDef of packageDefs) {
-          const pkgKey = normalizeCatalogKey(
-            pkgDef.name_ar || pkgDef.name || "",
-          );
-          if (!pkgKey || existingPkgKeys.has(pkgKey)) continue;
-
-          const selectedServices = [];
-          let totalOriginalPrice = 0;
-          let totalDuration = 0;
-
-          for (const compAr of pkgDef.components_ar) {
-            const svc = servicesByNameAr.get(normalizeCatalogKey(compAr));
-            if (svc) {
-              selectedServices.push({
-                serviceId: svc.id,
-                quantity: 1,
-              });
-              totalOriginalPrice += parseFloat(svc.price || 0);
-              totalDuration += parseInt(svc.duration || 0);
-            }
-          }
-
-          const packageDoc = {
-            name: pkgDef.name,
-            name_ar: pkgDef.name_ar,
-            description: pkgDef.description || "",
-            description_ar: pkgDef.description_ar || "",
-            price: parseFloat(pkgDef.packagePrice || 0),
-            originalPrice: totalOriginalPrice,
-            duration: totalDuration,
-            serviceIds: selectedServices.map((s) => s.serviceId),
-            isActive: true,
-          };
-
-          await packagesApi.create(packageDoc);
-          createdPackages += 1;
-          existingPkgKeys.add(pkgKey);
-        }
-
-        if (createdPackages > 0) {
-          alert(`Added ${createdPackages} packages from Special Offers.`);
-        }
-      } catch (pkgErr) {
-        console.error("Failed to create packages from catalog", pkgErr);
-      }
-
-      alert(
-        `Service catalog imported successfully. Added ${createdCategories} categories and ${createdServices} services.`,
-      );
-    } catch (error) {
-      console.error("Failed to import service catalog", error);
-      const message = error?.message?.includes("permission")
-        ? "Permission denied: this account cannot write to the selected business. Please log in with the business owner account."
-        : "Failed to import the service catalog. Please review the console and try again.";
-      alert(message);
-    } finally {
-      setIsImportingCatalog(false);
-    }
-  };
-
   return (
     <>
       <div className="service section">
@@ -427,18 +230,6 @@ const Service = () => {
                   <span className="lg:inline">Import Services</span>
                 </button>
               )}
-            {APP_CONFIG.ENABLE_PRICE_LIST_SEED && (
-              <button
-                type="button"
-                onClick={handleSeedCatalog}
-                disabled={isImportingCatalog}
-                className="service-add-btn flex items-center justify-center w-auto px-4 cursor-pointer bg-violet-600 hover:bg-violet-700 text-white disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                <span className="lg:inline">
-                  {isImportingCatalog ? "Adding..." : "Add Price List"}
-                </span>
-              </button>
-            )}
             <button
               onClick={() => toggleModul()}
               className="service-add-btn flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0 cursor-pointer"
