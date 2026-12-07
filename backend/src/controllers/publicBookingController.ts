@@ -34,10 +34,10 @@ const formatPublicAppointment = (app: any) => ({
   price: Number(app.price),
   services: app.services
     ? app.services.map((as: any) => ({
-        serviceName: as.serviceName,
-        duration: as.duration,
-        price: Number(as.price),
-      }))
+      serviceName: as.serviceName,
+      duration: as.duration,
+      price: Number(as.price),
+    }))
     : [],
 });
 
@@ -126,6 +126,7 @@ export const getPublicBusinessInfo = async (
         socialMedia: true,
         slotInterval: true,
         useWorkerFilter: true,
+        promoCodeEnabled: true,
         owner: {
           select: {
             displayName: true,
@@ -357,9 +358,9 @@ export const getPublicAvailableSlots = async (
     ? serviceIds
     : typeof serviceIds === "string"
       ? serviceIds
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
       : undefined;
 
   const result = await getAvailableSlots({
@@ -487,7 +488,7 @@ export const createPublicBooking = async (
   // Verify business exists
   const business = await prisma.business.findUnique({
     where: { id: businessId },
-    select: { id: true },
+    select: { id: true, promoCodeEnabled: true },
   });
 
   if (!business) {
@@ -516,6 +517,7 @@ export const createPublicBooking = async (
   }
 
   const formattedTime = padTime(time);
+  const effectivePromoCode = business.promoCodeEnabled ? promoCode : null;
 
   const appointmentResult = await withBookingLock(
     businessId,
@@ -566,7 +568,7 @@ export const createPublicBooking = async (
           itemName: targetPackage.name,
           date,
           originalPrice: Number(targetPackage.price),
-          promoCode,
+          promoCode: effectivePromoCode,
           clientId: client.id,
           phone: client.phone,
           clientVisitCount: client.visitCount,
@@ -592,7 +594,7 @@ export const createPublicBooking = async (
             itemName: s.serviceName,
             date,
             originalPrice: serviceItemTotal,
-            promoCode,
+            promoCode: effectivePromoCode,
             clientId: client.id,
             phone: client.phone,
             clientVisitCount: client.visitCount,
@@ -621,7 +623,7 @@ export const createPublicBooking = async (
         discountAmount,
         source: "public",
         notes,
-        promoCode,
+        promoCode: effectivePromoCode,
         appliedOfferId,
         targetPackage,
         servicesToBook,
@@ -696,7 +698,7 @@ export const getPublicPricePreview = async (
   const businessId = await resolveBusinessId(rawBusinessId);
   const business = await prisma.business.findUnique({
     where: { id: businessId },
-    select: { id: true },
+    select: { id: true, promoCodeEnabled: true },
   });
 
   if (!business) {
@@ -711,6 +713,8 @@ export const getPublicPricePreview = async (
     clientPhone,
     promoCode,
   } = req.body;
+
+  const effectivePromoCode = business.promoCodeEnabled ? promoCode : null;
 
   // 1. Resolve client if phone is provided (read-only lookup for visits/loyalty)
   let existingClient: any = null;
@@ -745,7 +749,7 @@ export const getPublicPricePreview = async (
       itemName: targetPackage.name,
       date,
       originalPrice: Number(targetPackage.price),
-      promoCode,
+      promoCode: effectivePromoCode,
       clientId: existingClient?.id || null,
       phone: existingClient?.phone || clientPhone || null,
       clientVisitCount: clientVisits,
@@ -782,7 +786,7 @@ export const getPublicPricePreview = async (
         itemName: s.serviceName,
         date,
         originalPrice: itemTotal,
-        promoCode,
+        promoCode: effectivePromoCode,
         clientId: existingClient?.id || null,
         phone: existingClient?.phone || clientPhone || null,
         clientVisitCount: clientVisits,

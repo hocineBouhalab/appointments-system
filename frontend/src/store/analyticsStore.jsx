@@ -115,7 +115,7 @@ const useAnalyticsStore = create((set, get) => ({
   userUid: null,
 
   fetchTotalUser: (uid) => {
-    if (!uid) return () => {};
+    if (!uid) return () => { };
 
     let cancelled = false;
 
@@ -254,6 +254,17 @@ const useAnalyticsStore = create((set, get) => ({
       updateUserDataState(set, { useWorkerFilter });
     } catch {
       useUiStore.getState().showToast("Failed to update worker filter settings.", "error");
+    }
+  },
+
+  updatePromoCodeEnabled: async (uid, promoCodeEnabled) => {
+    try {
+      await analyticsService.updatePromoCodeEnabled(uid, promoCodeEnabled);
+      updateUserDataState(set, { promoCodeEnabled });
+      return true;
+    } catch {
+      useUiStore.getState().showToast("Failed to update promo code settings.", "error");
+      return false;
     }
   },
 

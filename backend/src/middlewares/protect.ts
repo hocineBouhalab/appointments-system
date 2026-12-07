@@ -18,14 +18,18 @@ export const protect = async (
     }
 
     if (!token) {
-      throw new appError("You are not logged in. Please log in to get access.", 401);
+      return next(
+        new appError("You are not logged in. Please log in to get access.", 401),
+      );
     }
 
     // Check if token was blacklisted/blocked via Redis
     try {
       const isTokenBlocked = await redis.exists(`blocked:${token}`);
       if (isTokenBlocked) {
-        throw new appError("Your session has expired. Please log in again.", 401);
+        return next(
+          new appError("Your session has expired. Please log in again.", 401),
+        );
       }
     } catch (redisErr) {
       logger.warn({ redisErr }, "Redis check skipped or unavailable");
@@ -49,11 +53,15 @@ export const protect = async (
     });
 
     if (!user) {
-      throw new appError("User belonging to this token no longer exists.", 404);
+      return next(
+        new appError("User belonging to this token no longer exists.", 404),
+      );
     }
 
     if (!user.isActive || user.accountStatus !== "active") {
-      throw new appError("This user account is suspended or inactive.", 403);
+      return next(
+        new appError("This user account is suspended or inactive.", 403),
+      );
     }
 
     const effectiveBusinessId = user.businessId || user.ownedBusiness?.id;
@@ -65,7 +73,7 @@ export const protect = async (
       return next(error);
     }
     logger.error(error, "Error in protect middleware");
-    next(new appError("Authentication error", 401));
+    return next(new appError("Authentication error", 401));
   }
 };
 

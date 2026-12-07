@@ -125,6 +125,7 @@ model Business {
   use12HourFormat      Boolean @default(false)
   useWorkerFilter      Boolean @default(false)
   notificationsEnabled Boolean @default(true)
+  promoCodeEnabled     Boolean @default(true)
   country              String? @default("SA")
 
   // Working hours stored as JSON: { Monday: { start, end, isOpen, hasBreak, breakStart, breakEnd }, ... }

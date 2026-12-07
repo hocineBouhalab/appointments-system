@@ -5,7 +5,6 @@ import useUiStore from "../../store/uiStore";
 import { LuCalendar } from "react-icons/lu";
 import { FaArrowTrendUp } from "react-icons/fa6";
 import { GoPeople } from "react-icons/go";
-import { IoCashOutline } from "react-icons/io5";
 import { MdAccessTime } from "react-icons/md";
 import { IoCallOutline } from "react-icons/io5";
 import { BsThreeDots } from "react-icons/bs";

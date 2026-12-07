@@ -23,6 +23,7 @@ export const publicBookingService = {
         useFixedInterval: data.useFixedInterval ?? true,
         use12HourFormat: data.use12HourFormat ?? false,
         useWorkerFilter: data.useWorkerFilter ?? false,
+        promoCodeEnabled: data.promoCodeEnabled ?? true,
         photoURL: data.photoURL || data.logoURL || null,
         coverImageURL: data.coverImageURL || null,
         socialMedia: data.socialMedia || null,
@@ -143,10 +144,10 @@ export const publicBookingService = {
         workerId: appointmentData.workerId,
         services: Array.isArray(appointmentData.services)
           ? appointmentData.services.map((s) => ({
-              ...s,
-              serviceId: s.serviceId || s.id,
-              quantity: s.quantity || s.selectedQuantity || 1,
-            }))
+            ...s,
+            serviceId: s.serviceId || s.id,
+            quantity: s.quantity || s.selectedQuantity || 1,
+          }))
           : appointmentData.services,
         packageId: appointmentData.packageId,
         packageWorkers: appointmentData.packageWorkers || {},

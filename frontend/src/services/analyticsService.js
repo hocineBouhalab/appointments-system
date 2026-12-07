@@ -45,6 +45,7 @@ export const analyticsService = {
         useFixedInterval: business?.useFixedInterval ?? false,
         use12HourFormat: business?.use12HourFormat ?? false,
         useWorkerFilter: business?.useWorkerFilter ?? false,
+        promoCodeEnabled: business?.promoCodeEnabled ?? true,
         workingHours: business?.workingHours || {},
         holidays: business?.holidays || [],
         socialMedia: business?.socialMedia || {},
@@ -112,6 +113,8 @@ export const analyticsService = {
     businessApi.updateSettings({ use12HourFormat: Boolean(use12HourFormat) }),
   updateUseWorkerFilter: (uid, useWorkerFilter) =>
     businessApi.updateSettings({ useWorkerFilter: Boolean(useWorkerFilter) }),
+  updatePromoCodeEnabled: (uid, promoCodeEnabled) =>
+    businessApi.updateSettings({ promoCodeEnabled: Boolean(promoCodeEnabled) }),
   updateUserSocialMedia: (uid, socialMediaData) =>
     businessApi.updateSocialMedia({ socialMedia: socialMediaData }),
   updateWhatsAppTemplates: (uid, templates) =>

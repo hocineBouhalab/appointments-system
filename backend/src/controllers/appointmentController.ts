@@ -149,6 +149,13 @@ export const createAppointment = async (
 
   const formattedTime = padTime(time);
 
+  const businessSettings = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: { promoCodeEnabled: true },
+  });
+  const effectivePromoCode =
+    businessSettings?.promoCodeEnabled === false ? null : promoCode;
+
   // Execute entire booking sequence inside a distributed Redis lock on date + time
   const appointmentResult = await withBookingLock(
     businessId,
@@ -203,7 +210,7 @@ export const createAppointment = async (
           itemName: targetPackage.name,
           date,
           originalPrice: Number(targetPackage.price),
-          promoCode,
+          promoCode: effectivePromoCode,
           clientVisitCount: client.visitCount,
           applyKidsDiscount,
         });
@@ -229,7 +236,7 @@ export const createAppointment = async (
             itemName: s.serviceName,
             date,
             originalPrice: serviceItemTotal,
-            promoCode,
+            promoCode: effectivePromoCode,
             clientVisitCount: client.visitCount,
             applyKidsDiscount,
           });
@@ -265,7 +272,7 @@ export const createAppointment = async (
         discountAmount,
         source,
         notes,
-        promoCode,
+        promoCode: effectivePromoCode,
         appliedOfferId,
         targetPackage,
         verifiedGiftCard,

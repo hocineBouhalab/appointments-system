@@ -28,6 +28,7 @@ export const updateBusinessSettingsSchema = z.object({
     use12HourFormat: z.boolean().optional(),
     useWorkerFilter: z.boolean().optional(),
     notificationsEnabled: z.boolean().optional(),
+    promoCodeEnabled: z.boolean().optional(),
     country: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
   }),
 });

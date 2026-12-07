@@ -11,6 +11,7 @@ import { createServiceSchema } from "../validations/serviceValidation";
 import { createClientSchema } from "../validations/clientValidation";
 import { createWorkerSchema } from "../validations/workerValidation";
 import { registerSchema } from "../validations/authValidation";
+import { updateBusinessSettingsSchema } from "../validations/businessValidation";
 
 // ─── Appointment Validation ───────────────────────────────────────────────────
 
@@ -325,6 +326,27 @@ describe("registerSchema", () => {
   it("REJECTS registration with missing displayName", async () => {
     const result = await registerSchema.safeParseAsync({
       body: { ...validRegister, displayName: undefined },
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+// ─── Business Settings Validation ─────────────────────────────────────────────
+
+describe("updateBusinessSettingsSchema", () => {
+  it("passes when toggling promoCodeEnabled boolean", async () => {
+    const result = await updateBusinessSettingsSchema.safeParseAsync({
+      body: { promoCodeEnabled: false },
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.body.promoCodeEnabled).toBe(false);
+    }
+  });
+
+  it("REJECTS non-boolean promoCodeEnabled", async () => {
+    const result = await updateBusinessSettingsSchema.safeParseAsync({
+      body: { promoCodeEnabled: "false" },
     });
     expect(result.success).toBe(false);
   });

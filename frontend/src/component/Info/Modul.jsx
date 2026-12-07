@@ -184,6 +184,7 @@ const Modul = () => {
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const isPromoCodeEnabled = userData?.promoCodeEnabled !== false;
   const workers = useWorkersStore((state) => state.workers);
   const fetchWorkers = useWorkersStore((state) => state.fetchWorkers);
   const loyaltyConfigFromStore = useLoyaltyStore((state) => state.loyaltyConfig);
@@ -312,7 +313,7 @@ const Modul = () => {
           serviceId: s.id,
           originalPrice: price,
           loyaltyTier: effectiveTier,
-          enteredPromoCode: appliedPromoCode,
+          enteredPromoCode: isPromoCodeEnabled ? appliedPromoCode : null,
         });
 
         totalFinal += pricing.finalPrice;
@@ -379,7 +380,7 @@ const Modul = () => {
     }
 
     // Add promo code if applied and not redundant
-    if (appliedPromoCode && discountsList.length === 0) {
+    if (isPromoCodeEnabled && appliedPromoCode && discountsList.length === 0) {
       discountsList.push({
         type: "promo",
         name: `${i18n.language?.startsWith("ar") ? "كود" : "Promo"}: ${appliedPromoCode}`,
@@ -407,6 +408,7 @@ const Modul = () => {
     isKidsDiscountActive,
     loyaltyConfig,
     appliedPromoCode,
+    isPromoCodeEnabled,
     t,
     i18n.language,
   ]);
@@ -856,7 +858,7 @@ const Modul = () => {
             ? Number(loyaltyConfig.kidsDiscount.percentage)
             : 0,
         appliedDiscounts: appliedDiscountsList,
-        promoCode: appliedPromoCode || null,
+        promoCode: isPromoCodeEnabled ? (appliedPromoCode || null) : null,
         duration: totalDuration,
         addedBy: userData?.displayName || t("sidebar.admin"),
         email: value.email || null,
@@ -1530,54 +1532,56 @@ const Modul = () => {
                         )}
 
                         {/* Promo Code Toggle/Input */}
-                        <div className="p-4 bg-white rounded-2xl border border-slate-200 flex flex-col gap-3 animate-in fade-in zoom-in duration-300 mb-2 mt-2">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-slate-50 text-blue-500 flex items-center justify-center shadow-sm shrink-0">
-                              🎫
-                            </div>
-                            <div className="flex-1">
-                              <h4 className="font-black text-slate-800 text-xs">
-                                {i18n.language?.startsWith("ar")
-                                  ? "كود الخصم"
-                                  : "Promo Code"}
-                              </h4>
-                              <div className="flex items-center gap-2 mt-2">
-                                <input
-                                  type="text"
-                                  value={promoCodeInput}
-                                  onChange={(e) =>
-                                    setPromoCodeInput(e.target.value)
-                                  }
-                                  placeholder={
-                                    i18n.language?.startsWith("ar")
-                                      ? "أدخل الكود"
-                                      : "Enter code"
-                                  }
-                                  className="min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold focus:outline-none focus:border-blue-500 uppercase"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    setAppliedPromoCode(promoCodeInput.trim());
-                                  }}
-                                  className="shrink-0 px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-all whitespace-nowrap"
-                                >
-                                  {i18n.language?.startsWith("ar")
-                                    ? "تطبيق"
-                                    : "Apply"}
-                                </button>
+                        {isPromoCodeEnabled && (
+                          <div className="p-4 bg-white rounded-2xl border border-slate-200 flex flex-col gap-3 animate-in fade-in zoom-in duration-300 mb-2 mt-2">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-slate-50 text-blue-500 flex items-center justify-center shadow-sm shrink-0">
+                                🎫
                               </div>
-                              {appliedPromoCode && (
-                                <p className="text-[10px] font-bold text-emerald-600 mt-2">
+                              <div className="flex-1">
+                                <h4 className="font-black text-slate-800 text-xs">
                                   {i18n.language?.startsWith("ar")
-                                    ? `تم التطبيق: ${appliedPromoCode}`
-                                    : `Applied: ${appliedPromoCode}`}
-                                </p>
-                              )}
+                                    ? "كود الخصم"
+                                    : "Promo Code"}
+                                </h4>
+                                <div className="flex items-center gap-2 mt-2">
+                                  <input
+                                    type="text"
+                                    value={promoCodeInput}
+                                    onChange={(e) =>
+                                      setPromoCodeInput(e.target.value)
+                                    }
+                                    placeholder={
+                                      i18n.language?.startsWith("ar")
+                                        ? "أدخل الكود"
+                                        : "Enter code"
+                                    }
+                                    className="min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold focus:outline-none focus:border-blue-500 uppercase"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      setAppliedPromoCode(promoCodeInput.trim());
+                                    }}
+                                    className="shrink-0 px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-all whitespace-nowrap"
+                                  >
+                                    {i18n.language?.startsWith("ar")
+                                      ? "تطبيق"
+                                      : "Apply"}
+                                  </button>
+                                </div>
+                                {appliedPromoCode && (
+                                  <p className="text-[10px] font-bold text-emerald-600 mt-2">
+                                    {i18n.language?.startsWith("ar")
+                                      ? `تم التطبيق: ${appliedPromoCode}`
+                                      : `Applied: ${appliedPromoCode}`}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
+                        )}
 
                         {/* Summary */}
                         <div className="space-y-3 pt-2">

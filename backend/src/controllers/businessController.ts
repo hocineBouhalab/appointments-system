@@ -43,8 +43,8 @@ export const getBusinessProfile = async (
 
   const rawLoyaltyProgram =
     business.loyaltyProgram &&
-    typeof business.loyaltyProgram === "object" &&
-    !Array.isArray(business.loyaltyProgram)
+      typeof business.loyaltyProgram === "object" &&
+      !Array.isArray(business.loyaltyProgram)
       ? (business.loyaltyProgram as Record<string, any>)
       : {};
 
@@ -126,6 +126,7 @@ export const updateBusinessSettings = async (
     use12HourFormat,
     useWorkerFilter,
     notificationsEnabled,
+    promoCodeEnabled,
   } = req.body;
 
   const updated = await prisma.business.update({
@@ -136,6 +137,7 @@ export const updateBusinessSettings = async (
       ...(use12HourFormat !== undefined && { use12HourFormat }),
       ...(useWorkerFilter !== undefined && { useWorkerFilter }),
       ...(notificationsEnabled !== undefined && { notificationsEnabled }),
+      ...(promoCodeEnabled !== undefined && { promoCodeEnabled }),
     },
   });
 

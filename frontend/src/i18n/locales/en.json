@@ -384,6 +384,9 @@
     "use12HourFormat": "Use 12-Hour Time Format (AM/PM)",
     "timeFormatUpdated": "Time format updated successfully",
     "useWorkerFilter": "Filter Available Slots by Worker Availability",
+    "promoCodeEnabled": "Show Promo Code Input on Booking Page",
+    "promoCodeEnabledMsg": "Promo code field enabled on booking page",
+    "promoCodeDisabledMsg": "Promo code field disabled on booking page",
     "dataManagement": "Data Management",
     "dataManagementDesc": "Tools to manage and sync your client and booking data.",
     "migrateClientsInfo": "If you have previous bookings that didn't create client records, use this tool to scan your history and sync them.",
@@ -793,4 +796,3 @@
     "searchPackages": "Search packages..."
   }
 }
-

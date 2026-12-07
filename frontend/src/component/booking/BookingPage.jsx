@@ -114,6 +114,7 @@ const BookingPage = ({ onBack }) => {
     storeOffers && storeOffers.length > 0
       ? storeOffers
       : providerInfo?.offers || [];
+  const isPromoCodeEnabled = providerInfo?.promoCodeEnabled !== false;
 
   // State variables
   const [step, setStep] = useState(1);
@@ -290,11 +291,11 @@ const BookingPage = ({ onBack }) => {
           quantity: s.selectedQuantity || 1,
         })),
         clientPhone: clientPhone || null,
-        promoCode: appliedPromoCode || null,
+        promoCode: isPromoCodeEnabled ? (appliedPromoCode || null) : null,
       });
     }, 300);
     return () => clearTimeout(timer);
-  }, [uid, selectedDate, selectedServices, workerSelections, clientPhone, appliedPromoCode, fetchPricePreview]);
+  }, [uid, selectedDate, selectedServices, workerSelections, clientPhone, appliedPromoCode, isPromoCodeEnabled, fetchPricePreview]);
 
   const servicesMap = useMemo(
     () => Object.fromEntries(services.map((service) => [service.id, service])),
@@ -360,7 +361,7 @@ const BookingPage = ({ onBack }) => {
         serviceId: srv.id,
         originalPrice: price,
         loyaltyTier,
-        enteredPromoCode: appliedPromoCode,
+        enteredPromoCode: isPromoCodeEnabled ? appliedPromoCode : null,
       });
       return pricing.finalPrice;
     } catch (e) {
@@ -394,8 +395,8 @@ const BookingPage = ({ onBack }) => {
       const rawSpecs = w.specializations || w.specializedServices || [];
       const specIds = Array.isArray(rawSpecs)
         ? rawSpecs.map((s) =>
-            typeof s === "object" && s !== null ? s.serviceId : s,
-          )
+          typeof s === "object" && s !== null ? s.serviceId : s,
+        )
         : [];
       return active && (specIds.length === 0 || specIds.includes(serviceId));
     });
@@ -592,7 +593,7 @@ const BookingPage = ({ onBack }) => {
       subtotal,
       discount: discountAmount,
       loyaltyTier: clientLoyaltyTier?.name || null,
-      promoCode: appliedPromoCode || null,
+      promoCode: isPromoCodeEnabled ? (appliedPromoCode || null) : null,
       duration: totalDuration,
       status: "pending",
       notes: t("appointments.publicBookingNote", "Booked via Public Link"),
@@ -678,11 +679,11 @@ const BookingPage = ({ onBack }) => {
 
     const waUrl = paymentNumberValid
       ? buildWhatsAppPaymentURL({
-          providerInfo,
-          clientName: clientName || appointmentData.name,
-          appointment: appointmentData,
-          isArabic: isAR,
-        })
+        providerInfo,
+        clientName: clientName || appointmentData.name,
+        appointment: appointmentData,
+        isArabic: isAR,
+      })
       : "";
 
     const totalAmount = Number(appointmentData.price || 0);
@@ -863,8 +864,8 @@ const BookingPage = ({ onBack }) => {
                             fetch("/__health", {
                               method: "HEAD",
                               mode: "no-cors",
-                            }).catch(() => {});
-                          } catch (_) {}
+                            }).catch(() => { });
+                          } catch (_) { }
                         }}
                         className="w-full cursor-pointer group relative overflow-hidden flex items-center justify-center gap-2.5 py-4 px-5 rounded-2xl text-white font-black text-base shadow-lg shadow-green-900/20 hover:shadow-xl hover:shadow-green-900/30 active:scale-[0.98] transition-all"
                         style={{
@@ -1077,7 +1078,7 @@ const BookingPage = ({ onBack }) => {
                       {categoryOptions.map((category) => {
                         const effectiveSelectedCategory =
                           selectedCategory === "all" ||
-                          groupedServices[selectedCategory]
+                            groupedServices[selectedCategory]
                             ? selectedCategory
                             : "all";
                         const isActive =
@@ -1146,16 +1147,16 @@ const BookingPage = ({ onBack }) => {
                                       {isQuantityBasedService(
                                         selectedService,
                                       ) && (
-                                        <p className="text-xs text-amber-600 font-bold mb-0.5">
-                                          {getServiceQuantityText(
-                                            selectedService,
-                                            i18n.language?.startsWith("ar"),
-                                          )}
-                                        </p>
-                                      )}
+                                          <p className="text-xs text-amber-600 font-bold mb-0.5">
+                                            {getServiceQuantityText(
+                                              selectedService,
+                                              i18n.language?.startsWith("ar"),
+                                            )}
+                                          </p>
+                                        )}
                                       <p className="text-sm text-slate-500 line-clamp-1">
                                         {i18n.language?.startsWith("ar") &&
-                                        srv.description_ar
+                                          srv.description_ar
                                           ? srv.description_ar
                                           : srv.description}
                                       </p>
@@ -1571,47 +1572,49 @@ const BookingPage = ({ onBack }) => {
                     </div>
 
                     {/* Promo Code Input */}
-                    <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4 overflow-hidden">
-                      <div className="flex items-center gap-3 mb-2">
-                        <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                          <LuBanknote size={16} />
+                    {isPromoCodeEnabled && (
+                      <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4 overflow-hidden">
+                        <div className="flex items-center gap-3 mb-2">
+                          <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <LuBanknote size={16} />
+                          </div>
+                          <h3 className="font-bold text-slate-800">
+                            {i18n.language?.startsWith("ar")
+                              ? "كود الخصم"
+                              : "Promo Code"}
+                          </h3>
                         </div>
-                        <h3 className="font-bold text-slate-800">
-                          {i18n.language?.startsWith("ar")
-                            ? "كود الخصم"
-                            : "Promo Code"}
-                        </h3>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={promoCodeInput}
+                            onChange={(e) => setPromoCodeInput(e.target.value)}
+                            placeholder={
+                              i18n.language?.startsWith("ar")
+                                ? "أدخل كود الخصم"
+                                : "Enter promo code"
+                            }
+                            className="min-w-0 flex-1 px-3.5 sm:px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all uppercase"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAppliedPromoCode(promoCodeInput.trim())
+                            }
+                            className="shrink-0 px-4 sm:px-6 py-3 bg-slate-900 text-white font-bold text-sm rounded-xl hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap"
+                          >
+                            {i18n.language?.startsWith("ar") ? "تطبيق" : "Apply"}
+                          </button>
+                        </div>
+                        {appliedPromoCode && (
+                          <p className="text-xs text-emerald-600 font-bold mt-2">
+                            {i18n.language?.startsWith("ar")
+                              ? `كود الخصم: ${appliedPromoCode}`
+                              : `Promo Code: ${appliedPromoCode}`}
+                          </p>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={promoCodeInput}
-                          onChange={(e) => setPromoCodeInput(e.target.value)}
-                          placeholder={
-                            i18n.language?.startsWith("ar")
-                              ? "أدخل كود الخصم"
-                              : "Enter promo code"
-                          }
-                          className="min-w-0 flex-1 px-3.5 sm:px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all uppercase"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setAppliedPromoCode(promoCodeInput.trim())
-                          }
-                          className="shrink-0 px-4 sm:px-6 py-3 bg-slate-900 text-white font-bold text-sm rounded-xl hover:bg-slate-800 active:scale-95 transition-all whitespace-nowrap"
-                        >
-                          {i18n.language?.startsWith("ar") ? "تطبيق" : "Apply"}
-                        </button>
-                      </div>
-                      {appliedPromoCode && (
-                        <p className="text-xs text-emerald-600 font-bold mt-2">
-                          {i18n.language?.startsWith("ar")
-                            ? `كود الخصم: ${appliedPromoCode}`
-                            : `Promo Code: ${appliedPromoCode}`}
-                        </p>
-                      )}
-                    </div>
+                    )}
 
                     {/* Receipt Card */}
                     <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">

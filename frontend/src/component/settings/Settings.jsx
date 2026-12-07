@@ -127,6 +127,9 @@ const Settings = () => {
   const updateUseWorkerFilter = useAnalyticsStore(
     (state) => state.updateUseWorkerFilter,
   );
+  const updatePromoCodeEnabled = useAnalyticsStore(
+    (state) => state.updatePromoCodeEnabled,
+  );
   const updateUserSocialMedia = useAnalyticsStore(
     (state) => state.updateUserSocialMedia,
   );
@@ -371,6 +374,9 @@ const Settings = () => {
   const [useWorkerFilter, setUseWorkerFilter] = useState(
     user?.useWorkerFilter ?? false,
   );
+  const [promoCodeEnabled, setPromoCodeEnabled] = useState(
+    user?.promoCodeEnabled ?? true,
+  );
   const [isResettingTrialData, setIsResettingTrialData] = useState(false);
   const [isMigratingClients, setIsMigratingClients] = useState(false);
 
@@ -414,6 +420,8 @@ const Settings = () => {
       setUse12HourFormat(user.use12HourFormat);
     if (user?.useWorkerFilter !== undefined)
       setUseWorkerFilter(user.useWorkerFilter);
+    if (user?.promoCodeEnabled !== undefined)
+      setPromoCodeEnabled(user.promoCodeEnabled);
     if (user?.socialMedia) setSocialMedia(user.socialMedia);
     if (user?.whatsappTemplates) setWhatsappTemplates(user.whatsappTemplates);
     // Load showWhatsappTemplates from socialMedia or whatsappTemplates - explicit boolean check
@@ -686,7 +694,7 @@ const Settings = () => {
       try {
         const ad = await advertisementService.getAdvertisement(businessUid);
         if (mounted && ad) setAdvertisement((prev) => ({ ...prev, ...ad }));
-      } catch (e) {}
+      } catch (e) { }
     })();
     return () => {
       mounted = false;
@@ -822,12 +830,37 @@ const Settings = () => {
       showToast(
         useWorkers
           ? t(
-              "settings.workerFilterEnabled",
-              "Worker availability filter enabled",
+            "settings.workerFilterEnabled",
+            "Worker availability filter enabled",
+          )
+          : t(
+            "settings.workerFilterDisabled",
+            "Worker availability filter disabled",
+          ),
+        "success",
+      );
+    }
+  };
+
+  const handlePromoCodeEnabledChange = async (value) => {
+    const enabled = value === "on";
+    const previous = promoCodeEnabled;
+    setPromoCodeEnabled(enabled);
+    if (businessUid) {
+      const saved = await updatePromoCodeEnabled(businessUid, enabled);
+      if (!saved) {
+        setPromoCodeEnabled(previous);
+        return;
+      }
+      showToast(
+        enabled
+          ? t(
+              "settings.promoCodeEnabledMsg",
+              "Promo code field enabled on booking page",
             )
           : t(
-              "settings.workerFilterDisabled",
-              "Worker availability filter disabled",
+              "settings.promoCodeDisabledMsg",
+              "Promo code field disabled on booking page",
             ),
         "success",
       );
@@ -1645,6 +1678,32 @@ const Settings = () => {
               </div>
             </div>
 
+            <div className="profile-card-item">
+              <div className="item-left">
+                <div className="item-icon">
+                  <IoCashOutline />
+                </div>
+                <div className="item-text">
+                  <span className="item-label">
+                    {t(
+                      "settings.promoCodeEnabled",
+                      "Show Promo Code Input on Booking Page",
+                    )}
+                  </span>
+                </div>
+              </div>
+              <div className="item-right">
+                <ProSelect
+                  options={[
+                    { label: t("common.on", "مفعّل"), value: "on" },
+                    { label: t("common.off", "معطّل"), value: "off" },
+                  ]}
+                  value={promoCodeEnabled ? "on" : "off"}
+                  onChange={handlePromoCodeEnabledChange}
+                />
+              </div>
+            </div>
+
             {useFixedInterval && (
               <div className="profile-card-item">
                 <div className="item-left">
@@ -2384,121 +2443,121 @@ const Settings = () => {
         {/* Data Management Section */}
         {(APP_CONFIG.ENABLE_CLIENT_MIGRATION ||
           APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET) && (
-          <div className="profile-card mt-8 ring-1 ring-amber-100 shadow-sm border-amber-50">
-            <div className="profile-card-head border-b border-slate-50 pb-4">
-              <div className="profile-card-icon bg-amber-50 text-amber-600 shadow-sm">
-                <IoPeopleOutline className="profile-icon" />
+            <div className="profile-card mt-8 ring-1 ring-amber-100 shadow-sm border-amber-50">
+              <div className="profile-card-head border-b border-slate-50 pb-4">
+                <div className="profile-card-icon bg-amber-50 text-amber-600 shadow-sm">
+                  <IoPeopleOutline className="profile-icon" />
+                </div>
+                <div className="profile-card-text">
+                  <h1 className="text-slate-800 font-bold">
+                    {t("settings.dataManagement", "Data Management")}
+                  </h1>
+                  <h4 className="text-slate-500 text-xs mt-1">
+                    {t(
+                      "settings.dataManagementDesc",
+                      "Tools to manage and sync your client and booking data.",
+                    )}
+                  </h4>
+                </div>
               </div>
-              <div className="profile-card-text">
-                <h1 className="text-slate-800 font-bold">
-                  {t("settings.dataManagement", "Data Management")}
-                </h1>
-                <h4 className="text-slate-500 text-xs mt-1">
-                  {t(
-                    "settings.dataManagementDesc",
-                    "Tools to manage and sync your client and booking data.",
-                  )}
-                </h4>
-              </div>
-            </div>
 
-            <div className="profile-card-list">
-              {APP_CONFIG.ENABLE_CLIENT_MIGRATION && (
-                <div
-                  className="profile-card-item"
-                  style={{ borderBottom: "none" }}
-                >
-                  <div className="w-full">
-                    <p className="text-sm text-slate-600 mb-4">
-                      {t(
-                        "settings.migrateClientsInfo",
-                        "If you have previous bookings that didn't create client records, use this tool to scan your history and sync them.",
-                      )}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleMigratePublicClients}
-                      disabled={isMigratingClients}
-                      className="form-btn form-btn-save w-full justify-center"
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        padding: "12px",
-                        borderRadius: "12px",
-                        fontWeight: 700,
-                        cursor: isMigratingClients ? "not-allowed" : "pointer",
-                        opacity: isMigratingClients ? 0.7 : 1,
-                      }}
-                    >
-                      <IoPeopleOutline size={18} />
-                      {isMigratingClients
-                        ? t(
+              <div className="profile-card-list">
+                {APP_CONFIG.ENABLE_CLIENT_MIGRATION && (
+                  <div
+                    className="profile-card-item"
+                    style={{ borderBottom: "none" }}
+                  >
+                    <div className="w-full">
+                      <p className="text-sm text-slate-600 mb-4">
+                        {t(
+                          "settings.migrateClientsInfo",
+                          "If you have previous bookings that didn't create client records, use this tool to scan your history and sync them.",
+                        )}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleMigratePublicClients}
+                        disabled={isMigratingClients}
+                        className="form-btn form-btn-save w-full justify-center"
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          padding: "12px",
+                          borderRadius: "12px",
+                          fontWeight: 700,
+                          cursor: isMigratingClients ? "not-allowed" : "pointer",
+                          opacity: isMigratingClients ? 0.7 : 1,
+                        }}
+                      >
+                        <IoPeopleOutline size={18} />
+                        {isMigratingClients
+                          ? t(
                             "settings.migrateClientsLoading",
                             "Syncing clients...",
                           )
-                        : t(
+                          : t(
                             "settings.migrateClientsButton",
                             "Sync Clients From Bookings",
                           )}
-                    </button>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET && (
-                <div
-                  className="profile-card-item"
-                  style={{
-                    borderTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION
-                      ? "1px solid #f1f5f9"
-                      : "none",
-                    borderBottom: "none",
-                    marginTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION ? "8px" : "0",
-                    paddingTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION
-                      ? "16px"
-                      : "0",
-                  }}
-                >
-                  <div className="w-full">
-                    <h5 className="text-sm font-bold text-rose-600 mb-2">
-                      {t("settings.resetTrialTitle", "Reset Trial Data")}
-                    </h5>
-                    <button
-                      type="button"
-                      onClick={handleResetTrialAccount}
-                      disabled={isResettingTrialData}
-                      className="form-btn form-btn-cancel w-full justify-center"
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        padding: "12px",
-                        borderRadius: "12px",
-                        background: "#fff7ed",
-                        color: "#c2410c",
-                        border: "1px solid #fdba74",
-                        fontWeight: 700,
-                        cursor: isResettingTrialData
-                          ? "not-allowed"
-                          : "pointer",
-                        opacity: isResettingTrialData ? 0.7 : 1,
-                      }}
-                    >
-                      <IoTrashOutline size={18} />
-                      {isResettingTrialData
-                        ? t(
+                {APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET && (
+                  <div
+                    className="profile-card-item"
+                    style={{
+                      borderTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION
+                        ? "1px solid #f1f5f9"
+                        : "none",
+                      borderBottom: "none",
+                      marginTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION ? "8px" : "0",
+                      paddingTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION
+                        ? "16px"
+                        : "0",
+                    }}
+                  >
+                    <div className="w-full">
+                      <h5 className="text-sm font-bold text-rose-600 mb-2">
+                        {t("settings.resetTrialTitle", "Reset Trial Data")}
+                      </h5>
+                      <button
+                        type="button"
+                        onClick={handleResetTrialAccount}
+                        disabled={isResettingTrialData}
+                        className="form-btn form-btn-cancel w-full justify-center"
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          padding: "12px",
+                          borderRadius: "12px",
+                          background: "#fff7ed",
+                          color: "#c2410c",
+                          border: "1px solid #fdba74",
+                          fontWeight: 700,
+                          cursor: isResettingTrialData
+                            ? "not-allowed"
+                            : "pointer",
+                          opacity: isResettingTrialData ? 0.7 : 1,
+                        }}
+                      >
+                        <IoTrashOutline size={18} />
+                        {isResettingTrialData
+                          ? t(
                             "settings.resetTrialLoading",
                             "Resetting account...",
                           )
-                        : t("settings.resetTrialButton", "Reset Trial Account")}
-                    </button>
+                          : t("settings.resetTrialButton", "Reset Trial Account")}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
         {/* Technical Support Section */}
         <div className="profile-card mt-8 ring-1 ring-blue-50 shadow-md">
