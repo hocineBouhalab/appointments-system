@@ -4,7 +4,7 @@
  * are rejected before reaching controllers.
  */
 import { describe, it, expect } from "vitest";
-import { createAppointmentSchema, pricePreviewSchema } from "../validations/appointmentValidation";
+import { createAppointmentSchema } from "../validations/appointmentValidation";
 import { createPackageSchema } from "../validations/packageValidation";
 import { createGiftCardSchema } from "../validations/giftCardValidation";
 import { createServiceSchema } from "../validations/serviceValidation";
@@ -54,6 +54,17 @@ describe("createAppointmentSchema", () => {
   it("passes with valid body using serviceId (single)", async () => {
     const result = await createAppointmentSchema.safeParseAsync({
       body: { ...validBase.body, services: undefined, serviceId: "service-uuid-abc" },
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("passes with packageId null for a normal service booking", async () => {
+    const result = await createAppointmentSchema.safeParseAsync({
+      body: {
+        ...validBase.body,
+        packageId: null,
+        bookingType: "normal",
+      },
     });
     expect(result.success).toBe(true);
   });

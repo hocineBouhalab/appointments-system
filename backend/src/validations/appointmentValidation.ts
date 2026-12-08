@@ -39,7 +39,7 @@ export const availableSlotsQuerySchema = z.object({
         if (Array.isArray(val)) return val;
         return val.split(",").map((s) => s.trim()).filter(Boolean);
       }),
-    packageId: z.string().optional(),
+    packageId: z.string().optional().nullable().transform((v) => v || undefined),
   }),
 });
 
@@ -75,7 +75,7 @@ export const createAppointmentSchema = z.object({
       services: z.array(serviceItemSchema).optional(),
 
       // Mode 2: Package booking
-      packageId: z.string().optional(),
+      packageId: z.string().optional().nullable().transform((v) => v || undefined),
       packageWorkers: z.record(z.string(), z.string().nullable().optional()).optional(),
 
       // Mode 3: Gift Card booking
@@ -166,7 +166,7 @@ export const pricePreviewSchema = z.object({
       date: z.string().regex(dateRegex, "Date must be YYYY-MM-DD").optional(),
       services: z.array(serviceItemSchema).optional(),
       serviceId: z.string().optional(),
-      packageId: z.string().optional(),
+      packageId: z.string().optional().nullable().transform((v) => v || undefined),
       giftCardId: z.string().optional(),
       promoCode: z.string().optional().nullable(),
       applyKidsDiscount: z.boolean().optional(),

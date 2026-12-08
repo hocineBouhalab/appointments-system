@@ -38,6 +38,7 @@ lint-*.json
 PORTFOLIO_CASE_STUDY_DRAFT.md
 INTERVIEW_TECHNICAL_DEEP_DIVE.md
 FULLSTACK_INTERVIEW_5_DAY_PLAN.md
+NEXUS_FINAL_INTERVIEW_REVIEW.md
 
 # Non-essential scripts & secondary files (kept locally)
 setup-vps.sh

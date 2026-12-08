@@ -149,7 +149,7 @@ export const publicBookingService = {
             quantity: s.quantity || s.selectedQuantity || 1,
           }))
           : appointmentData.services,
-        packageId: appointmentData.packageId,
+        packageId: appointmentData.packageId || undefined,
         packageWorkers: appointmentData.packageWorkers || {},
         promoCode: appointmentData.promoCode,
       };

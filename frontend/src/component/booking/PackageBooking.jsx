@@ -39,14 +39,14 @@ const PackageBooking = ({ onBack }) => {
   const [clientNote, setClientNote] = useState("");
   const [validationError, setValidationError] = useState(null);
   const [ad, setAd] = useState(null);
+  const selectedServices = useMemo(() => selectedPackage?.services || [], [selectedPackage]);
+
   const {
     availableSlots,
     isLoadingAvailableSlots,
     availabilityError,
     retryAvailableSlots,
   } = useAvailableSlots(uid, selectedDate, selectedServices.map((service) => service.id));
-
-  const selectedServices = useMemo(() => selectedPackage?.services || [], [selectedPackage]);
 
   useEffect(() => {
     if (uid) {

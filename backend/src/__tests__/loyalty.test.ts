@@ -6,7 +6,7 @@
  *
  * These tests use pure logic (no DB) where possible, and mock Prisma for DB-dependent functions.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   evaluateQualifyingLoyaltyTier,
   type LoyaltyConfig,
