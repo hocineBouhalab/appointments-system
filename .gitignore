@@ -44,7 +44,6 @@ NEXUS_FINAL_INTERVIEW_REVIEW.md
 setup-vps.sh
 backend/scripts/*
 !backend/scripts/migrate-from-firebase.ts
-backend/prisma/seed.ts
 frontend/src/services/serviceCatalogSeed.js
 backend/serviceAccountKey.json
 backend/ecosystem.config.cjs
