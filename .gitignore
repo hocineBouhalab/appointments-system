@@ -34,20 +34,5 @@ eslint-errors-only.txt
 lint-*.txt
 lint-*.json
 
-# Case Study & Portfolio Drafts (keep local only)
-PORTFOLIO_CASE_STUDY_DRAFT.md
-INTERVIEW_TECHNICAL_DEEP_DIVE.md
-FULLSTACK_INTERVIEW_5_DAY_PLAN.md
-NEXUS_FINAL_INTERVIEW_REVIEW.md
-
-# Non-essential scripts & secondary files (kept locally)
-setup-vps.sh
-backend/scripts/*
-!backend/scripts/migrate-from-firebase.ts
-frontend/src/services/serviceCatalogSeed.js
+# Firebase service account credentials
 backend/serviceAccountKey.json
-backend/ecosystem.config.cjs
-backend/ARCHITECTURE_GUIDE.md
-frontend/firestore.rules
-frontend/README.md
-backend/docker-compose.yml
