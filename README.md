@@ -1,322 +1,239 @@
-# Nexus Tech — SaaS Booking Platform
+# Nexus Tech
 
-> A production-ready multi-tenant booking management system for salons, spas, and beauty businesses.  
-> Built with **Node.js / Express 5 / TypeScript / PostgreSQL / Redis / React 19**.
+Cloud-based appointment booking and salon management for salons and service businesses.
 
-![CI Pipeline](https://github.com/hocinuesse/appointments-system/actions/workflows/ci.yml/badge.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
-![React 19](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-316192?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+<!-- Add a genuine application screenshot at docs/images/main-screen.png when available. -->
 
----
+## Live Demo
 
-## 🧭 Overview
+- Demo: [bookingsystem.nexustec.xyz](https://bookingsystem.nexustec.xyz)
+- Case study: Not published yet
+- Status: In progress — currently used by two paying salons
 
-Nexus Tech is a full-stack SaaS application currently serving **2 real clients** with over **2,700 bookings** and **1,000+ client profiles** in production.
+## Features
 
-This repository is the **PostgreSQL/Redis migration branch** — a complete rewrite of the production Firebase backend into a traditional VPS-deployable stack.
+- Public booking flow for appointments, packages, and gift cards.
+- Salon dashboard for managing appointments, services, clients, workers, and reports.
+- Sequential multi-service scheduling with availability checks for each assigned worker.
+- Redis-based coordination for booking requests with the same business, date, and start time.
+- Prisma transactions for atomic database writes during booking.
+- JWT authentication, role-aware authorization, request validation, and rate limiting.
+- Real-time appointment updates through Socket.IO.
+- Loyalty program, promo codes, offers, and gift-card management.
 
-### Key Features
+## Screenshots
 
-| Feature | Details |
+Real application screenshots have not been added yet. Capture the current application UI and add optimized images under `docs/images/`.
+
+| Screen | Description |
 |---|---|
-| 🔐 **Multi-tenant Auth** | JWT (HttpOnly Cookie) + refresh token rotation + Redis token blacklist |
-| 📅 **Appointment Booking** | Multi-service, package, and gift card bookings with concurrent-safe slot locking |
-| 🔒 **Double-booking Prevention** | Distributed Redis lock (Redlock pattern) prevents race conditions |
-| 💎 **Loyalty Program** | Configurable tier system — visit-count based, with same-day deduplication logic |
-| 🎁 **Gift Cards & Packages** | Full lifecycle management with pricing engine |
-| 🏷️ **Promo Codes & Offers** | Time-limited discount engine with promo code redemption |
-| 🌐 **Public Booking API** | No-auth widget endpoint for client-facing booking flows |
-| 📊 **Reports Dashboard** | Revenue and booking analytics per business |
-| 🔔 **Real-time Notifications** | Socket.IO for live appointment status updates |
-| 👥 **Worker Management** | Staff scheduling, specializations, and availability calendar |
+| `docs/images/main-screen.png` | Salon dashboard and key business metrics |
+| `docs/images/booking-flow.png` | Public customer booking flow |
+| `docs/images/appointments.png` | Appointment calendar and management |
+| `docs/images/services.png` | Service and category management |
 
----
+## Tech Stack
 
-## 🏗️ Architecture
+- Frontend: React 19, Vite, Tailwind CSS 4, Zustand, Axios
+- Backend: Node.js, Express 5, TypeScript, Socket.IO, Zod
+- Database: PostgreSQL 16, Prisma 7
+- Cache and coordination: Redis 7, ioredis
+- Background jobs: BullMQ
+- Testing: Vitest, Supertest, ESLint
+- Deployment and local infrastructure: Docker, Docker Compose
+- CI: GitHub Actions (build, tests, lint, dependency audit, and Docker image build; not CD)
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                     React 19 (Vite)                      │
-│         Zustand · Tailwind CSS 4 · Axios                 │
-│      HttpOnly Cookie Auth + Auto Token Refresh           │
-└──────────────────────┬──────────────────────────────────┘
-                       │ HTTP + WebSocket
-┌──────────────────────▼──────────────────────────────────┐
-│              Express 5 + TypeScript API                   │
-│                                                          │
-│  ┌─────────────┐  ┌──────────────┐  ┌────────────────┐  │
-│  │  Auth Layer │  │  Zod Schemas │  │  Rate Limiter  │  │
-│  │  (JWT+Redis)│  │  Validation  │  │ (Redis-backed) │  │
-│  └─────────────┘  └──────────────┘  └────────────────┘  │
-│                                                          │
-│  ┌────────────────────────────────────────────────────┐  │
-│  │           Booking Pipeline Service                  │  │
-│  │  resolveClient → resolveItems → pricing →          │  │
-│  │  Redis Distributed Lock → create → notifications   │  │
-│  └────────────────────────────────────────────────────┘  │
-└──────┬───────────────────────────────────┬───────────────┘
-       │ Prisma 7 ORM                      │ ioredis
-┌──────▼──────────┐              ┌─────────▼──────────────┐
-│  PostgreSQL 16  │              │       Redis 7           │
-│  (Docker :5433) │              │ Token Blacklist         │
-│  Multi-tenant   │              │ Distributed Lock        │
-│  IDOR protected │              │ Rate Limiting           │
-└─────────────────┘              └────────────────────────┘
+## Architecture
+
+The React application calls the Express API over HTTP and receives live updates through Socket.IO. The API validates requests, applies business rules, and uses Prisma to access PostgreSQL. Redis supports rate limiting, token revocation, and booking coordination. BullMQ and Redis are used for background service-colorization jobs.
+
+```mermaid
+flowchart LR
+    Browser[React frontend<br/>Vite · Zustand] -->|HTTP API| API[Express API<br/>TypeScript]
+    Browser <-->|Socket.IO| API
+    API --> Routes[Routes and middleware<br/>Auth · Zod validation]
+    Routes --> Logic[Controllers and services<br/>Booking · Availability · Pricing]
+    Logic -->|Prisma| DB[(PostgreSQL)]
+    API -->|Locks · rate limits · token revocation| Redis[(Redis)]
+    API -->|BullMQ jobs| Queue[Background queue]
+    Queue --> Worker[Background worker]
+    Worker -->|Prisma| DB
+    Queue --> Redis
 ```
 
----
+### Booking coordination scope
 
-## 🚀 Quick Start (Local Development)
+The Redis lock coordinates requests with the exact same business, date, and start time. It uses a fixed seven-second TTL and is not renewed; it does not by itself detect overlapping appointments with different start times. If Redis is unavailable, the current lock helper fails open and allows booking to continue. Prisma transactions keep related writes atomic, but they are not a substitute for a database-level schedule-conflict constraint.
 
-### Prerequisites
+## Getting Started
 
-- **Docker Desktop** (for PostgreSQL + Redis)
-- **Node.js 20+**
-- **npm 10+**
+### Requirements
 
-### 1. Clone & Install
+- Node.js 22 or later and npm 10 or later.
+- Docker Desktop with Docker Compose for local PostgreSQL and Redis.
+- Git.
 
-```bash
-git clone https://github.com/hocinuesse/appointments-system.git
-cd appointments-system
-git checkout feature/backend-integration
+The Dockerfile and GitHub Actions currently use Node.js 22. `npm ci` may report an `EBADENGINE` warning because the legacy Firebase migration utility depends on a Firebase package that declares Node.js 24.12 or later.
 
-# Install backend dependencies
-cd backend && npm install
+### Installation
 
-# Install frontend dependencies
-cd ../frontend && npm install
-```
+1. Clone the repository:
 
-### 2. Configure Environment
+   ```bash
+   git clone https://github.com/hocinuesse/appointments-system.git
+   cd appointments-system
+   ```
 
-```bash
-# Backend environment
-cd backend
-cp .env.example .env
-# Edit .env with your values (JWT secrets, DB URL, Redis URL)
-```
+2. Install backend and frontend dependencies:
 
-Required variables:
+   ```bash
+   cd backend
+   npm ci
+   cd ../frontend
+   npm ci
+   ```
 
-```env
-PORT=5001
-NODE_ENV=development
-CLIENT_URL=http://localhost:5173
-DATABASE_URL=postgresql://postgres:bh22bh22@localhost:5433/appointmentSaaS_db?schema=public
-REDIS_URL=redis://localhost:6380
-REDIS_PORT=6380
-JWT_ACCESS_SECRET=your_access_secret_min_32_chars
-JWT_REFRESH_SECRET=your_refresh_secret_min_32_chars
-```
+3. Configure the backend environment:
 
-### 3. Start Docker Services
+   ```bash
+   cd ../backend
+   cp .env.example .env
+   ```
 
-```bash
-# From project root (where docker-compose.yml is located)
-docker compose up -d
+   On PowerShell, use `Copy-Item .env.example .env`. Update the local database credentials and JWT secrets in `.env`; do not commit real secrets.
 
-# Verify containers are running
-docker ps
-# Expected: appointmentSaaS_postgres (Up) | appointmentSaaS_redis (Up)
-```
+4. Start PostgreSQL and Redis from the `backend` directory:
 
-### 4. Database Setup & Seeding
+   ```bash
+   docker compose up -d postgres redis
+   ```
 
-```bash
-cd backend
+5. Apply migrations to a new local database and optionally seed disposable development data:
 
-# Run migrations
-npx prisma migrate deploy
+   ```bash
+   cd backend
+   npx prisma migrate deploy
+   npx prisma db seed
+   ```
 
-# Seed with demo data
-npx prisma db seed
-```
+   Seeding is optional and should only be used with a disposable local or test database, never production. Do not run migrations against an existing production database without first confirming its migration history and backup.
 
-After seeding, the following demo account is available:
+6. Start the backend and frontend in separate terminals:
 
-```
-Email:    demo@nexus.com
-Password: Password123!
-Business: Nexus Beauty Lounge
-```
+   ```bash
+   # Terminal 1
+   cd backend
+   npm run dev
+   ```
 
-### 5. Start the Application
+   ```bash
+   # Terminal 2
+   cd frontend
+   cp .env.example .env.local
+   npm run dev
+   ```
 
-```bash
-# Terminal 1 — Backend (port 5001)
-cd backend
-npm run dev
+   On PowerShell, use `Copy-Item .env.example .env.local` for the frontend environment file. Open [http://localhost:5173](http://localhost:5173).
 
-# Terminal 2 — Frontend (port 5173)
-cd frontend
-npm run dev
-```
+### Environment Variables
 
-Open: **http://localhost:5173**
+Use the example files as templates: [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example). Replace placeholders locally and never put real credentials in the repository.
 
-### 6. Verify Health
-
-```bash
-curl http://localhost:5001/api/health
-# Expected: { "database": "UP", "redis": "UP" }
-```
-
----
-
-## 🧪 Running Tests
-
-```bash
-cd backend
-
-# Run all tests once
-npm test
-
-# Watch mode (re-runs on file change)
-npm run test:watch
-
-# With coverage report
-npm run test:coverage
-```
-
-**Test suite: 50 tests across 4 files**
-
-| File | Coverage |
-|---|---|
-| `validation.test.ts` | Zod schema guards — appointment, package, gift card, service |
-| `loyalty.test.ts` | Loyalty tier evaluation logic + same-day deduplication |
-| `api.auth.test.ts` | Auth API — login, register, protected routes |
-| `api.appointments.test.ts` | Appointment API — validation guards, public booking |
-
----
-
-## 📋 API Overview
-
-| Route | Auth | Description |
+| Variable | Description | Example |
 |---|---|---|
-| `POST /api/v1/auth/login` | ❌ | Login and receive JWT cookie |
-| `POST /api/v1/auth/register` | ❌ | Register new business account |
-| `POST /api/v1/auth/refresh` | ❌ | Refresh access token |
-| `GET /api/v1/auth/me` | ✅ | Get current user profile |
-| `GET /api/v1/appointments` | ✅ | List appointments for business |
-| `POST /api/v1/appointments` | ✅ | Create appointment (with Redis lock) |
-| `GET /api/v1/clients` | ✅ | List clients |
-| `GET /api/v1/services` | ✅ | List services and categories |
-| `GET /api/v1/workers` | ✅ | List staff members |
-| `GET /api/v1/loyalty` | ✅ | Loyalty program config |
-| `GET /api/v1/reports` | ✅ | Business analytics |
-| `POST /api/v1/public/:businessId/book` | ❌ | Public booking (widget) |
-| `GET /api/health` | ❌ | Health check |
+| `PORT` | Backend HTTP port | `5001` |
+| `NODE_ENV` | Backend runtime mode | `development` |
+| `CLIENT_URL` | Allowed frontend origin(s), comma-separated | `http://localhost:5173` |
+| `POSTGRES_USER` | Local Compose database user | `postgres` |
+| `POSTGRES_PASSWORD` | Local Compose database password | `replace-with-a-local-password` |
+| `POSTGRES_DB` | Local Compose database name | `appointmentSaaS_db` |
+| `DATABASE_URL` | Prisma PostgreSQL connection string; use host port `5433` locally | `postgresql://postgres:<password>@localhost:5433/appointmentSaaS_db?schema=public` |
+| `REDIS_URL` | Redis connection string; use host port `6380` locally | `redis://localhost:6380` |
+| `REDIS_PORT` | Redis port setting | `6380` |
+| `JWT_ACCESS_SECRET` | Secret used to sign access tokens | Generate a unique local secret |
+| `JWT_REFRESH_SECRET` | Separate secret used to sign refresh tokens | Generate a different unique local secret |
+| `VITE_API_URL` | Frontend API base URL | `http://localhost:5001/api/v1` |
+| `VITE_SOCKET_URL` | Optional Socket.IO server URL | `http://localhost:5001` |
 
----
+Inside Docker Compose, the backend connects to PostgreSQL and Redis by their service names and container ports (`postgres:5432` and `redis:6379`). The host ports `5433` and `6380` are for local tools and processes running outside Docker.
 
-## 🔧 Available Scripts
+## Project Structure
 
-### Backend (`/backend`)
-
-| Command | Description |
-|---|---|
-| `npm run dev` | Start dev server with hot reload (tsx watch) |
-| `npm run build` | Compile TypeScript → `dist/` |
-| `npm start` | Start compiled production server |
-| `npm test` | Run test suite (vitest) |
-| `npm run test:coverage` | Run tests with coverage report |
-| `npx prisma studio` | Open Prisma DB GUI |
-| `npx prisma db seed` | Seed database with demo data |
-| `npx prisma migrate dev` | Create and apply new migration |
-
-### Frontend (`/frontend`)
-
-| Command | Description |
-|---|---|
-| `npm run dev` | Start Vite dev server (port 5173) |
-| `npm run build` | Production build → `dist/` |
-| `npm run lint` | ESLint check (0 errors, warnings only) |
-| `npm run preview` | Preview production build locally |
-
----
-
-## 🛡️ Security Notes
-
-- **Authentication:** HttpOnly JWT cookies (not localStorage) — prevents XSS token theft
-- **Authorization:** `protect` middleware validates token + Redis blacklist on every request
-- **IDOR Protection:** All queries are scoped to `businessId` from the authenticated user's token — tenants cannot access each other's data
-- **Input Validation:** Zod schemas on all write endpoints with `.refine()` cross-field validation
-- **Rate Limiting:** Redis-backed global rate limiter via `express-rate-limit`
-- **Token Blacklisting:** Logout invalidates tokens server-side via Redis (not just cookie deletion)
-
-> **Note:** This is a portfolio/interview project. A full security audit is recommended before handling sensitive production data.
-
----
-
-## 🏢 Project Status
-
-| Component | Status |
-|---|---|
-| Backend API | ✅ Complete (TypeScript, 0 build errors) |
-| Frontend UI | ✅ Complete (React 19, 0 lint errors) |
-| Database Schema | ✅ Complete (Prisma, PostgreSQL) |
-| Test Suite | ✅ 50/50 tests passing |
-| Docker Compose | ✅ PostgreSQL 16 + Redis 7 |
-| Demo Data (Seed) | ✅ Available via `npx prisma db seed` |
-| Firebase Migration | ⏳ Pending (VPS deployment phase) |
-| Production Deploy | ⏳ Pending (target: VPS) |
-
----
-
-## 📁 Project Structure
-
-```
-Booking-PR/
+```text
+appointments-system/
+├── .github/workflows/       # GitHub Actions CI
 ├── backend/
+│   ├── prisma/               # Prisma schema, migrations, and seed
+│   ├── scripts/              # Legacy Firebase migration utility
 │   ├── src/
-│   │   ├── __tests__/        # Vitest test suite
-│   │   ├── config/           # JWT auth helpers
-│   │   ├── controllers/      # Route handlers
-│   │   ├── lib/              # Prisma, Redis, Socket.IO, Logger
-│   │   ├── middlewares/      # Auth, validation, rate limiting
-│   │   ├── routes/           # Express routers
-│   │   ├── services/         # Business logic (booking pipeline, loyalty, pricing)
-│   │   ├── types/            # TypeScript type extensions
-│   │   ├── utils/            # Error handling, phone utils
-│   │   ├── validations/      # Zod schemas
-│   │   └── server.ts         # App entry point
-│   ├── prisma/
-│   │   ├── schema.prisma     # Database schema
-│   │   └── seed.ts           # Demo data seeder
-│   ├── docker-compose.yml    # PostgreSQL + Redis
-│   ├── .env.example          # Environment variables template
-│   └── vitest.config.ts      # Test configuration
+│   │   ├── controllers/      # HTTP request handlers
+│   │   ├── lib/              # Prisma, Redis, Socket.IO, and logging
+│   │   ├── middlewares/      # Auth, validation, health, and rate limiting
+│   │   ├── queues/           # BullMQ queue definitions
+│   │   ├── routes/           # Express API routes
+│   │   ├── services/         # Booking, availability, loyalty, and pricing logic
+│   │   ├── utils/            # Shared utilities and error handling
+│   │   ├── validations/      # Zod request schemas
+│   │   ├── workers/          # Background job processors
+│   │   └── __tests__/        # Vitest and API tests
+│   ├── docker-compose.yml    # Local PostgreSQL, Redis, and backend services
+│   └── Dockerfile            # Backend container build
 └── frontend/
-    ├── src/
-    │   ├── api/              # Axios API clients
-    │   ├── component/        # React components
-    │   ├── pages/            # Route-level pages
-    │   └── store/            # Zustand state management
-    └── vite.config.js
+    ├── public/               # Static assets
+    └── src/
+        ├── api/              # API clients
+        ├── component/        # Dashboard, booking, and UI components
+        ├── hooks/            # Shared React hooks
+        ├── services/          # Frontend services and utilities
+        └── store/             # Zustand stores
 ```
 
----
+## Available Scripts
 
-## 🔄 Continuous Integration (CI)
+Run backend commands from `backend/` and frontend commands from `frontend/`.
 
-This repository includes an automated quality assurance pipeline via **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+| Command | Description |
+|---|---|
+| `npm run dev` (backend) | Start the API with TypeScript watch mode |
+| `npm run build` (backend) | Generate Prisma Client and compile TypeScript |
+| `npm start` (backend) | Start the compiled API |
+| `npm test` (backend) | Run backend tests once |
+| `npm run test:watch` (backend) | Run backend tests in watch mode |
+| `npm run test:coverage` (backend) | Run backend tests with coverage |
+| `npx prisma migrate deploy` (backend) | Apply pending migrations |
+| `npx prisma db seed` (backend) | Seed development/test data |
+| `npm run dev` (frontend) | Start the Vite development server |
+| `npm run build` (frontend) | Create the frontend production build |
+| `npm run lint` (frontend) | Run ESLint |
+| `npm run preview` (frontend) | Preview the production build locally |
 
-- **Backend CI Job:** Verifies TypeScript compilation (`tsc`) and executes the Vitest unit test suite (validation schemas, loyalty rules, and deduplication logic).
-- **Frontend CI Job:** Runs ESLint validation (enforcing 0 errors) and verifies the Vite production build.
+## Testing
 
----
+Run the backend test suite with:
 
-## 🤝 Tech Stack
+```bash
+cd backend
+npm test
+```
 
-**Backend:** Node.js · Express 5 · TypeScript · Prisma 7 · PostgreSQL 16 · Redis 7 · Socket.IO 4 · Zod · Pino · BullMQ · Vitest
+The Vitest and Supertest suite includes request validation, authentication and API behavior, appointment availability and scheduling, booking deduplication, loyalty rules, and gift-card formatting. The frontend is checked with `npm run lint` and `npm run build` from `frontend/`. GitHub Actions runs backend tests with PostgreSQL and Redis services and verifies the backend Docker build.
 
-**Frontend:** React 19 · Vite 7 · Zustand · Tailwind CSS 4 · Axios
+## Known Limitations
 
-**DevOps & Infrastructure:** Docker · Docker Compose · GitHub Actions CI · Nginx · PM2
+- The Redis booking lock only coordinates requests sharing the same business, date, and start time; it does not guarantee that all overlapping time ranges are conflict-free.
+- The lock has a fixed seven-second TTL, is not renewed, and the current helper allows booking to continue if Redis is unavailable.
+- A Firebase migration utility remains in the repository for legacy data. Its presence does not indicate whether a particular production dataset has been migrated.
+- The current Node.js 22 build may show an `EBADENGINE` warning for a transitive Firebase compatibility package that declares Node.js 24.12 or later.
+- Real application screenshots and a published case study have not been added yet.
 
----
+## Roadmap
 
-*Built by [Hocine](https://github.com/hocinuesse) — Full-Stack Developer*
+- Add current, sanitized screenshots of the dashboard, booking flow, appointments, and services pages.
+- Publish a case study describing the product, architecture, and measured results.
+- Review booking-conflict handling for overlapping time ranges and Redis failure behavior.
+- Align the Node.js version used by local development, CI, Docker, and dependencies.
+
+## Author
+- Name: Hocine Bouhalab
+- GitHub: [https://github.com/hocineBouhalab](https://github.com/hocineBouhalab)
+- Repository: [https://github.com/hocineBouhalab/E-commerce-SaaS](https://github.com/hocineBouhalab/appointments-system)
