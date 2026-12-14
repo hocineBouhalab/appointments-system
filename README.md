@@ -1,13 +1,12 @@
 # Nexus Tech
 
-Cloud-based appointment booking and salon management for salons and service businesses.
+![Nexus Tech salon dashboard](docs/images/main-screen.png)
 
-<!-- Add a genuine application screenshot at docs/images/main-screen.png when available. -->
+Cloud-based appointment booking and salon management for salons and service businesses.
 
 ## Live Demo
 
 - Demo: [bookingsystem.nexustec.xyz](https://bookingsystem.nexustec.xyz)
-- Case study: Not published yet
 - Status: In progress — currently used by two paying salons
 
 ## Features
@@ -23,14 +22,21 @@ Cloud-based appointment booking and salon management for salons and service busi
 
 ## Screenshots
 
-Real application screenshots have not been added yet. Capture the current application UI and add optimized images under `docs/images/`.
+### Salon Dashboard
 
-| Screen | Description |
-|---|---|
-| `docs/images/main-screen.png` | Salon dashboard and key business metrics |
-| `docs/images/booking-flow.png` | Public customer booking flow |
-| `docs/images/appointments.png` | Appointment calendar and management |
-| `docs/images/services.png` | Service and category management |
+![Nexus Tech salon dashboard showing booking and client metrics](docs/images/main-screen.png)
+
+### Public Booking
+
+![Nexus Tech public customer booking page](docs/images/booking-flow.png)
+
+### Appointment Management
+
+![Nexus Tech daily appointment management view](docs/images/appointments.png)
+
+### Services
+
+![Nexus Tech salon services and category management](docs/images/services.png)
 
 ## Tech Stack
 
