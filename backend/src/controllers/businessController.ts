@@ -84,7 +84,7 @@ export const getBusinessProfile = async (
 };
 
 // @route   PATCH /api/v1/business/profile
-// @desc    Update business branding / identity (name, description, logo, cover)
+// @desc    Update business branding / identity (name, address, description, logo, cover)
 export const updateBusinessProfile = async (
   req: Request,
   res: Response,
@@ -95,10 +95,19 @@ export const updateBusinessProfile = async (
     return next(new appError("No business associated with this account", 400));
   }
 
-  const { name, brandDescription, coverImageURL, logoURL, country, googleMapsUrl } = req.body;
+  const {
+    name,
+    address,
+    brandDescription,
+    coverImageURL,
+    logoURL,
+    country,
+    googleMapsUrl,
+  } = req.body;
 
   const profileData = {
     ...(name !== undefined && { name }),
+    ...(address !== undefined && { address }),
     ...(brandDescription !== undefined && { brandDescription }),
     ...(coverImageURL !== undefined && { coverImageURL }),
     ...(logoURL !== undefined && { logoURL }),
