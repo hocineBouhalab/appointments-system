@@ -14,10 +14,15 @@ const dayWorkingHoursSchema = z.object({
 export const updateBusinessProfileSchema = z.object({
   body: z.object({
     name: z.string().min(1).optional(),
+    address: z.string().trim().max(500).optional().nullable().or(z.literal("")).transform((v) => v || null),
     brandDescription: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
     coverImageURL: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
     logoURL: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
     country: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
+    googleMapsUrl: z.union([
+      z.string().url().refine((value) => /^https?:\/\//i.test(value)),
+      z.literal(""),
+    ]).nullable().optional().transform((value) => value || null),
   }),
 });
 
@@ -63,7 +68,9 @@ export const updateAdvertisementSchema = z.object({
     text: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
     backgroundColor: z.string().optional(),
     textColor: z.string().optional(),
-    speed: z.enum(["slow", "medium", "fast"]).optional(),
+    speed: z
+      .enum(["very_slow", "slow", "medium", "fast", "very_fast"])
+      .optional(),
     fontSize: z.number().int().min(10).max(60).optional(),
   }),
 });

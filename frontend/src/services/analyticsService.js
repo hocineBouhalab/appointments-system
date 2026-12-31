@@ -66,6 +66,7 @@ export const analyticsService = {
         },
         coverImageURL: business?.coverImageURL || "",
         brandDescription: business?.brandDescription || "",
+        slug: business?.slug || "",
         role: owner?.role || "admin",
         isActive: business?.isActive ?? true,
       };
@@ -87,6 +88,11 @@ export const analyticsService = {
   // User and Business profile updates (delegated directly to REST APIs)
   updateUserDataName: (uid, newName) =>
     authApi.updateMe({ displayName: newName }),
+  updateBusinessName: (uid, name) => businessApi.updateProfile({ name }),
+  updateBusinessGoogleMapsUrl: (uid, googleMapsUrl) =>
+    businessApi.updateProfile({ googleMapsUrl }),
+  updateBusinessAddress: (uid, address) =>
+    businessApi.updateProfile({ address }),
   updateUserDataPhone: (uid, newPhone) => authApi.updateMe({ phone: newPhone }),
   updateUserDataPhoneCountry: (uid, newCountry) =>
     authApi.updateMe({ phoneCountry: newCountry }),

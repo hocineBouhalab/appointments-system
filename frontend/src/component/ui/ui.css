@@ -19,10 +19,10 @@ html[dir="rtl"] .toast-container {
   align-items: center;
   gap: 0.75rem;
   padding: 1rem 1.25rem;
-  background-color: white;
+  background-color: var(--mhj-paper, #f7f5fa);
   border-radius: 0.75rem;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 20px -12px rgba(39, 42, 67, 0.35);
+  border: 1px solid var(--mhj-line, #e6e1eb);
   pointer-events: auto;
   min-width: 300px;
   animation: toastSlideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
@@ -30,18 +30,18 @@ html[dir="rtl"] .toast-container {
 }
 
 .toast-item.toast-success .toast-icon {
-  color: #10b981;
-  background-color: #ecfdf5;
+  color: var(--mhj-violet-dark, #51469a);
+  background-color: var(--mhj-violet-tint, #efecfb);
 }
 
 .toast-item.toast-error .toast-icon {
-  color: #ef4444;
-  background-color: #fef2f2;
+  color: var(--mhj-violet-dark, #51469a);
+  background-color: var(--mhj-violet-tint, #efecfb);
 }
 
 .toast-item.toast-info .toast-icon {
-  color: #3b82f6;
-  background-color: #eff6ff;
+  color: var(--mhj-violet-dark, #51469a);
+  background-color: var(--mhj-violet-tint, #efecfb);
 }
 
 .toast-icon {
@@ -186,4 +186,54 @@ html[dir="rtl"] .toast-container {
     opacity: 1;
     transform: scale(1);
   }
+}
+.pro-select-button {
+  border-color: #e7e3dd;
+  background: #fff;
+  color: #171a2b;
+  box-shadow: none;
+  direction: inherit;
+  text-align: start;
+}
+
+.pro-select-button:hover {
+  border-color: rgba(108, 92, 231, 0.42);
+  background: #faf8f5;
+  box-shadow: 0 6px 14px rgba(23, 26, 43, 0.06);
+}
+
+.pro-select-button:focus,
+.pro-select-button:focus-visible {
+  border-color: #6c5ce7;
+  box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.12);
+}
+
+.pro-select-selected {
+  color: #171a2b;
+}
+
+.pro-select-placeholder {
+  color: #6b6a7a;
+}
+
+.pro-select-menu {
+  border-color: #e7e3dd;
+  background: #fff;
+  box-shadow: 0 16px 36px rgba(23, 26, 43, 0.14);
+  direction: inherit;
+  text-align: start;
+}
+
+.pro-select-option {
+  min-height: 40px;
+  color: #171a2b;
+  direction: inherit;
+  text-align: start;
+}
+
+.pro-select-option:hover,
+.pro-select-option[aria-selected="true"],
+.pro-select-option.bg-blue-50 {
+  background: #efecfb;
+  color: #51469a;
 }

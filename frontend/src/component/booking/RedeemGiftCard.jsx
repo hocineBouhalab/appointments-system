@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { giftCardService } from "../../services/giftCardService";
 import { useTranslation } from "react-i18next";
-import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGift, LuPackage } from "react-icons/lu";
+import { LuSearch, LuPhone, LuArrowRight, LuArrowLeft, LuCheck, LuCalendar, LuGift, LuPackage, LuStar } from "react-icons/lu";
 import SocialMediaLinks from "./SocialMediaLinks";
 import useAnalyticsStore from "../../store/analyticsStore";
 import {
@@ -12,11 +12,14 @@ import {
   getAssignableWorkersForService,
   getWorkerBusyWindowsForAppointments,
   hasValidWorkerAssignment,
+  isBusinessClosedDate,
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
 import useAvailableSlots from "../../hooks/useAvailableSlots";
-import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
+import { initServerTime, getSalonTodayStr } from "../../services/serverTimeService";
+import { formatMoney } from "../../services/currencyUtils";
+import { publicBookingService } from "../../services/publicBookingService";
 
 const RedeemGiftCard = ({ onBack }) => {
   const { uid } = useParams();
@@ -36,6 +39,11 @@ const RedeemGiftCard = ({ onBack }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [validationError, setValidationError] = useState(null);
+  const [eligibleReview, setEligibleReview] = useState(null);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewWorkerId, setReviewWorkerId] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -75,6 +83,15 @@ const RedeemGiftCard = ({ onBack }) => {
       fetchBookedSlotsForDate(uid, selectedDate);
     }
   }, [uid, selectedDate, giftCard, fetchBookedSlotsForDate]);
+
+  useEffect(() => {
+    if (!isSuccess || !uid || !giftCard?.recipientPhone) return;
+    let active = true;
+    publicBookingService.checkEligibleReview(uid, giftCard.recipientPhone).then((result) => {
+      if (active) setEligibleReview(result?.eligible ? result : null);
+    });
+    return () => { active = false; };
+  }, [isSuccess, uid, giftCard]);
 
   // Use provider services logic for time slots
   const servicesMap = useMemo(() => Object.fromEntries(services?.map(s => [s.id, s]) || []), [services]);
@@ -149,8 +166,8 @@ const RedeemGiftCard = ({ onBack }) => {
 
   const getSafeLocalDate = (dateStr) => {
     if (!dateStr) {
-      const now = getServerNow();
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [year, month, day] = getSalonTodayStr(providerInfo?.country).split('-').map(Number);
+      return new Date(year, month - 1, day);
     }
     const [year, month, day] = dateStr.split('-').map(Number);
     return new Date(year, month - 1, day);
@@ -161,7 +178,31 @@ const RedeemGiftCard = ({ onBack }) => {
     setStep(4);
   };
 
+  const handleContinueAfterDate = () => {
+    if (!selectedDate || !selectedTime) return;
+    if (hasWorkers) {
+      handleNextToWorkers();
+    } else {
+      handleConfirmBooking();
+    }
+  };
+
   const hasWorkers = workers && workers.length > 0;
+  const dateOptions = useMemo(() => {
+    const todayStr = getSalonTodayStr(providerInfo?.country);
+    const [year, month, day] = todayStr.split('-').map(Number);
+    const start = new Date(year, month - 1, day);
+    return Array.from({ length: 14 }, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      return {
+        date,
+        dateKey,
+        isClosed: isBusinessClosedDate(dateKey, providerInfo),
+      };
+    });
+  }, [providerInfo]);
 
   const getWorkersForService = (serviceId) => {
     if (!workers || workers.length === 0) return [];
@@ -219,6 +260,25 @@ const RedeemGiftCard = ({ onBack }) => {
     setWorkerSelections((prev) => ({ ...prev, [serviceId]: workerId }));
   };
 
+  const submitReview = async () => {
+    if (!eligibleReview?.appointment?.id || reviewRating < 1) return;
+    setIsSubmittingReview(true);
+    try {
+      await publicBookingService.createPublicReview(uid, {
+        appointmentId: eligibleReview.appointment.id,
+        phone: giftCard.recipientPhone,
+        rating: reviewRating,
+        comment: reviewComment,
+        workerId: reviewWorkerId || null,
+      });
+      setEligibleReview(null);
+    } catch (err) {
+      console.warn("Failed to submit gift card review:", err);
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
   const handleConfirmBooking = async () => {
     if (providerInfo?.useWorkerFilter && hasWorkers) {
       const servicesWithoutWorkers = selectedServicesToBook.filter(srv => !workerSelections[srv.id]);
@@ -248,7 +308,7 @@ const RedeemGiftCard = ({ onBack }) => {
         workerId: workerSelections[s.id] || null,
         workerName: getWorkerName(workerSelections[s.id]) || null
       })),
-      serviceId: giftCard.isPackage ? giftCard.packageId : selectedServicesToBook[0].id,
+      serviceId: selectedServicesToBook[0].id,
       service: giftCard.isPackage ? giftCard.packageName : (selectedServicesToBook.length > 1 ? `${selectedServicesToBook[0].name} +${selectedServicesToBook.length - 1}` : selectedServicesToBook[0].name),
       service_ar: giftCard.isPackage ? giftCard.packageName_ar : (selectedServicesToBook.length > 1 ? `${selectedServicesToBook[0].name_ar || selectedServicesToBook[0].name} +${selectedServicesToBook.length - 1}` : (selectedServicesToBook[0].name_ar || selectedServicesToBook[0].name)),
       workerIds: [...new Set(Object.values(workerSelections).filter(Boolean))],
@@ -260,27 +320,15 @@ const RedeemGiftCard = ({ onBack }) => {
       notes: i18n.language?.startsWith('ar') ? `تم الحجز باستخدام بطاقة إهداء من: ${giftCard.senderName}` : `Booked via Gift Card from: ${giftCard.senderName}`,
       isGiftCard: true,
       giftCardId: giftCard.id,
+      giftCardServiceIndexes: [...selectedServiceIndexes].sort((a, b) => a - b),
       isPackage: giftCard.isPackage || false,
-      packageId: giftCard.packageId || null
+      packageId: null
     };
 
     // Use regular submitBooking so it enters the same pipeline
     const success = await submitBooking(appointmentData, uid, providerInfo, selectedServicesToBook, services);
 
     if (success) {
-      // Partially redeem gift card — wrap in try/catch with retry so a network hiccup
-      // doesn't silently leave the card marked as available after a successful booking.
-      const totalCardServicesCount = cardServices.length || 1;
-      try {
-        await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, totalCardServicesCount);
-      } catch (redeemErr) {
-        console.error("Failed to mark gift card as used, retrying…", redeemErr);
-        try {
-          await giftCardService.redeemPartialGiftCard(uid, giftCard.id, selectedServiceIndexes, totalCardServicesCount);
-        } catch (retryErr) {
-          console.error("Retry also failed. Gift card may still appear available:", retryErr);
-        }
-      }
       setIsSuccess(true);
     } else {
       setStep(3);
@@ -290,26 +338,79 @@ const RedeemGiftCard = ({ onBack }) => {
   };
 
   if (isSuccess) {
+    const isArabic = i18n.language?.startsWith('ar');
     return (
-      <div className="booking-page success-state p-6">
-        <div className="bg-white rounded-3xl shadow-xl p-8 max-w-lg mx-auto text-center border border-slate-100">
-          <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6">
-            <LuCheck size={40} />
+      <div dir={isArabic ? 'rtl' : 'ltr'} className="mahjz-booking booking-page success-state booking-success-screen">
+        <div className={`booking-success-layout mahjz-success-new ${eligibleReview ? "booking-success-with-review" : ""}`} dir="ltr">
+          <div className="booking-success-confirmation" dir={isArabic ? 'rtl' : 'ltr'}>
+            <div className="booking-success-mark flex items-center justify-center rounded-full">
+              <LuCheck size={30} />
+            </div>
+            <h2 className="text-xl font-black leading-tight">
+              {isArabic ? 'تم تأكيد حجزك بنجاح' : 'Booking confirmed'}
+            </h2>
+            <p className="mb-0 text-sm font-medium leading-relaxed">
+              {isArabic ? 'تم تسجيل موعدكِ باستخدام بطاقة الإهداء. نتطلع إلى لقائكِ.' : 'Your gift-card booking is confirmed. We look forward to welcoming you.'}
+            </p>
           </div>
-          <h2 className="text-2xl font-black text-slate-800 mb-2">
-            {i18n.language?.startsWith('ar') ? 'تم تأكيد حجزك بنجاح!' : 'Booking Confirmed Successfully!'}
-          </h2>
-          <p className="text-slate-500 font-medium mb-8">
-            {i18n.language?.startsWith('ar')
-              ? `بانتظارك في موعدك يوم ${selectedDate} الساعة ${formatTimeTo12Hour(selectedTime, i18n.language)}`
-              : `We are waiting for you on ${selectedDate} at ${formatTimeTo12Hour(selectedTime, i18n.language)}`}
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="w-full flex items-center justify-center gap-3 bg-emerald-500 text-white py-4 px-6 rounded-xl font-bold hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/30"
-          >
-            {i18n.language?.startsWith('ar') ? 'العودة للرئيسية' : 'Back to Home'}
-          </button>
+          <div className="booking-success-body p-3 sm:p-4" dir={isArabic ? 'rtl' : 'ltr'}>
+            <div className="booking-success-details success-details">
+              <strong className="block text-xs uppercase text-mahj-muted">
+                {isArabic ? 'الخدمات المحجوزة' : 'Booked services'}
+              </strong>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {selectedServicesToBook.map((service) => (
+                  <span
+                    key={service.id}
+                    className="rounded-mahj-md border border-mahj-line bg-mahj-violet-tint px-3 py-1.5 text-sm font-bold text-mahj-violet-dark"
+                  >
+                    {isArabic ? service.name_ar || service.name : service.name || service.name_ar}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-4">
+                <strong>{isArabic ? 'التاريخ والوقت:' : 'Date & time:'}</strong>{' '}
+                {new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
+                  isArabic ? 'ar-SA' : 'en-US',
+                  { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' },
+                )}{' '}
+                · {formatTimeTo12Hour(selectedTime, i18n.language)}
+              </p>
+            </div>
+            {eligibleReview && (
+              <div className="booking-success-review rounded-mahj-lg border border-mahj-line bg-mahj-paper p-4 text-start">
+              <h3 className="font-extrabold text-mahj-ink">
+                {i18n.language?.startsWith('ar') ? 'قيّمي تجربتك' : 'Review your experience'}
+              </h3>
+              {eligibleReview.workers?.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {eligibleReview.workers.map((worker) => (
+                    <button key={worker.id} type="button" onClick={() => setReviewWorkerId(worker.id)} className={`rounded-mahj-md border px-3 py-2 text-xs font-bold ${reviewWorkerId === worker.id ? 'border-mahj-violet bg-mahj-violet-tint text-mahj-violet-dark' : 'border-mahj-line bg-white text-mahj-ink-soft'}`}>
+                      {i18n.language?.startsWith('ar') ? worker.name : worker.nameEn || worker.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="mt-3 flex justify-center gap-2">
+                {[1,2,3,4,5].map((rating) => (
+                  <button key={rating} type="button" onClick={() => setReviewRating(rating)} aria-label={`${rating}/5`}>
+                    <LuStar size={26} className={rating <= reviewRating ? 'fill-mahj-clay text-mahj-clay' : 'text-mahj-line'} />
+                  </button>
+                ))}
+              </div>
+              <textarea value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} maxLength={1000} className="mt-3 min-h-20 w-full rounded-mahj-md border border-mahj-line bg-white p-3 text-sm" />
+              <button type="button" onClick={submitReview} disabled={reviewRating < 1 || isSubmittingReview} className="mt-3 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 font-extrabold text-white disabled:opacity-50">
+                {isSubmittingReview ? (i18n.language?.startsWith('ar') ? 'جاري الإرسال...' : 'Submitting...') : (i18n.language?.startsWith('ar') ? 'إرسال التقييم' : 'Submit review')}
+              </button>
+              </div>
+            )}
+            <button
+              onClick={() => window.location.reload()}
+              className="booking-success-action min-h-11 rounded-mahj-md bg-mahj-ink px-4 py-3 font-bold text-white transition-colors hover:bg-mahj-ink-soft"
+            >
+              {isArabic ? 'العودة للرئيسية' : 'Back to home'}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -317,10 +418,10 @@ const RedeemGiftCard = ({ onBack }) => {
 
   return (
     <div className="booking-page">
-      <div className="booking-container shadow-2xl rounded-2xl bg-white flex flex-col">
+      <div className="booking-container flex flex-col">
         {/* Header */}
-        <div className="bg-slate-900 p-4 rounded-t-2xl flex items-center gap-4">
-          <button onClick={() => step === 1 ? onBack() : setStep(step - 1)} className="text-white/70 hover:text-white transition-colors p-2">
+        <div className="flex h-16 items-center gap-4 border-b border-mahj-line bg-white px-4">
+          <button onClick={() => step === 1 ? onBack() : setStep(step - 1)} className="text-mahj-ink-soft hover:text-mahj-violet transition-colors p-2">
             {i18n.language?.startsWith('ar') ? <LuArrowRight size={24} /> : <LuArrowLeft size={24} />}
           </button>
           <div className="flex-1">
@@ -328,7 +429,7 @@ const RedeemGiftCard = ({ onBack }) => {
               <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 1 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
               <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 2 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
               <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 3 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
-              {hasWorkers && <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 4 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>}
+              <div className={`h-2 rounded-full flex-1 max-w-[100px] transition-colors ${step >= 4 ? 'bg-emerald-500' : 'bg-white/20'}`}></div>
             </div>
           </div>
           <div className="w-10"></div>
@@ -336,7 +437,9 @@ const RedeemGiftCard = ({ onBack }) => {
 
         <div className="p-6 flex-1">
           {step === 1 && (
-            <div className="animate-fade-in max-w-md mx-auto py-10">
+            <div className="animate-fade-in py-6">
+              <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="max-w-md mx-auto w-full">
               <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6">
                 <LuSearch size={36} />
               </div>
@@ -375,11 +478,21 @@ const RedeemGiftCard = ({ onBack }) => {
                   {isSearching ? <div className="spinner-small border-white mx-auto"></div> : (i18n.language?.startsWith('ar') ? 'بحث' : 'Search')}
                 </button>
               </form>
+              </div>
+              <aside className="hidden lg:block">
+                <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                  <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'بطاقة الإهداء' : 'Gift card'}</h3>
+                  <p className="mt-3 text-xs leading-relaxed text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ابحث برقم الهاتف المسجل في البطاقة.' : 'Search using the phone number registered on the card.'}</p>
+                </div>
+              </aside>
+              </div>
             </div>
           )}
 
           {step === 2 && giftCard && (
             <div className="animate-fade-in">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <section className="min-w-0">
               <h2 className="text-xl font-black text-slate-800 mb-6 text-center">
                 {i18n.language?.startsWith('ar') ? 'الخدمات المتوفرة في بطاقتك' : 'Available Services in Your Card'}
               </h2>
@@ -390,7 +503,7 @@ const RedeemGiftCard = ({ onBack }) => {
                 </p>
               </div>
 
-              <div className="space-y-3 mb-8">
+              <div className="grid grid-cols-1 gap-3 mb-8 sm:grid-cols-2">
                 {cardServices.length === 0 ? (
                   <div className="p-6 bg-slate-50 border border-slate-200 rounded-xl text-center text-slate-500 font-medium">
                     {i18n.language?.startsWith('ar') ? 'لا توجد خدمات متاحة في هذه البطاقة' : 'No services available in this card'}
@@ -411,91 +524,106 @@ const RedeemGiftCard = ({ onBack }) => {
                             setSelectedServiceIndexes(prev => [...prev, idx]);
                           }
                         }}
-                        className={`w-full p-4 rounded-xl border-2 transition-all flex items-center justify-between cursor-pointer ${isUsed
+                        className={`service-card w-full p-4 rounded-mahj-lg border transition-all flex items-center justify-between cursor-pointer ${isUsed
                             ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
                             : isSelected
-                              ? 'bg-emerald-50 border-emerald-500 shadow-md'
-                              : 'bg-white border-slate-200 hover:border-emerald-300'
+                              ? 'bg-mahj-violet-tint border-mahj-violet shadow-sm'
+                              : 'bg-white border-mahj-line hover:border-mahj-violet/40'
                           }`}
                       >
                         <div className="flex items-center gap-4">
                           <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 transition-colors ${isUsed ? 'bg-slate-200 border-slate-300 text-slate-400' :
-                              isSelected ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300'
+                              isSelected ? 'bg-mahj-violet border-mahj-violet text-white' : 'bg-white border-mahj-line'
                             }`}>
                             {(isSelected || isUsed) && <LuCheck size={14} />}
                           </div>
-                          <span className={`font-bold ${isUsed ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
-                            {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
-                          </span>
+                          <div className="min-w-0">
+                            <span className={`block font-bold ${isUsed ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
+                              {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
+                            </span>
+                            <span className="mt-0.5 block line-clamp-1 text-xs text-mahj-muted">
+                              {(s.duration || 30)} {i18n.language?.startsWith('ar') ? 'دقيقة' : 'min'}
+                              {(i18n.language?.startsWith('ar') ? s.description_ar : s.description) ? ` · ${i18n.language?.startsWith('ar') ? s.description_ar : s.description}` : ''}
+                            </span>
+                          </div>
                         </div>
-                        {isUsed && (
-                          <span className="text-xs font-bold text-slate-400 bg-slate-200 px-2 py-1 rounded-md">
-                            {i18n.language?.startsWith('ar') ? 'مستخدمة' : 'Used'}
-                          </span>
-                        )}
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          {(() => {
+                            const originalPrice = Number(s.originalPrice ?? s.price ?? 0);
+                            return originalPrice > 0 ? (
+                              <span className="text-sm font-bold text-mahj-muted line-through">
+                                {formatMoney(originalPrice, providerInfo?.currency, i18n.language)}
+                              </span>
+                            ) : null;
+                          })()}
+                          {isUsed ? (
+                            <span className="text-xs font-bold text-slate-400 bg-slate-200 px-2 py-1 rounded-md">
+                              {i18n.language?.startsWith('ar') ? 'مستخدمة' : 'Used'}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-extrabold text-mahj-ok">
+                              {i18n.language?.startsWith('ar') ? 'مشمولة بالبطاقة' : 'Included'}
+                            </span>
+                          )}
+                        </div>
                       </button>
                     );
                   })
                 )}
               </div>
 
-              <button
-                onClick={() => setStep(3)}
-                disabled={selectedServiceIndexes.length === 0}
-                className="w-full py-4 bg-emerald-500 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/30 cursor-pointer"
-              >
-                {i18n.language?.startsWith('ar') ? 'التالي' : 'Next'}
-              </button>
+              </section>
+              <aside className="hidden lg:block">
+                <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                  <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص البطاقة' : 'Gift card summary'}</h3>
+                  <div className="mt-3 border-b border-mahj-line pb-3 text-sm font-bold text-mahj-ink">{selectedServiceIndexes.length} {i18n.language?.startsWith('ar') ? 'خدمات مختارة' : 'services selected'}</div>
+                  <button type="button" onClick={() => setStep(3)} disabled={selectedServiceIndexes.length === 0} className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">
+                    {i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue'}
+                  </button>
+                </div>
+              </aside>
+              </div>
+              <div className="fixed inset-x-0 bottom-0 z-[100] border-t border-mahj-line bg-white p-3 lg:hidden">
+                <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
+                  <div><div className="text-xs text-mahj-muted">{selectedServiceIndexes.length} {i18n.language?.startsWith('ar') ? 'خدمات محددة' : 'services selected'}</div></div>
+                  <button type="button" onClick={() => setStep(3)} disabled={selectedServiceIndexes.length === 0} className="min-h-11 rounded-mahj-md bg-mahj-violet px-5 text-sm font-extrabold text-white disabled:opacity-50">{i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue'}</button>
+                </div>
+              </div>
             </div>
           )}
 
           {step === 3 && giftCard && (
             <div className="animate-fade-in">
-              {/* Gift Card Summary Card */}
-              <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 rounded-2xl p-6 mb-8 relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-4 opacity-10"><LuGift size={100} /></div>
-                <h3 className="text-emerald-800 font-bold mb-1">
-                  {i18n.language?.startsWith('ar') ? `إهداء من: ${giftCard.senderName}` : `Gift from: ${giftCard.senderName}`}
-                </h3>
-                <p className="text-sm text-emerald-600 mb-4">
-                  {i18n.language?.startsWith('ar') ? `مرحباً ${giftCard.recipientName}، الخدمات التي اخترتها:` : `Hello ${giftCard.recipientName}, the services you selected:`}
-                </p>
-                {giftCard.isPackage && (
-                  <div className="mb-3 text-lg font-black text-emerald-900 flex items-center gap-2">
-                    <LuPackage />
-                    {i18n.language?.startsWith('ar') && giftCard.packageName_ar ? giftCard.packageName_ar : giftCard.packageName}
-                  </div>
-                )}
-                <div className="space-y-2">
-                  {selectedServicesToBook.map((s, idx) => (
-                    <div key={idx} className="bg-white/60 backdrop-blur-sm px-3 py-2 rounded-lg text-sm font-bold text-emerald-900 border border-emerald-200/50">
-                      {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <section className="min-w-0">
 
               <h2 className="text-lg font-bold text-slate-800 mb-4">{t('appointments.selectDate', 'Select Date & Time')}</h2>
 
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 mb-6 relative flex items-center">
-                <LuCalendar className="text-slate-400 ms-2 shrink-0" size={20} />
-                <input
-                  type="date"
-                  className="w-full bg-transparent border-none outline-none ps-3 text-slate-700 font-medium cursor-pointer"
-                  value={selectedDate}
-                  onChange={(e) => {
-                    setSelectedDate(e.target.value);
-                    setSelectedTime("");
-                  }}
-                  min={getServerTodayStr()}
-                />
+              <div className="mb-5 flex gap-2 overflow-x-auto pb-2" dir={i18n.language?.startsWith('ar') ? 'rtl' : 'ltr'}>
+                {dateOptions.map(({ date, dateKey, isClosed }) => {
+                  const isSelected = selectedDate === dateKey;
+                  const weekday = new Intl.DateTimeFormat(i18n.language?.startsWith('ar') ? 'ar-SA' : 'en-US', { weekday: 'short' }).format(date);
+                  return (
+                    <button
+                      key={dateKey}
+                      type="button"
+                      aria-label={`${weekday} ${date.getDate()}${isClosed ? `, ${i18n.language?.startsWith('ar') ? 'مغلق' : 'Closed'}` : ''}`}
+                      disabled={isClosed}
+                      onClick={() => { setSelectedDate(dateKey); setSelectedTime(""); }}
+                      className={`flex w-16 shrink-0 flex-col items-center rounded-mahj-md border px-2 py-3 transition-colors ${isClosed ? 'cursor-not-allowed border-mahj-line bg-mahj-fill text-mahj-muted opacity-60' : isSelected ? 'border-mahj-clay bg-mahj-clay text-white' : 'border-mahj-line bg-white text-mahj-ink hover:border-mahj-clay/50'}`}
+                    >
+                      <span className={`text-[11px] font-semibold ${isClosed ? 'line-through decoration-mahj-clay' : isSelected ? 'text-white/85' : 'text-mahj-muted'}`}>{weekday}</span>
+                      <span className={`mt-1 block text-lg font-black tabular-nums ${isClosed ? 'line-through decoration-mahj-clay' : ''}`}>{date.getDate()}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {selectedDate && (
                 <div className="mb-6 animate-fade-in">
                   <h3 className="text-md font-bold text-slate-700 mb-3">{t('modal.availableSlots', 'Available Slots')}</h3>
                   {isLoadingAvailableSlots ? (
-                    <div className="flex justify-center p-4"><div className="spinner-small border-emerald-600"></div></div>
+                    null
                   ) : availabilityError ? (
                     <div className="p-4 bg-rose-50 text-rose-700 rounded-lg text-center text-sm font-medium border border-rose-200">
                       {i18n.language?.startsWith("ar")
@@ -510,14 +638,14 @@ const RedeemGiftCard = ({ onBack }) => {
                       </button>
                     </div>
                   ) : availableSlots.length > 0 ? (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                       {availableSlots.map(slot => (
                         <button
                           key={slot}
                           onClick={() => setSelectedTime(slot)}
                           className={`py-2 rounded-lg text-sm font-semibold transition-all border outline-none cursor-pointer ${selectedTime === slot
-                            ? "border-emerald-600 bg-emerald-600 text-white shadow-md shadow-emerald-200"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-600"
+                            ? "border-mahj-violet bg-mahj-violet text-white shadow-sm"
+                            : "border-mahj-line bg-white text-mahj-ink-soft hover:border-mahj-violet/40"
                             }`}
                         >
                           {formatTimeTo12Hour(slot, i18n.language)}
@@ -534,19 +662,40 @@ const RedeemGiftCard = ({ onBack }) => {
                 </div>
               )}
 
-              <button
-                onClick={hasWorkers ? handleNextToWorkers : handleConfirmBooking}
-                disabled={!selectedDate || !selectedTime || (isSubmitting && !hasWorkers)}
-                className="w-full py-4 bg-emerald-500 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/30 cursor-pointer"
-              >
-                {isSubmitting && !hasWorkers ? <div className="spinner-small border-white mx-auto"></div> : t('common.continue', 'Continue')}
-              </button>
+              </section>
+              <aside className="hidden lg:block">
+                <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                  <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص بطاقة الإهداء' : 'Gift card summary'}</h3>
+                  {selectedServicesToBook.map((s, idx) => (
+                    <div key={idx} className="mt-3 flex items-start justify-between gap-3 border-b border-mahj-line pb-3 last:border-0">
+                      <span className="text-sm font-bold text-mahj-ink">{i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}</span>
+                    </div>
+                  ))}
+                  {selectedDate && selectedTime && <p className="mt-3 border-t border-mahj-line pt-3 text-xs font-bold text-mahj-clay-dark">{selectedDate} · {formatTimeTo12Hour(selectedTime, i18n.language)}</p>}
+                  <button type="button" onClick={handleContinueAfterDate} disabled={!selectedDate || !selectedTime || isLoadingAvailableSlots || isSubmitting} className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">
+                    {isLoadingAvailableSlots
+                      ? (i18n.language?.startsWith('ar') ? 'جاري تحميل الأوقات...' : 'Loading times...')
+                      : hasWorkers
+                        ? (i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue')
+                        : t('common.submit', 'Confirm Booking')}
+                  </button>
+                </div>
+              </aside>
+              </div>
+              <div className="fixed inset-x-0 bottom-0 z-[100] border-t border-mahj-line bg-white p-3 lg:hidden">
+                <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
+                  <div><div className="text-xs text-mahj-muted">{selectedServicesToBook.length} {i18n.language?.startsWith('ar') ? 'خدمات محددة' : 'services selected'}</div>{selectedDate && selectedTime && <div className="text-sm font-black text-mahj-ink">{formatTimeTo12Hour(selectedTime, i18n.language)}</div>}</div>
+                  <button type="button" onClick={handleContinueAfterDate} disabled={!selectedDate || !selectedTime || isLoadingAvailableSlots || isSubmitting} className="min-h-11 rounded-mahj-md bg-mahj-violet px-5 text-sm font-extrabold text-white disabled:opacity-50">{isLoadingAvailableSlots ? (i18n.language?.startsWith('ar') ? 'جاري التحميل...' : 'Loading...') : hasWorkers ? (i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue') : t('common.submit', 'Confirm Booking')}</button>
+                </div>
+              </div>
             </div>
           )}
 
           {/* Workers Selection Step */}
-          {step === 4 && hasWorkers && giftCard && (
+          {step === 4 && giftCard && (
             <div className="animate-fade-in">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <section className="min-w-0">
               <h2 className="text-lg font-bold text-slate-800 mb-1">{t('workers.selectWorker')}</h2>
 
               {validationError && (
@@ -555,20 +704,21 @@ const RedeemGiftCard = ({ onBack }) => {
                 </div>
               )}
 
+              {hasWorkers ? (
               <div className="space-y-5 mb-6">
                 {selectedServicesToBook.map((srv) => {
                   const available = getWorkersForService(srv.id);
                   const selectedWorkerId = workerSelections[srv.id] || null;
                   return (
-                    <div key={srv.id} className="bg-slate-50 rounded-xl border border-slate-200 p-4">
-                      <h4 className="text-sm font-bold text-slate-700 mb-3">
+                    <div key={srv.id} className="rounded-mahj-lg border border-mahj-line bg-mahj-paper p-4">
+                      <h4 className="text-sm font-extrabold text-mahj-ink mb-3">
                         {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
                       </h4>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {!providerInfo?.useWorkerFilter && (
                           <button
                             onClick={() => handleWorkerSelection(srv.id, null)}
-                            className={`p-3 rounded-xl border-2 text-start transition-all cursor-pointer ${!selectedWorkerId ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-white'}`}
+                            className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-mahj-md border p-3 text-center transition-colors ${!selectedWorkerId ? 'border-mahj-violet bg-mahj-violet-tint text-mahj-violet-dark' : 'border-mahj-line bg-white text-mahj-ink-soft'}`}
                           >
                             <span className={`text-sm font-bold ${!selectedWorkerId ? 'text-emerald-700' : 'text-slate-600'}`}>
                               {t('workers.anyAvailable')}
@@ -579,7 +729,7 @@ const RedeemGiftCard = ({ onBack }) => {
                           <button
                             key={w.id}
                             onClick={() => handleWorkerSelection(srv.id, w.id)}
-                            className={`p-3 rounded-xl border-2 text-start transition-all cursor-pointer ${selectedWorkerId === w.id ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 bg-white'}`}
+                            className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-mahj-md border p-3 text-center transition-colors ${selectedWorkerId === w.id ? 'border-mahj-violet bg-mahj-violet-tint text-mahj-violet-dark' : 'border-mahj-line bg-white text-mahj-ink-soft'}`}
                           >
                             <span className={`text-sm font-bold ${selectedWorkerId === w.id ? 'text-emerald-700' : 'text-slate-600'}`}>
                               {i18n.language?.startsWith('ar') ? w.name : (w.name_en || w.name)}
@@ -591,14 +741,28 @@ const RedeemGiftCard = ({ onBack }) => {
                   );
                 })}
               </div>
+              ) : (
+                <div className="mb-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5 text-sm leading-6 text-mahj-ink-soft">
+                  {i18n.language?.startsWith('ar') ? 'سيتم إسناد الموعد تلقائياً حسب التوفر.' : 'A specialist will be assigned automatically based on availability.'}
+                </div>
+              )}
 
-              <button
-                onClick={handleConfirmBooking}
-                disabled={isSubmitting}
-                className="w-full py-4 bg-emerald-500 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-500/30 cursor-pointer"
-              >
-                {isSubmitting ? <div className="spinner-small border-white mx-auto"></div> : t('common.submit', 'Confirm Booking')}
-              </button>
+              </section>
+              <aside className="hidden lg:block">
+                <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                  <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص بطاقة الإهداء' : 'Gift card summary'}</h3>
+                  {selectedServicesToBook.map((s, idx) => <div key={idx} className="mt-3 border-b border-mahj-line pb-3 text-sm font-bold text-mahj-ink">{i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : s.name}</div>)}
+                  {selectedDate && selectedTime && <p className="mt-3 text-xs font-bold text-mahj-clay-dark">{selectedDate} · {formatTimeTo12Hour(selectedTime, i18n.language)}</p>}
+                  <button type="button" onClick={handleConfirmBooking} disabled={isSubmitting} className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">{isSubmitting ? (i18n.language?.startsWith('ar') ? 'جاري التأكيد...' : 'Confirming...') : t('common.submit', 'Confirm Booking')}</button>
+                </div>
+              </aside>
+              </div>
+              <div className="fixed inset-x-0 bottom-0 z-[100] border-t border-mahj-line bg-white p-3 lg:hidden">
+                <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
+                  <div><div className="text-xs text-mahj-muted">{selectedServicesToBook.length} {i18n.language?.startsWith('ar') ? 'خدمات محددة' : 'services selected'}</div>{selectedDate && selectedTime && <div className="text-sm font-black text-mahj-ink">{formatTimeTo12Hour(selectedTime, i18n.language)}</div>}</div>
+                  <button type="button" onClick={handleConfirmBooking} disabled={isSubmitting} className="min-h-11 rounded-mahj-md bg-mahj-violet px-5 text-sm font-extrabold text-white disabled:opacity-50">{t('common.submit', 'Confirm Booking')}</button>
+                </div>
+              </div>
             </div>
           )}
 

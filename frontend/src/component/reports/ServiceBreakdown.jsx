@@ -67,7 +67,10 @@ const ServiceBreakdown = () => {
             </Pie>
             <Tooltip
               cursor={{ fill: "rgba(226,232,240,0.35)" }}
-              contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0" }}
+              contentStyle={{
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+              }}
               formatter={(value, name) => [`${value} ${t('reports.bookings', 'bookings')}`, name]}
             />
           </PieChart>

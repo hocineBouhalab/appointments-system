@@ -50,7 +50,7 @@ export default function ClientFilterBar() {
   }, [query, selected, loyaltyOnly, clients, applyClientFilters]);
 
   return (
-    <div className="flex w-full flex-col gap-3 md:flex-row md:items-center md:gap-4 flex-wrap">
+    <div className="clients-filter-controls flex w-full flex-col gap-3 md:flex-row md:items-center md:gap-4 flex-wrap">
       <div className="relative flex-1 min-w-[200px]">
         <Search
           size={18}
@@ -61,7 +61,7 @@ export default function ClientFilterBar() {
           placeholder={t('clients.searchPlaceholder')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="h-11 w-full rounded-xl border border-slate-300 bg-white ps-11 pe-10 text-sm shadow-sm transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+          className="client-search-input h-11 w-full rounded-xl border border-slate-300 bg-white ps-11 pe-10 text-sm shadow-sm transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
         />
         {query && (
           <button
@@ -78,6 +78,7 @@ export default function ClientFilterBar() {
       <div className="flex w-full gap-2 md:w-auto md:shrink-0">
         <div className="relative flex-1 md:w-36 lg:w-40 md:flex-none">
           <ProSelect
+            className="client-sort-select"
             options={options}
             value={selected}
             onChange={setSelected}
@@ -88,7 +89,8 @@ export default function ClientFilterBar() {
         <button
           type="button"
           onClick={() => setLoyaltyOnly((prev) => !prev)}
-          className={`h-11 shrink-0 rounded-xl border px-4 text-sm font-bold transition-all ${
+          aria-pressed={loyaltyOnly}
+          className={`client-loyalty-filter h-11 shrink-0 rounded-xl border px-4 text-sm font-bold transition-all ${
             loyaltyOnly
               ? "border-amber-300 bg-amber-50 text-amber-700 shadow-sm"
               : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"

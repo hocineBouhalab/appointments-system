@@ -99,11 +99,33 @@ const usePackageStore = create((set, get) => ({
   },
 
   activePackage: async (id, status) => {
+    const newStatus = !status;
+    const updatePackageStatus = (packages, isActive) =>
+      packages.map((pkg) =>
+        pkg.id === id ? { ...pkg, isActive } : pkg,
+      );
+
+    set((state) => ({
+      packages: updatePackageStatus(state.packages, newStatus),
+      filteredPackages: updatePackageStatus(
+        state.filteredPackages,
+        newStatus,
+      ),
+    }));
+
     try {
-      const newStatus = !status;
       await packageService.activePackage(id, newStatus);
+      return true;
     } catch (err) {
-      console.error(err);
+      console.error("Store: failed to update package status", err);
+      set((state) => ({
+        packages: updatePackageStatus(state.packages, status),
+        filteredPackages: updatePackageStatus(
+          state.filteredPackages,
+          status,
+        ),
+      }));
+      return false;
     }
   },
 

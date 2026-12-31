@@ -26,12 +26,19 @@ export const createGiftCardSchema = z.object({
     })
     .refine(
       (data) => {
-        const amt = Number(data.amount ?? data.totalPrice ?? 0);
-        return amt > 0;
+        const hasServices =
+          Array.isArray(data.services) && data.services.length > 0;
+        const hasIncludedServices =
+          data.includedServices &&
+          typeof data.includedServices === "object" &&
+          Array.isArray(data.includedServices.services) &&
+          data.includedServices.services.length > 0;
+        const hasPackage = Boolean(data.isPackage && data.packageId);
+        return hasServices || hasIncludedServices || hasPackage;
       },
       {
-        message: "Gift card amount must be greater than 0",
-        path: ["amount"],
+        message: "Select services or a package for the gift card",
+        path: ["services"],
       },
     ),
 });

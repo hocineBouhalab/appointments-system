@@ -2,8 +2,21 @@ import { useEffect, useState, useCallback } from "react";
 import businessApi from "../../api/businessApi";
 import useAuthStore from "../../store/useAuthStore";
 import useUiStore from "../../store/uiStore";
+import { useTranslation } from "react-i18next";
+import {
+  IoAddOutline,
+  IoEyeOffOutline,
+  IoEyeOutline,
+  IoKeyOutline,
+  IoMailOutline,
+  IoPersonOutline,
+  IoPowerOutline,
+  IoTrashOutline,
+} from "react-icons/io5";
 
 const StaffAccounts = () => {
+  const { i18n } = useTranslation();
+  const isArabic = i18n.language?.startsWith("ar");
   const admin = useAuthStore((state) => state.user);
   const { showToast } = useUiStore();
   const [form, setForm] = useState({
@@ -14,6 +27,10 @@ const StaffAccounts = () => {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [editingPasswordId, setEditingPasswordId] = useState(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [savingPasswordId, setSavingPasswordId] = useState(null);
 
   const loadStaff = useCallback(async () => {
     try {
@@ -99,6 +116,12 @@ const StaffAccounts = () => {
   const deleteAccount = async (account) => {
     const targetDocId = account?.id;
     if (!targetDocId) return;
+    const confirmed = window.confirm(
+      isArabic
+        ? "هل تريد حذف حساب الموظفة نهائياً؟"
+        : "Delete this staff account permanently?",
+    );
+    if (!confirmed) return;
 
     try {
       await businessApi.deleteStaff(targetDocId);
@@ -110,116 +133,232 @@ const StaffAccounts = () => {
     }
   };
 
+  const openPasswordEditor = (account) => {
+    setEditingPasswordId(account.id);
+    setNewPassword("");
+    setShowPassword(false);
+  };
+
+  const cancelPasswordEditor = () => {
+    setEditingPasswordId(null);
+    setNewPassword("");
+    setShowPassword(false);
+  };
+
+  const savePassword = async (account) => {
+    if (newPassword.length < 6) {
+      showToast(
+        isArabic
+          ? "يجب أن تكون كلمة المرور 6 أحرف على الأقل."
+          : "Password must be at least 6 characters.",
+        "error",
+      );
+      return;
+    }
+
+    try {
+      setSavingPasswordId(account.id);
+      await businessApi.updateStaff(account.id, { password: newPassword });
+      showToast(
+        isArabic
+          ? "تم تغيير كلمة مرور الموظفة بنجاح."
+          : "Staff password changed successfully.",
+        "success",
+      );
+      cancelPasswordEditor();
+    } catch (passwordError) {
+      console.error("savePassword error:", passwordError);
+      showToast(
+        isArabic ? "فشل تغيير كلمة المرور." : "Failed to change password.",
+        "error",
+      );
+    } finally {
+      setSavingPasswordId(null);
+    }
+  };
+
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 py-6 text-slate-800">
-      <div className="bg-white rounded-3xl shadow-lg border border-slate-200 p-6 mb-6">
-        <div className="mb-5">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">
-            Staff accounts
-          </p>
-          <h2 className="text-2xl font-black mt-2">إدارة حسابات موظفة الاستقبال</h2>
+    <div className="staff-accounts-section" dir={isArabic ? "rtl" : "ltr"}>
+      <section className="staff-create-card">
+        <div className="staff-card-heading">
+          <div className="staff-card-heading-icon">
+            <IoPersonOutline aria-hidden="true" />
+          </div>
+          <div>
+            <h2>{isArabic ? "إنشاء حساب موظفة" : "Create staff account"}</h2>
+            <p>
+              {isArabic
+                ? "أضيفي حساب استقبالي جديد وحددي كلمة المرور."
+                : "Add a receptionist account and set its password."}
+            </p>
+          </div>
         </div>
 
-        <form onSubmit={handleCreateAccount} className="grid gap-4 md:grid-cols-3">
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-700">اسم الموظفة</label>
+        <form onSubmit={handleCreateAccount} className="staff-create-form">
+          <label>
+            <span>{isArabic ? "اسم الموظفة" : "Staff name"}</span>
             <input
               type="text"
               name="fullName"
               value={form.fullName}
               onChange={handleChange}
-              placeholder="اسم الموظفة"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-400"
+              placeholder={isArabic ? "اسم الموظفة" : "Staff name"}
             />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-700">البريد الإلكتروني</label>
-            <input
-              type="email"
-              name="email"
-              value={form.email}
-              onChange={handleChange}
-              placeholder="reception@example.com"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-400"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-700">كلمة المرور</label>
-            <input
-              type="password"
-              name="password"
-              value={form.password}
-              onChange={handleChange}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-blue-400"
-            />
-          </div>
-
-          <div className="md:col-span-3 flex items-center justify-between gap-3 pt-2">
-            <button
-              type="submit"
-              disabled={loading}
-              className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white shadow-md hover:bg-blue-700 disabled:opacity-60"
-            >
-              {loading ? "جاري الإنشاء..." : "إنشاء حساب جديد"}
+          </label>
+          <label>
+            <span>{isArabic ? "البريد الإلكتروني" : "Email"}</span>
+            <div className="staff-input-with-icon">
+              <IoMailOutline aria-hidden="true" />
+              <input
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={handleChange}
+                placeholder="reception@example.com"
+                dir="ltr"
+              />
+            </div>
+          </label>
+          <label>
+            <span>{isArabic ? "كلمة المرور" : "Password"}</span>
+            <div className="staff-input-with-icon">
+              <IoKeyOutline aria-hidden="true" />
+              <input
+                type="password"
+                name="password"
+                value={form.password}
+                onChange={handleChange}
+                placeholder="••••••••"
+                dir="ltr"
+              />
+            </div>
+          </label>
+          <div className="staff-create-actions">
+            <button type="submit" disabled={loading} className="staff-primary-button">
+              <IoAddOutline aria-hidden="true" />
+              {loading
+                ? (isArabic ? "جاري الإنشاء..." : "Creating...")
+                : (isArabic ? "إنشاء حساب" : "Create account")}
             </button>
-            {error && <p className="text-sm font-bold text-red-600">{error}</p>}
+            {error && <p className="staff-form-error">{error}</p>}
           </div>
         </form>
-      </div>
+      </section>
 
-      <div className="bg-white rounded-3xl shadow-lg border border-slate-200 p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-xl font-black">قائمة الحسابات</h3>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-            {accounts.length} حساب
-          </span>
+      <section className="staff-list-card">
+        <div className="staff-card-heading staff-list-heading">
+          <div>
+            <h2>{isArabic ? "حسابات الموظفين" : "Staff accounts"}</h2>
+            <p>
+              {accounts.length} {isArabic ? "حساب" : accounts.length === 1 ? "account" : "accounts"}
+            </p>
+          </div>
         </div>
 
-        <div className="space-y-3">
-          {accounts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
-              لا توجد حسابات موظفة الاستقبال حتى الآن.
-            </div>
-          ) : (
-            accounts.map((account) => (
-              <div
-                key={account.id}
-                className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:flex-row md:items-center md:justify-between"
-              >
-                <div>
-                  <p className="text-base font-black text-slate-800">{account.displayName || "غير مسجل"}</p>
-                  <p className="text-sm text-slate-500">{account.email}</p>
+        {accounts.length === 0 ? (
+          <div className="staff-empty-state">
+            {isArabic
+              ? "لا توجد حسابات موظفين حتى الآن."
+              : "No staff accounts have been created yet."}
+          </div>
+        ) : (
+          <div className="staff-account-list">
+            {accounts.map((account) => (
+              <article key={account.id} className="staff-account-row">
+                <div className="staff-account-main">
+                  <div className="staff-account-avatar">
+                    {(account.displayName || account.email || "?").charAt(0).toUpperCase()}
+                  </div>
+                  <div className="staff-account-copy">
+                    <strong>{account.displayName || (isArabic ? "غير مسجل" : "Unnamed")}</strong>
+                    <span dir="ltr">{account.email}</span>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="staff-account-actions">
                   <button
                     type="button"
+                    className={`staff-status-button ${account.isActive ? "is-active" : "is-inactive"}`}
                     onClick={() => toggleAccountStatus(account)}
-                    className={`rounded-full px-3 py-2 text-xs font-black ${
-                      account.isActive
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-red-100 text-red-700"
-                    }`}
                   >
-                    {account.isActive ? "مفعل" : "معطل"}
+                    <IoPowerOutline aria-hidden="true" />
+                    {account.isActive
+                      ? (isArabic ? "مفعل" : "Active")
+                      : (isArabic ? "معطل" : "Inactive")}
                   </button>
-
                   <button
                     type="button"
-                    onClick={() => deleteAccount(account)}
-                    className="rounded-full bg-slate-200 px-3 py-2 text-xs font-black text-slate-700 hover:bg-slate-300"
+                    className="staff-password-button"
+                    onClick={() =>
+                      editingPasswordId === account.id
+                        ? cancelPasswordEditor()
+                        : openPasswordEditor(account)
+                    }
                   >
-                    حذف
+                    <IoKeyOutline aria-hidden="true" />
+                    {isArabic ? "كلمة المرور" : "Password"}
+                  </button>
+                  <button
+                    type="button"
+                    className="staff-delete-button"
+                    onClick={() => deleteAccount(account)}
+                    aria-label={isArabic ? "حذف الحساب" : "Delete account"}
+                  >
+                    <IoTrashOutline aria-hidden="true" />
                   </button>
                 </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+
+                {editingPasswordId === account.id && (
+                  <div className="staff-password-editor">
+                    <label>
+                      <span>{isArabic ? "كلمة المرور الجديدة" : "New password"}</span>
+                      <div className="staff-input-with-icon">
+                        <IoKeyOutline aria-hidden="true" />
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          value={newPassword}
+                          onChange={(event) => setNewPassword(event.target.value)}
+                          placeholder="••••••••"
+                          dir="ltr"
+                        />
+                        <button
+                          type="button"
+                          className="staff-password-visibility"
+                          onClick={() => setShowPassword((visible) => !visible)}
+                          aria-label={isArabic ? "إظهار كلمة المرور" : "Show password"}
+                        >
+                          {showPassword
+                            ? <IoEyeOffOutline aria-hidden="true" />
+                            : <IoEyeOutline aria-hidden="true" />}
+                        </button>
+                      </div>
+                    </label>
+                    <div className="staff-password-actions">
+                      <button
+                        type="button"
+                        className="staff-primary-button"
+                        disabled={savingPasswordId === account.id}
+                        onClick={() => savePassword(account)}
+                      >
+                        {savingPasswordId === account.id
+                          ? (isArabic ? "جاري الحفظ..." : "Saving...")
+                          : (isArabic ? "حفظ كلمة المرور" : "Save password")}
+                      </button>
+                      <button
+                        type="button"
+                        className="staff-secondary-button"
+                        onClick={cancelPasswordEditor}
+                      >
+                        {isArabic ? "إلغاء" : "Cancel"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

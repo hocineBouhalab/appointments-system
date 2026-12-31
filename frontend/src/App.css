@@ -139,3 +139,152 @@
     margin-bottom: 6px;
   }
 }
+
+@media (max-width: 768px) {
+  .nav-info {
+    padding-top: 154px;
+    padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Keep the authenticated app pages on one canvas and one page-title style. */
+.nav-side > .nav-info {
+  background: var(--nx-bg) !important;
+  background-image: none !important;
+}
+
+.nav-side > .nav-info::before,
+.nav-side > .nav-info::after {
+  display: none;
+}
+
+.nav-side > .nav-info .section,
+.nav-side > .nav-info .info,
+.nav-side > .nav-info .offers-page,
+.nav-side > .nav-info .packages-page,
+.nav-side > .nav-info .clientSection {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+.nav-side > .nav-info .section,
+.nav-side > .nav-info .clientSection {
+  margin: 25px 35px;
+}
+
+.nav-side > .nav-info .offers-page,
+.nav-side > .nav-info .packages-page,
+.nav-side > .nav-info .giftcards-page,
+.nav-side > .nav-info .loyalty-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 25px 35px;
+}
+
+.nav-side > .nav-info .offers-container,
+.nav-side > .nav-info .packages-container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.nav-side > .nav-info .offers-header,
+.nav-side > .nav-info .packages-header {
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.nav-side > .nav-info .offers-header-content,
+.nav-side > .nav-info .packages-header-content {
+  align-items: center;
+  gap: 0;
+}
+
+.nav-side > .nav-info .offers-icon,
+.nav-side > .nav-info .packages-icon,
+.nav-side > .nav-info .head h1 svg,
+.nav-side > .nav-info .app-page-title svg {
+  display: none;
+}
+
+.nav-side > .nav-info .head h1,
+.nav-side > .nav-info .app-page-title {
+  margin: 0;
+  color: var(--mhj-ink) !important;
+  background: none !important;
+  background-image: none !important;
+  font-size: 24px !important;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: start;
+  -webkit-text-fill-color: var(--mhj-ink) !important;
+}
+
+.nav-side > .nav-info .head p,
+.nav-side > .nav-info .offers-header-content p,
+.nav-side > .nav-info .packages-header-content p {
+  margin: 5px 0 0;
+  color: var(--mhj-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.nav-side > .nav-info .daily-page-heading {
+  padding-inline: 0 !important;
+}
+
+.nav-side > .nav-info .giftcards-page {
+  max-width: none;
+  margin: 0;
+}
+
+.nav-side > .nav-info .loyalty-page > .max-w-5xl {
+  max-width: none;
+  margin-inline: 0;
+}
+
+@media (max-width: 1024px) {
+  .nav-side > .nav-info .section,
+  .nav-side > .nav-info .clientSection {
+    margin: 20px 15px !important;
+  }
+
+  .nav-side > .nav-info .offers-page,
+  .nav-side > .nav-info .packages-page,
+  .nav-side > .nav-info .giftcards-page,
+  .nav-side > .nav-info .loyalty-page {
+    padding: 20px 15px;
+  }
+}
+
+@media (max-width: 767px) {
+  .nav-side > .nav-info .section,
+  .nav-side > .nav-info .clientSection {
+    margin: 12px 8px !important;
+  }
+
+  .nav-side > .nav-info .offers-page,
+  .nav-side > .nav-info .packages-page,
+  .nav-side > .nav-info .giftcards-page,
+  .nav-side > .nav-info .loyalty-page {
+    padding: 12px 8px;
+  }
+
+  .nav-side > .nav-info .offers-header,
+  .nav-side > .nav-info .packages-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-side > .nav-info .head h1,
+  .nav-side > .nav-info .app-page-title {
+    font-size: 20px !important;
+  }
+}

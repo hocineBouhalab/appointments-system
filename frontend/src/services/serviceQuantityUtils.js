@@ -70,8 +70,22 @@ export const getServiceQuantityText = (service = {}, isArabic = false) => {
 export const getServiceDisplayName = (service = {}, isArabic = false) => {
   if (!service) return "";
   return isArabic
-    ? (service?.name_ar || service?.name || "")
-    : (service?.name || service?.name_ar || "");
+    ? (service?.name_ar ||
+        service?.nameAr ||
+        service?.service?.nameAr ||
+        service?.serviceNameAr ||
+        service?.serviceName ||
+        service?.name ||
+        service?.service?.name ||
+        "")
+    : (service?.name ||
+        service?.service?.name ||
+        service?.serviceName ||
+        service?.name_ar ||
+        service?.nameAr ||
+        service?.serviceNameAr ||
+        service?.service?.nameAr ||
+        "");
 };
 
 export const getServiceDisplayLabel = (service = {}, isArabic = false) => {

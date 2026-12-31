@@ -32,38 +32,39 @@ const SortableServiceCard = ({ s, openMenuId, setOpenMenuId, handleEdit, handleD
     <div
       ref={setNodeRef}
       style={style}
-      className={`service-card bg-white border ${isDragging ? 'border-blue-500 shadow-xl' : 'border-slate-100 shadow-sm hover:shadow-lg'} rounded-2xl p-4 transition-all duration-200`}
+      className={`service-card bg-white border ${isDragging ? 'border-mahj-violet shadow-xl' : 'border-mahj-line shadow-sm hover:shadow-lg'} rounded-2xl p-5 transition-all duration-200`}
     >
       {/* Header: Title and Menu */}
       <div className="flex justify-between items-start mb-2 relative">
         <div className="flex items-center gap-3">
-          <div {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 touch-none">
+          <div {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-mahj-muted/60 hover:text-mahj-violet touch-none">
             <GripVertical size={18} />
           </div>
-          <h3 className="font-bold text-gray-800 text-base leading-tight">
+          <h3 className="font-bold text-mahj-ink text-base leading-tight">
             {i18n.language?.startsWith('ar') && s.name_ar ? s.name_ar : (s.name.charAt(0).toUpperCase() + s.name.slice(1))}
           </h3>
         </div>
 
         <div className="service-menu-container">
           <button
+            type="button"
             onClick={() => setOpenMenuId(openMenuId === s.id ? null : s.id)}
-            className="text-gray-400 hover:text-gray-600 cursor-pointer p-1 rounded-full hover:bg-slate-50 transition-colors"
+            className="text-mahj-muted hover:text-mahj-ink cursor-pointer p-1.5 rounded-full hover:bg-mahj-violet-tint transition-colors"
           >
             <MoreHorizontal size={20} />
           </button>
 
           {openMenuId === s.id && (
-            <div className="absolute right-0 top-8 w-36 bg-white border border-slate-100 rounded-xl shadow-xl z-50 py-1 animate-in fade-in zoom-in duration-150">
+            <div className="absolute right-0 top-8 w-36 bg-white border border-mahj-line rounded-xl shadow-xl z-50 py-1 animate-in fade-in zoom-in duration-150">
               <button
                 onClick={() => handleEdit(s)}
-                className="w-full px-4 py-2 text-sm text-slate-600 flex items-center gap-2 hover:bg-slate-50 transition-colors cursor-pointer"
+                className="w-full px-4 py-2 text-sm text-mahj-ink-soft flex items-center gap-2 hover:bg-mahj-violet-tint transition-colors cursor-pointer"
               >
-                <Edit3 size={16} className="text-blue-500" /> {t('common.edit')}
+                <Edit3 size={16} className="text-mahj-violet" /> {t('common.edit')}
               </button>
               <button
                 onClick={() => handleDelete(s.id)}
-                className="w-full px-4 py-2 text-sm text-red-600 flex items-center gap-2 hover:bg-red-50 transition-colors cursor-pointer"
+                className="w-full px-4 py-2 text-sm text-mahj-danger flex items-center gap-2 hover:bg-mahj-danger-bg transition-colors cursor-pointer"
               >
                 <Trash2 size={16} /> {t('common.delete')}
               </button>
@@ -73,23 +74,23 @@ const SortableServiceCard = ({ s, openMenuId, setOpenMenuId, handleEdit, handleD
       </div>
       {/* Badge */}
       <div className="mb-3">
-        <span className="bg-blue-50 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full border border-blue-100">
+        <span className="bg-mahj-violet-tint text-mahj-violet-dark text-xs font-semibold px-3 py-1 rounded-full border border-mahj-violet/20">
           {s.category}
         </span>
       </div>
       {/* Description */}
-      <p className="text-gray-500 text-sm mb-4 overflow-hidden line-clamp-2 break-words leading-relaxed w-full min-h-10">
+      <p className="text-mahj-muted text-sm mb-4 overflow-hidden line-clamp-2 break-words leading-relaxed w-full min-h-10">
         {i18n.language?.startsWith('ar') && s.description_ar ? s.description_ar : s.description}
       </p>
 
       {/* Price and Duration */}
       <div className="flex items-center gap-4 mb-4">
-        <div className="flex items-center gap-2 text-green-600 font-bold text-base">
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 border border-green-100 uppercase">{getCurrencySymbol(currency)}</span>
+        <div className="flex items-center gap-2 text-mahj-ok font-bold text-base">
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-mahj-ok-bg border border-mahj-ok/20 uppercase">{getCurrencySymbol(currency)}</span>
           <span>{formatMoney(s.price, currency, i18n.language)}</span>
         </div>
-        <div className="flex items-center text-slate-500 text-sm gap-1 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">
-          <Clock size={14} className="text-blue-500" />
+        <div className="flex items-center text-mahj-muted text-sm gap-1 bg-mahj-paper px-2 py-1.5 rounded-lg border border-mahj-line-soft">
+          <Clock size={14} className="text-mahj-violet" />
           <span className="font-semibold">
             {s.duration || 30} {t('common.minutes')}
           </span>
@@ -97,21 +98,22 @@ const SortableServiceCard = ({ s, openMenuId, setOpenMenuId, handleEdit, handleD
       </div>
 
       {/* Footer: Analytics and Toggle */}
-      <div className="flex justify-between items-center pt-3 border-t border-gray-100">
-        <div className="flex items-center gap-2 text-cyan-500">
+      <div className="flex justify-between items-center pt-3 border-t border-mahj-line-soft">
+        <div className="flex items-center gap-2 text-mahj-violet">
           <TrendingUp size={16} />
-          <span className="text-sm font-medium text-gray-600">
+          <span className="text-sm font-medium text-mahj-muted">
             {Number(s.totalBookingCount || 0)} {t('services.bookings')}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-400 font-medium">
+          <span className="text-xs text-mahj-muted font-medium">
             {s.isActive ? t('services.active') : t('services.inactive')}
           </span>
           <button
+            type="button"
             onClick={() => activeService(s.id, s.isActive)}
-            className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${s.isActive ? "bg-blue-600" : "bg-gray-200"
+            className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-mahj-violet/30 ${s.isActive ? "bg-mahj-violet" : "bg-mahj-line"
               }`}
           >
             <span
@@ -185,7 +187,7 @@ const ServiceCard = () => {
 
   if (!filteredService || filteredService.length === 0) {
     return (
-      <div className="col-span-full py-10 text-center text-gray-400 font-medium">
+      <div className="col-span-full py-10 text-center text-mahj-muted font-medium">
         {t('services.noServicesFound')}
       </div>
     );

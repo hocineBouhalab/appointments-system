@@ -1,11 +1,15 @@
 import apiClient from "./apiClient";
 
 export const publicBookingApi = {
+  getDiscoverBusinesses: async () => {
+    const res = await apiClient.get("/public/discover");
+    return res.data?.data ?? res.data;
+  },
   /**
    * Fetch business profile (name, cover, working hours, holidays, slot interval)
    */
   getBusinessInfo: async (businessId) => {
-    const res = await apiClient.get(`/public/${businessId}/info`);
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/info`);
     return res.data?.data ?? res.data;
   },
 
@@ -13,7 +17,7 @@ export const publicBookingApi = {
    * Fetch active services for public booking page
    */
   getServices: async (businessId) => {
-    const res = await apiClient.get(`/public/${businessId}/services`);
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/services`);
     return res.data?.data ?? res.data;
   },
 
@@ -21,7 +25,7 @@ export const publicBookingApi = {
    * Fetch active packages for public booking page
    */
   getPackages: async (businessId) => {
-    const res = await apiClient.get(`/public/${businessId}/packages`);
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/packages`);
     return res.data?.data ?? res.data;
   },
 
@@ -29,7 +33,7 @@ export const publicBookingApi = {
    * Fetch active offers for public booking page
    */
   getOffers: async (businessId) => {
-    const res = await apiClient.get(`/public/${businessId}/offers`);
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/offers`);
     return res.data?.data ?? res.data;
   },
 
@@ -37,7 +41,7 @@ export const publicBookingApi = {
    * Fetch active workers with specializations for public booking page
    */
   getWorkers: async (businessId) => {
-    const res = await apiClient.get(`/public/${businessId}/workers`);
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/workers`);
     return res.data?.data ?? res.data;
   },
 
@@ -58,7 +62,7 @@ export const publicBookingApi = {
     if (excludeAppointmentId) {
       params.excludeAppointmentId = excludeAppointmentId;
     }
-    const res = await apiClient.get(`/public/${businessId}/available-slots`, {
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/available-slots`, {
       params,
     });
     return res.data?.data ?? res.data;
@@ -68,7 +72,7 @@ export const publicBookingApi = {
    * Fetch booked slots for a date (for UI schedule checking)
    */
   getBookedSlots: async (businessId, date) => {
-    const res = await apiClient.get(`/public/${businessId}/booked-slots`, {
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/booked-slots`, {
       params: { date },
     });
     return res.data?.data ?? res.data;
@@ -83,7 +87,7 @@ export const publicBookingApi = {
   ) => {
     const params = { date, time, serviceId };
     if (duration) params.duration = duration;
-    const res = await apiClient.get(`/public/${businessId}/available-workers`, {
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/available-workers`, {
       params,
     });
     return res.data?.data ?? res.data;
@@ -93,7 +97,7 @@ export const publicBookingApi = {
    * Fetch announcement banner
    */
   getAdvertisement: async (businessId) => {
-    const res = await apiClient.get(`/public/${businessId}/advertisement`);
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/advertisement`);
     return res.data?.data ?? res.data;
   },
 
@@ -101,9 +105,29 @@ export const publicBookingApi = {
    * Fetch client loyalty tier and qualification for public booking page
    */
   getLoyaltyStatus: async (businessId, phone) => {
-    const res = await apiClient.get(`/public/${businessId}/loyalty-status`, {
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/loyalty-status`, {
       params: { phone },
     });
+    return res.data?.data ?? res.data;
+  },
+
+  getReviews: async (businessId) => {
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/reviews`);
+    return res.data?.data ?? res.data;
+  },
+
+  getEligibleReview: async (businessId, phone) => {
+    const res = await apiClient.get(`/public/${encodeURIComponent(businessId)}/eligible-review`, {
+      params: { phone },
+    });
+    return res.data?.data ?? res.data;
+  },
+
+  createReview: async (businessId, reviewData) => {
+    const res = await apiClient.post(
+      `/public/${encodeURIComponent(businessId)}/reviews`,
+      reviewData,
+    );
     return res.data?.data ?? res.data;
   },
 
@@ -112,7 +136,7 @@ export const publicBookingApi = {
    */
   getPricePreview: async (businessId, previewData) => {
     const res = await apiClient.post(
-      `/public/${businessId}/price-preview`,
+      `/public/${encodeURIComponent(businessId)}/price-preview`,
       previewData,
     );
     return res.data?.data ?? res.data;
@@ -122,7 +146,7 @@ export const publicBookingApi = {
    * Create public appointment
    */
   createBooking: async (businessId, bookingData) => {
-    const res = await apiClient.post(`/public/${businessId}/book`, bookingData);
+    const res = await apiClient.post(`/public/${encodeURIComponent(businessId)}/book`, bookingData);
     return res.data?.data ?? res.data;
   },
 };

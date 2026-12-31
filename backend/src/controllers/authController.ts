@@ -11,6 +11,7 @@ import {
 } from "../config/authentication";
 import { DecodedToken } from "../lib/socketio";
 import { defaultWorkingHours } from "../config/defaultWorkingHours";
+import { createAvailableSlug } from "../services/businessSlugService";
 
 const setTokenCookies = (
   res: Response,
@@ -67,6 +68,9 @@ export const register = async (
   }
 
   const hashedPassword = await hashPassword(password);
+  const subscriptionExpiresAt = new Date(
+    Date.now() + 30 * 24 * 60 * 60 * 1000,
+  );
 
   // Create user and business together in a transaction
   const result = await prisma.$transaction(async (tx) => {
@@ -78,6 +82,8 @@ export const register = async (
         phone,
         phoneCountry: phoneCountry || "SA",
         role: "admin",
+        subscriptionPlan: "trial",
+        subscriptionExpiresAt,
       },
     });
 
@@ -89,12 +95,19 @@ export const register = async (
       },
     });
 
+    // Generate and set the booking slug
+    const slug = await createAvailableSlug(tx, business.name, business.id);
+    const updatedBusiness = await tx.business.update({
+      where: { id: business.id },
+      data: { slug },
+    });
+
     const updatedUser = await tx.user.update({
       where: { id: user.id },
       data: { businessId: business.id },
     });
 
-    return { user: updatedUser, business };
+    return { user: updatedUser, business: updatedBusiness };
   });
 
   const { accessToken, refreshToken } = generateTokens(
@@ -178,10 +191,20 @@ export const logout = async (req: Request, res: Response) => {
 
   if (token) {
     try {
-      // Blacklist token in Redis for 15 minutes (token lifetime)
+      // Blacklist access token in Redis for 15 minutes (token lifetime)
       await redis.set(`blocked:${token}`, "true", "EX", 15 * 60);
     } catch (redisErr) {
       logger.warn({ redisErr }, "Failed to blacklist token in Redis");
+    }
+  }
+
+  const refreshTok = req.cookies?.refresh_token || req.body?.refreshToken;
+  if (refreshTok) {
+    try {
+      // Blacklist refresh token in Redis for 7 days (token lifetime)
+      await redis.set(`blocked:${refreshTok}`, "true", "EX", 7 * 24 * 60 * 60);
+    } catch (redisErr) {
+      logger.warn({ redisErr }, "Failed to blacklist refresh token in Redis");
     }
   }
 
@@ -228,6 +251,12 @@ export const refreshToken = async (
 
   if (!user || !user.isActive || user.accountStatus !== "active") {
     return next(new appError("User not found or account inactive", 401));
+  }
+
+  try {
+    await redis.set(`blocked:${token}`, "true", "EX", 7 * 24 * 60 * 60);
+  } catch (redisErr) {
+    logger.warn({ redisErr }, "Failed to rotate old refresh token in Redis");
   }
 
   const tokens = generateTokens(user.id, user.role, user.email);
@@ -350,6 +379,31 @@ export const changePassword = async (
     where: { id: req.user.id },
     data: { password: hashedPassword },
   });
+
+  // Revoke current access and refresh tokens and issue fresh ones
+  let currentAccessToken = req.cookies?.access_token;
+  if (!currentAccessToken && req.headers.authorization?.startsWith("Bearer ")) {
+    currentAccessToken = req.headers.authorization.split(" ")[1];
+  }
+  const currentRefreshToken = req.cookies?.refresh_token || req.body?.refreshToken;
+  try {
+    if (currentAccessToken) {
+      await redis.set(`blocked:${currentAccessToken}`, "true", "EX", 15 * 60);
+    }
+    if (currentRefreshToken) {
+      await redis.set(
+        `blocked:${currentRefreshToken}`,
+        "true",
+        "EX",
+        7 * 24 * 60 * 60,
+      );
+    }
+  } catch (redisErr) {
+    logger.warn({ redisErr }, "Failed to blacklist old tokens on password change");
+  }
+
+  const newTokens = generateTokens(user.id, user.role, user.email);
+  setTokenCookies(res, newTokens.accessToken, newTokens.refreshToken);
 
   res.status(200).json({
     status: "success",

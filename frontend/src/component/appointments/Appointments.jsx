@@ -44,14 +44,10 @@ const Appointments = () => {
             <p>{t("appointments.subtitle")}</p>
           </div>
 
-          <div className="flex items-center bg-white border border-slate-200 rounded-2xl p-1 shadow-sm">
+          <div className="appointments-view-toggle">
             <button
               onClick={() => setViewMode("calendar")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-                viewMode === "calendar"
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-100"
-                  : "text-slate-500 hover:bg-slate-50"
-              }`}
+              className={`appointments-view-button ${viewMode === "calendar" ? "active" : ""}`}
             >
               <HiOutlineCalendar size={18} />
               <span className="hidden sm:inline">
@@ -60,11 +56,7 @@ const Appointments = () => {
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-                viewMode === "list"
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-100"
-                  : "text-slate-500 hover:bg-slate-50"
-              }`}
+              className={`appointments-view-button ${viewMode === "list" ? "active" : ""}`}
             >
               <HiOutlineListBullet size={18} />
               <span className="hidden sm:inline">
@@ -93,7 +85,7 @@ const Appointments = () => {
           </div>
         </div>
 
-        <div className="mt-8">
+        <div className="appointments-content">
           {viewMode === "calendar" ? (
             <AppointmentCalendar />
           ) : (

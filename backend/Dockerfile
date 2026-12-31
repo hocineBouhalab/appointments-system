@@ -5,13 +5,14 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
+USER root
 RUN apk add --no-cache openssl
 
 COPY package*.json ./
 COPY prisma.config.ts ./
 COPY prisma ./prisma/
 
-RUN npm ci
+RUN npm ci --include=dev
 
 COPY tsconfig.json ./
 COPY src ./src/
@@ -28,6 +29,7 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
+USER root
 RUN apk add --no-cache openssl curl
 
 COPY package*.json ./

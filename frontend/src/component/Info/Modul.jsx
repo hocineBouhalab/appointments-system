@@ -16,10 +16,12 @@ import {
   getAssignableWorkersForService,
   getWorkerBusyWindowsForAppointments,
   hasValidWorkerAssignment,
+  isBusinessClosedDate,
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
 import useAvailableSlots from "../../hooks/useAvailableSlots";
+import { getSalonTodayStr } from "../../services/serverTimeService";
 import {
   FileText,
   Check,
@@ -86,12 +88,11 @@ const Modul = () => {
   );
 
   const [step, setStep] = useState(1);
-  const totalSteps = 4;
+  const totalSteps = 5;
 
   const [value, setvalue] = useState({
     date: "",
     name: "",
-    email: "",
     number: "",
     time: "",
     note: "",
@@ -124,19 +125,6 @@ const Modul = () => {
     selectedServices.map((service) => service.id),
     { excludeAppointmentId: isEditMode ? editingAppointment?.id : undefined },
   );
-
-  const displayAvailableSlots = useMemo(() => {
-    if (
-      isEditMode &&
-      editingAppointment?.time &&
-      editingAppointment?.date === value.date
-    ) {
-      if (!availableSlots.includes(editingAppointment.time)) {
-        return [...availableSlots, editingAppointment.time].sort();
-      }
-    }
-    return availableSlots;
-  }, [availableSlots, isEditMode, editingAppointment, value.date]);
 
   const showServiceNote = (service) => {
     if (service?.note && service.note.trim()) {
@@ -184,7 +172,7 @@ const Modul = () => {
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const userData = useAnalyticsStore((state) => state.userData[0]);
-  const isPromoCodeEnabled = userData?.promoCodeEnabled !== false;
+  const isPromoCodeEnabled = userData?.promoCodeEnabled === true;
   const workers = useWorkersStore((state) => state.workers);
   const fetchWorkers = useWorkersStore((state) => state.fetchWorkers);
   const loyaltyConfigFromStore = useLoyaltyStore((state) => state.loyaltyConfig);
@@ -247,6 +235,110 @@ const Modul = () => {
       shiftStart,
     );
   }, [availabilityBookedSlots, servicesMap, userData, selectedDayName]);
+
+  const dateOptions = useMemo(() => {
+    const [year, month, day] = getSalonTodayStr(
+      userData?.phoneCountry ||
+        user?.phoneCountry ||
+        userData?.country ||
+        user?.country,
+    )
+      .split("-")
+      .map(Number);
+    const firstDate = new Date(year, month - 1, day);
+
+    const options = Array.from({ length: 14 }, (_, offset) => {
+      const date = new Date(firstDate);
+      date.setDate(firstDate.getDate() + offset);
+      const isoDate = `${date.getFullYear()}-${String(
+        date.getMonth() + 1,
+      ).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+      return {
+        date,
+        isoDate,
+        isClosed:
+          isoDate !== editingAppointment?.date &&
+          isBusinessClosedDate(isoDate, userData),
+        weekday: new Intl.DateTimeFormat(
+          i18n.language?.startsWith("ar") ? "ar-SA-u-nu-latn" : "en-US",
+          { weekday: "short" },
+        ).format(date),
+      };
+    });
+
+    if (
+      isEditMode &&
+      editingAppointment?.date &&
+      !options.some((option) => option.isoDate === editingAppointment.date)
+    ) {
+      const [editYear, editMonth, editDay] = editingAppointment.date
+        .split("-")
+        .map(Number);
+      const date = new Date(editYear, editMonth - 1, editDay);
+      options.push({
+        date,
+        isoDate: editingAppointment.date,
+        isClosed: false,
+        weekday: new Intl.DateTimeFormat(
+          i18n.language?.startsWith("ar") ? "ar-SA-u-nu-latn" : "en-US",
+          { weekday: "short" },
+        ).format(date),
+      });
+      options.sort((left, right) => left.date - right.date);
+    }
+
+    return options;
+  }, [editingAppointment, i18n.language, isEditMode, userData, user]);
+
+  const displayAvailableSlots = useMemo(() => {
+    let slots = availableSlots;
+    if (
+      isEditMode &&
+      editingAppointment?.time &&
+      editingAppointment?.date === value.date &&
+      !availableSlots.includes(editingAppointment.time)
+    ) {
+      slots = [...availableSlots, editingAppointment.time].sort();
+    }
+
+    const hasChosenWorker = Object.values(workerSelections).some(Boolean);
+    if (!hasChosenWorker || !selectedDayName) return slots;
+
+    return slots.filter((slot) => {
+      const sequenceStart = new Date(
+        `1970-01-01T${padTime(slot)}:00`,
+      );
+      const shiftStart = userData?.workingHours?.[selectedDayName]?.start;
+      if (shiftStart) {
+        const shiftStartTime = new Date(
+          `1970-01-01T${padTime(shiftStart)}:00`,
+        );
+        if (sequenceStart < shiftStartTime) {
+          sequenceStart.setDate(sequenceStart.getDate() + 1);
+        }
+      }
+
+      return hasValidWorkerAssignment({
+        sequenceTimeline: getServiceTimeline(sequenceStart, selectedServices),
+        workers,
+        dayName: selectedDayName,
+        workerBusyWindows: currentWorkerBusyWindows,
+        lockedSelections: workerSelections,
+      });
+    });
+  }, [
+    availableSlots,
+    currentWorkerBusyWindows,
+    editingAppointment,
+    isEditMode,
+    selectedDayName,
+    selectedServices,
+    userData,
+    value.date,
+    workerSelections,
+    workers,
+  ]);
 
   const {
     currentSubtotal,
@@ -557,7 +649,6 @@ const Modul = () => {
     setvalue({
       date: editingAppointment.date || "",
       name: editingAppointment.name || "",
-      email: editingAppointment.email || "",
       number: editingAppointment.number || "",
       time: editingAppointment.time || "",
       note: editingAppointment.note || "",
@@ -723,6 +814,41 @@ const Modul = () => {
   };
 
   const handleNextStep = () => {
+    if (step === 2 && userData?.useWorkerFilter && workers.length > 0) {
+      const hasMissingWorker = selectedServices.some(
+        (service) => !workerSelections[service.id],
+      );
+      if (hasMissingWorker) {
+        showToast(t("workers.mustSelectWorkerForEach"), "error");
+        return;
+      }
+    }
+
+    if (
+      step === 3 &&
+      (userData?.useWorkerFilter ||
+        Object.values(workerSelections).some(Boolean)) &&
+      selectedDayName &&
+      value.time &&
+      !hasValidWorkerAssignment({
+        sequenceTimeline: currentSequenceTimeline,
+        workers,
+        dayName: selectedDayName,
+        workerBusyWindows: currentWorkerBusyWindows,
+        lockedSelections: workerSelections,
+      })
+    ) {
+      showToast(
+        t(
+          "workers.selectionConflict",
+          "The selected specialist is unavailable at this time. Choose another time.",
+        ),
+        "error",
+      );
+      setvalue((prev) => ({ ...prev, time: "" }));
+      return;
+    }
+
     if (step < totalSteps) setStep(step + 1);
   };
 
@@ -774,7 +900,7 @@ const Modul = () => {
       );
       if (missingWorker) {
         showToast(t("workers.mustSelectWorkerForEach"), "error");
-        setStep(3);
+        setStep(2);
         return;
       }
     }
@@ -801,7 +927,7 @@ const Modul = () => {
           ),
           "error",
         );
-        setStep(3);
+        setStep(2);
         return;
       }
     }
@@ -861,7 +987,6 @@ const Modul = () => {
         promoCode: isPromoCodeEnabled ? (appliedPromoCode || null) : null,
         duration: totalDuration,
         addedBy: userData?.displayName || t("sidebar.admin"),
-        email: value.email || null,
       };
 
       const now = new Date().toISOString();
@@ -945,28 +1070,15 @@ const Modul = () => {
     setQuantityModalService(null);
   };
 
-  const getHijriDate = (dateString) => {
-    if (!dateString) return "";
-    try {
-      const date = new Date(dateString);
-      return new Intl.DateTimeFormat(
-        i18n.language === "ar" ? "ar-SA" : "en-US",
-        {
-          calendar: "islamic-umalqura",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        },
-      ).format(date);
-    } catch {
-      return "";
-    }
-  };
+  const isArabic = i18n.language?.startsWith("ar");
+  const stepLabels = isArabic
+    ? ["الخدمة", "الأخصائية", "الوقت", "البيانات", "المراجعة"]
+    : ["Service", "Specialist", "Time", "Details", "Review"];
 
   return (
     <>
       <div className="fixed inset-0 bg-[#0f172a]/40 backdrop-blur-xl z-[9999] overflow-y-auto py-4 sm:py-8 px-4 flex justify-center modal-outer-container">
-        <div className="bg-white w-full max-w-xl rounded-[2.5rem] shadow-2xl flex flex-col border-2 border-slate-200/60 h-fit my-auto relative overflow-hidden">
+        <div className="bg-white w-full max-w-5xl rounded-[2rem] shadow-2xl flex flex-col border border-mahj-line h-fit my-auto relative overflow-hidden">
           {/* Header */}
           <div className="bg-[#1a2235] p-6 sm:p-8 text-white relative shrink-0">
             <button
@@ -1011,16 +1123,22 @@ const Modul = () => {
 
             {/* Stepper */}
             {!isSuccess && (
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4].map((i) => (
-                  <React.Fragment key={i}>
+              <div className="grid grid-cols-5 gap-2">
+                {stepLabels.map((label, index) => (
+                  <div key={label} className="min-w-0">
                     <div
-                      className={`h-1.5 rounded-full transition-all duration-500 ${step >= i ? "bg-primary w-10 sm:w-12" : "bg-slate-700 w-3 sm:w-4"}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        step >= index + 1 ? "bg-primary" : "bg-slate-700"
+                      }`}
                     />
-                    {i < 4 && (
-                      <div className="w-1 h-1 rounded-full bg-slate-700" />
-                    )}
-                  </React.Fragment>
+                    <span
+                      className={`mt-2 block truncate text-[9px] font-bold sm:text-[11px] ${
+                        step === index + 1 ? "text-white" : "text-slate-400"
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </div>
                 ))}
               </div>
             )}
@@ -1127,11 +1245,11 @@ const Modul = () => {
                           <button
                             key={srv.id}
                             onClick={() => toggleService(srv)}
-                            className={`group relative flex items-center justify-between p-4 sm:p-5 rounded-3xl border-2 transition-all duration-300 ${isSelected ? "bg-primary border-primary text-white shadow-xl shadow-primary/30 -translate-y-1" : "bg-white border-slate-100 text-slate-600 hover:border-primary-light/40"}`}
+                            className={`group relative flex items-center justify-between p-4 sm:p-5 rounded-3xl border-2 transition-all duration-300 ${isSelected ? "bg-primary/10 border-primary/40 text-slate-700 shadow-lg shadow-primary/10 -translate-y-0.5" : "bg-white border-slate-100 text-slate-600 hover:border-primary-light/40"}`}
                           >
                             <div className="flex items-center gap-3 sm:gap-4">
                               <div
-                                className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center transition-colors font-bold ${isSelected ? "bg-white/20" : "bg-slate-50 group-hover:bg-primary/10"}`}
+                                className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center transition-colors font-bold ${isSelected ? "bg-primary/15 text-primary" : "bg-slate-50 group-hover:bg-primary/10"}`}
                               >
                                 {isSelected ? (
                                   selectedServices.length > 1 ? (
@@ -1145,7 +1263,7 @@ const Modul = () => {
                               </div>
                               <div className="text-right">
                                 <p
-                                  className={`font-black text-xs sm:text-sm ${isSelected ? "text-white" : "text-slate-900"}`}
+                                  className="font-black text-xs sm:text-sm text-slate-900"
                                 >
                                   {getServiceDisplayLabel(
                                     selectedService,
@@ -1154,7 +1272,7 @@ const Modul = () => {
                                 </p>
                                 {isQuantityBasedService(selectedService) && (
                                   <p
-                                    className={`text-[10px] sm:text-[11px] font-bold ${isSelected ? "text-primary-light" : "text-amber-600"}`}
+                                    className={`text-[10px] sm:text-[11px] font-bold ${isSelected ? "text-amber-700" : "text-amber-600"}`}
                                   >
                                     {getServiceQuantityText(
                                       selectedService,
@@ -1163,7 +1281,7 @@ const Modul = () => {
                                   </p>
                                 )}
                                 <p
-                                  className={`text-[10px] sm:text-[11px] font-bold ${isSelected ? "text-primary-light" : "text-slate-400"}`}
+                                  className={`text-[10px] sm:text-[11px] font-bold ${isSelected ? "text-slate-500" : "text-slate-400"}`}
                                 >
                                   {selectedService.duration}{" "}
                                   {t("common.minutes")}
@@ -1171,7 +1289,7 @@ const Modul = () => {
                               </div>
                             </div>
                             <div
-                              className={`text-xs sm:text-sm font-black ${isSelected ? "text-white" : "text-primary"}`}
+                              className={`text-xs sm:text-sm font-black ${isSelected ? "text-primary-dark" : "text-primary"}`}
                             >
                               {formatMoney(
                                 selectedService.price,
@@ -1186,50 +1304,85 @@ const Modul = () => {
                   </div>
                 )}
 
-                {/* Step 2: Date & Time */}
-                {step === 2 && (
-                  <div className="space-y-8 animate-in slide-in-from-right-8 duration-300">
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                        <Calendar className="text-primary" size={20} />
-                        {t("modal.date")}
+                {/* Step 3: Date & Time */}
+                {step === 3 && (
+                  <div className="space-y-5 animate-in slide-in-from-right-8 duration-300">
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-800">
+                        {isArabic
+                          ? "اختاري اليوم والوقت"
+                          : "Pick your day and time"}
                       </h3>
-                      <div className="relative group">
-                        <input
-                          type="date"
-                          min={new Date().toISOString().split("T")[0]}
-                          className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-primary outline-none transition-all appearance-none"
-                          onChange={(e) =>
-                            setvalue({ ...value, date: e.target.value })
-                          }
-                          value={value.date}
-                        />
-                        <Calendar
-                          className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors"
-                          size={20}
-                        />
+                      <p className="mt-2 flex items-center gap-2 text-sm text-slate-400">
+                        <Calendar size={16} />
+                        {isArabic
+                          ? "الأوقات حسب جدول الصالون والخدمات المختارة."
+                          : "Times follow the salon schedule and selected services."}
+                      </p>
+                      <div
+                        className="flex gap-2 overflow-x-auto pb-2"
+                        aria-label={isArabic ? "اختيار اليوم" : "Choose a day"}
+                      >
+                        {dateOptions.map(
+                          ({ date, isoDate, weekday, isClosed }) => {
+                            const isSelected = value.date === isoDate;
+                            return (
+                              <button
+                                key={isoDate}
+                                type="button"
+                                aria-pressed={isSelected}
+                                aria-label={`${weekday} ${date.getDate()}${isClosed ? `, ${isArabic ? "مغلق" : "Closed"}` : ""}`}
+                                disabled={isClosed}
+                                onClick={() =>
+                                  setvalue((prev) => ({
+                                    ...prev,
+                                    date: isoDate,
+                                    time: "",
+                                  }))
+                                }
+                                className={`flex w-16 shrink-0 flex-col items-center rounded-2xl border px-2 py-3 transition-colors ${
+                                  isClosed
+                                    ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60"
+                                    : isSelected
+                                      ? "border-primary bg-primary text-white"
+                                      : "border-slate-200 bg-white text-slate-800 hover:border-primary/50"
+                                }`}
+                              >
+                                <span
+                                  className={`text-[11px] font-semibold ${
+                                    isClosed
+                                      ? "line-through decoration-rose-500"
+                                      : isSelected
+                                        ? "text-white/85"
+                                        : "text-slate-400"
+                                  }`}
+                                >
+                                  {weekday}
+                                </span>
+                                <span
+                                  className={`mt-1 text-lg font-extrabold tabular-nums ${
+                                    isClosed
+                                      ? "line-through decoration-rose-500"
+                                      : ""
+                                  }`}
+                                >
+                                  {date.getDate()}
+                                </span>
+                              </button>
+                            );
+                          },
+                        )}
                       </div>
-                      {value.date && (
-                        <div className="bg-primary/5 p-4 rounded-2xl border border-primary/15 flex items-center justify-between">
-                          <span className="text-[10px] font-black text-primary uppercase tracking-widest">
-                            {t("common.hijriDate")}
-                          </span>
-                          <span className="text-xs font-black text-slate-700">
-                            {getHijriDate(value.date)}
-                          </span>
-                        </div>
-                      )}
                     </div>
 
                     {value.date && (
-                      <div className="space-y-4">
-                        <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                          <Clock className="text-primary" size={20} />
-                          {t("modal.time")}
-                        </h3>
+                      <div>
+                        <label className="mb-2 mt-5 block text-sm font-semibold text-slate-700">
+                          {isArabic ? "الأوقات المتاحة" : "Available times"}
+                        </label>
                         {isLoadingAvailableSlots ? (
-                          <div className="flex flex-col items-center py-12 gap-3">
-                            <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+                          <div className="flex flex-col items-center gap-3 py-12">
+                            <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
                             <p className="text-xs font-bold text-slate-400">
                               {t("common.loading")}
                             </p>
@@ -1254,37 +1407,157 @@ const Modul = () => {
                               className="text-slate-300 mx-auto mb-2"
                             />
                             <p className="text-sm font-bold text-slate-400">
-                              {t("modal.noSlotsMsg")}
+                              {isArabic
+                                ? availableSlots.length > 0
+                                  ? "العاملة المختارة غير متاحة في هذه الأوقات. اختاري عاملة أخرى أو يوماً آخر."
+                                  : "لا توجد أوقات متاحة لهذا اليوم."
+                                : availableSlots.length > 0
+                                  ? "The selected specialist is unavailable at these times. Choose another specialist or day."
+                                  : t("modal.noSlotsMsg")}
                             </p>
                           </div>
                         ) : (
-                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                          <div className="grid grid-cols-3 gap-2 p-1 sm:grid-cols-4 lg:grid-cols-6">
                             {displayAvailableSlots.map((slot) => (
                               <button
                                 key={slot}
+                                type="button"
+                                aria-pressed={value.time === slot}
                                 onClick={() =>
                                   setvalue({ ...value, time: slot })
                                 }
-                                className={`h-10 sm:h-12 rounded-xl font-black text-xs transition-all ${value.time === slot ? "bg-primary text-white shadow-lg shadow-primary/30" : "bg-white border-2 border-slate-100 text-slate-600 hover:border-primary-light/40"}`}
+                                className={`h-11 rounded-2xl border text-sm font-bold transition-colors tabular-nums ${
+                                  value.time === slot
+                                    ? "border-primary bg-primary text-white"
+                                    : "border-slate-200 bg-white text-slate-800 hover:border-primary"
+                                }`}
                               >
-                                {userData?.use12HourFormat
-                                  ? formatTimeTo12Hour(slot, i18n.language)
-                                  : slot}
+                                {formatTimeTo12Hour(slot, i18n.language)}
                               </button>
                             ))}
                           </div>
                         )}
+
                       </div>
                     )}
+
                   </div>
                 )}
 
-                {/* Step 3: Workers */}
-                {step === 3 && (
+                {step === 5 && (
+                      <div className="animate-in slide-in-from-right-8 space-y-5 duration-300">
+                        <div>
+                          <h3 className="text-xl font-extrabold text-slate-900">
+                            {isArabic ? "راجعي تفاصيل موعدك" : "Review your appointment"}
+                          </h3>
+                          <p className="mt-1 text-sm leading-6 text-slate-500">
+                            {isArabic
+                              ? "تأكدي من تفاصيل الحجز قبل التأكيد."
+                              : "Check your booking details before confirming."}
+                          </p>
+                        </div>
+                        <dl className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
+                          {[
+                            [
+                              isArabic ? "الخدمات" : "Services",
+                              selectedServices
+                                .map((service) =>
+                                  getServiceDisplayLabel(service, isArabic),
+                                )
+                                .join("، "),
+                            ],
+                            [
+                              isArabic ? "الأخصائية" : "Specialist",
+                              [
+                                ...new Set(
+                                  selectedServices.map(
+                                    (service) =>
+                                      getWorkerDisplayName(
+                                        workerSelections[service.id],
+                                      ) ||
+                                      (isArabic
+                                        ? "أول أخصائية متاحة"
+                                        : "First available"),
+                                  ),
+                                ),
+                              ].join("، "),
+                            ],
+                            [
+                              isArabic ? "التاريخ" : "Date",
+                              value.date
+                                ? new Intl.DateTimeFormat(
+                                    isArabic ? "ar-SA" : "en-US",
+                                    {
+                                      weekday: "long",
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                    },
+                                  ).format(new Date(`${value.date}T00:00:00`))
+                                : "",
+                            ],
+                            [
+                              isArabic ? "الوقت" : "Time",
+                              `${formatTimeTo12Hour(value.time, i18n.language)} · ${calculateTotalDuration(selectedServices)} ${isArabic ? "دقيقة" : "min"}`,
+                            ],
+                            [isArabic ? "الاسم" : "Name", value.name],
+                            [isArabic ? "الجوال" : "Mobile", value.number],
+                          ].map(([label, detail]) => (
+                            <div
+                              key={label}
+                              className="flex gap-4 bg-white px-4 py-3.5"
+                            >
+                              <dt className="w-24 shrink-0 text-sm font-semibold text-slate-500">
+                                {label}
+                              </dt>
+                              <dd className="min-w-0 flex-1 text-sm font-bold text-slate-900">
+                                {detail}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <div className="rounded-2xl bg-[#1a2235] p-5 text-white">
+                          {currentDiscountAmount > 0 && (
+                            <>
+                              <div className="mb-3 flex items-center justify-between text-sm text-white/70">
+                                <span>{isArabic ? "المجموع الفرعي" : "Subtotal"}</span>
+                                <span>
+                                  {formatMoney(currentSubtotal, userData?.currency, i18n.language)}
+                                </span>
+                              </div>
+                              <div className="mb-3 flex items-center justify-between text-sm text-emerald-300">
+                                <span>{isArabic ? "الخصم" : "Discount"}</span>
+                                <span>
+                                  −{formatMoney(currentDiscountAmount, userData?.currency, i18n.language)}
+                                </span>
+                              </div>
+                            </>
+                          )}
+                          <div className="flex items-center justify-between border-t border-white/15 pt-3">
+                            <span className="text-sm font-bold text-white/75">
+                              {isArabic ? "الإجمالي" : "Total"}
+                            </span>
+                            <span className="text-xl font-black">
+                              {formatMoney(currentFinalPrice, userData?.currency, i18n.language)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                {/* Step 2: Workers */}
+                {step === 2 && (
                   <div className="space-y-6 animate-in slide-in-from-right-8 duration-300">
-                    <h3 className="text-lg font-black text-slate-800">
-                      {t("workers.selectWorker")}
-                    </h3>
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-800">
+                        {isArabic ? "اختاري الأخصائية" : "Choose your specialist"}
+                      </h3>
+                      <p className="mt-1 text-sm text-slate-400">
+                        {isArabic
+                          ? "اختياري — يمكنك ترك الاختيار لأول أخصائية متاحة."
+                          : "Optional — leave the choice to the first available specialist."}
+                      </p>
+                    </div>
                     {selectedServices.map((srv) => {
                       const available = getWorkersForService(srv.id);
                       const selectedId = workerSelections[srv.id] || null;
@@ -1321,7 +1594,9 @@ const Modul = () => {
                                   />
                                 </div>
                                 <span className="text-xs sm:text-sm font-black">
-                                  {t("workers.anyAvailable")}
+                                  {isArabic
+                                    ? "أول أخصائية متاحة"
+                                    : "First available"}
                                 </span>
                               </button>
                             )}
@@ -1358,6 +1633,14 @@ const Modul = () => {
                                 </span>
                               </button>
                             ))}
+                            {available.length === 0 &&
+                              userData?.useWorkerFilter && (
+                                <p className="col-span-full py-3 text-center text-sm text-slate-400">
+                                  {isArabic
+                                    ? "لا توجد أخصائية متاحة لهذه الخدمة حالياً."
+                                    : "No specialist is available for this service right now."}
+                                </p>
+                              )}
                           </div>
                         </div>
                       );
@@ -1365,7 +1648,7 @@ const Modul = () => {
                   </div>
                 )}
 
-                {/* Step 4: Final Details & Confirm */}
+                {/* Step 4: Client Details */}
                 {step === 4 && (
                   <div className="space-y-6 animate-in slide-in-from-right-8 duration-300">
                     <div className="space-y-4">
@@ -1410,22 +1693,6 @@ const Modul = () => {
                             size={20}
                           />
                         </div>
-                        <div className="relative group">
-                          <input
-                            type="email"
-                            placeholder={t("modal.emailPlaceholder")}
-                            className="w-full h-14 sm:h-16 bg-white border-2 border-slate-100 rounded-2xl px-12 font-black text-slate-900 focus:border-primary outline-none transition-all"
-                            value={value.email}
-                            onChange={(e) =>
-                              setvalue({ ...value, email: e.target.value })
-                            }
-                          />
-                          <Info
-                            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors"
-                            size={20}
-                          />
-                        </div>
-
                         {/* Loyalty Display */}
                         {hasCheckedLoyalty &&
                           (clientLoyaltyInfo ? (
@@ -1679,6 +1946,7 @@ const Modul = () => {
                                       </span>
                                     </div>
                                   )}
+
                                 </div>
                               )}
                               <div className="h-px bg-white/10 my-2" />
@@ -1735,11 +2003,12 @@ const Modul = () => {
                 </button>
               ) : (
                 <button
-                  onClick={step === 4 ? submit : handleNextStep}
+                  onClick={step === 5 ? submit : handleNextStep}
                   disabled={
                     isLoading ||
                     (step === 1 && selectedServices.length === 0) ||
-                    (step === 2 && (!value.date || !value.time)) ||
+                    (step === 3 &&
+                      (!value.date || !value.time || isLoadingAvailableSlots)) ||
                     (step === 4 && (!value.name || !value.number))
                   }
                   className="flex-1 h-12 sm:h-14 bg-primary text-white rounded-2xl font-black text-sm sm:text-base shadow-lg shadow-primary/20 hover:bg-primary-dark hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50 disabled:translate-y-0 transition-all flex items-center justify-center gap-2"
@@ -1748,12 +2017,12 @@ const Modul = () => {
                     <div className="w-5 h-5 sm:w-6 sm:h-6 border-4 border-white/30 border-t-white rounded-full animate-spin" />
                   ) : (
                     <>
-                      {step === 4
+                      {step === 5
                         ? isEditMode
                           ? t("modal.saveChanges", "حفظ التعديلات")
                           : t("modal.confirmBooking")
                         : t("common.next")}
-                      {step === 4 ? (
+                      {step === 5 ? (
                         <Check size={18} strokeWidth={3} />
                       ) : (
                         <ChevronRight size={18} strokeWidth={3} />

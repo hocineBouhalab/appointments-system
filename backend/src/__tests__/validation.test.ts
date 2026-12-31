@@ -11,7 +11,10 @@ import { createServiceSchema } from "../validations/serviceValidation";
 import { createClientSchema } from "../validations/clientValidation";
 import { createWorkerSchema } from "../validations/workerValidation";
 import { registerSchema } from "../validations/authValidation";
-import { updateBusinessSettingsSchema } from "../validations/businessValidation";
+import {
+  updateAdvertisementSchema,
+  updateBusinessSettingsSchema,
+} from "../validations/businessValidation";
 
 // ─── Appointment Validation ───────────────────────────────────────────────────
 
@@ -183,6 +186,7 @@ describe("createGiftCardSchema", () => {
     recipientName: "Ahmed",
     recipientPhone: "0661234567",
     amount: 100,
+    services: [{ id: "service-1" }],
   };
 
   it("passes with valid gift card", async () => {
@@ -192,18 +196,23 @@ describe("createGiftCardSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("REJECTS gift card with amount = 0", async () => {
+  it("rejects a gift card without selected services or a package", async () => {
     const result = await createGiftCardSchema.safeParseAsync({
-      body: { ...validGiftCard, amount: 0 },
+      body: { ...validGiftCard, services: [] },
     });
     expect(result.success).toBe(false);
   });
 
-  it("REJECTS gift card with negative amount", async () => {
+  it("passes with a selected package", async () => {
     const result = await createGiftCardSchema.safeParseAsync({
-      body: { ...validGiftCard, amount: -50 },
+      body: {
+        ...validGiftCard,
+        services: [],
+        isPackage: true,
+        packageId: "package-1",
+      },
     });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 
   it("REJECTS gift card with missing senderName", async () => {
@@ -343,6 +352,23 @@ describe("registerSchema", () => {
 });
 
 // ─── Business Settings Validation ─────────────────────────────────────────────
+
+describe("updateAdvertisementSchema", () => {
+  it("accepts every speed offered in advertisement settings", async () => {
+    for (const speed of [
+      "very_slow",
+      "slow",
+      "medium",
+      "fast",
+      "very_fast",
+    ]) {
+      const result = await updateAdvertisementSchema.safeParseAsync({
+        body: { speed },
+      });
+      expect(result.success).toBe(true);
+    }
+  });
+});
 
 describe("updateBusinessSettingsSchema", () => {
   it("passes when toggling promoCodeEnabled boolean", async () => {

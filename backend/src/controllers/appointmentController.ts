@@ -383,6 +383,11 @@ export const getAllAppointments = async (
             phone: true,
           },
         },
+        publicSlot: {
+          select: {
+            services: true,
+          },
+        },
       },
       orderBy: [{ date: "desc" }, { time: "desc" }],
       skip,

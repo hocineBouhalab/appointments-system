@@ -17,6 +17,7 @@ Cloud-based appointment booking and salon management for salons and service busi
 - Redis-based coordination for booking requests with the same business, date, and start time.
 - Prisma transactions for atomic database writes during booking.
 - JWT authentication, role-aware authorization, request validation, and rate limiting.
+- Platform superadmin tools for account oversight, safe archiving, subscription management, homepage placement, and audit history.
 - Real-time appointment updates through Socket.IO.
 - Loyalty program, promo codes, offers, and gift-card management.
 
@@ -124,6 +125,36 @@ The Dockerfile and GitHub Actions currently use Node.js 22. `npm ci` may report 
 
    Seeding is optional and should only be used with a disposable local or test database, never production. Do not run migrations against an existing production database without first confirming its migration history and backup.
 
+### Creating the first superadmin (local/test database)
+
+There is no default superadmin account or public superadmin signup. After confirming that `DATABASE_URL` points to the intended local/test database and applying migrations, set these variables only in the current shell:
+
+- `SUPERADMIN_EMAIL`
+- `SUPERADMIN_PASSWORD` (at least 14 characters)
+- `SUPERADMIN_BOOTSTRAP_TARGET=test`
+- `SUPERADMIN_BOOTSTRAP_CONFIRM_DATABASE` (the exact database name from `DATABASE_URL`)
+- `SUPERADMIN_BOOTSTRAP_CONFIRM=CREATE_FIRST_SUPERADMIN`
+
+In PowerShell, run from `backend/`:
+
+```powershell
+$env:SUPERADMIN_EMAIL = Read-Host "Superadmin email"
+$secret = Read-Host "Superadmin password (14+ characters)" -AsSecureString
+$env:SUPERADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $secret).Password
+$env:SUPERADMIN_BOOTSTRAP_TARGET = "test"
+# Set this to the exact database name in your local DATABASE_URL.
+$env:SUPERADMIN_BOOTSTRAP_CONFIRM_DATABASE = "appointmentSaaS_db"
+$env:SUPERADMIN_BOOTSTRAP_CONFIRM = "CREATE_FIRST_SUPERADMIN"
+try {
+  npm run superadmin:create
+} finally {
+  Remove-Item Env:SUPERADMIN_PASSWORD, Env:SUPERADMIN_EMAIL, Env:SUPERADMIN_BOOTSTRAP_TARGET, Env:SUPERADMIN_BOOTSTRAP_CONFIRM_DATABASE, Env:SUPERADMIN_BOOTSTRAP_CONFIRM -ErrorAction SilentlyContinue
+  $secret = $null
+}
+```
+
+Run the command from the host terminal. If the local Compose URL uses host `postgres`, the script connects to the same database through `localhost:5433`. The command accepts only local database hosts, refuses to overwrite an existing account or create a second superadmin, and never prints the password. It is intentionally test-only; production account creation requires a separately reviewed process. Keep the password out of source control and chat.
+
 6. Start the backend and frontend in separate terminals:
 
    ```bash
@@ -170,7 +201,7 @@ appointments-system/
 ├── .github/workflows/       # GitHub Actions CI
 ├── backend/
 │   ├── prisma/               # Prisma schema, migrations, and seed
-│   ├── scripts/              # Legacy Firebase migration utility
+│   ├── scripts/              # Migration utilities and guarded superadmin bootstrap
 │   ├── src/
 │   │   ├── controllers/      # HTTP request handlers
 │   │   ├── lib/              # Prisma, Redis, Socket.IO, and logging
@@ -206,6 +237,7 @@ Run backend commands from `backend/` and frontend commands from `frontend/`.
 | `npm test` (backend) | Run backend tests once |
 | `npm run test:watch` (backend) | Run backend tests in watch mode |
 | `npm run test:coverage` (backend) | Run backend tests with coverage |
+| `npm run superadmin:create` (backend) | Create the first superadmin on a confirmed local/test database |
 | `npx prisma migrate deploy` (backend) | Apply pending migrations |
 | `npx prisma db seed` (backend) | Seed development/test data |
 | `npm run dev` (frontend) | Start the Vite development server |

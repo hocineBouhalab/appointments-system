@@ -26,6 +26,20 @@ export const parseLocalDate = (dateVal) => {
   return new Date(dateVal);
 };
 
+export const isBusinessClosedDate = (dateKey, providerInfo) => {
+  if (providerInfo?.holidays?.includes(dateKey)) return true;
+
+  const date = parseLocalDate(dateKey);
+  if (Number.isNaN(date.getTime())) return false;
+
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+  }).format(date);
+  const hours = providerInfo?.workingHours?.[weekday];
+
+  return hours?.isOpen === false || hours?.isClosed === true;
+};
+
 export const padTime = (timeStr) => {
   if (!timeStr) return "00:00";
   const parts = String(timeStr).replace(".", ":").split(":");

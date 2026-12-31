@@ -2,13 +2,14 @@ import "./App.css";
 import Modul from "./component/Info/Modul";
 import Navbar from "./component/navbar/Navbar";
 import Sidebar from "./component/sidebar/Sidebar";
+import MobileBottomNav from "./component/sidebar/MobileBottomNav";
 import useNotificationsStore from "./store/notificationsStore";
 import NotificationPanel from "./component/Info/Notification";
 import useAuthStore from "./store/useAuthStore";
 import Toaster from "./component/ui/Toaster";
 import ConfirmModal from "./component/ui/ConfirmModal";
 import OfflineWarning from "./component/ui/OfflineWarning";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AOS from "aos";
@@ -52,7 +53,9 @@ const PrivacyPolicy = lazy(() => import("./login/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./login/TermsOfService"));
 const GiftCards = lazy(() => import("./component/giftcards/GiftCards"));
 const Packages = lazy(() => import("./component/packages/Packages"));
-const StaffAccounts = lazy(() => import("./component/settings/StaffAccounts"));
+const SuperAdminPage = lazy(
+  () => import("./component/superadmin/SuperAdminPage"),
+);
 import MaintenancePage from "./component/MaintenancePage";
 
 // 🛠️ تفعيل وضع الصيانة فوراً على كامل المنصة أثناء ترحيل قاعدة البيانات
@@ -62,8 +65,8 @@ const ChangePassword = lazy(
 );
 
 const PageFallback = () => (
-  <div className="w-full min-h-[calc(100vh-70px)] flex items-center justify-center">
-    <div className="h-10 w-10 animate-spin rounded-full border-2 border-blue-100 border-t-blue-600"></div>
+  <div className="flex min-h-[calc(100dvh-70px)] w-full items-center justify-center bg-white">
+    <div className="h-10 w-10 animate-spin rounded-full border-2 border-mahj-violet/20 border-t-mahj-violet"></div>
   </div>
 );
 
@@ -90,6 +93,7 @@ function AppContent() {
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
   const location = useLocation();
+  const hasInitializedAuth = useRef(false);
 
   const currentAccessProfile = {
     ...userData,
@@ -106,13 +110,28 @@ function AppContent() {
   const { i18n } = useTranslation();
 
   useEffect(() => {
-    const cleanupAuth = initAuth();
-    return () => {
-      if (typeof cleanupAuth === "function") cleanupAuth();
-    };
-  }, [initAuth]);
+    if (
+      location.pathname.startsWith("/book/") ||
+      ["/", "/login", "/signup", "/privacy", "/terms"].includes(
+        location.pathname,
+      )
+    ) {
+      useAuthStore.setState({ loading: false });
+      return;
+    }
+    if (hasInitializedAuth.current) return;
+
+    hasInitializedAuth.current = true;
+    void initAuth();
+  }, [initAuth, location.pathname]);
 
   useEffect(() => {
+    if (user?.role === "superAdmin") {
+      useAnalyticsStore.setState({ userData: [], currentUid: null });
+      disconnectSocket();
+      return;
+    }
+
     const activeUid = user?.businessUid || user?.authUid || user?.uid;
     if (activeUid) {
       const unsub = fetchTotalUser(activeUid);
@@ -124,7 +143,7 @@ function AppContent() {
     } else {
       disconnectSocket();
     }
-  }, [user?.businessUid, user?.authUid, user?.uid, fetchTotalUser]);
+  }, [user?.role, user?.businessUid, user?.authUid, user?.uid, fetchTotalUser]);
 
   useEffect(() => {
     const dir = i18n.language?.startsWith("ar") ? "rtl" : "ltr";
@@ -138,23 +157,31 @@ function AppContent() {
     return () => clearTimeout(timer);
   }, [location]);
 
-  // طالما أن الـ Auth Store يقوم بالتحقق الأولي، نعرض شاشة التحميل المركزية
-  if (loading) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-[#050816]">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
   const isBookingPage = location.pathname.startsWith("/book/");
   if (isBookingPage) {
     return (
-      <Suspense fallback={<PageFallback />}>
+      <Suspense fallback={null}>
         <Routes>
           <Route path="/book/:uid" element={<BookingGateway />} />
         </Routes>
       </Suspense>
+    );
+  }
+
+  if (location.pathname === "/") {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <MainPage />
+      </Suspense>
+    );
+  }
+
+  // Show auth loading only inside private application routes.
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-white">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-mahj-violet/20 border-t-mahj-violet"></div>
+      </div>
     );
   }
 
@@ -172,9 +199,19 @@ function AppContent() {
             <Route path="/terms" element={<TermsOfService />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        ) : userData && userData.isActive === false ? (
+        ) : user?.role !== "superAdmin" &&
+          userData &&
+          userData.isActive === false ? (
           <Routes>
             <Route path="*" element={<SuspendedAccount />} />
+          </Routes>
+        ) : user?.role === "superAdmin" ? (
+          <Routes>
+            <Route path="/superadmin" element={<SuperAdminPage />} />
+            <Route
+              path="*"
+              element={<Navigate to="/superadmin" replace />}
+            />
           </Routes>
         ) : isReceptionist &&
           !isCurrentPathAllowed &&
@@ -297,18 +334,11 @@ function AppContent() {
                   }
                 />
                 <Route
-                  path="/staff-accounts"
-                  element={
-                    <PageLayout status={status}>
-                      <StaffAccounts />
-                    </PageLayout>
-                  }
-                />
-                <Route
                   path="*"
                   element={<Navigate to="/dashboard" replace />}
                 />
               </Routes>
+              <MobileBottomNav />
             </div>
           </div>
         )}

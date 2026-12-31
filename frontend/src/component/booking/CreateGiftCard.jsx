@@ -213,10 +213,10 @@ const CreateGiftCard = ({ onBack }) => {
 
   return (
     <div className="booking-page">
-      <div className="booking-container shadow-2xl rounded-2xl bg-white flex flex-col">
+      <div className="booking-container flex flex-col">
         {/* Progress Steps */}
-        <div className="bg-slate-900 p-4 rounded-t-2xl flex items-center gap-4">
-          <button onClick={onBack} className="text-white/70 hover:text-white transition-colors p-2">
+        <div className="flex h-16 items-center gap-4 border-b border-mahj-line bg-white px-4">
+          <button onClick={onBack} className="text-mahj-ink-soft hover:text-mahj-violet transition-colors p-2">
              {i18n.language?.startsWith('ar') ? <LuArrowRight size={24}/> : <LuArrowLeft size={24}/>}
           </button>
           <div className="flex-1">
@@ -228,7 +228,7 @@ const CreateGiftCard = ({ onBack }) => {
           <div className="w-10"></div> {/* Spacer for balance */}
         </div>
 
-        <div className="p-6 flex-1 relative pb-6">
+        <div className="p-4 sm:p-6 flex-1 relative pb-28 lg:pb-6">
           {step === 1 && (
             <div className="animate-fade-in">
               <h2 className="text-xl font-black text-slate-800 mb-6 text-center">
@@ -253,7 +253,8 @@ const CreateGiftCard = ({ onBack }) => {
               </div>
 
               {giftType === "services" ? (
-                <>
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+                  <div className="min-w-0">
                   <div className="flex flex-wrap gap-2 mb-6">
                     {categoryOptions.map((category) => {
                       const effectiveSelectedCategory = selectedCategory === "all" || groupedServices[selectedCategory] ? selectedCategory : "all";
@@ -262,7 +263,7 @@ const CreateGiftCard = ({ onBack }) => {
                         <button
                           key={category.key}
                           onClick={() => setSelectedCategory(category.key)}
-                          className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${isActive ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                          className={`px-3 py-2 rounded-full border text-sm font-bold transition-all ${isActive ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}
                         >
                           {category.label}
                         </button>
@@ -276,24 +277,32 @@ const CreateGiftCard = ({ onBack }) => {
                         <h3 className="text-sm font-bold text-slate-400 mb-3 capitalize flex items-center gap-2">
                           {category}
                         </h3>
-                        <div className="grid grid-cols-1 gap-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           {categoryServices.map((srv) => {
                             const isSelected = selectedServices.some(s => s.id === srv.id);
                             return (
                               <div
                                 key={srv.id}
                                 onClick={() => toggleService(srv)}
-                                className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-amber-500 bg-amber-50 shadow-md' : 'border-slate-100 hover:border-amber-200 hover:shadow-sm'}`}
+                                className={`service-card w-full p-4 rounded-mahj-lg border text-start cursor-pointer transition-all flex justify-between items-center ${isSelected ? 'border-mahj-violet bg-mahj-violet-tint shadow-sm' : 'border-mahj-line hover:border-mahj-violet/40 bg-white'}`}
                               >
                                 <div className="flex items-center gap-3">
-                                  <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${isSelected ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 bg-white'}`}>
+                                  <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${isSelected ? 'bg-mahj-violet border-mahj-violet text-white' : 'border-mahj-line bg-white'}`}>
                                     {isSelected && <LuCheck size={14} />}
                                   </div>
                                   <div>
                                     <h3 className="font-bold text-slate-800">{i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}</h3>
+                                    <p className="mt-0.5 text-xs text-mahj-muted">
+                                      {srv.duration || 30} {i18n.language?.startsWith('ar') ? 'دقيقة' : 'min'}
+                                    </p>
+                                    {(i18n.language?.startsWith('ar') ? srv.description_ar : srv.description) && (
+                                      <p className="mt-1 line-clamp-1 text-xs text-mahj-muted">
+                                        {i18n.language?.startsWith('ar') ? srv.description_ar : srv.description}
+                                      </p>
+                                    )}
                                   </div>
                                 </div>
-                                <div className="font-bold text-amber-600">
+                                <div className="flex shrink-0 items-center gap-1.5 font-bold text-mahj-violet-dark">
                                   {formatPrice(srv.price)}
                                 </div>
                               </div>
@@ -303,9 +312,31 @@ const CreateGiftCard = ({ onBack }) => {
                       </div>
                     ))}
                   </div>
-                </>
+                  </div>
+                  <aside className="hidden lg:block">
+                    <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                      <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص بطاقة الإهداء' : 'Gift card summary'}</h3>
+                      <div className="mt-3 border-b border-mahj-line pb-3 text-sm font-bold text-mahj-ink">
+                        {selectedServices.length} {i18n.language?.startsWith('ar') ? 'خدمات مختارة' : 'services selected'}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-sm font-bold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'الإجمالي' : 'Total'}</span>
+                        <span className="text-xl font-extrabold text-mahj-ink">{formatPrice(totalPrice)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setStep(2)}
+                        disabled={selectedServices.length === 0}
+                        className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"
+                      >
+                        {i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue'}
+                      </button>
+                    </div>
+                  </aside>
+                </div>
               ) : (
-                <div className="services-grid gap-4 flex flex-col">
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {(!packages || packages.length === 0) ? (
                     <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-center border border-slate-200">
                       {i18n.language?.startsWith('ar') ? 'لا توجد باقات متاحة حالياً.' : 'No packages available.'}
@@ -317,7 +348,7 @@ const CreateGiftCard = ({ onBack }) => {
                          <div
                           key={pkg.id}
                           onClick={() => setSelectedPackage(pkg)}
-                          className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col ${isSelected ? 'border-amber-500 bg-amber-50 shadow-md' : 'border-slate-100 bg-white hover:border-amber-200 hover:shadow-sm'}`}
+                          className={`p-4 rounded-mahj-lg border cursor-pointer transition-all flex flex-col ${isSelected ? 'border-mahj-violet bg-mahj-violet-tint shadow-sm' : 'border-mahj-line bg-white hover:border-mahj-violet/40'}`}
                         >
                            <div className="flex justify-between items-start mb-3">
                              <div className="flex items-start gap-3">
@@ -352,17 +383,39 @@ const CreateGiftCard = ({ onBack }) => {
                     })
                   )}
                 </div>
+                  <aside className="hidden lg:block">
+                    <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                      <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص بطاقة الإهداء' : 'Gift card summary'}</h3>
+                      <div className="mt-3 border-b border-mahj-line pb-3 text-sm font-bold text-mahj-ink">
+                        {selectedPackage ? (selectedPackage.name_ar || selectedPackage.name) : (i18n.language?.startsWith('ar') ? 'لم تختاري باقة' : 'No package selected')}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-sm font-bold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'الإجمالي' : 'Total'}</span>
+                        <span className="text-xl font-extrabold text-mahj-ink">{formatPrice(totalPrice)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setStep(2)}
+                        disabled={!selectedPackage}
+                        className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"
+                      >
+                        {i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue'}
+                      </button>
+                    </div>
+                  </aside>
+                </div>
               )}
             </div>
           )}
 
           {step === 2 && (
-            <div className="animate-fade-in max-w-md mx-auto">
+            <div className="animate-fade-in mx-auto w-full max-w-5xl">
               <h2 className="text-xl font-black text-slate-800 mb-6 text-center">
                 {i18n.language?.startsWith('ar') ? 'بيانات الإهداء' : 'Gift Details'}
               </h2>
 
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <form onSubmit={handleSubmit} className="grid min-w-0 gap-4 md:grid-cols-2">
                 {/* Sender Info */}
                 <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
                   <h3 className="font-bold text-slate-700 border-b border-slate-200 pb-2">
@@ -431,6 +484,27 @@ const CreateGiftCard = ({ onBack }) => {
                   </div>
                 </div>
               </form>
+              <aside className="hidden lg:block">
+                <div className="sticky top-6 rounded-xl border border-mahj-line bg-mahj-paper p-5">
+                  <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص البطاقة' : 'Gift card summary'}</h3>
+                  <div className="mt-3 border-b border-mahj-line pb-3 text-sm font-bold text-mahj-ink">
+                    {giftType === 'package' ? (selectedPackage?.name_ar || selectedPackage?.name) : `${selectedServices.length} ${i18n.language?.startsWith('ar') ? 'خدمات' : 'services'}`}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-sm font-bold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'الإجمالي' : 'Total'}</span>
+                    <span className="text-xl font-extrabold text-mahj-ink">{formatPrice(totalPrice)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={isSubmitting || !senderName || senderPhone.replace(/\D/g, "").length < 9 || !recipientName || recipientPhone.replace(/\D/g, "").length < 9}
+                    className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"
+                  >
+                    {isSubmitting ? (i18n.language?.startsWith('ar') ? 'جاري الإنشاء...' : 'Creating...') : (i18n.language?.startsWith('ar') ? 'تأكيد البطاقة' : 'Confirm Card')}
+                  </button>
+                </div>
+              </aside>
+              </div>
 
               {submitError && (
                 <div className="mt-4 p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-600 text-sm font-medium flex items-center gap-2 animate-fade-in">
@@ -444,7 +518,7 @@ const CreateGiftCard = ({ onBack }) => {
 
         {/* Sticky Footer */}
         {((giftType === "services" && selectedServices.length > 0) || (giftType === "package" && selectedPackage)) && (
-          <div className="sticky bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.08)] rounded-b-2xl z-20 mt-auto">
+          <div className="fixed inset-x-0 bottom-0 z-[100] border-t border-mahj-line bg-white p-3 shadow-[0_-15px_30px_rgba(23,26,43,0.08)] lg:hidden">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <div className="text-xs text-slate-400 font-bold uppercase mb-1">

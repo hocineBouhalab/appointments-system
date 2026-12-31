@@ -46,13 +46,14 @@ const Workers = () => {
       {/* Header */}
       <div className="head flex justify-between items-center" data-aos="fade-up">
         <div>
-          <h1>{t('workers.title')}</h1>
+          <h1 className="app-page-title">{t('workers.title')}</h1>
           <p>{t('workers.subtitle')}</p>
         </div>
         <div className="Add-btn">
           <button
+            type="button"
             onClick={() => toggleWorkerModul()}
-            className="flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0 cursor-pointer"
+            className="workers-add-btn flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-4 cursor-pointer"
           >
             <IoIosAdd className="icn-add" />
             <span className="lg:inline">{t('workers.addWorker')}</span>
@@ -65,23 +66,23 @@ const Workers = () => {
         <div className="worker-stat-card shadow-lg rounded-xl" data-aos="zoom-in">
           <div className="stat-head">
             <p>{t('workers.totalWorkers')}</p>
-            <HiOutlineUsers className="text-2xl text-violet-600" />
+            <HiOutlineUsers className="text-2xl text-mahj-violet" />
           </div>
-          <h1 className="text-violet-600">{workers.length}</h1>
+          <h1 className="text-mahj-violet">{workers.length}</h1>
         </div>
         <div className="worker-stat-card shadow-lg rounded-xl" data-aos="zoom-in">
           <div className="stat-head">
             <p>{t('services.active')}</p>
-            <LiaCheckCircle className="text-2xl text-green-600" />
+            <LiaCheckCircle className="text-2xl text-mahj-ok" />
           </div>
-          <h1 className="text-green-600">{activeWorkers.length}</h1>
+          <h1 className="text-mahj-ok">{activeWorkers.length}</h1>
         </div>
         <div className="worker-stat-card shadow-lg rounded-xl" data-aos="zoom-in">
           <div className="stat-head">
             <p>{t('workers.totalSpecializations')}</p>
-            <LuBriefcase className="text-2xl text-cyan-500" />
+            <LuBriefcase className="text-2xl text-mahj-clay" />
           </div>
-          <h1 className="text-cyan-500">{totalSpecs}</h1>
+          <h1 className="text-mahj-clay">{totalSpecs}</h1>
         </div>
       </div>
 
@@ -90,7 +91,7 @@ const Workers = () => {
         <div className="search-wrap relative">
           <Search
             size={17}
-            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 ${
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-mahj-muted ${
               i18n.language?.startsWith('ar') ? "right-3" : "left-3"
             }`}
           />

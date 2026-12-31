@@ -36,25 +36,31 @@ const Clients = () => {
 
   return (
     <>
-      <div className="clients section">
-        <div className="clients-head head">
+      <div className="clients clients-page section">
+        <div className="clients-head head clients-page-heading">
           <h1>{t('clients.title')}</h1>
           <p>{t('clients.subtitle')}</p>
         </div>
         <div className="clients-carts">
-          <div className="cart-clients shadow-lg rounded-xl ">
+          <div className="cart-clients">
             <div className="cart-head">
               <p>{t('clients.totalClients')}</p>
-              <GoPeople className="cart-total-icn cart-icn" />
+              <GoPeople
+                className="cart-total-icn cart-icn clients-total-icon"
+                aria-hidden="true"
+              />
             </div>
-            <h1 className=" text-blue-600 ">{totalClients || 0}</h1>
+            <h2>{totalClients || 0}</h2>
           </div>
-          <div className="cart-clients  shadow-lg rounded-xl ">
+          <div className="cart-clients">
             <div className="cart-head">
               <p>{t('clients.totalRevenue')}</p>
-              <LuTrendingUp className="cart-total-icn cart-icn" />
+              <LuTrendingUp
+                className="cart-total-icn cart-icn clients-revenue-icon"
+                aria-hidden="true"
+              />
             </div>
-            <h1 className=" text-blue-600 ">{formatMoney(total || 0, userData?.currency, i18n.language)}</h1>
+            <h2>{formatMoney(total || 0, userData?.currency, i18n.language)}</h2>
           </div>
         </div>
         <div className="Search-Form my-4">

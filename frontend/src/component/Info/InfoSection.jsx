@@ -12,6 +12,7 @@ import { HiOutlineChatAlt2 } from "react-icons/hi";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
+import useWorkersStore from "../../store/workersStore";
 import AppointmentSkeleton from "./AppointmentSkeleton";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
 import { useTranslation } from "react-i18next";
@@ -80,24 +81,43 @@ const TwoDotsText = ({ text, className }) => {
 
 const InfoSection = () => {
   const { t, i18n } = useTranslation();
+  const isArabic = i18n.language?.startsWith("ar");
   const { showConfirm, showToast } = useUiStore();
   const openCreateModal = useAppointmentsStore(
     (state) => state.openCreateModal,
   );
 
-  const data = useAppointmentsStore((state) => state.allDataForAnalytics); // ✅ استخدام كل البيانات للحسابات
   const data2 = useAppointmentsStore((state) => state.filteredData); // القائمة المرئية (المفلترة والمجزأة)
+  const allAppointments = useAppointmentsStore(
+    (state) => state.allDataForAnalytics,
+  );
+  const teamMembers = useWorkersStore((state) => state.workers);
+  const isFetchingAppointments = useAppointmentsStore(
+    (state) => state.isFetchingAppointments,
+  );
+  const appointmentsError = useAppointmentsStore(
+    (state) => state.appointmentsError,
+  );
   const userInfo = useAuthStore((state) => state.user);
   const user = userInfo?.user;
   const businessUid =
-    userInfo?.role === "receptionist" ? user?.businessId || null : user?.id;
+    user?.businessUid ||
+    user?.primaryAccountUid ||
+    user?.businessId ||
+    user?.id ||
+    null;
 
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
   const filterByStatus = useAppointmentsStore((state) => state.filterByStatus);
 
   const sortData = [...data2].sort((a, b) => {
-    return new Date(b.date) - new Date(a.date);
+    const getSortValue = (doc) => {
+      const dateValue = `${doc?.date || ""}T${String(doc?.time || "00:00").padStart(5, "0")}:00`;
+      const parsed = new Date(dateValue).getTime();
+      return Number.isNaN(parsed) ? 0 : parsed;
+    };
+    return getSortValue(b) - getSortValue(a);
   });
 
   const statusBreakdown = useAnalyticsStore((state) => state.statusBreakdown);
@@ -115,15 +135,24 @@ const InfoSection = () => {
     (state) => state.fetchSummaryReport,
   );
   const growthPercent = useAnalyticsStore((state) => state.growthPercent);
+  const isLoadingSummary = useAnalyticsStore(
+    (state) => state.isLoadingSummary,
+  );
 
   const deleteAppointment = useAppointmentsStore(
     (state) => state.deleteAppointment,
   );
 
   const total = useAnalyticsStore((state) => state.total);
-  const userData = useAnalyticsStore((state) => state.userData[0]);
-
   const currency = useAnalyticsStore((state) => state.currency);
+  const normalizedCurrency = String(currency || "").trim().toLowerCase();
+  const revenueCurrencySymbol =
+    normalizedCurrency === "mad" ||
+    normalizedCurrency === "درهم" ||
+    normalizedCurrency === "د.م" ||
+    normalizedCurrency === "د.م."
+      ? "د.م."
+      : getCurrencySymbol(currency);
   useEffect(() => {
     if (businessUid) {
       fetchSummaryReport();
@@ -167,7 +196,7 @@ const InfoSection = () => {
 
   const handleConfirm = async (id, name, price) => {
     try {
-      await confirmBtn(id, {
+      const confirmed = await confirmBtn(id, {
         id: id,
         type: "confirmed",
         title: t("notifications.newConfirmed"),
@@ -179,7 +208,9 @@ const InfoSection = () => {
         }),
         uid: user.uid,
       });
-      showToast(t("notifications.confirmedAppointment"), "success");
+      if (confirmed) {
+        showToast(t("notifications.confirmedAppointment"), "success");
+      }
     } catch (err) {
       console.error("Confirm error:", err);
       showToast(t("common.error"), "error");
@@ -188,7 +219,7 @@ const InfoSection = () => {
 
   const handleCancel = async (id, name, price) => {
     try {
-      await cancelBtn(id, {
+      const cancelled = await cancelBtn(id, {
         id: id,
         type: "cancelled",
         title: t("notifications.newCancelled"),
@@ -200,25 +231,27 @@ const InfoSection = () => {
         }),
         uid: user.uid,
       });
-      showToast(t("notifications.cancelledAppointment"), "warning");
+      if (cancelled) {
+        showToast(t("notifications.cancelledAppointment"), "warning");
+      }
     } catch (err) {
       console.error("Cancel error:", err);
       showToast(t("common.error"), "error");
     }
   };
 
-  const isInitialLoading = !user || !data;
+  const isInitialLoading = !user || isFetchingAppointments;
 
   if (isInitialLoading) {
     return (
-      <div className="h-screen w-full flex flex-col items-center justify-center bg-[#050816]">
+      <div className="flex min-h-[calc(100dvh-70px)] w-full flex-col items-center justify-center bg-white">
         <div className="relative">
-          <div className="h-16 w-16 animate-spin rounded-full border-4 border-blue-500/20 border-t-blue-500"></div>
+          <div className="h-16 w-16 animate-spin rounded-full border-4 border-mahj-violet/20 border-t-mahj-violet"></div>
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="h-8 w-8 bg-blue-500/10 rounded-full animate-pulse"></div>
+            <div className="h-8 w-8 animate-pulse rounded-full bg-mahj-violet/10"></div>
           </div>
         </div>
-        <p className="mt-4 text-blue-400 font-medium animate-pulse">
+        <p className="mt-4 animate-pulse font-medium text-mahj-muted">
           {t("dashboard.loadingDashboard")}
         </p>
       </div>
@@ -228,14 +261,6 @@ const InfoSection = () => {
     <>
       <div className="info" data-aos="fade-up">
         <div className="info-head" data-aos="fade-up">
-          <div className="welcome" data-aos="fade-right">
-            <h1>
-              {t("dashboard.welcomeBack", {
-                name: userData?.displayName || user?.displayName,
-              })}
-            </h1>
-            <p>{t("dashboard.activitySummary")}</p>
-          </div>
           <div className="carts">
             <div
               className="card shadow-lg "
@@ -245,7 +270,7 @@ const InfoSection = () => {
               <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t("dashboard.totalAppointments")}</h4>
-                <h1>{totalAppointments}</h1>
+                <h1>{isLoadingSummary ? "—" : totalAppointments}</h1>
                 <p>
                   {growthMonthPercent}% {t("common.fromLastMonth")}
                 </p>
@@ -260,7 +285,7 @@ const InfoSection = () => {
               <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t("dashboard.confirmed")}</h4>
-                <h1>{confirmedCount}</h1>
+                <h1>{isLoadingSummary ? "—" : confirmedCount}</h1>
                 <h3 className="text-gray-500 font-medium text-sm ">
                   {pendingCount} {t("dashboard.pending")}
                 </h3>
@@ -275,7 +300,7 @@ const InfoSection = () => {
               <div className="card-decoration"></div>
               <div className="card-info">
                 <h4>{t("dashboard.clients")}</h4>
-                <h1>{totalClients}</h1>
+                <h1>{isLoadingSummary ? "—" : totalClients}</h1>
                 <p>
                   +{newClientsToday} {t("common.new")}{" "}
                   {newClientsToday === 1
@@ -287,7 +312,7 @@ const InfoSection = () => {
               <GoPeople className="icn-calen" />
             </div>
             <div
-              className="card shadow-lg"
+              className="card revenue-stat-card shadow-lg"
               data-aos="zoom-in"
               data-aos-delay="300"
             >
@@ -297,13 +322,19 @@ const InfoSection = () => {
                 <div className="relative group w-full min-w-0 cursor-default">
                   <div className="absolute inset-0 z-10"></div>
                   <TwoDotsText
-                    text={formatMoney(total || 0, currency, i18n.language)}
+                    text={
+                      isLoadingSummary
+                        ? "—"
+                        : Number(total || 0).toLocaleString("en-US")
+                    }
                     className="transition-all group-hover:text-blue-600 select-none block"
                   />
                   <div className="absolute top-full mt-2 start-0 opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-300 bg-[#1e293b] text-white text-[13px] font-black py-2.5 px-4 rounded-xl shadow-2xl z-[100] whitespace-nowrap scale-95 group-hover:scale-100 origin-top-left border border-slate-700/50 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-blue-500"></span>
                     <span dir="ltr">
-                      {formatMoney(total || 0, currency, i18n.language)}
+                      {isLoadingSummary
+                        ? "—"
+                        : formatMoney(total || 0, currency, i18n.language)}
                     </span>
                   </div>
                 </div>
@@ -312,8 +343,8 @@ const InfoSection = () => {
                   {growthPercent}% {t("common.growthFromLastMonth")}
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-black text-xl shadow-md border border-blue-100">
-                {getCurrencySymbol(currency)}
+              <div className="icn-calen revenue-currency" aria-label={revenueCurrencySymbol}>
+                {revenueCurrencySymbol}
               </div>
             </div>
           </div>
@@ -360,8 +391,9 @@ const InfoSection = () => {
               </button>
             </div>
           </div>
+          <div className="dashboard-workspace">
           <div className="appointments-dashboard">
-            {!sortData ? (
+            {isFetchingAppointments ? (
               <>
                 <AppointmentSkeleton />
                 <AppointmentSkeleton />
@@ -424,10 +456,6 @@ const InfoSection = () => {
                     <div className="time">
                       {doc.time} | {doc.date}
                     </div>
-                  </div>
-                  <div className="phone min-w-20 info-appionetment">
-                    <IoCallOutline className=" w-3.5 " />
-                    <h3> {doc.number || doc.phone || "No Number"} </h3>
                   </div>
                   <div className="price font-semibold relative group max-w-[80px] sm:max-w-[110px] cursor-default">
                     <div className="absolute inset-0 z-10"></div>
@@ -543,7 +571,15 @@ const InfoSection = () => {
                 </button>
               </div>
             )}
-            {sortData.length === 0 && (
+            {!isFetchingAppointments && appointmentsError && (
+              <div className="flex flex-col items-center justify-center py-10 px-4 text-center rounded-xl border border-red-100 bg-red-50/60">
+                <h2 className="text-base font-bold text-red-700">
+                  {t("reports.error", "Error")}
+                </h2>
+                <p className="mt-2 text-sm text-red-600">{appointmentsError}</p>
+              </div>
+            )}
+            {!isFetchingAppointments && !appointmentsError && sortData.length === 0 && (
               <div
                 className="flex flex-col items-center justify-center py-12 px-4 text-center bg-gray-50/50 rounded-xl border-2 border-dashed border-gray-200"
                 data-aos="zoom-in"
@@ -565,6 +601,132 @@ const InfoSection = () => {
                 </button>
               </div>
             )}
+          </div>
+          <aside className="dashboard-aside" aria-label={isArabic ? "ملخص اليوم" : "Today's summary"}>
+            <div className="dashboard-team-card">
+              <div className="dashboard-aside-head">
+                <h2>{isArabic ? "الفريق اليوم" : "Team today"}</h2>
+                <span>{isArabic ? "عدد المواعيد" : "Appointments"}</span>
+              </div>
+              {(() => {
+                const todayKey = (() => {
+                  const now = new Date();
+                  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                })();
+                const todaysAppointments = (allAppointments || []).filter(
+                  (app) =>
+                    app.date === todayKey &&
+                    app.status !== "cancelled",
+                );
+                const workerCounts = todaysAppointments.reduce((acc, app) => {
+                  const names = (app.services || [])
+                    .map((service) => service.workerName || service.worker?.name)
+                    .filter(Boolean);
+                  const appNames = names.length
+                    ? [...new Set(names)]
+                    : app.workerName
+                      ? [app.workerName]
+                      : [];
+                  appNames.forEach((name) => {
+                    acc[name] = (acc[name] || 0) + 1;
+                  });
+                  return acc;
+                }, {});
+                const workers = Object.entries(workerCounts)
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 5);
+                if (workers.length === 0) {
+                  return (
+                    <p className="text-xs font-bold text-mahj-muted">
+                      {isArabic ? "لا توجد عاملات لديها مواعيد اليوم" : "No staff appointments today"}
+                    </p>
+                  );
+                }
+                return workers.map(([name, count]) => {
+                  const teamMember = teamMembers.find(
+                    (worker) =>
+                      worker.name === name || worker.name_en === name,
+                  );
+                  return (
+                    <div className="dashboard-team-row" key={name}>
+                      <span className="dashboard-team-avatar">
+                        {teamMember?.photo ? (
+                          <img src={teamMember.photo} alt="" />
+                        ) : (
+                          name.trim().charAt(0).toLocaleUpperCase()
+                        )}
+                      </span>
+                      <div className="dashboard-team-meta">
+                        <span className="dashboard-team-name">{name}</span>
+                        <div
+                          className="dashboard-team-progress"
+                          role="progressbar"
+                          aria-label={
+                            isArabic
+                              ? `${name}: ${count} من ${todaysAppointments.length} موعد`
+                              : `${name}: ${count} of ${todaysAppointments.length} appointments`
+                          }
+                          aria-valuemin={0}
+                          aria-valuemax={todaysAppointments.length}
+                          aria-valuenow={count}
+                        >
+                          <span
+                            style={{
+                              width: `${Math.min(
+                                (count / todaysAppointments.length) * 100,
+                                100,
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <strong>
+                        {count}
+                        <small>/{todaysAppointments.length}</small>
+                      </strong>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+            <div className="dashboard-revenue-card">
+              <div className="dashboard-revenue-label">
+                <LuCalendar className="text-mahj-violet" size={18} />
+                <span>{isArabic ? "صورة اليوم" : "Today's overview"}</span>
+              </div>
+              <strong className="dashboard-revenue-value">
+                {isLoadingSummary
+                  ? "—"
+                  : formatMoney(
+                      (allAppointments || [])
+                        .filter((app) => {
+                          const now = new Date();
+                          const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                          return app.date === todayKey && app.status === "confirmed";
+                        })
+                        .reduce((sum, app) => sum + Number(app.price || 0), 0),
+                      currency,
+                      i18n.language,
+                    )}
+              </strong>
+              <p>
+                {isArabic
+                  ? `${(allAppointments || []).filter((app) => {
+                      const now = new Date();
+                      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                      return app.date === todayKey && app.status === "confirmed";
+                    }).length} موعدًا مؤكدًا`
+                  : `${(allAppointments || []).filter((app) => {
+                      const now = new Date();
+                      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                      return app.date === todayKey && app.status === "confirmed";
+                    }).length} appointments confirmed`}
+              </p>
+              <span className="dashboard-revenue-note">
+                {isArabic ? "تعمل الإحصاءات من الحجوزات المؤكدة" : "Based on confirmed appointments"}
+              </span>
+            </div>
+          </aside>
           </div>
         </div>
       </div>

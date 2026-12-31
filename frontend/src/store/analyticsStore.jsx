@@ -46,16 +46,21 @@ const useAnalyticsStore = create((set, get) => ({
   newClientsToday: 0,
   growthClientsPercent: 0,
   statusBreakdown: {},
+  isLoadingSummary: true,
+  summaryError: null,
   weeklyAppointments: [],
   currency: "SAR",
   currentUid: null,
 
   // ── Backend Summary Fetch ─────────────────────────────────────
   fetchSummaryReport: async () => {
+    set({ isLoadingSummary: true, summaryError: null });
     try {
       const summary = await reportsApi.getSummary();
       if (summary) {
         set({
+          isLoadingSummary: false,
+          summaryError: null,
           total: Number(summary.totalRevenue || 0),
           currentMonthRevenue: Number(summary.currentMonthRevenue || 0),
           AvgOrderValue: Number(summary.avgOrderValue || 0),
@@ -69,9 +74,18 @@ const useAnalyticsStore = create((set, get) => ({
           growthMonthPercent: summary.growthAppointments || 0,
           growthMonthlyAvg: summary.growthAvgOrderValue || 0,
         });
+      } else {
+        set({ isLoadingSummary: false, summaryError: null });
       }
     } catch (err) {
       console.warn("Failed to fetch backend summary report:", err);
+      set({
+        isLoadingSummary: false,
+        summaryError:
+          err?.userMessage ||
+          err?.message ||
+          "Failed to load dashboard summary.",
+      });
     }
   },
 
@@ -153,12 +167,59 @@ const useAnalyticsStore = create((set, get) => ({
     }
   },
 
+  updateBusinessName: async (uid, name) => {
+    try {
+      const business = await analyticsService.updateBusinessName(uid, name);
+      updateUserDataState(set, { name: business.name, slug: business.slug });
+      return true;
+    } catch (error) {
+      console.error("Failed to update salon name:", error);
+      useUiStore.getState().showToast("Failed to update salon name.", "error");
+      return false;
+    }
+  },
+
+  updateBusinessGoogleMapsUrl: async (uid, googleMapsUrl) => {
+    try {
+      const business = await analyticsService.updateBusinessGoogleMapsUrl(
+        uid,
+        googleMapsUrl,
+      );
+      updateUserDataState(set, {
+        googleMapsUrl: business.googleMapsUrl || googleMapsUrl || "",
+      });
+      return true;
+    } catch (error) {
+      console.error("Failed to update Google Maps URL:", error);
+      useUiStore
+        .getState()
+        .showToast("Failed to update Google Maps location.", "error");
+      return false;
+    }
+  },
+
+  updateBusinessAddress: async (uid, address) => {
+    try {
+      const business = await analyticsService.updateBusinessAddress(uid, address);
+      updateUserDataState(set, { address: business.address || "" });
+      return true;
+    } catch (error) {
+      console.error("Failed to update salon address:", error);
+      useUiStore
+        .getState()
+        .showToast("Failed to update salon address.", "error");
+      return false;
+    }
+  },
+
   updateUserDataPhone: async (uid, newPhone) => {
     try {
       await analyticsService.updateUserDataPhone(uid, newPhone);
       updateUserDataState(set, { phone: newPhone });
+      return true;
     } catch {
       useUiStore.getState().showToast("Failed to update phone number.", "error");
+      return false;
     }
   },
 
@@ -272,8 +333,10 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserDataPhoto(uid, photoURL);
       updateUserDataState(set, { photoURL });
+      return true;
     } catch {
       useUiStore.getState().showToast("Failed to update profile photo.", "error");
+      return false;
     }
   },
 
@@ -290,8 +353,10 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserCoverImage(uid, coverImageURL);
       updateUserDataState(set, { coverImageURL });
+      return true;
     } catch {
       useUiStore.getState().showToast("Failed to update cover image.", "error");
+      return false;
     }
   },
 
@@ -299,9 +364,10 @@ const useAnalyticsStore = create((set, get) => ({
     try {
       await analyticsService.updateUserBrandDescription(uid, brandDescription);
       updateUserDataState(set, { brandDescription });
-      useUiStore.getState().showToast("تم حفظ الوصف بنجاح", "success");
+      return true;
     } catch {
       useUiStore.getState().showToast("Failed to update brand description.", "error");
+      return false;
     }
   },
 

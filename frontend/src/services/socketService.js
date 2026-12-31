@@ -4,6 +4,8 @@ import useNotificationsStore from "../store/notificationsStore";
 import useServiceStore from "../store/serviceStore";
 import useUiStore from "../store/uiStore";
 import useAnalyticsStore from "../store/analyticsStore";
+import useGiftCardStore from "../store/giftCardStore";
+import i18n from "../i18n/i18n";
 
 const getSocketUrl = () => {
   if (import.meta.env.VITE_SOCKET_URL) {
@@ -48,12 +50,30 @@ export const getSocket = () => {
     socketInstance.on("notification:new", (notification) => {
       useNotificationsStore.getState().addNotification(notification);
 
+      if (notification.type === "gift_card") {
+        useUiStore
+          .getState()
+          .showToast(
+            notification.clientName
+              ? i18n.t("notifications.newGiftCard", {
+                  sender: notification.clientName,
+                })
+              : notification.title,
+            "success",
+          );
+        return;
+      }
+
       const clientName = notification.clientName || "عميلة جديدة";
       const services = notification.serviceNames ? ` • ${notification.serviceNames}` : "";
       const time = notification.time ? ` (${notification.time})` : "";
       const toastText = `✨ حجز جديد: ${clientName}${services}${time}`;
 
       useUiStore.getState().showToast(toastText, "success");
+    });
+
+    socketInstance.on("giftCard:created", (giftCard) => {
+      useGiftCardStore.getState().handleRealtimeGiftCardCreated(giftCard);
     });
 
     socketInstance.on("appointment:created", (appointment) => {

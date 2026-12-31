@@ -47,11 +47,12 @@ const Packages = () => {
                 <LuPackage className="icon-lg" />
               </div>
               <div>
-                <h1>{t('packages.title', 'Packages')}</h1>
+                <h1 className="app-page-title">{t('packages.title', 'Packages')}</h1>
                 <p>{t('packages.subtitle', 'Manage your service packages and offers')}</p>
               </div>
             </div>
             <button
+              type="button"
               onClick={handleAddPackage}
               className="btn-add-package"
             >
@@ -64,7 +65,7 @@ const Packages = () => {
             <div className="relative w-full max-w-md">
               <Search
                 size={17}
-                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 ${
+                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-mahj-muted ${
                   i18n.language?.startsWith('ar') ? "right-3" : "left-3"
                 }`}
               />

@@ -41,6 +41,9 @@ const useAppointmentsStore = create((set, get) => ({
   totalPages: 0,
   hasMore: true,
   isFetchingMore: false,
+  isFetchingAppointments: true,
+  appointmentsError: null,
+  loadedUid: null,
   appointmentsRevision: 0,
   Modul: false,
   modalMode: "create",
@@ -72,7 +75,24 @@ const useAppointmentsStore = create((set, get) => ({
 
     const load = async () => {
       try {
-        set({ listenerCount: 1, currentUid: uid });
+        const previousUid = get().loadedUid;
+        set({
+          listenerCount: 1,
+          currentUid: uid,
+          isFetchingAppointments: true,
+          appointmentsError: null,
+          ...(previousUid && previousUid !== uid
+            ? {
+                Appointments: [],
+                filteredData: [],
+                allDataForAnalytics: [],
+                AllAppointmentsCount: 0,
+                currentPage: 0,
+                totalPages: 0,
+                hasMore: true,
+              }
+            : {}),
+        });
 
         if (!appointmentsFetchPromise || appointmentsFetchUid !== uid) {
           const request = appointmentsService.fetchAppointments(uid);
@@ -123,6 +143,9 @@ const useAppointmentsStore = create((set, get) => ({
           Appointments: sortedData,
           filteredData: filtered,
           allDataForAnalytics: sortedData,
+          isFetchingAppointments: false,
+          appointmentsError: null,
+          loadedUid: uid,
           AllAppointmentsCount: Number(data?.total) || sortedData.length,
           currentPage: Number(data?.page) || 1,
           totalPages: Number(data?.totalPages) || 1,
@@ -134,13 +157,26 @@ const useAppointmentsStore = create((set, get) => ({
       } catch (error) {
         if (cancelled) return;
         console.error("Store: failed to fetch appointments", error);
-        set({ listenerCount: 0, unsubListeners: null });
+        set({
+          listenerCount: 0,
+          unsubListeners: null,
+          isFetchingAppointments: false,
+          appointmentsError:
+            error?.userMessage ||
+            error?.message ||
+            "Failed to load appointments.",
+        });
       }
     };
 
     load();
     return () => {
       cancelled = true;
+      set({
+        listenerCount: 0,
+        unsubListeners: null,
+        isFetchingAppointments: false,
+      });
     };
   },
 
@@ -282,6 +318,8 @@ const useAppointmentsStore = create((set, get) => ({
   _updateAppointmentStatus: async (itemId, item, newStatus, serviceFn, errorMsg) => {
     // Optimistic Update
     const { Appointments, allDataForAnalytics, currentStatusFilter, currentServiceFilter } = get();
+    const previousAppointments = Appointments;
+    const previousAnalytics = allDataForAnalytics;
 
     const updateStatus = (list) => list.map(app =>
       app.id === itemId ? { ...app, status: newStatus } : app
@@ -306,6 +344,14 @@ const useAppointmentsStore = create((set, get) => ({
       return true;
     } catch (error) {
       console.error(`Failed to update appointment to ${newStatus}:`, itemId, error);
+      const rolledBackFiltered = previousAppointments.filter((app) =>
+        appointmentMatchesFilters(app, currentStatusFilter, currentServiceFilter)
+      );
+      set({
+        Appointments: previousAppointments,
+        filteredData: rolledBackFiltered,
+        allDataForAnalytics: previousAnalytics,
+      });
       useUiStore.getState().showToast(errorMsg, "error");
       return false;
     }

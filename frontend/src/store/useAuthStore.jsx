@@ -9,14 +9,17 @@ const normalizeActiveUser = (input) => {
   const business = input.business || user.business || null;
 
   const resolvedUserId = user.id || user.uid || null;
+  const role = user.role || "admin";
   const businessUid =
-    business?.id ||
-    user.businessId ||
-    user.primaryAccountUid ||
-    user.linkedAccountUid ||
-    user.businessUid ||
-    (user.role === "receptionist" ? null : resolvedUserId) ||
-    resolvedUserId;
+    role === "superAdmin"
+      ? null
+      : business?.id ||
+        user.businessId ||
+        user.primaryAccountUid ||
+        user.linkedAccountUid ||
+        user.businessUid ||
+        (role === "receptionist" ? null : resolvedUserId) ||
+        resolvedUserId;
 
   const normalized = {
     ...user,
@@ -26,8 +29,8 @@ const normalizeActiveUser = (input) => {
     authUid: resolvedUserId,
     businessUid,
     primaryAccountUid: businessUid,
-    role: user.role || "admin",
-    isReceptionist: user.role === "receptionist",
+    role,
+    isReceptionist: role === "receptionist",
     isActive: user.isActive ?? true,
     accountStatus: user.accountStatus || "active",
   };

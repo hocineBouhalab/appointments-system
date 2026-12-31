@@ -1,14 +1,10 @@
-/* ================================================
-   NEXUS — Top Services Report (Premium)
-   ================================================ */
-
 .topservices {
   background: var(--nx-surface);
   border: 1px solid var(--nx-border);
-  border-radius: var(--nx-radius-xl);
+  border-radius: var(--mhj-radius-xl);
   padding: 24px;
   box-shadow: var(--nx-shadow-card);
-  transition: all 0.3s var(--nx-ease);
+  transition: box-shadow 0.2s ease;
 }
 
 .topservices:hover {
@@ -41,8 +37,8 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border-radius: var(--nx-radius-md);
-  transition: all 0.2s var(--nx-ease);
+  border-radius: var(--mhj-radius-lg);
+  transition: background 0.2s ease;
 }
 
 .ts-row:hover {
@@ -111,14 +107,14 @@
 .ts-progress {
   position: relative;
   height: 7px;
-  border-radius: var(--nx-radius-full);
+  border-radius: 999px;
 }
 
 .ts-track {
   position: absolute;
   inset: 0;
   background: var(--nx-bg-alt);
-  border-radius: var(--nx-radius-full);
+  border-radius: 999px;
 }
 
 .ts-bar {
@@ -126,8 +122,8 @@
   left: 0;
   top: 0;
   bottom: 0;
-  border-radius: var(--nx-radius-full);
-  transition: width 0.6s var(--nx-ease);
+  border-radius: 999px;
+  transition: width 0.6s ease;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -136,6 +132,11 @@
 .bar-green-orange { background: linear-gradient(90deg, #10b981, #f59e0b); }
 .bar-purple { background: linear-gradient(90deg, #8b5cf6, #ec4899); }
 .bar-pink { background: linear-gradient(90deg, #ec4899, #d946ef); }
+
+[dir="rtl"] .ts-bar {
+  right: 0;
+  left: auto;
+}
 
 /* ── Responsive ── */
 @media (max-width: 768px) {

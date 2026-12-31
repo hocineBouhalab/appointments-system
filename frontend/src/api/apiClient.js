@@ -76,8 +76,15 @@ apiClient.interceptors.response.use(
 
         if (typeof window !== "undefined") {
           const currentPath = window.location.pathname;
-          // إعادة التوجيه لصفحة تسجيل الدخول إذا لم يكن المستخدم فيها بالفعل
-          if (!currentPath.includes("/login") && !currentPath.includes("/register") && !currentPath.includes("/book")) {
+          const isPublicPath =
+            currentPath === "/" ||
+            currentPath.startsWith("/login") ||
+            currentPath.startsWith("/signup") ||
+            currentPath.startsWith("/privacy") ||
+            currentPath.startsWith("/terms") ||
+            currentPath.startsWith("/book/");
+          // إعادة التوجيه لصفحة تسجيل الدخول إذا لم يكن المستخدم في صفحة عامة
+          if (!isPublicPath) {
             window.location.href = "/login";
           }
         }

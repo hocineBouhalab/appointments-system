@@ -4,27 +4,147 @@ import "./dailyAppointments.css";
 import useAppointmentsStore from "../../store/appointmentsStore";
 import useAuthStore from "../../store/useAuthStore";
 import useAnalyticsStore from "../../store/analyticsStore";
+import useWorkersStore from "../../store/workersStore";
 import { formatMoney } from "../../services/currencyUtils";
 import { getAppointmentServicesText } from "../../services/appointmentDisplayUtils";
 import { clientsService } from "../../services/clientsService";
 import { useTranslation } from "react-i18next";
 import {
   HiOutlineCalendar,
+  HiOutlineCheck,
   HiOutlineClock,
   HiOutlineMail,
   HiOutlinePhone,
   HiOutlineChatAlt2,
+  HiOutlineX,
+  HiDotsVertical,
 } from "react-icons/hi";
 import { MdOutlinePersonOutline } from "react-icons/md";
 import { FaTag, FaWhatsapp } from "react-icons/fa";
 import { IoCashOutline } from "react-icons/io5";
 import { MdOutlineEdit } from "react-icons/md";
 
-const getDisplayServiceName = (serviceLike) => {
+const CALENDAR_PIXELS_PER_HOUR = 64;
+const UNASSIGNED_WORKER_ID = "__unassigned__";
+
+const getDisplayServiceName = (serviceLike, isArabic = false) => {
   if (!serviceLike) return "";
   if (typeof serviceLike === "string") return serviceLike;
-  if (typeof serviceLike === "object") return serviceLike.name || serviceLike.nameAr || "";
+  if (typeof serviceLike === "object") {
+    return isArabic
+      ? serviceLike.nameAr || serviceLike.name_ar || serviceLike.name || ""
+      : serviceLike.name || serviceLike.nameEn || serviceLike.name_en || serviceLike.nameAr || "";
+  }
   return String(serviceLike);
+};
+
+const toMinutes = (time) => {
+  const [hours, minutes] = String(time || "00:00").split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return 0;
+  return Math.max(0, Math.min(24 * 60, hours * 60 + minutes));
+};
+
+const getAppointmentCalendarEvents = (appointments, isArabic) =>
+  appointments.flatMap((appointment) => {
+    const snapshotServices = appointment.publicSlot?.services;
+    const services =
+      Array.isArray(snapshotServices) && snapshotServices.length > 0
+        ? snapshotServices
+        : appointment.services || [];
+    const hasOrderedSnapshot =
+      Array.isArray(snapshotServices) && snapshotServices.length > 0;
+    const appointmentStart = toMinutes(appointment.time);
+    const appointmentDuration = Math.max(1, Number(appointment.duration) || 30);
+
+    if (services.length === 0) {
+      return [{
+        id: `${appointment.id}-appointment`,
+        appointment,
+        workerId: appointment.workerId || UNASSIGNED_WORKER_ID,
+        start: appointmentStart,
+        duration: appointmentDuration,
+        serviceName: getAppointmentServicesText(appointment, isArabic),
+      }];
+    }
+
+    let currentStart = appointmentStart;
+    let elapsed = 0;
+    return services.flatMap((service, index) => {
+      if (elapsed >= appointmentDuration) return [];
+      const quantity = Math.max(1, Number(service.quantity) || 1);
+      const serviceDuration = Math.max(1, Number(service.duration) || 30) * quantity;
+      const duration = Math.max(
+        1,
+        Math.min(serviceDuration, appointmentDuration - elapsed),
+      );
+      const workerId =
+        service.workerId ||
+        (services.length === 1 ? appointment.workerId : null) ||
+        UNASSIGNED_WORKER_ID;
+      const entry = {
+        id: `${appointment.id}-service-${index}`,
+        appointment,
+        workerId,
+        start: currentStart,
+        duration,
+        serviceName: (() => {
+          const relatedService = (appointment.services || []).find(
+            (item) =>
+              item.serviceId === service.serviceId ||
+              item.serviceId === service.id,
+          );
+          return isArabic
+            ? relatedService?.service?.nameAr ||
+                service.nameAr ||
+                service.serviceName ||
+                service.name ||
+                ""
+            : relatedService?.service?.name ||
+                service.serviceName ||
+                service.name ||
+                "";
+        })(),
+      };
+      const restDuration = hasOrderedSnapshot
+        ? Math.max(0, Number(service.restDuration) || 0)
+        : 0;
+      currentStart += duration + restDuration;
+      elapsed += duration + restDuration;
+      return [entry];
+    });
+  });
+
+const layoutOverlappingEvents = (events) => {
+  const sortedEvents = [...events].sort(
+    (a, b) => a.start - b.start || b.duration - a.duration,
+  );
+  const positionedEvents = [];
+  let cluster = [];
+  let laneEnds = [];
+  let clusterEnd = -1;
+
+  const flushCluster = () => {
+    const laneCount = laneEnds.length;
+    positionedEvents.push(
+      ...cluster.map((event) => ({ ...event, laneCount })),
+    );
+    cluster = [];
+    laneEnds = [];
+    clusterEnd = -1;
+  };
+
+  sortedEvents.forEach((event) => {
+    if (cluster.length > 0 && event.start >= clusterEnd) flushCluster();
+
+    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= event.start);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = event.start + event.duration;
+    cluster.push({ ...event, lane });
+    clusterEnd = Math.max(clusterEnd, event.start + event.duration);
+  });
+
+  if (cluster.length > 0) flushCluster();
+  return positionedEvents;
 };
 
 const DailyAppointments = () => {
@@ -37,9 +157,12 @@ const DailyAppointments = () => {
       ? user?.businessUid || null
       : user?.businessUid || user?.uid;
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const workers = useWorkersStore((state) => state.workers);
+  const fetchWorkers = useWorkersStore((state) => state.fetchWorkers);
 
   const [showNoteOverlay, setShowNoteOverlay] = useState(false);
   const [activeNote, setActiveNote] = useState("");
+  const [activeCalendarActionsId, setActiveCalendarActionsId] = useState(null);
 
   const handleShowNote = (note) => {
     setActiveNote(note);
@@ -48,6 +171,7 @@ const DailyAppointments = () => {
 
   // Use state for date to allow navigation
   const [selectedDate, setSelectedDate] = React.useState(new Date());
+  const [viewMode, setViewMode] = useState("timeline");
 
   useEffect(() => {
     if (businessUid) {
@@ -55,6 +179,10 @@ const DailyAppointments = () => {
       return () => unsub && unsub();
     }
   }, [businessUid, trigger]);
+
+  useEffect(() => {
+    if (workers.length === 0) return fetchWorkers();
+  }, [workers.length, fetchWorkers]);
 
   const dateStr = selectedDate.toLocaleDateString("en-CA");
 
@@ -69,6 +197,76 @@ const DailyAppointments = () => {
   todaysAppointments.sort((a, b) => {
     return (a.time || "").localeCompare(b.time || "");
   });
+  const confirmedAppointments = todaysAppointments.filter(
+    (app) => app.status === "confirmed",
+  );
+  const pendingAppointments = todaysAppointments.filter(
+    (app) => app.status === "pending",
+  );
+  const confirmedRevenue = confirmedAppointments.reduce(
+    (sum, app) => sum + Number(app.price || 0),
+    0,
+  );
+  const isArabic = i18n.language?.startsWith("ar");
+  const dayName = selectedDate.toLocaleDateString("en-US", {
+    weekday: "long",
+  });
+  const workingHours = userData?.workingHours?.[dayName];
+  const workerColumns = [
+    ...workers.map((worker) => ({
+      id: worker.id,
+      name: worker.name || worker.nameEn || worker.name_en || "",
+      photo: worker.photo || worker.image || "",
+    })),
+    {
+      id: UNASSIGNED_WORKER_ID,
+      name: isArabic ? "غير محددة" : "Unassigned",
+      photo: "",
+    },
+  ];
+  const workerIds = new Set(workers.map((worker) => worker.id));
+  const calendarEvents = getAppointmentCalendarEvents(
+    todaysAppointments,
+    isArabic,
+  ).map((event) => ({
+    ...event,
+    workerId:
+      event.workerId === UNASSIGNED_WORKER_ID || workerIds.has(event.workerId)
+        ? event.workerId
+        : UNASSIGNED_WORKER_ID,
+  }));
+  const scheduledStart =
+    workingHours?.isOpen === false ? 9 * 60 : toMinutes(workingHours?.start || "09:00");
+  const scheduledEnd =
+    workingHours?.isOpen === false ? 17 * 60 : toMinutes(workingHours?.end || "17:00");
+  const earliestAppointment = calendarEvents.reduce(
+    (earliest, event) => Math.min(earliest, event.start),
+    scheduledStart,
+  );
+  const latestAppointment = calendarEvents.reduce(
+    (latest, event) => Math.max(latest, event.start + event.duration),
+    scheduledEnd,
+  );
+  const calendarStartHour = Math.floor(earliestAppointment / 60);
+  const calendarEndHour = Math.max(
+    calendarStartHour + 1,
+    Math.min(24, Math.ceil(latestAppointment / 60)),
+  );
+  const calendarStartMinutes = calendarStartHour * 60;
+  const calendarHours = Array.from(
+    { length: calendarEndHour - calendarStartHour },
+    (_, index) => calendarStartHour + index,
+  );
+  const calendarHeight =
+    calendarHours.length * CALENDAR_PIXELS_PER_HOUR;
+  const eventsByWorker = Object.fromEntries(
+    workerColumns.map((worker) => [
+      worker.id,
+      layoutOverlappingEvents(
+        calendarEvents.filter((event) => event.workerId === worker.id),
+      ),
+    ]),
+  );
 
   const confirmBtn = useAppointmentsStore((state) => state.confirmBtn);
   const cancelBtn = useAppointmentsStore((state) => state.cancelBtn);
@@ -90,6 +288,138 @@ const DailyAppointments = () => {
 
   const goToToday = () => {
     setSelectedDate(new Date());
+  };
+
+  const formatCalendarTime = (minutes) => {
+    const hour = Math.floor(minutes / 60);
+    const minute = minutes % 60;
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  };
+
+  const renderCalendarEvent = (event) => {
+    const appointment = event.appointment;
+    const isPending = appointment.status === "pending";
+    const clientName = appointment.clientName || appointment.name || "—";
+    const serviceName = getDisplayServiceName(event.serviceName, isArabic);
+    const top =
+      ((event.start - calendarStartMinutes) / 60) *
+      CALENDAR_PIXELS_PER_HOUR;
+    const height = Math.max(
+      30,
+      (event.duration / 60) * CALENDAR_PIXELS_PER_HOUR,
+    );
+
+    return (
+      <article
+        key={event.id}
+        className={`daily-calendar-event ${appointment.status} ${height < 52 ? "compact" : ""} ${activeCalendarActionsId === event.id ? "menu-open" : ""}`}
+        aria-label={`${appointment.clientName || appointment.name || ""} ${appointment.status} ${event.serviceName || ""}`}
+        style={{
+          top: `${top}px`,
+          height: `${height}px`,
+          insetInlineStart: `${(event.lane / event.laneCount) * 100}%`,
+          width: `${100 / event.laneCount}%`,
+        }}
+      >
+        <div className="daily-calendar-event-time">
+          {formatCalendarTime(event.start)}
+          <span> · {event.duration} {isArabic ? "د" : "min"}</span>
+          {(appointment.number || isPending) && (
+            <button
+              type="button"
+              className="daily-calendar-event-menu-toggle"
+              onClick={() =>
+                setActiveCalendarActionsId((currentId) =>
+                  currentId === event.id ? null : event.id,
+                )
+              }
+              aria-label={isArabic ? "إجراءات الموعد" : "Appointment actions"}
+              aria-expanded={activeCalendarActionsId === event.id}
+            >
+              <HiDotsVertical aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <strong
+          className={`daily-calendar-event-client ${height < 52 ? "compact" : ""}`}
+        >
+          {clientName}
+          {height < 52 && serviceName && (
+            <span className="daily-calendar-event-service-inline">
+              {" · "}{serviceName}
+            </span>
+          )}
+        </strong>
+        {height >= 52 && serviceName && (
+          <span className="daily-calendar-event-service">
+            {serviceName}
+          </span>
+        )}
+        {height >= 52 && (
+          <span className="daily-calendar-event-status">
+            {t(`common.${appointment.status}`) !==
+            `common.${appointment.status}`
+              ? t(`common.${appointment.status}`)
+              : appointment.status}
+          </span>
+        )}
+        {activeCalendarActionsId === event.id && (
+          <div className="daily-calendar-event-actions" role="group">
+            {appointment.number && (
+              <button
+                type="button"
+                onClick={() => {
+                  handleWhatsApp(appointment);
+                  setActiveCalendarActionsId(null);
+                }}
+                title={t("common.whatsappReminder")}
+                aria-label={t("common.whatsappReminder")}
+              >
+                <FaWhatsapp aria-hidden="true" />
+                <span>{t("common.whatsappReminder")}</span>
+              </button>
+            )}
+            {isPending && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openEditModal(appointment);
+                    setActiveCalendarActionsId(null);
+                  }}
+                  title={t("common.edit", "Edit")}
+                >
+                  <MdOutlineEdit aria-hidden="true" />
+                  <span>{t("common.edit", "Edit")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleStatusUpdate(appointment, "confirm");
+                    setActiveCalendarActionsId(null);
+                  }}
+                  title={t("common.confirm")}
+                >
+                  <HiOutlineCheck aria-hidden="true" />
+                  <span>{t("common.confirm")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleStatusUpdate(appointment, "cancel");
+                    setActiveCalendarActionsId(null);
+                  }}
+                  title={t("common.cancel")}
+                >
+                  <HiOutlineX aria-hidden="true" />
+                  <span>{t("common.cancel")}</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </article>
+    );
   };
 
   const handleWhatsApp = (doc) => {
@@ -142,7 +472,7 @@ const DailyAppointments = () => {
 
   return (
     <div className="daily-appointments-page section p-2 sm:p-6">
-      <div className="head mb-4 sm:mb-6 px-2 sm:px-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="daily-page-heading head mb-4 sm:mb-6 px-2 sm:px-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
             <HiOutlineCalendar className="text-blue-600" />
@@ -155,7 +485,25 @@ const DailyAppointments = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="daily-page-controls flex items-center gap-2 self-end sm:self-auto">
+          <div className="daily-view-toggle" role="group" aria-label={i18n.language === "ar" ? "طريقة عرض المواعيد" : "Appointment view"}>
+            <button
+              type="button"
+              onClick={() => setViewMode("timeline")}
+              className={`daily-view-button ${viewMode === "timeline" ? "active" : ""}`}
+              aria-pressed={viewMode === "timeline"}
+            >
+              {i18n.language === "ar" ? "الخط الزمني" : "Timeline"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("calendar")}
+              className={`daily-view-button ${viewMode === "calendar" ? "active" : ""}`}
+              aria-pressed={viewMode === "calendar"}
+            >
+              {i18n.language === "ar" ? "التقويم" : "Calendar"}
+            </button>
+          </div>
           <div className="flex items-center bg-white rounded-xl shadow-sm border border-slate-200 p-1">
             <button
               onClick={() => changeDate(-1)}
@@ -203,7 +551,26 @@ const DailyAppointments = () => {
         </div>
       </div>
 
-      <div className="timeline-container bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-sm border border-slate-100 min-h-[60vh] max-w-4xl mx-auto">
+      <div className="daily-summary-grid">
+        <article className="daily-summary-card">
+          <span>{i18n.language === "ar" ? "إجمالي المواعيد" : "Total appointments"}</span>
+          <strong>{todaysAppointments.length}</strong>
+        </article>
+        <article className="daily-summary-card">
+          <span>{i18n.language === "ar" ? "مؤكدة" : "Confirmed"}</span>
+          <strong>{confirmedAppointments.length}</strong>
+        </article>
+        <article className="daily-summary-card">
+          <span>{i18n.language === "ar" ? "قيد الانتظار" : "Pending"}</span>
+          <strong>{pendingAppointments.length}</strong>
+        </article>
+        <article className="daily-summary-card">
+          <span>{i18n.language === "ar" ? "إيراد المؤكد" : "Confirmed revenue"}</span>
+          <strong>{formatMoney(confirmedRevenue, userData?.currency, i18n.language)}</strong>
+        </article>
+      </div>
+
+      <div className="timeline-container bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-sm border border-slate-100 min-h-[60vh] max-w-6xl mx-auto">
         {todaysAppointments.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-[40vh] text-center">
             <div className="w-16 h-16 sm:w-20 sm:h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4 border-2 border-dashed border-slate-200">
@@ -219,6 +586,58 @@ const DailyAppointments = () => {
                 ? "يمكنك أخذ قسط من الراحة!"
                 : "You can take a break!"}
             </p>
+          </div>
+        ) : viewMode === "calendar" ? (
+          <div className="daily-calendar-scroll" dir={isArabic ? "rtl" : "ltr"}>
+            <div
+              className="daily-calendar-grid"
+              style={{
+                gridTemplateColumns: `64px repeat(${workerColumns.length}, minmax(156px, 1fr))`,
+                minWidth: `${64 + workerColumns.length * 156}px`,
+              }}
+            >
+              <div className="daily-calendar-corner">
+                {isArabic ? "الوقت" : "Time"}
+              </div>
+              {workerColumns.map((worker) => (
+                <div className="daily-calendar-worker-heading" key={worker.id}>
+                  {worker.photo ? (
+                    <img src={worker.photo} alt="" />
+                  ) : (
+                    <span className="daily-calendar-worker-initial">
+                      {(worker.name || "?").slice(0, 1)}
+                    </span>
+                  )}
+                  <span title={worker.name}>{worker.name}</span>
+                </div>
+              ))}
+
+              <div
+                className="daily-calendar-time-axis"
+                style={{ height: `${calendarHeight}px` }}
+              >
+                {calendarHours.map((hour) => (
+                  <span
+                    key={hour}
+                    style={{
+                      top: `${(hour - calendarStartHour) * CALENDAR_PIXELS_PER_HOUR + (hour === calendarStartHour ? 10 : 0)}px`,
+                    }}
+                  >
+                    {formatCalendarTime(hour * 60)}
+                  </span>
+                ))}
+              </div>
+              {workerColumns.map((worker) => (
+                <div
+                  className="daily-calendar-column"
+                  key={worker.id}
+                  style={{ height: `${calendarHeight}px` }}
+                  aria-label={worker.name}
+                >
+                  {eventsByWorker[worker.id].map(renderCalendarEvent)}
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="timeline mt-2">

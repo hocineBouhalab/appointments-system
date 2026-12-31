@@ -10,7 +10,10 @@
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
-    "migrate:firebase": "tsx scripts/migrate-from-firebase.ts"
+    "migrate:firebase": "tsx scripts/migrate-from-firebase.ts",
+    "seed": "tsx prisma/seed.ts",
+    "superadmin:create": "tsx scripts/create-superadmin.ts",
+    "superadmin:bootstrap": "node dist/scripts/bootstrap-superadmin.js"
   },
   "keywords": [],
   "author": "",

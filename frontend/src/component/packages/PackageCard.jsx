@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Edit3, Trash2, Package, GripVertical } from "lucide-react";
 import { IoCheckmarkCircleOutline, IoCloseOutline, IoTimeOutline } from "react-icons/io5";
 import usePackageStore from "../../store/packageStore";
@@ -13,6 +13,8 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStr
 import { CSS } from '@dnd-kit/utilities';
 
 const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, currency, t, i18n }) => {
+  const [isToggling, setIsToggling] = useState(false);
+  const showToast = useUiStore((state) => state.showToast);
   const {
     attributes,
     listeners,
@@ -29,9 +31,24 @@ const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, cur
     opacity: isDragging ? 0.8 : 1,
   };
 
-  const calculateSavings = () => {
-    if (!pkg.totalOriginalPrice || !pkg.packagePrice) return 0;
-    const save = pkg.totalOriginalPrice - pkg.packagePrice;
+  const getOriginalPrice = () => {
+    const storedOriginal =
+      Number(pkg.totalOriginalPrice ?? pkg.originalPrice ?? 0);
+    if (storedOriginal > 0) return storedOriginal;
+
+    const servicesOriginal = Array.isArray(pkg.services)
+      ? pkg.services.reduce(
+          (sum, service) => sum + Number(service?.price ?? service?.originalPrice ?? 0),
+          0,
+        )
+      : 0;
+    return servicesOriginal;
+  };
+
+  const calculateSavings = (originalPrice) => {
+    const packagePrice = Number(pkg.packagePrice ?? pkg.price ?? 0);
+    if (!originalPrice || !packagePrice) return 0;
+    const save = originalPrice - packagePrice;
     return save > 0 ? save : 0;
   };
 
@@ -41,7 +58,29 @@ const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, cur
   };
 
   const serviceNames = getServiceNames();
-  const savings = calculateSavings();
+  const originalPrice = getOriginalPrice();
+  const savings = calculateSavings(originalPrice);
+
+  const handleToggleActive = async () => {
+    if (isToggling) return;
+
+    const newStatus = !pkg.isActive;
+    setIsToggling(true);
+    try {
+      const succeeded = await activePackage(pkg.id, pkg.isActive);
+      showToast(
+        succeeded
+          ? t(
+              newStatus ? "packages.activated" : "packages.deactivated",
+              newStatus ? "Package activated." : "Package deactivated.",
+            )
+          : t("packages.toggleError", "Could not update package status."),
+        succeeded ? "success" : "error",
+      );
+    } finally {
+      setIsToggling(false);
+    }
+  };
 
   return (
     <div
@@ -66,6 +105,7 @@ const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, cur
         </div>
         <div className="pkg-header-actions">
           <button
+            type="button"
             onClick={() => handleEdit(pkg)}
             className="pkg-header-btn"
             title={t('common.edit', 'Edit')}
@@ -73,6 +113,7 @@ const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, cur
             <Edit3 size={16} />
           </button>
           <button
+            type="button"
             onClick={() => handleDelete(pkg.id)}
             className="pkg-header-btn danger"
             title={t('common.delete', 'Delete')}
@@ -97,8 +138,8 @@ const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, cur
         {/* Original Price */}
         <div className="pkg-item">
           <span className="label">{t('packages.originalPrice', 'Original')}:</span>
-          <span className="value" style={{ textDecoration: 'line-through', color: '#9ca3af' }}>
-            {formatMoney(pkg.totalOriginalPrice || 0, currency, i18n.language)}
+          <span className="value" style={{ textDecoration: 'line-through', color: 'var(--mhj-muted)' }}>
+            {formatMoney(originalPrice, currency, i18n.language)}
           </span>
         </div>
 
@@ -116,7 +157,7 @@ const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, cur
 
         {/* Duration */}
         <div className="pkg-item">
-          <span className="label"><IoTimeOutline style={{ display: 'inline', verticalAlign: '-0.1em', marginInlineEnd: '4px', color: '#667eea' }} />{t('services.duration', 'Duration')}:</span>
+          <span className="label"><IoTimeOutline style={{ display: 'inline', verticalAlign: '-0.1em', marginInlineEnd: '4px', color: 'var(--mhj-violet)' }} />{t('services.duration', 'Duration')}:</span>
           <span className="value">
             {pkg.totalDuration || 0} {t('common.minutes', 'min')}
           </span>
@@ -139,16 +180,21 @@ const SortablePackageCard = ({ pkg, handleEdit, handleDelete, activePackage, cur
       {/* Card Footer */}
       <div className="pkg-card-footer">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-400 font-medium">
+          <span className="text-xs text-mahj-muted font-medium">
             {pkg.isActive ? t('services.active', 'Active') : t('services.inactive', 'Inactive')}
           </span>
           <button
-            onClick={() => activePackage(pkg.id, pkg.isActive)}
-            className={`relative cursor-pointer inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${pkg.isActive ? "bg-gradient-primary" : "bg-gray-200"
+            type="button"
+            role="switch"
+            aria-checked={Boolean(pkg.isActive)}
+            aria-label={t("packages.toggleStatus", "Toggle package status")}
+            disabled={isToggling}
+            onClick={handleToggleActive}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-mahj-violet/30 disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none ${pkg.isActive ? "bg-mahj-violet" : "bg-mahj-line"
               }`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm ${pkg.isActive
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 ease-in-out shadow-sm motion-reduce:transition-none ${pkg.isActive
                   ? i18n.language?.startsWith('ar')
                     ? "-translate-x-6"
                     : "translate-x-6"

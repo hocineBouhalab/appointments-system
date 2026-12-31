@@ -15,6 +15,7 @@ export const publicBookingService = {
         name: data.name,
         displayName: data.displayName || data.name || "Business Name",
         brandDescription: data.brandDescription || "",
+        googleMapsUrl: data.googleMapsUrl || "",
         currency: data.currency || "SAR",
         workingHours: data.workingHours || {},
         holidays: data.holidays || [],
@@ -108,6 +109,28 @@ export const publicBookingService = {
     }
   },
 
+  fetchPublicReviews: async (uid) => {
+    try {
+      return await publicBookingApi.getReviews(uid);
+    } catch (err) {
+      console.warn("Failed to fetch public reviews:", err);
+      return { rating: 0, count: 0, reviews: [] };
+    }
+  },
+
+  checkEligibleReview: async (uid, phone) => {
+    try {
+      return await publicBookingApi.getEligibleReview(uid, phone);
+    } catch (err) {
+      console.warn("Failed to check eligible review:", err);
+      return { eligible: false, appointment: null, workers: [] };
+    }
+  },
+
+  createPublicReview: async (uid, reviewData) => {
+    return await publicBookingApi.createReview(uid, reviewData);
+  },
+
   // Calculate authoritative price preview directly from backend
   getPricePreview: async (uid, previewData) => {
     try {
@@ -152,6 +175,8 @@ export const publicBookingService = {
         packageId: appointmentData.packageId || undefined,
         packageWorkers: appointmentData.packageWorkers || {},
         promoCode: appointmentData.promoCode,
+        giftCardId: appointmentData.giftCardId || undefined,
+        giftCardServiceIndexes: appointmentData.giftCardServiceIndexes,
       };
 
       const res = await publicBookingApi.createBooking(uid, payload);

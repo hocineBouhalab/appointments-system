@@ -15,7 +15,7 @@ import {
   deleteStaffAccount,
   resetTrialAccount,
 } from "../controllers/businessController";
-import { protect } from "../middlewares/protect";
+import { protect, restrictTo } from "../middlewares/protect";
 import { validate } from "../middlewares/zodValidation";
 import {
   updateBusinessProfileSchema,
@@ -97,6 +97,6 @@ router
   .delete(asyncHandler(deleteStaffAccount));
 
 // 10. Reset Trial Data
-router.post("/reset-trial", asyncHandler(resetTrialAccount));
+router.post("/reset-trial", restrictTo("admin"), asyncHandler(resetTrialAccount));
 
 export default router;

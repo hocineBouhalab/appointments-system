@@ -125,10 +125,10 @@ const ProSelect = ({
           }
         }}
         onKeyDown={handleKeyboard}
-        className={`w-full h-11 rounded-xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 px-4 text-left text-sm font-semibold text-slate-700 shadow-[0_10px_22px_rgba(15,23,42,0.08)] transition-all duration-200 outline-none hover:border-blue-300 hover:shadow-[0_14px_26px_rgba(37,99,235,0.12)] focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${buttonClassName}`}
+        className={`pro-select-button w-full h-11 rounded-xl border px-4 text-left text-sm font-semibold transition-all duration-200 outline-none disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${buttonClassName}`}
       >
         <div className="flex items-center justify-between gap-3">
-          <span className={`truncate ${selectedOption ? "text-slate-700" : "text-slate-400"}`}>
+          <span className={`truncate ${selectedOption ? "pro-select-selected" : "pro-select-placeholder"}`}>
             {selectedOption?.label || placeholder}
           </span>
           <ChevronDown
@@ -144,7 +144,7 @@ const ProSelect = ({
         <div
           ref={listRef}
           role="listbox"
-          className={`absolute top-[calc(100%+8px)] z-[1200] max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_22px_46px_rgba(15,23,42,0.2)] ${menuClassName}`}
+          className={`pro-select-menu absolute top-[calc(100%+8px)] z-[1200] max-h-72 w-full overflow-y-auto rounded-xl border p-1.5 ${menuClassName}`}
         >
           {normalizedOptions.map((option, index) => {
             const isSelected = option.value === value;
@@ -159,7 +159,7 @@ const ProSelect = ({
                 disabled={option.disabled}
                 onClick={() => commitSelection(option)}
                 onMouseEnter={() => setActiveIndex(index)}
-                className={`flex h-10 w-full items-center justify-between rounded-lg px-3 text-sm font-medium transition-all ${
+                className={`pro-select-option flex h-10 w-full items-center justify-between rounded-lg px-3 text-sm font-medium transition-all ${
                   option.disabled
                     ? "cursor-not-allowed opacity-50"
                     : isActive

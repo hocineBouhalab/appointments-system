@@ -5,16 +5,30 @@ import { Prisma, UserRole } from "@prisma/client";
 
 // Helper to format package output with frontend-compatible aliases
 const formatPackage = (pkg: any) => {
+  const services = pkg.services
+    ? pkg.services.map((ps: any) => ps.service || ps)
+    : [];
+  const storedOriginalPrice = Number(pkg.originalPrice || 0);
+  const originalPrice =
+    storedOriginalPrice > 0
+      ? storedOriginalPrice
+      : services.reduce(
+          (sum: number, service: any) => sum + Number(service.price || 0),
+          0,
+        );
+
   return {
     ...pkg,
     name_ar: pkg.nameAr || pkg.name,
     description_ar: pkg.descriptionAr || pkg.description || "",
     packagePrice: Number(pkg.price),
-    totalOriginalPrice: Number(pkg.originalPrice || 0),
-    totalDuration: pkg.duration,
-    services: pkg.services
-      ? pkg.services.map((ps: any) => ps.service || ps)
-      : [],
+    totalOriginalPrice: originalPrice,
+    originalPrice,
+    totalDuration: Number(pkg.duration || services.reduce(
+      (sum: number, service: any) => sum + Number(service.duration || 0),
+      0,
+    )),
+    services,
   };
 };
 

@@ -80,6 +80,10 @@ export const createAppointmentSchema = z.object({
 
       // Mode 3: Gift Card booking
       giftCardId: z.string().optional(),
+      giftCardServiceIndexes: z
+        .array(z.number().int().min(0))
+        .max(100)
+        .optional(),
 
       // Promo & Loyalty
       promoCode: z.string().optional().nullable().or(z.literal("")).transform((v) => v || null),
@@ -174,4 +178,19 @@ export const pricePreviewSchema = z.object({
       number: z.string().optional().nullable(),
     })
     .passthrough(),
+});
+
+export const createReviewSchema = z.object({
+  body: z.object({
+    appointmentId: z.string().trim().min(1, "Appointment ID is required"),
+    phone: z.string().trim().min(8, "Valid phone number is required"),
+    rating: z
+      .union([z.number(), z.string()])
+      .transform((value) => Number(value))
+      .refine((value) => Number.isInteger(value) && value >= 1 && value <= 5, {
+        message: "Rating must be between 1 and 5",
+      }),
+    comment: z.string().trim().max(1000).optional().nullable(),
+    workerId: z.string().trim().optional().nullable(),
+  }),
 });

@@ -51,7 +51,6 @@ const buildInitialService = (editingService) => {
 const ServiceModal = () => {
   const { t, i18n } = useTranslation();
   const ToggleService = useServiceStore((state) => state.ToggleService);
-  const addService = useServiceStore((state) => state.addService);
   const user = useAuthStore((state) => state.user);
   const currency = useAnalyticsStore((state) => state.currency);
   const currencySymbol = getCurrencySymbol(currency);
@@ -60,7 +59,6 @@ const ServiceModal = () => {
   const deleteCategory = useServiceStore((state) => state.deleteCategory);
   const editingService = useServiceStore((state) => state.editingService);
   const setEditingService = useServiceStore((state) => state.setEditingService);
-  const updateService = useServiceStore((state) => state.updateService);
   const date = new Date().toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
@@ -128,26 +126,26 @@ const ServiceModal = () => {
   }, [fetchCategory]);
 
   return ReactDOM.createPortal(
-    <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-mahj-ink/45 backdrop-blur-sm">
       {/* Container */}
-      <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-200 custom-scrollbar">
+      <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-mahj-line animate-in fade-in zoom-in duration-200 custom-scrollbar">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-50">
+        <div className="flex items-center justify-between p-6 border-b border-mahj-line-soft">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <LayoutGrid size={20} className="text-blue-600" />
+            <div className="p-2 bg-mahj-violet-tint rounded-lg">
+              <LayoutGrid size={20} className="text-mahj-violet" />
             </div>
-            <h2 className="text-xl font-bold text-slate-800">
+            <h2 className="text-xl font-bold text-mahj-ink">
               {editingService ? t('common.edit') + " " + (i18n.language?.startsWith('ar') && editingService.name_ar ? editingService.name_ar : editingService.name) : t('services.addNewService')}
             </h2>
           </div>
           <button
             onClick={handleClose}
-            className="p-2 hover:bg-slate-50 rounded-full transition-colors group"
+            className="p-2 hover:bg-mahj-violet-tint rounded-full transition-colors group"
           >
             <X
               size={20}
-              className="text-slate-400 cursor-pointer group-hover:text-slate-600"
+              className="text-mahj-muted cursor-pointer group-hover:text-mahj-ink"
             />
           </button>
         </div>
@@ -156,14 +154,14 @@ const ServiceModal = () => {
         <form className="p-6 space-y-5" onSubmit={handelSubmit}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">
+              <label className="block text-sm font-bold text-mahj-ink-soft mb-2">
                 {t('services.serviceName')} (English)
               </label>
               <input
                 required
                 type="text"
                 placeholder="Example: UI/UX Design"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none text-mahj-ink"
                 value={service.name}
                 onChange={(e) =>
                   setService({
@@ -174,7 +172,7 @@ const ServiceModal = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">
+              <label className="block text-sm font-bold text-mahj-ink-soft mb-2">
                 {t('services.serviceName')} (العربية)
               </label>
               <input
@@ -182,7 +180,7 @@ const ServiceModal = () => {
                 type="text"
                 dir="rtl"
                 placeholder="مثال: تصميم واجهة المستخدم"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none text-mahj-ink"
                 value={service.name_ar}
                 onChange={(e) =>
                   setService({
@@ -199,14 +197,14 @@ const ServiceModal = () => {
             {/* Category */}
             <div>
               <div className="head-category flex justify-between align-middle ">
-                <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                  <Tag size={16} className="text-blue-600" /> {t('services.category')}
+                <label className="text-sm font-bold text-mahj-ink-soft mb-2 flex items-center gap-2">
+                  <Tag size={16} className="text-mahj-violet" /> {t('services.category')}
                 </label>
                 {category?.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setCategoryModul(!categoryModul)}
-                    className="text-xl text-blue-600 cursor-pointer "
+                    className="text-xl text-mahj-violet cursor-pointer"
                   >
                     <IoIosAddCircleOutline />
                   </button>
@@ -247,17 +245,14 @@ const ServiceModal = () => {
 
             {/* Price */}
             <div>
-              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                {/* <span className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 font-bold text-sm border border-blue-100">
-                  {currencySymbol}
-                </span> */}
+              <label className="text-sm font-bold text-mahj-ink-soft mb-2 flex items-center gap-2">
                 {t('services.price')} ({currencySymbol})
               </label>
               <input
                 required
                 type="number"
                 placeholder="0.00"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none text-mahj-ink"
                 value={service.price}
                 onChange={(e) =>
                   setService({ ...service, price: e.target.value })
@@ -274,14 +269,14 @@ const ServiceModal = () => {
 
             {/* Duration */}
             <div>
-              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                <LayoutGrid size={16} className="text-blue-600" /> {t('services.duration', 'Duration (Minutes)')}
+              <label className="text-sm font-bold text-mahj-ink-soft mb-2 flex items-center gap-2">
+                <LayoutGrid size={16} className="text-mahj-violet" /> {t('services.duration', 'Duration (Minutes)')}
               </label>
               <input
                 required
                 type="number"
                 placeholder="30"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none text-mahj-ink"
                 value={service.duration}
                 onChange={(e) =>
                   setService({ ...service, duration: parseInt(e.target.value) || 0 })
@@ -298,8 +293,8 @@ const ServiceModal = () => {
 
             {/* Capacity */}
             <div className={`${advancedCapacity ? 'md:col-span-2' : ''} flex flex-col`}>
-              <label className="text-sm font-bold text-slate-700 flex items-center gap-2 whitespace-nowrap mb-2">
-                <LayoutGrid size={16} className="text-blue-600 shrink-0" /> {t('services.capacity', 'Max Bookings (Staff)')}
+              <label className="text-sm font-bold text-mahj-ink-soft flex items-center gap-2 whitespace-nowrap mb-2">
+                <LayoutGrid size={16} className="text-mahj-violet shrink-0" /> {t('services.capacity', 'Max Bookings (Staff)')}
               </label>
               
               {!advancedCapacity ? (
@@ -308,7 +303,7 @@ const ServiceModal = () => {
                   type="number"
                   placeholder="1"
                   min="1"
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-slate-800"
+                  className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none text-mahj-ink"
                   value={service.capacity}
                   onChange={(e) =>
                     setService({ ...service, capacity: parseInt(e.target.value) || 1 })
@@ -317,12 +312,12 @@ const ServiceModal = () => {
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                   {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
-                    <div key={day} className="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200">
-                      <span className="text-xs font-medium text-slate-600 w-16 truncate" title={t(`settings.days.${day}`, day)}>{t(`settings.days.${day}`, day)}</span>
+                    <div key={day} className="flex items-center gap-2 bg-mahj-paper p-2 rounded-lg border border-mahj-line">
+                      <span className="text-xs font-medium text-mahj-ink-soft w-16 truncate" title={t(`settings.days.${day}`, day)}>{t(`settings.days.${day}`, day)}</span>
                       <input
                         type="number"
                         min="0"
-                        className="w-full px-2 py-1 bg-white border border-slate-200 rounded-md focus:ring-1 focus:ring-blue-600 outline-none text-slate-800 text-sm"
+                        className="w-full px-2 py-1 bg-white border border-mahj-line rounded-md focus:ring-1 focus:ring-mahj-violet outline-none text-mahj-ink text-sm"
                         value={service.capacityByDay?.[day] ?? service.capacity}
                         onChange={(e) => setService({
                           ...service,
@@ -342,7 +337,7 @@ const ServiceModal = () => {
             <div className="md:col-span-2 flex flex-col gap-3 mt-1">
               <div className="flex flex-wrap items-center gap-2 justify-start">
                 {/* Advanced Capacity Toggle */}
-                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${advancedCapacity ? 'bg-blue-50 text-blue-700 border-blue-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${advancedCapacity ? 'bg-mahj-violet-tint text-mahj-violet-dark border-mahj-violet/20' : 'text-mahj-muted bg-mahj-paper hover:bg-mahj-fill border-mahj-line'}`}>
                   <input
                     type="checkbox"
                     checked={advancedCapacity}
@@ -368,23 +363,23 @@ const ServiceModal = () => {
                         });
                       }
                     }}
-                    className="rounded text-blue-600 focus:ring-blue-500"
+                    className="rounded text-mahj-violet focus:ring-mahj-violet"
                   />
                   <span className="font-medium">{t('services.advancedPerDay', 'Per Day')}</span>
                 </label>
 
                 {/* Allow Parallel Toggle */}
-                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.allowParallel ? 'bg-green-50 text-green-700 border-green-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.allowParallel ? 'bg-mahj-ok-bg text-mahj-ok border-mahj-ok/20' : 'text-mahj-muted bg-mahj-paper hover:bg-mahj-fill border-mahj-line'}`}>
                   <input
                     type="checkbox"
                     checked={service.allowParallel || false}
                     onChange={(e) => setService({ ...service, allowParallel: e.target.checked })}
-                    className="rounded text-green-600 focus:ring-green-500"
+                    className="rounded text-mahj-ok focus:ring-mahj-ok"
                   />
                   <span className="font-medium">{t('services.allowParallel', 'Allow Parallel')}</span>
                 </label>
 
-                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.useQuantitySelector ? 'bg-amber-50 text-amber-700 border-amber-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.useQuantitySelector ? 'bg-mahj-warn-bg text-mahj-warn border-mahj-warn/20' : 'text-mahj-muted bg-mahj-paper hover:bg-mahj-fill border-mahj-line'}`}>
                   <input
                     type="checkbox"
                     checked={service.useQuantitySelector || false}
@@ -404,7 +399,7 @@ const ServiceModal = () => {
 
                 {/* Rest Duration Toggle */}
                 {APP_CONFIG.ENABLE_SERVICE_REST_TIME && (
-                  <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.hasRest ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                  <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.hasRest ? 'bg-mahj-violet-tint text-mahj-violet-dark border-mahj-violet/20' : 'text-mahj-muted bg-mahj-paper hover:bg-mahj-fill border-mahj-line'}`}>
                     <input
                       type="checkbox"
                       checked={service.hasRest || false}
@@ -416,7 +411,7 @@ const ServiceModal = () => {
                 )}
 
                 {/* Fixed Slots Toggle */}
-                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.hasFixedSlots ? 'bg-orange-50 text-orange-700 border-orange-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+                <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${service.hasFixedSlots ? 'bg-mahj-warn-bg text-mahj-warn border-mahj-warn/20' : 'text-mahj-muted bg-mahj-paper hover:bg-mahj-fill border-mahj-line'}`}>
                   <input
                     type="checkbox"
                     checked={service.hasFixedSlots || false}
@@ -430,7 +425,7 @@ const ServiceModal = () => {
                         } : service.fixedSlots
                       });
                     }}
-                    className="rounded text-orange-600 focus:ring-orange-500"
+                    className="rounded text-mahj-warn focus:ring-mahj-warn"
                   />
                   <span className="font-medium">{t('services.fixedSlots', 'Fixed Slots')}</span>
                 </label>
@@ -523,8 +518,8 @@ const ServiceModal = () => {
               {service.hasFixedSlots && service.fixedSlots && (
                 <div className="p-3 bg-orange-50/30 border border-orange-100 rounded-xl space-y-3 animate-in slide-in-from-top-1 duration-200">
                   <div className="flex items-center gap-2 mb-2">
-                    <LayoutGrid size={14} className="text-orange-600" />
-                    <span className="text-[10px] font-bold text-orange-600 uppercase tracking-widest">{t('services.fixedSlotsTitle', 'Specific Daily Slots')}</span>
+                    <LayoutGrid size={14} className="text-mahj-warn" />
+                    <span className="text-[10px] font-bold text-mahj-warn uppercase tracking-widest">{t('services.fixedSlotsTitle', 'Specific Daily Slots')}</span>
                   </div>
                   
                   <div className="space-y-3">
@@ -541,7 +536,7 @@ const ServiceModal = () => {
                                 fixedSlots: { ...service.fixedSlots, [day]: newSlots }
                               });
                             }}
-                            className="text-[10px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1"
+                            className="text-[10px] font-bold text-mahj-warn flex items-center gap-1"
                           >
                             <IoIosAddCircleOutline size={14} /> {t('common.add')}
                           </button>
@@ -611,14 +606,14 @@ const ServiceModal = () => {
           {/* Descriptions */}
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                <FileText size={16} className="text-blue-600" /> {t('services.serviceDescription')} (English)
+              <label className="text-sm font-bold text-mahj-ink-soft mb-2 flex items-center gap-2">
+                <FileText size={16} className="text-mahj-violet" /> {t('services.serviceDescription')} (English)
               </label>
               <textarea
                 required
                 rows="2"
                 placeholder="Description in English..."
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none resize-none text-slate-800"
+                className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none resize-none text-mahj-ink"
                 value={service.description}
                 onChange={(e) =>
                   setService({ ...service, description: e.target.value })
@@ -626,15 +621,15 @@ const ServiceModal = () => {
               ></textarea>
             </div>
             <div>
-              <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                <FileText size={16} className="text-blue-600" /> {t('services.serviceDescription')} (العربية)
+              <label className="text-sm font-bold text-mahj-ink-soft mb-2 flex items-center gap-2">
+                <FileText size={16} className="text-mahj-violet" /> {t('services.serviceDescription')} (العربية)
               </label>
               <textarea
                 required
                 rows="2"
                 dir="rtl"
                 placeholder="الوصف باللغة العربية..."
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none resize-none text-slate-800"
+                className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none resize-none text-mahj-ink"
                 value={service.description_ar}
                 onChange={(e) =>
                   setService({ ...service, description_ar: e.target.value })
@@ -646,7 +641,7 @@ const ServiceModal = () => {
           {/* Service Note Toggle and Input */}
           <div className="space-y-3">
             <div className="flex justify-end">
-              <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${showNoteInput ? 'bg-amber-50 text-amber-700 border-amber-200' : 'text-slate-500 bg-slate-100 hover:bg-slate-200 border-slate-200'}`}>
+              <label className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-md border transition-colors ${showNoteInput ? 'bg-mahj-warn-bg text-mahj-warn border-mahj-warn/20' : 'text-mahj-muted bg-mahj-paper hover:bg-mahj-fill border-mahj-line'}`}>
                 <input
                   type="checkbox"
                   checked={showNoteInput}
@@ -681,13 +676,13 @@ const ServiceModal = () => {
             <button
               type="button"
               onClick={handleClose}
-              className="flex-1 py-3 px-4 border border-slate-200 text-slate-600 font-bold rounded-xl cursor-pointer hover:bg-slate-50 transition-all"
+              className="flex-1 py-3 px-4 border border-mahj-line text-mahj-ink-soft font-bold rounded-xl cursor-pointer hover:bg-mahj-paper transition-all"
             >
               {t('common.cancel')}
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 px-4 cursor-pointer bg-blue-600 text-white font-bold rounded-xl shadow-lg shadow-blue-100 hover:bg-blue-700 active:scale-[0.98] transition-all"
+              className="flex-1 py-3 px-4 cursor-pointer bg-mahj-ink text-white font-bold rounded-xl shadow-lg hover:bg-mahj-violet-dark active:scale-[0.98] transition-all"
             >
               {t('services.saveService')}
             </button>
@@ -697,17 +692,17 @@ const ServiceModal = () => {
 
       {categoryModul && (
         <div className="fixed inset-0 z-10000 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl relative max-h-[80vh] flex flex-col">
-            <h3 className="text-lg font-bold mb-4">{t('services.addCategory')}</h3>
+          <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl border border-mahj-line relative max-h-[80vh] flex flex-col">
+            <h3 className="text-lg font-bold text-mahj-ink mb-4">{t('services.addCategory')}</h3>
             
-            <div className="mb-4 overflow-y-auto custom-scrollbar flex-shrink max-h-48 border border-slate-100 rounded-lg p-2">
+            <div className="mb-4 overflow-y-auto custom-scrollbar flex-shrink max-h-48 border border-mahj-line rounded-lg p-2">
               {category?.length === 0 ? (
-                <p className="text-sm text-slate-400 text-center py-4">{t('common.noData', 'No data available')}</p>
+                <p className="text-sm text-mahj-muted text-center py-4">{t('common.noData', 'No data available')}</p>
               ) : (
                 <ul className="space-y-2">
                   {category.map((cat) => (
-                    <li key={cat.id} className="flex justify-between items-center bg-slate-50 p-2 rounded-md">
-                      <span className="text-sm font-medium capitalize text-slate-700">{cat.categoryName}</span>
+                    <li key={cat.id} className="flex justify-between items-center bg-mahj-paper p-2 rounded-md">
+                      <span className="text-sm font-medium capitalize text-mahj-ink-soft">{cat.categoryName}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -715,7 +710,7 @@ const ServiceModal = () => {
                             deleteCategory(cat.id);
                           }
                         }}
-                        className="text-red-500 hover:bg-red-50 p-1.5 rounded-md transition-colors"
+                        className="text-mahj-danger hover:bg-mahj-danger-bg p-1.5 rounded-md transition-colors"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -728,7 +723,7 @@ const ServiceModal = () => {
             <form onSubmit={handelAddCategoryName} className="mt-auto">
               <input
                 type="text"
-                className="w-full border border-gray-300 p-3 rounded-lg mb-4 outline-none focus:border-indigo-600"
+                className="w-full border border-mahj-line p-3 rounded-lg mb-4 outline-none focus:border-mahj-violet focus:ring-2 focus:ring-mahj-violet/20"
                 placeholder={t('services.categoryNamePlaceholder')}
                 onChange={(e) =>
                   setAddCategory({
@@ -742,14 +737,14 @@ const ServiceModal = () => {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  className="flex-1 py-2 bg-gray-100 rounded-lg cursor-pointer "
+                  className="flex-1 py-2 bg-mahj-paper text-mahj-ink-soft rounded-lg cursor-pointer"
                   onClick={() => setCategoryModul(false)}
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2 bg-indigo-600 text-white rounded-lg disabled:bg-gray-400 cursor-pointer"
+                  className="flex-1 py-2 bg-mahj-ink text-white rounded-lg disabled:bg-mahj-line disabled:text-mahj-muted cursor-pointer"
                   disabled={!addCategory.categoryName.trim()}
                 >
                   {t('common.save')}

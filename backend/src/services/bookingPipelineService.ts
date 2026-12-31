@@ -1,8 +1,12 @@
 import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
-import { normalizePhoneNumber, extractPhoneCore } from "../utils/phoneUtils";
+import {
+  extractPhoneCore,
+  normalizePhoneForCountry,
+  normalizePhoneNumber,
+} from "../utils/phoneUtils";
 import { getIo } from "../lib/socketio";
-import { Prisma, BookingSource } from "@prisma/client";
+import { BookingSource, GiftCard, Prisma } from "@prisma/client";
 
 export interface BookingClientParams {
   businessId: string;
@@ -213,6 +217,148 @@ export const resolveGiftCard = async (
   return card;
 };
 
+export const preparePublicGiftCardRedemption = (params: {
+  card: GiftCard;
+  businessId: string;
+  recipientPhone: string;
+  country?: string | null;
+  serviceIndexes: number[];
+  servicesToBook: ResolvedBookingItem[];
+}) => {
+  const {
+    card,
+    businessId,
+    recipientPhone,
+    country,
+    serviceIndexes,
+    servicesToBook,
+  } = params;
+
+  if (card.businessId !== businessId) {
+    throw new appError("Gift card does not belong to this business", 404);
+  }
+  if (card.status !== "confirmed" || card.isUsed) {
+    throw new appError("Gift card is not available for redemption", 400);
+  }
+  if (
+    normalizePhoneForCountry(card.recipientPhone, country) !==
+    normalizePhoneForCountry(recipientPhone, country)
+  ) {
+    throw new appError("Gift card recipient phone does not match", 403);
+  }
+
+  const rawMeta = card.includedServices;
+  const meta: Prisma.JsonObject =
+    rawMeta && typeof rawMeta === "object" && !Array.isArray(rawMeta)
+      ? (rawMeta as Prisma.JsonObject)
+      : Array.isArray(rawMeta)
+        ? { services: rawMeta }
+        : {};
+  const cardServices: unknown[] = Array.isArray(meta.services)
+    ? meta.services
+    : [];
+  const previous = Array.isArray(meta.usedServiceIndexes)
+    ? meta.usedServiceIndexes.filter(
+        (index): index is number =>
+          typeof index === "number" && Number.isInteger(index) && index >= 0,
+      )
+    : [];
+  const indexes = [...serviceIndexes].sort((a, b) => a - b);
+
+  if (
+    indexes.length === 0 ||
+    indexes.some(
+      (index, position) =>
+        !Number.isSafeInteger(index) ||
+        index < 0 ||
+        (position > 0 && index === indexes[position - 1]),
+    )
+  ) {
+    throw new appError("Select valid gift card services", 400);
+  }
+
+  if (cardServices.length === 0) {
+    if (previous.includes(0)) {
+      throw new appError("Gift card is not available for redemption", 400);
+    }
+    return {
+      coversServices: false,
+      isFullyUsed: true,
+      updatedIncludedServices: {
+        ...meta,
+        usedServiceIndexes: [0],
+      } as Prisma.InputJsonValue,
+    };
+  }
+
+  const alreadyUsed = previous.filter((index) => index < cardServices.length);
+  if (
+    indexes.some(
+      (index) => index >= cardServices.length || alreadyUsed.includes(index),
+    )
+  ) {
+    throw new appError("One or more gift card services are unavailable", 400);
+  }
+
+  const selectedIds = indexes.map((index) => {
+    const service = cardServices[index];
+    if (typeof service === "string") return service;
+    if (!service || typeof service !== "object" || Array.isArray(service)) return "";
+    const item = service as Prisma.JsonObject;
+    const id = item.serviceId || item.id;
+    return typeof id === "string" ? id : "";
+  });
+  const bookedIds = servicesToBook.flatMap((service) =>
+    Array.from({ length: service.quantity }, () => service.serviceId),
+  );
+  if (
+    selectedIds.some((id) => !id) ||
+    selectedIds.length !== bookedIds.length ||
+    selectedIds.some((id, index) => id !== bookedIds[index])
+  ) {
+    throw new appError("Booking services do not match the gift card", 400);
+  }
+
+  const usedServiceIndexes = Array.from(
+    new Set([...alreadyUsed, ...indexes]),
+  ).sort((a, b) => a - b);
+  return {
+    coversServices: true,
+    isFullyUsed: usedServiceIndexes.length >= cardServices.length,
+    updatedIncludedServices: {
+      ...meta,
+      usedServiceIndexes,
+    } as Prisma.InputJsonValue,
+  };
+};
+
+export const resolvePublicGiftCard = async (params: {
+  businessId: string;
+  giftCardId: string;
+  recipientPhone: string;
+  country?: string | null;
+  serviceIndexes: number[];
+  servicesToBook: ResolvedBookingItem[];
+}) => {
+  const card = await prisma.giftCard.findFirst({
+    where: { id: params.giftCardId, businessId: params.businessId },
+  });
+  if (!card) {
+    throw new appError("Gift card not found", 404);
+  }
+
+  const redemption = preparePublicGiftCardRedemption({
+    card,
+    businessId: params.businessId,
+    recipientPhone: params.recipientPhone,
+    country: params.country,
+    serviceIndexes: params.serviceIndexes,
+    servicesToBook: params.servicesToBook,
+  });
+
+  return { card, redemption };
+};
+
 /**
  * Step 4: Atomic Execution of the Booking Transaction
  */
@@ -231,6 +377,10 @@ export const executeBookingTransaction = async (params: {
   appliedOfferId?: string | null;
   targetPackage?: any | null;
   verifiedGiftCard?: any | null;
+  publicGiftCardRedemption?: {
+    updatedIncludedServices: Prisma.InputJsonValue;
+    isFullyUsed: boolean;
+  };
   servicesToBook: ResolvedBookingItem[];
 }) => {
   const {
@@ -248,6 +398,7 @@ export const executeBookingTransaction = async (params: {
     appliedOfferId,
     targetPackage,
     verifiedGiftCard,
+    publicGiftCardRedemption,
     servicesToBook,
   } = params;
 
@@ -314,14 +465,29 @@ export const executeBookingTransaction = async (params: {
 
     // 4. Mark Gift Card as used if consumed
     if (verifiedGiftCard) {
-      await tx.giftCard.update({
-        where: { id: verifiedGiftCard.id },
+      const isFullyUsed = publicGiftCardRedemption?.isFullyUsed ?? true;
+      const updateResult = await tx.giftCard.updateMany({
+        where: {
+          id: verifiedGiftCard.id,
+          businessId,
+          status: "confirmed",
+          isUsed: false,
+          updatedAt: verifiedGiftCard.updatedAt,
+        },
         data: {
-          status: "used",
-          isUsed: true,
-          usedAt: new Date(),
+          status: isFullyUsed ? "used" : "confirmed",
+          isUsed: isFullyUsed,
+          usedAt: isFullyUsed ? new Date() : null,
+          ...(publicGiftCardRedemption
+            ? {
+                includedServices: publicGiftCardRedemption.updatedIncludedServices,
+              }
+            : {}),
         },
       });
+      if (updateResult.count !== 1) {
+        throw new appError("Gift card was already redeemed", 409);
+      }
     }
 
     // 5. Increment Booking Counters

@@ -11,13 +11,12 @@ const usePublicBookingStore = create((set, get) => ({
   packages: [],
   offers: [],
   bookedSlots: [],
-  isLoading: false, // For initial page load
+  isLoading: true, // Prevent the error screen from flashing before the initial provider request starts
   isLoadingSlots: false, // For loading booked slots when date changes
   error: null,
   isSuccess: false,
   lastBooking: null,
   clientLoyaltyVisits: 0,
-  clientLoyaltyTotalConfirmed: 0,
   clientLoyaltyTier: null,
   isCheckingLoyalty: false,
   pricePreview: null,
@@ -54,7 +53,6 @@ const usePublicBookingStore = create((set, get) => ({
       );
       set({
         clientLoyaltyVisits: data?.visits || 0,
-        clientLoyaltyTotalConfirmed: data?.totalSpent || 0,
         clientLoyaltyTier: data?.currentTier || null,
         isCheckingLoyalty: false,
       });
@@ -62,7 +60,6 @@ const usePublicBookingStore = create((set, get) => ({
       console.error("checkLoyaltyStatus error:", err);
       set({
         clientLoyaltyVisits: 0,
-        clientLoyaltyTotalConfirmed: 0,
         clientLoyaltyTier: null,
         isCheckingLoyalty: false,
       });

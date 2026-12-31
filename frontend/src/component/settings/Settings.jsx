@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
-  IoPersonOutline,
   IoMailOutline,
   IoCallOutline,
   IoShieldCheckmarkOutline,
@@ -14,17 +13,13 @@ import {
   IoCheckmarkOutline,
   IoCloseOutline,
   IoTimeOutline,
-  IoCalendarOutline,
   IoTrashOutline,
-  IoAddOutline,
   IoLinkOutline,
   IoCopyOutline,
   IoExitOutline,
   IoCameraOutline,
   IoImageOutline,
-  IoRibbonOutline,
   IoPeopleOutline,
-  IoStarOutline,
   IoShareSocialOutline,
   IoLogoWhatsapp,
   IoLogoInstagram,
@@ -42,52 +37,110 @@ import { advertisementService } from "../../services/advertisementService";
 import { useTranslation } from "react-i18next";
 import { accountResetService } from "../../services/accountResetService";
 import { publicClientMigration } from "../../services/publicClientMigration";
+import SettingsNavigation from "./SettingsNavigation";
+import SettingsProfileSection from "./SettingsProfileSection";
+import BookingLinkSection from "./BookingLinkSection";
+import SettingsPreferencesSection from "./SettingsPreferencesSection";
+import {
+  HolidaysSection,
+  WorkingHoursSection,
+} from "./SettingsScheduleSections";
+import SettingsAccountSections from "./SettingsAccountSections";
+import StaffAccounts from "./StaffAccounts";
 
 const Settings = () => {
   const { t, i18n } = useTranslation();
   const isAR = i18n.language?.startsWith("ar");
+  const [activeGroup, setActiveGroup] = useState("profile-booking");
   const { showToast } = useUiStore();
   const userInfo = useAuthStore((state) => state.user);
   const businessUid = userInfo?.businessUid || userInfo?.businessId || "";
   const user = useAnalyticsStore((state) => state.userData[0]);
+  const bookingIdentifier = user?.slug || businessUid;
 
-  const getUserField = (fieldName) => {
-    const target = user || userInfo;
-    if (!target) return undefined;
-    const val =
-      target[fieldName] ??
-      target[fieldName + " "] ??
-      target[" " + fieldName] ??
-      userInfo?.[fieldName];
-    return typeof val === "string" ? val.trim() : val;
+  const settingsNavigationItems = [
+    {
+      id: "profile-booking",
+      label: t(
+        "settings.navigation.profileBooking",
+        isAR ? "الملف والحجز" : "Profile & booking",
+      ),
+      description: isAR
+        ? "هوية النشاط ورابط الحجز العام"
+        : "Business identity and public booking link",
+    },
+    {
+      id: "booking-experience",
+      label: t(
+        "settings.navigation.bookingExperience",
+        isAR ? "تجربة الحجز" : "Booking experience",
+      ),
+      description: isAR
+        ? "ما تراه العميلة أثناء الحجز"
+        : "What clients see while booking",
+    },
+    {
+      id: "schedule",
+      label: t(
+        "settings.navigation.schedule",
+        isAR ? "المواعيد" : "Schedule",
+      ),
+      description: isAR
+        ? "ساعات العمل والعطلات والفواصل"
+        : "Working hours, breaks and holidays",
+    },
+    {
+      id: "account-support",
+      label: t(
+        "settings.navigation.accountSupport",
+        isAR ? "الحساب والدعم" : "Account & support",
+      ),
+      description: isAR
+        ? "تفضيلات الحساب والمساعدة والتصدير"
+        : "Preferences, help and data export",
+    },
+    {
+      id: "staff-accounts",
+      label: t(
+        "settings.navigation.staffAccounts",
+        isAR ? "حسابات الموظفين" : "Staff accounts",
+      ),
+      description: isAR
+        ? "إنشاء وإدارة حسابات موظفة الاستقبال"
+        : "Create and manage receptionist accounts",
+    },
+  ];
+  const handleSettingsGroupSelect = (groupId) => {
+    setActiveGroup(groupId);
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth";
+    window.scrollTo({ top: 0, behavior });
   };
-
-  const getTranslatedValue = (value, translationKey) => {
-    if (!value) return t("settings.notProvided", "Not Provided");
-    const normalizedValue = (
-      typeof value === "string" ? value.trim() : value
-    ).toLowerCase();
-    return t(`${translationKey}.${normalizedValue}`, value);
-  };
-
-  const clientType = getUserField("clientType");
-  const subscriptionPlan = getUserField("subscriptionPlan");
 
   const fetchTotalUser = useAnalyticsStore((state) => state.fetchTotalUser);
-  const [isEditingFullName, setIsEditingFullName] = useState(false);
-  const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [isEditingBrandDescription, setIsEditingBrandDescription] =
     useState(false);
-  const [editFullName, setEditFullName] = useState(
-    user?.displayName || userInfo?.displayName || "",
-  );
+  const [editBusinessName, setEditBusinessName] = useState(user?.name || "");
   const [editPhone, setEditPhone] = useState(
     user?.phone || userInfo?.phone || "",
+  );
+  const [editGoogleMapsUrl, setEditGoogleMapsUrl] = useState(
+    user?.googleMapsUrl || "",
+  );
+  const [editBusinessAddress, setEditBusinessAddress] = useState(
+    user?.address || "",
   );
   const [editBrandDescription, setEditBrandDescription] = useState(
     user?.brandDescription || "",
   );
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [pendingProfilePhoto, setPendingProfilePhoto] = useState(null);
+  const [isProfilePhotoRemoved, setIsProfilePhotoRemoved] = useState(false);
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const photoPreview = isProfilePhotoRemoved
+    ? null
+    : pendingProfilePhoto || user?.photoURL || null;
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
@@ -188,34 +241,25 @@ const Settings = () => {
       );
       return;
     }
-    setIsUploadingPhoto(true);
+    setIsProcessingPhoto(true);
     try {
       const base64 = await compressImage(file);
-      await updateUserDataPhoto(businessUid, base64);
-      showToast(
-        t("settings.photoUpdated", "Profile photo updated!"),
-        "success",
-      );
+      setPendingProfilePhoto(base64);
+      setIsProfilePhotoRemoved(false);
     } catch {
-      showToast(t("settings.photoError", "Failed to upload photo."), "error");
+      showToast(t("settings.photoError", "Failed to prepare photo."), "error");
     } finally {
-      setIsUploadingPhoto(false);
+      setIsProcessingPhoto(false);
     }
   };
 
-  const handleRemovePhoto = async () => {
-    setIsUploadingPhoto(true);
-    try {
-      await updateUserDataPhoto(businessUid, "");
-      showToast(
-        t("settings.photoRemoved", "Profile photo removed."),
-        "success",
-      );
-    } catch {
-      showToast(t("settings.photoError", "Failed to remove photo."), "error");
-    } finally {
-      setIsUploadingPhoto(false);
+  const handleRemovePhoto = () => {
+    if (pendingProfilePhoto) {
+      setPendingProfilePhoto(null);
+      setIsProfilePhotoRemoved(false);
+      return;
     }
+    setIsProfilePhotoRemoved(true);
   };
 
   const handleCoverUpload = async (file) => {
@@ -237,7 +281,7 @@ const Settings = () => {
     setIsUploadingCover(true);
     try {
       const base64 = await compressImage(file, 1200, 0.8);
-      await updateUserCoverImage(businessUid, base64);
+      if (!(await updateUserCoverImage(businessUid, base64))) return;
       showToast(t("settings.coverUpdated", "Cover image updated!"), "success");
     } catch {
       showToast(t("settings.coverError", "Failed to upload cover."), "error");
@@ -249,7 +293,7 @@ const Settings = () => {
   const handleRemoveCover = async () => {
     setIsUploadingCover(true);
     try {
-      await updateUserCoverImage(businessUid, "");
+      if (!(await updateUserCoverImage(businessUid, ""))) return;
       showToast(t("settings.coverRemoved", "Cover image removed."), "success");
     } catch {
       showToast(t("settings.coverError", "Failed to remove cover."), "error");
@@ -430,13 +474,29 @@ const Settings = () => {
     } else if (user?.socialMedia?.showWhatsappTemplates === true || user?.whatsappTemplates?.enabled === true) {
       setShowWhatsappTemplates(true);
     }
-    if (user?.displayName || userInfo?.displayName)
-      setEditFullName(user?.displayName || userInfo?.displayName || "");
+  }, [user, userInfo]);
+
+  useEffect(() => {
+    if (user?.name !== undefined) setEditBusinessName(user.name || "");
+  }, [user?.name]);
+
+  useEffect(() => {
     if (user?.phone || userInfo?.phone)
       setEditPhone(user?.phone || userInfo?.phone || "");
+  }, [user?.phone, userInfo?.phone]);
+
+  useEffect(() => {
     if (user?.brandDescription !== undefined)
       setEditBrandDescription(user.brandDescription);
-  }, [user, userInfo]);
+  }, [user?.brandDescription]);
+
+  useEffect(() => {
+    setEditGoogleMapsUrl(user?.googleMapsUrl || "");
+  }, [user?.googleMapsUrl]);
+
+  useEffect(() => {
+    setEditBusinessAddress(user?.address || "");
+  }, [user?.address]);
 
   const handleWorkingHoursChange = (day, field, value) => {
     setWorkingHours((prev) => ({
@@ -694,7 +754,9 @@ const Settings = () => {
       try {
         const ad = await advertisementService.getAdvertisement(businessUid);
         if (mounted && ad) setAdvertisement((prev) => ({ ...prev, ...ad }));
-      } catch (e) { }
+      } catch (error) {
+        console.error("Failed to fetch advertisement settings:", error);
+      }
     })();
     return () => {
       mounted = false;
@@ -867,15 +929,21 @@ const Settings = () => {
     }
   };
 
-  const updateUserDataName = useAnalyticsStore(
-    (state) => state.updateUserDataName,
+  const updateBusinessName = useAnalyticsStore(
+    (state) => state.updateBusinessName,
+  );
+  const updateBusinessGoogleMapsUrl = useAnalyticsStore(
+    (state) => state.updateBusinessGoogleMapsUrl,
+  );
+  const updateBusinessAddress = useAnalyticsStore(
+    (state) => state.updateBusinessAddress,
   );
   const updateUserDataPhone = useAnalyticsStore(
     (state) => state.updateUserDataPhone,
   );
 
   const handleCopyLink = () => {
-    const bookingUrl = `${window.location.origin}/book/${businessUid}`;
+    const bookingUrl = `${window.location.origin}/book/${bookingIdentifier}`;
     navigator.clipboard.writeText(bookingUrl);
     showToast(
       t("settings.linkCopied", "Booking link copied to clipboard."),
@@ -883,54 +951,113 @@ const Settings = () => {
     );
   };
 
-  const handleFullNameEdit = () => {
-    setIsEditingFullName(true);
-  };
-
-  const handlePhoneEdit = () => {
-    setIsEditingPhone(true);
-  };
-
-  const handleSaveFullName = async () => {
-    if (businessUid) {
-      await updateUserDataName(businessUid, editFullName);
-      const currentAuthUser = useAuthStore.getState().user;
-      if (currentAuthUser) {
-        useAuthStore.getState().setUser({
-          ...currentAuthUser,
-          displayName: editFullName,
-        });
-      }
+  const handleSaveProfile = async () => {
+    const name = editBusinessName.trim();
+    if (!name) {
+      showToast(t("settings.salonNameRequired", "Salon name is required."), "error");
+      return;
     }
-    setIsEditingFullName(false);
-  };
 
-  const handleSavePhone = async () => {
-    if (businessUid) {
-      await updateUserDataPhone(businessUid, editPhone);
-      const currentAuthUser = useAuthStore.getState().user;
-      if (currentAuthUser) {
-        useAuthStore.getState().setUser({
-          ...currentAuthUser,
-          phone: editPhone,
-        });
-      }
+    if (!businessUid) {
+      showToast(t("settings.businessRequired", "Business account is required."), "error");
+      return;
     }
-    setIsEditingPhone(false);
+
+    const shouldSaveName = name !== (user?.name || "");
+    const shouldSaveDescription =
+      editBrandDescription !== (user?.brandDescription || "");
+    const shouldSavePhone =
+      editPhone.trim() !== (user?.phone || userInfo?.phone || "");
+    const shouldSaveGoogleMaps =
+      editGoogleMapsUrl.trim() !== (user?.googleMapsUrl || "");
+    const shouldSaveAddress =
+      editBusinessAddress.trim() !== (user?.address || "");
+    const shouldSavePhoto =
+      pendingProfilePhoto !== null || isProfilePhotoRemoved;
+
+    if (
+      !shouldSaveName &&
+      !shouldSaveDescription &&
+      !shouldSavePhone &&
+      !shouldSaveGoogleMaps &&
+      !shouldSaveAddress &&
+      !shouldSavePhoto
+    ) {
+      return;
+    }
+
+    setIsSavingProfile(true);
+    try {
+      if (shouldSaveName && !(await updateBusinessName(businessUid, name))) {
+        return;
+      }
+
+      if (
+        shouldSaveDescription &&
+        !(await updateUserBrandDescription(businessUid, editBrandDescription))
+      ) {
+        return;
+      }
+
+      if (
+        shouldSavePhone &&
+        !(await updateUserDataPhone(businessUid, editPhone.trim()))
+      ) {
+        return;
+      }
+
+      if (
+        shouldSaveGoogleMaps &&
+        !(await updateBusinessGoogleMapsUrl(
+          businessUid,
+          editGoogleMapsUrl.trim(),
+        ))
+      ) {
+        return;
+      }
+
+      if (
+        shouldSaveAddress &&
+        !(await updateBusinessAddress(
+          businessUid,
+          editBusinessAddress.trim(),
+        ))
+      ) {
+        return;
+      }
+
+      if (
+        shouldSavePhoto &&
+        !(await updateUserDataPhoto(
+          businessUid,
+          isProfilePhotoRemoved ? "" : pendingProfilePhoto,
+        ))
+      ) {
+        return;
+      }
+
+      setPendingProfilePhoto(null);
+      setIsProfilePhotoRemoved(false);
+      showToast(t("settings.profileUpdated", "Profile updated successfully."), "success");
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
-  const handleSaveBrandDescription = () => {
-    if (businessUid)
-      updateUserBrandDescription(businessUid, editBrandDescription);
-    setIsEditingBrandDescription(false);
-  };
+  const handleSaveBrandDescription = async () => {
+    if (!businessUid) {
+      showToast(t("settings.businessRequired", "Business account is required."), "error");
+      return;
+    }
 
-  const handleCancelFullName = () => {
-    setIsEditingFullName(false);
-  };
-
-  const handleCancelPhone = () => {
-    setIsEditingPhone(false);
+    const saved = await updateUserBrandDescription(
+      businessUid,
+      editBrandDescription,
+    );
+    if (saved) {
+      setIsEditingBrandDescription(false);
+      showToast(t("settings.profileUpdated", "Profile updated successfully."), "success");
+    }
   };
 
   const handleResetTrialAccount = async () => {
@@ -1029,354 +1156,161 @@ const Settings = () => {
 
   return (
     <div className="settings section">
-      <div className="settings-head head">
-        <h1>{t("settings.headerTitle", "Settings")}</h1>
-        <p>
-          {t(
-            "settings.headerDesc",
-            "Manage your account settings and preferences",
-          )}
-        </p>
-      </div>
+      <div className="settings-content-layout" dir={isAR ? "rtl" : "ltr"}>
+        <SettingsNavigation
+          items={settingsNavigationItems}
+          activeId={activeGroup}
+          onSelect={handleSettingsGroupSelect}
+          isArabic={isAR}
+          phoneCountry={user?.phoneCountry || userInfo?.phoneCountry}
+          currency={user?.currency || userInfo?.currency}
+        />
+        <main
+          className="settings-main-content"
+          dir={isAR ? "rtl" : "ltr"}
+        >
+          <div className="settings-section-heading">
+            <h2>
+              {settingsNavigationItems.find((item) => item.id === activeGroup)?.label}
+            </h2>
+            <p>
+              {settingsNavigationItems.find((item) => item.id === activeGroup)?.description}
+            </p>
+          </div>
+          <div className="setting-info">
+        {activeGroup === "profile-booking" && (
+          <>
+        <SettingsProfileSection
+          t={t}
+          user={user}
+          userInfo={userInfo}
+          isArabic={isAR}
+          isDragging={isDragging}
+          handleDragOver={handleDragOver}
+          handleDragLeave={handleDragLeave}
+          handleDrop={handleDrop}
+          fileInputRef={fileInputRef}
+          handlePhotoUpload={handlePhotoUpload}
+          photoPreview={photoPreview}
+          isProcessingPhoto={isProcessingPhoto}
+          isSavingProfile={isSavingProfile}
+          handleRemovePhoto={handleRemovePhoto}
+          editBrandDescription={editBrandDescription}
+          setEditBrandDescription={setEditBrandDescription}
+          editBusinessName={editBusinessName}
+          setEditBusinessName={setEditBusinessName}
+          editPhone={editPhone}
+          setEditPhone={setEditPhone}
+          editGoogleMapsUrl={editGoogleMapsUrl}
+          setEditGoogleMapsUrl={setEditGoogleMapsUrl}
+          editBusinessAddress={editBusinessAddress}
+          setEditBusinessAddress={setEditBusinessAddress}
+          handleSaveProfile={handleSaveProfile}
+        />
+          </>
+        )}
 
-      <Link
-        to="/settings/change-password"
-        className="mb-6 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-inherit shadow-sm transition hover:border-blue-300 hover:shadow-md"
-      >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-          <IoShieldCheckmarkOutline size={24} />
-        </span>
-        <span className="flex flex-col gap-1">
-          <span className="font-bold text-slate-800">
-            {t("settings.changePassword", "Change password")}
-          </span>
-          <span className="text-sm text-slate-500">
-            {t(
-              "settings.changePasswordDescription",
-              "Update your account password.",
-            )}
-          </span>
-        </span>
-      </Link>
-
-      <div className="setting-info">
-        <div className="profile-card">
+        {activeGroup === "profile-booking" && (
+          <>
+        <div
+          id="salon-homepage-image-settings"
+          className="profile-card preference-card"
+        >
           <div className="profile-card-head">
-            <div className="profile-card-icon">
-              <IoPersonOutline className="profile-icon" />
+            <div className="profile-card-icon settings-title-icon settings-title-icon-preferences">
+              <IoImageOutline className="profile-icon" />
             </div>
             <div className="profile-card-text">
-              <h1>{t("settings.profileInfo")}</h1>
-              <h4>{t("settings.accountDetails")}</h4>
-            </div>
-          </div>
-
-          {/* Profile Photo Upload */}
-          <div className="profile-photo-section">
-            <div className="profile-photo-wrapper">
-              <div
-                className={`profile-photo-dropzone ${isDragging ? "dragging" : ""} ${user?.photoURL ? "has-photo" : ""}`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {user?.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt="Profile"
-                    className="profile-photo-preview"
-                  />
-                ) : (
-                  <div className="profile-photo-placeholder">
-                    <IoCameraOutline size={28} />
-                  </div>
-                )}
-                <div className="profile-photo-overlay">
-                  <IoCameraOutline size={20} />
-                  <span>
-                    {user?.photoURL
-                      ? t("settings.changePhoto", "Change")
-                      : t("settings.uploadPhoto", "Upload")}
-                  </span>
-                </div>
-                {isUploadingPhoto && (
-                  <div className="profile-photo-loading">
-                    <div className="spinner-small"></div>
-                  </div>
-                )}
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => handlePhotoUpload(e.target.files?.[0])}
-              />
-            </div>
-            <div className="profile-photo-info">
-              <h3>
-                {user?.displayName ||
-                  userInfo?.displayName ||
-                  t("settings.profilePhoto", "Profile Photo")}
-              </h3>
-              <p>{t("settings.photoHint", "JPG, PNG or WebP. Max 5MB.")}</p>
-              <div className="profile-photo-actions">
-                <button
-                  type="button"
-                  className="photo-action-btn upload-btn"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploadingPhoto}
-                >
-                  <IoImageOutline size={15} />
-                  {t("settings.uploadPhoto", "Upload")}
-                </button>
-                {user?.photoURL && (
-                  <button
-                    type="button"
-                    className="photo-action-btn remove-btn"
-                    onClick={handleRemovePhoto}
-                    disabled={isUploadingPhoto}
-                  >
-                    <IoTrashOutline size={15} />
-                    {t("common.delete", "Remove")}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="profile-card-list">
-            {isEditingFullName ? (
-              <div className="profile-card-item edit-form">
-                <div className="form-group">
-                  <label className="form-label">{t("settings.fullName")}</label>
-                  <input
-                    type="text"
-                    value={editFullName}
-                    onChange={(e) => setEditFullName(e.target.value)}
-                    className="form-input"
-                    placeholder={t("settings.namePlaceholder")}
-                  />
-                </div>
-                <div className="form-actions">
-                  <button
-                    type="button"
-                    className="form-btn form-btn-save"
-                    onClick={handleSaveFullName}
-                  >
-                    <IoCheckmarkOutline /> {t("common.save")}
-                  </button>
-                  <button
-                    type="button"
-                    className="form-btn form-btn-cancel"
-                    onClick={handleCancelFullName}
-                  >
-                    <IoCloseOutline /> {t("common.cancel")}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="profile-card-item">
-                <div className="item-left">
-                  <div className="item-icon">
-                    <IoPersonOutline />
-                  </div>
-                  <div className="item-text">
-                    <span className="item-label">{t("settings.fullName")}</span>
-                  </div>
-                </div>
-                <div className="item-right item-value-actions">
-                  <span className="item-value">
-                    <bdi>{user?.displayName || userInfo?.displayName || ""}</bdi>
-                  </span>
-                  <button
-                    type="button"
-                    className="edit-btn"
-                    onClick={handleFullNameEdit}
-                  >
-                    <IoCreateOutline />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoMailOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">{t("settings.email")}</span>
-                </div>
-              </div>
-              <div className="item-right">
-                <span className="item-value">
-                  <bdi>{user?.email || userInfo?.email || ""}</bdi>
-                </span>
-              </div>
-            </div>
-
-            {isEditingPhone ? (
-              <div className="profile-card-item edit-form">
-                <div className="form-group">
-                  <label className="form-label">{t("settings.phone")}</label>
-                  <input
-                    type="tel"
-                    value={editPhone}
-                    onChange={(e) => setEditPhone(e.target.value)}
-                    className="form-input"
-                    placeholder={t("settings.phonePlaceholder")}
-                  />
-                </div>
-                <div className="form-actions">
-                  <button
-                    type="button"
-                    className="form-btn form-btn-save"
-                    onClick={handleSavePhone}
-                  >
-                    <IoCheckmarkOutline /> {t("common.save")}
-                  </button>
-                  <button
-                    type="button"
-                    className="form-btn form-btn-cancel"
-                    onClick={handleCancelPhone}
-                  >
-                    <IoCloseOutline /> {t("common.cancel")}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="profile-card-item">
-                <div className="item-left">
-                  <div className="item-icon">
-                    <IoCallOutline />
-                  </div>
-                  <div className="item-text">
-                    <span className="item-label">{t("settings.phone")}</span>
-                  </div>
-                </div>
-                <div className="item-right item-value-actions">
-                  <span className="item-value">
-                    <bdi>
-                      {user?.phone ||
-                        userInfo?.phone ||
-                        t("settings.notProvided")}
-                    </bdi>
-                  </span>
-                  <button
-                    type="button"
-                    className="edit-btn"
-                    onClick={handlePhoneEdit}
-                  >
-                    <IoCreateOutline />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoBusinessOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">{t("settings.company")}</span>
-                </div>
-              </div>
-              <div className="item-right">
-                <span className="item-value">
-                  <bdi>Nexus Technologies</bdi>
-                </span>
-              </div>
-            </div>
-
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoStarOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">
-                    {t("settings.clientType", "Client Type")}
-                  </span>
-                </div>
-              </div>
-              <div className="item-right">
-                <span
-                  className={`item-badge ${clientType?.toLowerCase() === "vip" ? "badge-vip" : "badge-standard"}`}
-                >
-                  {getTranslatedValue(clientType, "settings.clientTypes")}
-                </span>
-              </div>
-            </div>
-
-            <div className="profile-card-item last-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoRibbonOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">
-                    {t("settings.subscriptionPlan", "Subscription Plan")}
-                  </span>
-                </div>
-              </div>
-              <div className="item-right">
-                <span
-                  className={`item-badge ${subscriptionPlan?.toLowerCase() === "yearly" ? "badge-yearly" : subscriptionPlan?.toLowerCase() === "monthly" ? "badge-monthly" : "badge-trial"}`}
-                >
-                  {getTranslatedValue(
-                    subscriptionPlan,
-                    "settings.subscriptionTypes",
-                  )}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="profile-card preference-card relative overflow-hidden ring-1 ring-blue-100 shadow-sm border-blue-50/50">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
-          <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 relative z-10">
-            <div className="profile-card-icon shadow-xs">
-              <IoLinkOutline className="profile-icon text-blue-600" />
-            </div>
-            <div className="profile-card-text">
-              <h1 className="text-slate-800 font-bold">
-                {t("settings.publicBooking", "Public Booking Link")}
-              </h1>
-              <h4 className="text-slate-500 text-xs mt-1">
+              <h1>{t("settings.salonHomepageImage", "Salon image on homepage")}</h1>
+              <h4>
                 {t(
-                  "settings.publicBookingDesc",
-                  "Share this link with clients to let them book appointments.",
+                  "settings.salonHomepageImageHint",
+                  "This image appears on your salon card on the homepage.",
                 )}
               </h4>
             </div>
           </div>
 
-          <div className="w-full px-1 relative z-10">
-            <div className="bg-slate-50 rounded-xl border border-slate-200/60 p-1 flex items-center justify-between shadow-inner">
-              <div
-                className="flex-1 overflow-hidden px-3 text-slate-600 font-mono text-sm tracking-tight truncate"
-                dir="ltr"
-              >
-                {`${window.location.origin}/book/${businessUid}`}
+          <div className="profile-photo-section">
+            <button
+              type="button"
+              className="profile-photo-wrapper salon-homepage-image-preview rounded-xl overflow-hidden relative group cursor-pointer border-2 border-dashed border-slate-300 hover:border-blue-400 transition-all bg-slate-50 flex items-center justify-center"
+              onClick={() => coverFileInputRef.current?.click()}
+              disabled={isUploadingCover}
+            >
+              {user?.coverImageURL ? (
+                <img
+                  src={user.coverImageURL}
+                  alt={t("settings.salonHomepageImage", "Salon image on homepage")}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="flex flex-col items-center justify-center text-slate-400">
+                  <IoImageOutline size={40} className="mb-2 opacity-50" />
+                  <span className="text-sm font-medium">
+                    {t("settings.uploadCover", "Upload salon image")}
+                  </span>
+                </span>
+              )}
+              <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-medium">
+                <IoCameraOutline size={20} />
+                <span>
+                  {user?.coverImageURL
+                    ? t("settings.changeCover", "Change image")
+                    : t("settings.uploadCover", "Upload salon image")}
+                </span>
+              </span>
+              {isUploadingCover && (
+                <span className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
+                  <span className="spinner-small" />
+                </span>
+              )}
+            </button>
+            <input
+              ref={coverFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                handleCoverUpload(file);
+              }}
+            />
+            <p className="profile-photo-hint">
+              {t(
+                "settings.photoHint",
+                "JPG, PNG or WebP. Max 5MB.",
+              )}
+            </p>
+            {user?.coverImageURL && (
+              <div className="salon-homepage-image-actions">
+                <button
+                  type="button"
+                  className="photo-action-btn remove-btn text-xs px-3 py-1.5 rounded-lg"
+                  onClick={handleRemoveCover}
+                  disabled={isUploadingCover}
+                >
+                  <IoTrashOutline size={14} />
+                  {t("common.delete", "Remove image")}
+                </button>
               </div>
-              <button
-                onClick={handleCopyLink}
-                className="shrink-0 flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-slate-50 text-blue-600 rounded-lg font-semibold transition-all border border-slate-200 shadow-sm hover:shadow-md hover:border-blue-200 active:scale-95"
-              >
-                <IoCopyOutline size={16} />
-                {t("common.copy", "Copy Link")}
-              </button>
-            </div>
+            )}
           </div>
         </div>
 
+        <BookingLinkSection
+          bookingUrl={`${window.location.origin}/book/${encodeURIComponent(bookingIdentifier)}`}
+          onCopy={handleCopyLink}
+          t={t}
+        />
+
         {/* Brand & Booking Portal Customization - Hidden by default, enable in APP_CONFIG */}
         {APP_CONFIG.ENABLE_BRAND_CUSTOMIZATION && (
-          <div className="profile-card preference-card">
+          <div
+            id="brand-customization-settings"
+            className="profile-card preference-card"
+          >
             <div className="profile-card-head">
               <div className="profile-card-icon">
                 <IoImageOutline className="profile-icon" />
@@ -1392,61 +1326,6 @@ const Settings = () => {
                   )}
                 </h4>
               </div>
-            </div>
-
-            <div className="profile-photo-section">
-              <div
-                className="profile-photo-wrapper w-full h-32 md:h-48 rounded-xl overflow-hidden relative group cursor-pointer border-2 border-dashed border-slate-300 hover:border-blue-400 transition-all bg-slate-50 flex items-center justify-center"
-                onClick={() => coverFileInputRef.current?.click()}
-              >
-                {user?.coverImageURL ? (
-                  <img
-                    src={user.coverImageURL}
-                    alt="Cover"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center justify-center text-slate-400">
-                    <IoImageOutline size={40} className="mb-2 opacity-50" />
-                    <span className="text-sm font-medium">
-                      {t("settings.uploadCover", "Upload Cover Image")}
-                    </span>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-medium">
-                  <IoCameraOutline size={20} />
-                  <span>
-                    {user?.coverImageURL
-                      ? t("settings.changeCover", "Change Cover")
-                      : t("settings.uploadCover", "Upload Cover")}
-                  </span>
-                </div>
-                {isUploadingCover && (
-                  <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10">
-                    <div className="spinner-small"></div>
-                  </div>
-                )}
-              </div>
-              <input
-                ref={coverFileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => handleCoverUpload(e.target.files?.[0])}
-              />
-              {user?.coverImageURL && (
-                <div className="flex justify-end mt-2">
-                  <button
-                    type="button"
-                    className="photo-action-btn remove-btn text-xs px-3 py-1.5 rounded-lg"
-                    onClick={handleRemoveCover}
-                    disabled={isUploadingCover}
-                  >
-                    <IoTrashOutline size={14} />
-                    {t("common.delete", "Remove Cover")}
-                  </button>
-                </div>
-              )}
             </div>
 
             <div className="profile-card-list mt-6">
@@ -1524,224 +1403,40 @@ const Settings = () => {
             </div>
           </div>
         )}
+          </>
+        )}
 
-        <div className="profile-card preference-card">
-          <div className="profile-card-head">
-            <div className="profile-card-icon">
-              <IoSettingsOutline className="profile-icon" />
-            </div>
-            <div className="profile-card-text">
-              <h1>{t("settings.systemPreferences")}</h1>
-              <h4>{t("settings.manageSettings")}</h4>
-            </div>
-          </div>
-
-          <div className="profile-card-list">
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoCashOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">{t("settings.currency")}</span>
-                </div>
-              </div>
-              <div className="item-right">
-                <ProSelect
-                  options={[
-                    { label: t("currency.sar"), value: "sar" },
-                    { label: t("currency.mad"), value: "mad" },
-                  ]}
-                  value={user?.currency}
-                  onChange={handleCurrencyChange}
-                />
-              </div>
-            </div>
-
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoLanguageOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">
-                    {t("settings.salonCountry", "Salon Country")}
-                  </span>
-                </div>
-              </div>
-              <div className="item-right">
-                <ProSelect
-                  options={[
-                    {
-                      label: t("settings.countries.sa", "Saudi Arabia"),
-                      value: "SA",
-                    },
-                    {
-                      label: t("settings.countries.ma", "Morocco"),
-                      value: "MA",
-                    },
-                  ]}
-                  value={user?.phoneCountry || "SA"}
-                  onChange={handlePhoneCountryChange}
-                />
-              </div>
-            </div>
-
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoNotificationsOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">
-                    {t("settings.pushNotifications")}
-                  </span>
-                </div>
-              </div>
-              <div className="item-right">
-                <ProSelect
-                  options={[
-                    { label: t("common.on", "مفعّل"), value: "on" },
-                    { label: t("common.off", "معطّل"), value: "off" },
-                  ]}
-                  value={user?.notificationsEnabled ? "on" : "off"}
-                  onChange={handleNotificationsChange}
-                />
-              </div>
-            </div>
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoTimeOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">
-                    {t("settings.useFixedInterval")}
-                  </span>
-                </div>
-              </div>
-              <div className="item-right">
-                <ProSelect
-                  options={[
-                    { label: t("common.on", "مفعّل"), value: "on" },
-                    { label: t("common.off", "معطّل"), value: "off" },
-                  ]}
-                  value={useFixedInterval ? "on" : "off"}
-                  onChange={handleUseFixedIntervalChange}
-                />
-              </div>
-            </div>
-
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoTimeOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">
-                    {t("settings.use12HourFormat")}
-                  </span>
-                </div>
-              </div>
-              <div className="item-right">
-                <ProSelect
-                  options={[
-                    { label: t("common.on", "مفعّل"), value: "on" },
-                    { label: t("common.off", "معطّل"), value: "off" },
-                  ]}
-                  value={use12HourFormat ? "on" : "off"}
-                  onChange={handleUse12HourFormatChange}
-                />
-              </div>
-            </div>
-
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoPeopleOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">
-                    {t("settings.useWorkerFilter")}
-                  </span>
-                </div>
-              </div>
-              <div className="item-right">
-                <ProSelect
-                  options={[
-                    { label: t("common.on", "مفعّل"), value: "on" },
-                    { label: t("common.off", "معطّل"), value: "off" },
-                  ]}
-                  value={useWorkerFilter ? "on" : "off"}
-                  onChange={handleUseWorkerFilterChange}
-                />
-              </div>
-            </div>
-
-            <div className="profile-card-item">
-              <div className="item-left">
-                <div className="item-icon">
-                  <IoCashOutline />
-                </div>
-                <div className="item-text">
-                  <span className="item-label">
-                    {t(
-                      "settings.promoCodeEnabled",
-                      "Show Promo Code Input on Booking Page",
-                    )}
-                  </span>
-                </div>
-              </div>
-              <div className="item-right">
-                <ProSelect
-                  options={[
-                    { label: t("common.on", "مفعّل"), value: "on" },
-                    { label: t("common.off", "معطّل"), value: "off" },
-                  ]}
-                  value={promoCodeEnabled ? "on" : "off"}
-                  onChange={handlePromoCodeEnabledChange}
-                />
-              </div>
-            </div>
-
-            {useFixedInterval && (
-              <div className="profile-card-item">
-                <div className="item-left">
-                  <div className="item-icon">
-                    <IoTimeOutline />
-                  </div>
-                  <div className="item-text">
-                    <span className="item-label">
-                      {t("settings.bookingInterval", "Booking Interval")}
-                    </span>
-                  </div>
-                </div>
-                <div className="item-right">
-                  <ProSelect
-                    options={[
-                      { label: `5 ${t("common.minutes")}`, value: 5 },
-                      { label: `10 ${t("common.minutes")}`, value: 10 },
-                      { label: `15 ${t("common.minutes")}`, value: 15 },
-                      { label: `30 ${t("common.minutes")}`, value: 30 },
-                      { label: `45 ${t("common.minutes")}`, value: 45 },
-                      { label: `60 ${t("common.minutes")}`, value: 60 },
-                      { label: `90 ${t("common.minutes")}`, value: 90 },
-                      { label: `120 ${t("common.minutes")}`, value: 120 },
-                    ]}
-                    value={slotInterval}
-                    onChange={handleSlotIntervalChange}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        {activeGroup === "booking-experience" && (
+          <>
+        <SettingsPreferencesSection
+          user={user}
+          useFixedInterval={useFixedInterval}
+          use12HourFormat={use12HourFormat}
+          useWorkerFilter={useWorkerFilter}
+          promoCodeEnabled={promoCodeEnabled}
+          slotInterval={slotInterval}
+          handleCurrencyChange={handleCurrencyChange}
+          handlePhoneCountryChange={handlePhoneCountryChange}
+          handleNotificationsChange={handleNotificationsChange}
+          handleUseFixedIntervalChange={handleUseFixedIntervalChange}
+          handleUse12HourFormatChange={handleUse12HourFormatChange}
+          handleUseWorkerFilterChange={handleUseWorkerFilterChange}
+          handlePromoCodeEnabledChange={handlePromoCodeEnabledChange}
+          handleSlotIntervalChange={handleSlotIntervalChange}
+          t={t}
+        />
+          </>
+        )}
 
         {/* Social Media & Contact Section */}
-        <div className="profile-card preference-card social-media-card mt-8">
+        {activeGroup === "booking-experience" && (
+        <div
+          id="contact-settings"
+          className="profile-card preference-card social-media-card mt-8"
+        >
           <div className="profile-card-head">
-            <div className="profile-card-icon bg-pink-50">
-              <IoShareSocialOutline className="profile-icon text-pink-600" />
+            <div className="profile-card-icon settings-title-icon settings-title-icon-social">
+              <IoShareSocialOutline className="profile-icon" />
             </div>
             <div className="profile-card-text" style={{ flex: 1 }}>
               <h1>
@@ -1769,10 +1464,10 @@ const Settings = () => {
           {socialMedia.enabled && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-100 pt-4 mt-4 animate-fade-in">
               {/* WhatsApp */}
-              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative overflow-visible!">
+              <div className="social-account-card flex flex-col gap-3 p-4 rounded-xl relative overflow-visible!">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0">
+                    <div className="social-account-icon social-account-icon-whatsapp">
                       <IoLogoWhatsapp size={18} />
                     </div>
                     <span className="font-bold text-slate-800 text-sm">
@@ -1893,10 +1588,10 @@ const Settings = () => {
               </div>
 
               {/* Instagram */}
-              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative overflow-visible!">
+              <div className="social-account-card flex flex-col gap-3 p-4 rounded-xl relative overflow-visible!">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-fuchsia-100 text-fuchsia-600 flex items-center justify-center shrink-0">
+                    <div className="social-account-icon social-account-icon-instagram">
                       <IoLogoInstagram size={18} />
                     </div>
                     <span className="font-bold text-slate-800 text-sm">
@@ -1930,10 +1625,10 @@ const Settings = () => {
               </div>
 
               {/* TikTok */}
-              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl relative overflow-visible!">
+              <div className="social-account-card flex flex-col gap-3 p-4 rounded-xl relative overflow-visible!">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center shrink-0">
+                    <div className="social-account-icon social-account-icon-tiktok">
                       <IoLogoTiktok size={18} />
                     </div>
                     <span className="font-bold text-slate-800 text-sm">
@@ -1966,14 +1661,19 @@ const Settings = () => {
             </div>
           )}
         </div>
+        )}
 
         {/* WhatsApp Templates Section - Hidden by default, enable in APP_CONFIG */}
-        {APP_CONFIG.ENABLE_WHATSAPP_TEMPLATES && (
-          <div className="profile-card preference-card mt-8">
+        {activeGroup === "booking-experience" &&
+          APP_CONFIG.ENABLE_WHATSAPP_TEMPLATES && (
+          <div
+            id="whatsapp-template-settings"
+            className="profile-card preference-card mt-8"
+          >
             <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 flex items-center justify-between">
               <div className="flex items-center gap-4 flex-1">
-                <div className="profile-card-icon bg-green-50">
-                  <IoLogoWhatsapp className="profile-icon text-green-600" />
+                <div className="profile-card-icon settings-title-icon settings-title-icon-whatsapp">
+                  <IoLogoWhatsapp className="profile-icon" />
                 </div>
                 <div className="profile-card-text">
                   <h1 className="text-slate-800 font-bold">
@@ -2077,11 +1777,15 @@ const Settings = () => {
         )}
 
         {/* Advertisement Section (standalone card) */}
-        <div className="profile-card preference-card mt-8 w-full">
+        {activeGroup === "booking-experience" && (
+        <div
+          id="advertisement-settings"
+          className="profile-card preference-card mt-8 w-full"
+        >
           <div className="profile-card-head border-b border-slate-100 pb-4 mb-4 relative z-10 flex items-center justify-between">
             <div className="flex items-center gap-4 flex-1">
-              <div className="profile-card-icon bg-red-50">
-                <IoNotificationsOutline className="profile-icon text-red-600" />
+              <div className="profile-card-icon settings-title-icon settings-title-icon-advertisement">
+                <IoNotificationsOutline className="profile-icon" />
               </div>
               <div className="profile-card-text">
                 <h1 className="text-slate-800 font-bold">
@@ -2198,477 +1902,79 @@ const Settings = () => {
             )}
           </div>
         </div>
+        )}
 
-        {/* Business Hours Section */}
-        <div className="profile-card business-card mt-8">
-          <div className="profile-card-head">
-            <div className="profile-card-icon business-icon-bg">
-              <IoTimeOutline className="profile-icon" />
-            </div>
-            <div className="profile-card-text">
-              <h1>{t("settings.workingHours")}</h1>
-              <h4>{t("settings.workingHoursDesc")}</h4>
-            </div>
-          </div>
+        {activeGroup === "schedule" && (
+        <WorkingHoursSection
+          workingHours={workingHours}
+          handleWorkingHoursChange={handleWorkingHoursChange}
+          saveWorkingHours={saveWorkingHours}
+          t={t}
+        />
+        )}
+        {activeGroup === "schedule" && (
+        <HolidaysSection
+          holidays={holidays}
+          newHoliday={newHoliday}
+          setNewHoliday={setNewHoliday}
+          addHoliday={addHoliday}
+          getHijriDate={getHijriDate}
+          removeHoliday={removeHoliday}
+          saveHolidays={saveHolidays}
+          t={t}
+        />
+        )}
 
-          <div className="profile-card-list">
-            {Object.keys(workingHours).map((day) => (
-              <div key={day} className="profile-card-item working-hour-item">
-                <div className="item-left">
-                  <span className="day-name">{t(`settings.days.${day}`)}</span>
-                </div>
-                <div
-                  className={`working-hours-controls ${workingHours[day].isOpen === false ? "is-day-closed" : ""}`}
-                >
-                  {workingHours[day].isOpen !== false && (
-                    <div className="flex flex-col gap-3 w-full">
-                      {/* Main Hours */}
-                      <div className="time-inputs-row flex items-center justify-between w-full">
-                        <div className="time-inputs">
-                          <input
-                            type="time"
-                            value={workingHours[day].start}
-                            onChange={(e) =>
-                              handleWorkingHoursChange(
-                                day,
-                                "start",
-                                e.target.value,
-                              )
-                            }
-                            className="time-input"
-                          />
-                          <span className="time-separator text-xs opacity-50 px-1">
-                            {t("common.to")}
-                          </span>
-                          <input
-                            type="time"
-                            value={workingHours[day].end}
-                            onChange={(e) =>
-                              handleWorkingHoursChange(
-                                day,
-                                "end",
-                                e.target.value,
-                              )
-                            }
-                            className="time-input"
-                          />
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <button
-                            className={`break-toggle-btn flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${workingHours[day].hasBreak ? "bg-orange-50 text-orange-600 ring-1 ring-orange-200" : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}
-                            onClick={() =>
-                              handleWorkingHoursChange(
-                                day,
-                                "hasBreak",
-                                !workingHours[day].hasBreak,
-                              )
-                            }
-                          >
-                            <IoExitOutline
-                              size={14}
-                              className={
-                                workingHours[day].hasBreak ? "rotate-180" : ""
-                              }
-                            />
-                            {workingHours[day].hasBreak
-                              ? t("settings.removeBreak")
-                              : t("settings.addBreak")}
-                          </button>
-
-                          <button
-                            className={`toggle-closed-btn ${workingHours[day].isOpen === false ? "is-closed" : ""}`}
-                            onClick={() =>
-                              handleWorkingHoursChange(
-                                day,
-                                "isOpen",
-                                !workingHours[day].isOpen,
-                              )
-                            }
-                          >
-                            {workingHours[day].isOpen === false
-                              ? t("common.open")
-                              : t("common.close")}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Break Hours */}
-                      {workingHours[day].hasBreak && (
-                        <div className="break-inputs-row flex items-center gap-4 pl-4 border-l-2 border-orange-200 animate-in fade-in slide-in-from-left-2 duration-200">
-                          <div className="flex items-center gap-2 text-orange-600">
-                            <IoExitOutline size={14} className="rotate-180" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">
-                              {t("settings.breakTime")}:
-                            </span>
-                          </div>
-                          <div className="time-inputs break-time-inputs">
-                            <input
-                              type="time"
-                              value={workingHours[day].breakStart}
-                              onChange={(e) =>
-                                handleWorkingHoursChange(
-                                  day,
-                                  "breakStart",
-                                  e.target.value,
-                                )
-                              }
-                              className="time-input break-input"
-                            />
-                            <span className="time-separator text-xs opacity-50 px-1">
-                              {t("common.to")}
-                            </span>
-                            <input
-                              type="time"
-                              value={workingHours[day].breakEnd}
-                              onChange={(e) =>
-                                handleWorkingHoursChange(
-                                  day,
-                                  "breakEnd",
-                                  e.target.value,
-                                )
-                              }
-                              className="time-input break-input"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {workingHours[day].isOpen === false && (
-                    <div className="flex items-center justify-between w-full">
-                      <span className="closed-label text-slate-400 italic text-sm">
-                        {t("common.closed")}
-                      </span>
-                      <button
-                        className={`toggle-closed-btn ${workingHours[day].isOpen === false ? "is-closed" : ""}`}
-                        onClick={() =>
-                          handleWorkingHoursChange(
-                            day,
-                            "isOpen",
-                            !workingHours[day].isOpen,
-                          )
-                        }
-                      >
-                        {workingHours[day].isOpen === false
-                          ? t("common.open")
-                          : t("common.close")}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-            <div className="profile-card-item save-section">
-              <button
-                className="form-btn form-btn-save w-full justify-center"
-                onClick={saveWorkingHours}
-              >
-                <IoCheckmarkOutline /> {t("settings.saveWorkingHours")}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Holidays Section */}
-        <div className="profile-card holiday-card mt-8">
-          <div className="profile-card-head">
-            <div className="profile-card-icon holiday-icon-bg">
-              <IoCalendarOutline className="profile-icon" />
-            </div>
-            <div className="profile-card-text">
-              <h1>{t("settings.holidays")}</h1>
-              <h4>{t("settings.holidaysDesc")}</h4>
-            </div>
-          </div>
-
-          <div className="profile-card-list">
-            <div className="profile-card-item holiday-input-section">
-              <div className="holiday-input-group">
-                <input
-                  type="date"
-                  value={newHoliday}
-                  min={new Date().toISOString().split("T")[0]}
-                  onChange={(e) => setNewHoliday(e.target.value)}
-                  className="form-input"
-                />
-                {newHoliday && (
-                  <span className="hijri-preview text-xs text-blue-600 mt-1 block">
-                    {t("common.hijriDate")}: {getHijriDate(newHoliday)}
-                  </span>
-                )}
-              </div>
-              <button className="add-holiday-btn" onClick={addHoliday}>
-                <IoAddOutline /> {t("common.add")}
-              </button>
-            </div>
-
-            <div className="holidays-list p-4 flex flex-wrap gap-2">
-              {holidays.length === 0 ? (
-                <p className="text-gray-400 text-sm italic">
-                  {t("settings.noHolidays")}
-                </p>
-              ) : (
-                holidays.map((holiday) => (
-                  <div key={holiday} className="holiday-tag">
-                    <div className="holiday-tag-info">
-                      <span className="holiday-date">{holiday}</span>
-                      <span className="holiday-hijri">
-                        {getHijriDate(holiday)}
-                      </span>
-                    </div>
-                    <button
-                      className="remove-holiday-btn"
-                      onClick={() => removeHoliday(holiday)}
-                    >
-                      <IoCloseOutline />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="profile-card-item save-section">
-              <button
-                className="form-btn form-btn-save w-full justify-center"
-                onClick={saveHolidays}
-              >
-                <IoCheckmarkOutline /> {t("settings.saveHolidays")}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Data Management Section */}
-        {(APP_CONFIG.ENABLE_CLIENT_MIGRATION ||
-          APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET) && (
-            <div className="profile-card mt-8 ring-1 ring-amber-100 shadow-sm border-amber-50">
-              <div className="profile-card-head border-b border-slate-50 pb-4">
-                <div className="profile-card-icon bg-amber-50 text-amber-600 shadow-sm">
-                  <IoPeopleOutline className="profile-icon" />
-                </div>
-                <div className="profile-card-text">
-                  <h1 className="text-slate-800 font-bold">
-                    {t("settings.dataManagement", "Data Management")}
-                  </h1>
-                  <h4 className="text-slate-500 text-xs mt-1">
-                    {t(
-                      "settings.dataManagementDesc",
-                      "Tools to manage and sync your client and booking data.",
-                    )}
-                  </h4>
-                </div>
-              </div>
-
-              <div className="profile-card-list">
-                {APP_CONFIG.ENABLE_CLIENT_MIGRATION && (
-                  <div
-                    className="profile-card-item"
-                    style={{ borderBottom: "none" }}
-                  >
-                    <div className="w-full">
-                      <p className="text-sm text-slate-600 mb-4">
-                        {t(
-                          "settings.migrateClientsInfo",
-                          "If you have previous bookings that didn't create client records, use this tool to scan your history and sync them.",
-                        )}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleMigratePublicClients}
-                        disabled={isMigratingClients}
-                        className="form-btn form-btn-save w-full justify-center"
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          padding: "12px",
-                          borderRadius: "12px",
-                          fontWeight: 700,
-                          cursor: isMigratingClients ? "not-allowed" : "pointer",
-                          opacity: isMigratingClients ? 0.7 : 1,
-                        }}
-                      >
-                        <IoPeopleOutline size={18} />
-                        {isMigratingClients
-                          ? t(
-                            "settings.migrateClientsLoading",
-                            "Syncing clients...",
-                          )
-                          : t(
-                            "settings.migrateClientsButton",
-                            "Sync Clients From Bookings",
-                          )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET && (
-                  <div
-                    className="profile-card-item"
-                    style={{
-                      borderTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION
-                        ? "1px solid #f1f5f9"
-                        : "none",
-                      borderBottom: "none",
-                      marginTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION ? "8px" : "0",
-                      paddingTop: APP_CONFIG.ENABLE_CLIENT_MIGRATION
-                        ? "16px"
-                        : "0",
-                    }}
-                  >
-                    <div className="w-full">
-                      <h5 className="text-sm font-bold text-rose-600 mb-2">
-                        {t("settings.resetTrialTitle", "Reset Trial Data")}
-                      </h5>
-                      <button
-                        type="button"
-                        onClick={handleResetTrialAccount}
-                        disabled={isResettingTrialData}
-                        className="form-btn form-btn-cancel w-full justify-center"
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          padding: "12px",
-                          borderRadius: "12px",
-                          background: "#fff7ed",
-                          color: "#c2410c",
-                          border: "1px solid #fdba74",
-                          fontWeight: 700,
-                          cursor: isResettingTrialData
-                            ? "not-allowed"
-                            : "pointer",
-                          opacity: isResettingTrialData ? 0.7 : 1,
-                        }}
-                      >
-                        <IoTrashOutline size={18} />
-                        {isResettingTrialData
-                          ? t(
-                            "settings.resetTrialLoading",
-                            "Resetting account...",
-                          )
-                          : t("settings.resetTrialButton", "Reset Trial Account")}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-        {/* Technical Support Section */}
-        <div className="profile-card mt-8 ring-1 ring-blue-50 shadow-md">
-          <div className="profile-card-head border-b border-slate-50 pb-4">
-            <div className="profile-card-icon bg-blue-50 text-blue-600 shadow-sm">
-              <IoSettingsOutline className="profile-icon" />
-            </div>
-            <div className="profile-card-text">
-              <h1 className="text-slate-800 font-bold">
-                {t("settings.supportTitle", "Technical Support")}
-              </h1>
-              <h4 className="text-slate-500 text-xs mt-1">
+        {activeGroup === "account-support" && (
+        <SettingsAccountSections
+          section="data"
+          enableClientMigration={APP_CONFIG.ENABLE_CLIENT_MIGRATION}
+          enableAccountTrialReset={APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET}
+          isMigratingClients={isMigratingClients}
+          isResettingTrialData={isResettingTrialData}
+          handleMigratePublicClients={handleMigratePublicClients}
+          handleResetTrialAccount={handleResetTrialAccount}
+          isArabic={i18n.language === "ar"}
+          t={t}
+        />
+        )}
+        {activeGroup === "account-support" && (
+          <Link
+            to="/settings/change-password"
+            className="mb-6 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-inherit shadow-sm transition hover:border-blue-300 hover:shadow-md"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <IoShieldCheckmarkOutline size={24} />
+            </span>
+            <span className="flex flex-col gap-1">
+              <span className="font-bold text-slate-800">
+                {t("settings.changePassword", "Change password")}
+              </span>
+              <span className="text-sm text-slate-500">
                 {t(
-                  "settings.supportDesc",
-                  "Have a question or facing an issue? Reach out to our team.",
+                  "settings.changePasswordDescription",
+                  "Update your account password.",
                 )}
-              </h4>
-            </div>
-          </div>
-
-          <div className="profile-card-list p-4 flex flex-col gap-3">
-            {/* WhatsApp Support */}
-            <a
-              href="https://wa.me/213671704995"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-4 p-4 bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-100 rounded-2xl transition-all group no-underline"
-            >
-              <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
-                <IoCallOutline size={24} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-0.5">
-                  {t("settings.whatsapp", "WhatsApp Support")}
-                </p>
-              </div>
-            </a>
-
-            {/* Email Support */}
-            <a
-              href="mailto:nexustec.xyz@gmail.com"
-              className="flex items-center gap-4 p-4 bg-blue-50/50 hover:bg-blue-50 border border-blue-100 rounded-2xl transition-all group no-underline"
-            >
-              <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-                <IoMailOutline size={24} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-blue-700 uppercase tracking-wider mb-0.5">
-                  {t("settings.emailSupport", "Email Support")}
-                </p>
-              </div>
-            </a>
-          </div>
-        </div>
-
-        {/* Cancel / Suspend Account */}
-        <div className="profile-card mt-8" style={{ borderColor: "#fecaca" }}>
-          <div className="profile-card-head">
-            <div
-              className="profile-card-icon"
-              style={{
-                background: "#fee2e2",
-                color: "#dc2626",
-                boxShadow: "0 4px 12px rgba(220, 38, 38, 0.15)",
-              }}
-            >
-              <IoExitOutline
-                className="profile-icon"
-                style={{ color: "#dc2626" }}
-              />
-            </div>
-            <div className="profile-card-text">
-              <h1 style={{ color: "#dc2626" }}>
-                {t("settings.cancelTitle", "Cancel or Suspend Account")}
-              </h1>
-              <h4>
-                {t(
-                  "settings.cancelDesc",
-                  "Need to pause or cancel your subscription? Contact us.",
-                )}
-              </h4>
-            </div>
-          </div>
-          <div className="profile-card-list">
-            <div className="profile-card-item" style={{ borderBottom: "none" }}>
-              <a
-                href={`https://wa.me/213671704995?text=${encodeURIComponent(i18n.language === "ar" ? "مرحباً، أريد تعليق حسابي أو إلغاء الاشتراك في Nexus. شكراً!" : "Hello, I would like to suspend my account or cancel my Nexus subscription. Thank you!")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="form-btn form-btn-cancel w-full justify-center no-underline"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  padding: "12px",
-                  borderRadius: "12px",
-                  background: "#fee2e2",
-                  color: "#dc2626",
-                  border: "1px solid #fca5a5",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  textDecoration: "none",
-                  transition: "all 0.2s",
-                }}
-              >
-                <IoExitOutline size={18} />
-                {t("settings.cancelBtn", "Cancel or Suspend Subscription")}
-              </a>
-            </div>
-          </div>
-        </div>
+              </span>
+            </span>
+          </Link>
+        )}
+        {activeGroup === "account-support" && (
+          <SettingsAccountSections
+            section="support"
+            enableClientMigration={APP_CONFIG.ENABLE_CLIENT_MIGRATION}
+            enableAccountTrialReset={APP_CONFIG.ENABLE_ACCOUNT_TRIAL_RESET}
+            isMigratingClients={isMigratingClients}
+            isResettingTrialData={isResettingTrialData}
+            handleMigratePublicClients={handleMigratePublicClients}
+            handleResetTrialAccount={handleResetTrialAccount}
+            isArabic={i18n.language === "ar"}
+            t={t}
+          />
+        )}
+        {activeGroup === "staff-accounts" && <StaffAccounts />}
+      </div>
+        </main>
       </div>
     </div>
   );

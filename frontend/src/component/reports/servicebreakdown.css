@@ -1,14 +1,10 @@
-/* ================================================
-   NEXUS — Service Breakdown Chart (Premium)
-   ================================================ */
-
 .service-breakdown {
   background: var(--nx-surface);
   border: 1px solid var(--nx-border);
-  border-radius: var(--nx-radius-xl);
+  border-radius: var(--mhj-radius-xl);
   padding: 24px;
   box-shadow: var(--nx-shadow-card);
-  transition: all 0.3s var(--nx-ease);
+  transition: box-shadow 0.2s ease;
 }
 
 .service-breakdown:hover {
@@ -47,8 +43,8 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: var(--nx-radius-sm);
-  transition: background 0.2s var(--nx-ease);
+  border-radius: var(--mhj-radius-md);
+  transition: background 0.2s ease;
 }
 
 .sb-legend-item:hover {

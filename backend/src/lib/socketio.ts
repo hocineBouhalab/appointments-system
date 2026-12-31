@@ -1,6 +1,7 @@
 import { Server, Socket } from "socket.io";
 import { Server as httpServer } from "http";
 import { verifyAccessToken } from "../config/authentication";
+import { prisma } from "./prisma";
 
 let io: Server;
 
@@ -52,8 +53,25 @@ export const setupSocketIo = (httpServer: httpServer) => {
         return next(new Error("Authentication token missing"));
       }
 
-      const decodedToken = verifyAccessToken(token);
-      socket.data.userId = (decodedToken as DecodedToken).userId;
+      const decodedToken = verifyAccessToken(token) as DecodedToken;
+      const user = await prisma.user.findUnique({
+        where: { id: decodedToken.userId },
+        select: {
+          id: true,
+          isActive: true,
+          accountStatus: true,
+          businessId: true,
+          ownedBusiness: { select: { id: true } },
+        },
+      });
+
+      if (!user || !user.isActive || user.accountStatus !== "active") {
+        return next(new Error("User not authorized"));
+      }
+
+      const businessId = user.businessId || user.ownedBusiness?.id || null;
+      socket.data.userId = user.id;
+      socket.data.businessId = businessId;
       next();
     } catch (error) {
       console.log("Error authenticating socket:", error);
@@ -62,17 +80,25 @@ export const setupSocketIo = (httpServer: httpServer) => {
   });
 
   io.on("connection", (socket: AuthenticatedSocket) => {
-    const userId = socket.data.userId;
+    const userId = socket.data.userId as string | undefined;
+    const businessId = socket.data.businessId as string | null | undefined;
     console.log("A user connected via socket:", userId);
 
-    // Auto-join the user's room upon authenticated connection
+    // Auto-join the authenticated user's own and business rooms
     if (userId) {
       socket.join(`join:${userId}`);
       socket.join(`user:${userId}`);
     }
+    if (businessId) {
+      socket.join(`join:${businessId}`);
+      socket.join(`user:${businessId}`);
+    }
 
     socket.on("join", (targetId: string) => {
       if (!targetId) return;
+      const allowed =
+        targetId === userId || (Boolean(businessId) && targetId === businessId);
+      if (!allowed) return;
       socket.join(`join:${targetId}`);
       socket.join(`user:${targetId}`);
     });

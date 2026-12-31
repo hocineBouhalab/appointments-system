@@ -19,24 +19,15 @@ const GiftCardGateway = ({ onBack }) => {
     return <RedeemGiftCard onBack={() => setMode("select")} />;
   }
 
-  const defaultCoverImage = "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=2000";
-  const coverImage = providerInfo?.coverImageURL || defaultCoverImage;
-
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans relative">
-      {/* Dynamic Background */}
-      <div
-        className="fixed inset-0 z-0 opacity-5 bg-cover bg-center"
-        style={{ backgroundImage: `url(${coverImage})`, filter: 'blur(30px)' }}
-      />
-
-      <div className="flex-1 w-full max-w-4xl mx-auto px-4 py-6 md:py-10 relative z-10 flex flex-col">
-        {/* Top Bar Navigation */}
-        <div className="flex justify-between items-center mb-6">
+    <div className="min-h-screen w-full bg-mahj-paper flex flex-col font-sans relative">
+      <div className="flex-1 w-full relative z-10 flex flex-col">
+        {/* Compact flow header */}
+        <div className="flex h-16 items-center justify-between border-b border-mahj-line bg-white px-4 sm:px-6 md:px-8">
           {onBack && (
             <button
               onClick={onBack}
-              className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40"
+              className="flex min-h-10 items-center gap-2 text-sm font-bold text-mahj-ink-soft transition-colors hover:text-mahj-violet"
             >
               <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>←</span>
               {t('common.back', 'Back')}
@@ -48,27 +39,27 @@ const GiftCardGateway = ({ onBack }) => {
               const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
               i18n.changeLanguage(newLang);
             }}
-            className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40 ms-auto"
+            className="flex min-h-10 items-center gap-3 border-s border-mahj-line ps-4 text-sm font-bold text-mahj-ink-soft transition-colors hover:text-mahj-violet ms-auto"
           >
             <LuLanguages size={16} />
             {i18n.language?.startsWith('ar') ? 'English' : 'العربية'}
           </button>
         </div>
 
-        <div className="bg-white/80 backdrop-blur-xl shadow-2xl rounded-3xl overflow-hidden border border-white/50 min-h-[500px] flex flex-col">
-          <div className="flex-1 p-6 md:p-12 flex flex-col items-center justify-center">
-            <div className="w-24 h-24 bg-amber-100 text-amber-500 rounded-3xl flex items-center justify-center mb-8 shadow-inner transform -rotate-6">
-              <LuGift size={48} />
+        <div className="flex flex-1 flex-col bg-white">
+          <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center px-4 pb-8 pt-6 sm:pt-10">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-500 shadow-inner">
+              <LuGift size={28} />
             </div>
 
-            <h2 className="text-3xl font-black text-slate-800 mb-10 text-center tracking-tight">
+            <h2 className="mb-6 text-xl font-black text-slate-800 text-center tracking-tight sm:text-2xl">
               {i18n.language?.startsWith('ar') ? 'بطاقات الإهداء' : 'Gift Cards'}
             </h2>
 
-            <div className="w-full max-w-lg space-y-4">
+            <div className="w-full max-w-xl space-y-3">
               <button
                 onClick={() => setMode("create")}
-                className="w-full group relative overflow-hidden bg-white/60 backdrop-blur border-2 border-transparent hover:border-amber-400/50 p-6 rounded-2xl hover:bg-amber-50/50 hover:shadow-2xl hover:shadow-amber-900/5 transition-all duration-300 text-start flex items-center gap-6 cursor-pointer"
+                className="w-full group relative overflow-hidden bg-white/60 backdrop-blur border border-mahj-line hover:border-amber-400/50 p-4 rounded-xl hover:bg-amber-50/50 transition-all duration-300 text-start flex items-center gap-4 cursor-pointer"
               >
                 <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center shrink-0 group-hover:bg-amber-500 group-hover:text-white group-hover:scale-110 transition-all duration-300 shadow-inner">
                   <LuGift size={32} />
@@ -85,7 +76,7 @@ const GiftCardGateway = ({ onBack }) => {
 
               <button
                 onClick={() => setMode("redeem")}
-                className="w-full group relative overflow-hidden bg-white/60 backdrop-blur border-2 border-transparent hover:border-emerald-400/50 p-6 rounded-2xl hover:bg-emerald-50/50 hover:shadow-2xl hover:shadow-emerald-900/5 transition-all duration-300 text-start flex items-center gap-6 cursor-pointer"
+                className="w-full group relative overflow-hidden bg-white/60 backdrop-blur border border-mahj-line hover:border-emerald-400/50 p-4 rounded-xl hover:bg-emerald-50/50 transition-all duration-300 text-start flex items-center gap-4 cursor-pointer"
               >
                 <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center shrink-0 group-hover:bg-emerald-500 group-hover:text-white group-hover:scale-110 transition-all duration-300 shadow-inner">
                   <LuSearch size={32} />

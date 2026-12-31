@@ -16,6 +16,48 @@ export const normalizePhoneNumber = (
   return str.replace(/\D/g, "");
 };
 
+const COUNTRY_CALLING_CODES: Record<string, string> = {
+  AE: "971",
+  BH: "973",
+  EG: "20",
+  KW: "965",
+  MA: "212",
+  OM: "968",
+  QA: "974",
+  SA: "966",
+};
+
+const KNOWN_CALLING_CODES = Object.values(COUNTRY_CALLING_CODES).sort(
+  (a, b) => b.length - a.length,
+);
+
+export const normalizePhoneForCountry = (
+  phone: string | null | undefined,
+  country?: string | null,
+): string => {
+  const digits = normalizePhoneNumber(phone);
+  if (!digits) return "";
+
+  const international = digits.startsWith("00") ? digits.slice(2) : digits;
+  const explicitlyInternational =
+    typeof phone === "string" && /^\s*(?:\+|00)/.test(phone);
+  if (explicitlyInternational) return international;
+
+  const alreadyInternational = KNOWN_CALLING_CODES.some(
+    (code) =>
+      international.startsWith(code) &&
+      international.length > code.length + 6,
+  );
+  if (alreadyInternational) return international;
+
+  const callingCode = country
+    ? COUNTRY_CALLING_CODES[country.toUpperCase()]
+    : undefined;
+  if (!callingCode) return international;
+
+  return `${callingCode}${international.replace(/^0+/, "")}`;
+};
+
 export const extractPhoneCore = (
   phone: string | null | undefined,
   defaultPrefix = "966",

@@ -1,28 +1,22 @@
-/* Scale animation for advertisement text */
-@keyframes scale-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
-}
-
-
 .advertisement-banner {
   width: 100%;
   overflow: hidden;
-  padding: 8px 0;
+  padding: 0;
   border-bottom: 1px solid rgba(0,0,0,0.06);
   box-shadow: 0 4px 12px rgba(0,0,0,0.04);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  min-height: 44px;
-  border-radius: 8px;
+  height: 44px;
+  border-radius: 0;
 }
 
-/* Fixed top variant for public booking page */
+/* Fixed bottom variant on the salon's public landing page */
 .advertisement-banner.fixed {
   position: fixed !important;
-  top: 0;
+  top: auto;
+  bottom: 0;
   left: 0;
   width: 100%;
   z-index: 10050;
@@ -30,23 +24,42 @@
   box-shadow: 0 6px 18px rgba(0,0,0,0.08);
 }
 
-.advertisement-content { width: 100%; display:flex; align-items:center; justify-content:center; padding: 0 12px; }
+.advertisement-banner.fixed.at-footer {
+  position: absolute !important;
+  top: auto !important;
+  bottom: 100%;
+}
+
+.advertisement-track {
+  display: flex;
+  width: max-content;
+  min-width: 200%;
+  align-items: center;
+  animation: advertisement-ltr linear infinite;
+  will-change: transform;
+}
+
+.advertisement-track[dir="rtl"] {
+  animation-name: advertisement-rtl;
+}
+
+@keyframes advertisement-ltr {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes advertisement-rtl {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
 
 .advertisement-text {
   display: inline-block;
   white-space: nowrap;
   font-weight: 700;
   letter-spacing: 0.2px;
-  animation: scale-pulse linear infinite;
-  will-change: transform;
-  backface-visibility: hidden;
-  transform: translateZ(0);
-  max-width: 100%;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-@media (max-width: 768px) {
-  .advertisement-banner { padding: 8px 0; min-height: 40px; }
-  .advertisement-text { font-size: 14px !important; }
+  min-width: 50%;
+  padding: 0 2.5rem;
+  line-height: 44px;
+  text-align: center;
 }

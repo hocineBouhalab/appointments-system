@@ -12,9 +12,18 @@
 
 .booking-container {
   width: 100%;
-  max-width: 500px;
+  max-width: none;
+  min-height: 100vh;
   background: white;
-  margin: auto;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.booking-page:not(.success-state):not(.error-state):not(.loading-state) {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
 }
 
 .animate-fade-in {
@@ -89,18 +98,516 @@
 }
 
 .success-details {
-  background: #f8fafc;
+  background: var(--mhj-paper);
   padding: 1.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid #e2e8f0;
+  border-radius: var(--mhj-radius-lg);
+  border: 1px solid var(--mhj-line);
   text-align: start;
 }
 
 .success-details p {
   margin-bottom: 0.5rem;
-  color: #475569;
+  color: var(--mhj-ink-soft);
 }
 .success-details p:last-child {
   margin-bottom: 0;
+}
+
+.mahjz-booking {
+  color: var(--mhj-ink);
+  font-family: var(--mhj-font-sans);
+}
+
+.mahjz-booking[dir="rtl"] {
+  font-family: var(--mhj-font-ar);
+}
+
+.booking-brand-header {
+  background:
+    radial-gradient(circle at 85% 20%, rgba(138, 124, 255, 0.22), transparent 34%),
+    linear-gradient(125deg, #171a2b 0%, #272a43 100%);
+}
+
+.mahjz-booking .bg-blue-600,
+.mahjz-booking .hover\:bg-blue-600:hover {
+  background-color: var(--mhj-violet);
+}
+
+.mahjz-booking .hover\:bg-blue-700:hover {
+  background-color: var(--mhj-violet-dark);
+}
+
+.mahjz-booking .bg-blue-50,
+.mahjz-booking .hover\:bg-blue-50:hover {
+  background-color: var(--mhj-violet-tint);
+}
+
+.mahjz-booking .bg-blue-100 {
+  background-color: var(--mhj-violet-tint);
+}
+
+.mahjz-booking .border-blue-600,
+.mahjz-booking .border-blue-500 {
+  border-color: var(--mhj-violet);
+}
+
+.mahjz-booking .border-blue-100 {
+  border-color: rgba(108, 92, 231, 0.2);
+}
+
+.mahjz-booking .text-blue-600,
+.mahjz-booking .text-blue-700 {
+  color: var(--mhj-violet-dark);
+}
+
+.mahjz-booking .ring-blue-500 {
+  --tw-ring-color: var(--mhj-violet);
+}
+
+.mahjz-booking .shadow-blue-500\/20,
+.mahjz-booking .shadow-blue-500\/30 {
+  --tw-shadow-color: rgba(108, 92, 231, 0.22);
+}
+
+.mahjz-booking .bg-slate-50 {
+  background-color: var(--mhj-paper);
+}
+
+.mahjz-booking .bg-slate-100 {
+  background-color: var(--mhj-fill);
+}
+
+.mahjz-booking .bg-slate-900 {
+  background-color: var(--mhj-ink);
+}
+
+.mahjz-booking .hover\:bg-slate-200:hover {
+  background-color: var(--mhj-paper-deep);
+}
+
+.mahjz-booking .text-slate-800,
+.mahjz-booking .text-slate-900 {
+  color: var(--mhj-ink);
+}
+
+.mahjz-booking .text-slate-700,
+.mahjz-booking .text-slate-600 {
+  color: var(--mhj-ink-soft);
+}
+
+.mahjz-booking .text-slate-500,
+.mahjz-booking .text-slate-400 {
+  color: var(--mhj-muted);
+}
+
+.mahjz-booking .border-slate-100,
+.mahjz-booking .border-slate-200 {
+  border-color: var(--mhj-line);
+}
+
+.mahjz-booking input:focus,
+.mahjz-booking textarea:focus,
+.mahjz-booking select:focus {
+  border-color: var(--mhj-violet);
+  --tw-ring-color: var(--mhj-violet);
+}
+
+.booking-success-screen {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.75rem;
+  background: var(--mhj-paper);
+}
+
+.booking-success-layout.mahjz-success-new {
+  display: block;
+  width: min(100%, 48rem);
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.booking-success-layout.mahjz-success-new > .booking-success-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 0.75rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--mhj-line);
+  background: transparent;
+  border-radius: 0;
+  text-align: start;
+}
+
+.booking-success-layout.mahjz-success-new .booking-success-mark {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--mhj-violet-tint);
+  color: var(--mhj-violet);
+}
+
+.booking-success-layout.mahjz-success-new .booking-success-confirmation h2,
+.booking-success-layout.mahjz-success-new .booking-success-confirmation p {
+  grid-column: auto;
+  margin: 0;
+}
+
+.booking-success-layout.mahjz-success-new > .booking-success-body {
+  display: block;
+  padding: 1rem 0 0;
+}
+
+.booking-success-layout.mahjz-success-new .booking-success-details,
+.booking-success-layout.mahjz-success-new .booking-success-review,
+.booking-success-layout.mahjz-success-new .booking-success-extra {
+  width: 100%;
+  margin: 0 0 0.75rem;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  align-self: auto;
+}
+
+.booking-success-layout.mahjz-success-new .booking-success-details {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.booking-success-layout.mahjz-success-new .booking-success-details [class*="border-dashed"] {
+  border: 0;
+}
+
+.booking-success-layout.mahjz-success-new .booking-success-details [class*="rounded"] {
+  border-radius: var(--mhj-radius-md);
+}
+
+.booking-success-layout.mahjz-success-new .booking-success-action {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.25rem;
+}
+
+.booking-success-layout {
+  display: grid;
+  grid-template-areas:
+    "details confirmation"
+    "details review"
+    "extra action";
+  grid-template-columns: minmax(0, 1.1fr) minmax(18rem, 0.9fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  width: min(100%, 72rem);
+  max-height: 100%;
+  overflow-y: auto;
+  align-content: center;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+}
+
+.booking-success-layout:not(.booking-success-with-review) {
+  grid-template-areas:
+    "details confirmation"
+    "details action"
+    "extra action";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.booking-success-layout.mahjz-success-new {
+  grid-template-areas:
+    "confirmation confirmation"
+    "details review"
+    "details action";
+  grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 0.75fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: center;
+  max-width: 64rem;
+  padding: 0;
+}
+
+.booking-success-layout.mahjz-success-new {
+  max-width: 58rem;
+  gap: 1rem;
+}
+
+.booking-success-layout.mahjz-success-new:not(.booking-success-with-review) {
+  grid-template-areas:
+    "confirmation confirmation"
+    "details action";
+  grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 0.75fr);
+  grid-template-rows: auto auto;
+}
+
+.mahjz-success-new > .booking-success-confirmation {
+  min-height: 4.75rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  border: 0;
+  border-bottom: 1px solid var(--mhj-line);
+  background: transparent;
+  color: var(--mhj-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mahjz-success-new .booking-success-mark {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--mhj-violet-tint);
+  color: var(--mhj-violet);
+  box-shadow: none;
+}
+
+.mahjz-success-new .booking-success-confirmation h2 {
+  color: var(--mhj-ink);
+  font-size: 1.1rem;
+}
+
+.mahjz-success-new .booking-success-confirmation p {
+  color: var(--mhj-ink-soft);
+}
+
+.mahjz-success-new .booking-success-details,
+.mahjz-success-new .booking-success-review {
+  border-color: var(--mhj-line);
+  background: #fff;
+  border-radius: var(--mhj-radius-md);
+  box-shadow: none;
+}
+
+.mahjz-success-new .booking-success-action {
+  width: 100%;
+  background: var(--mhj-violet);
+  border: 0;
+  border-radius: var(--mhj-radius-md);
+}
+
+.mahjz-success-new .booking-success-action:hover {
+  background: var(--mhj-violet-dark);
+}
+
+.booking-success-layout > .booking-success-confirmation {
+  grid-area: confirmation;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 0.875rem;
+  row-gap: 0.25rem;
+  min-height: 7rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--mhj-radius-md);
+  text-align: start;
+}
+
+.booking-success-mark {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 3rem;
+  height: 3rem;
+  align-self: center;
+}
+
+.booking-success-confirmation h2,
+.booking-success-confirmation p {
+  grid-column: 2;
+  margin: 0;
+}
+
+.booking-success-layout > .booking-success-body {
+  display: contents;
+}
+
+.booking-success-details {
+  grid-area: details;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.booking-success-review {
+  grid-area: review;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.booking-success-extra {
+  grid-area: extra;
+  min-width: 0;
+  align-self: stretch;
+}
+
+.whatsapp-confirmation-header {
+  border-bottom: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.whatsapp-confirmation-header h3 {
+  color: #166534;
+}
+
+.whatsapp-confirmation-header p {
+  color: #4d7c0f;
+}
+
+.whatsapp-confirmation-icon {
+  border: 1px solid #86efac;
+  background: #22c55e;
+  color: #fff;
+  box-shadow: none;
+}
+
+.whatsapp-confirmation-body {
+  background: #fff;
+}
+
+.whatsapp-confirmation-note {
+  border: 1px solid #bbf7d0;
+  background: #f7fdf8;
+  color: #166534;
+}
+
+.whatsapp-confirmation-button {
+  min-height: 54px;
+  border: 1px solid #15803d;
+  background: #16a34a;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(22, 163, 74, 0.16);
+}
+
+.whatsapp-confirmation-button:hover {
+  background: #15803d;
+  box-shadow: 0 10px 22px rgba(21, 128, 61, 0.22);
+}
+
+.whatsapp-confirmation-button-icon {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.booking-success-action {
+  grid-area: action;
+  align-self: end;
+}
+
+.booking-success-details .bg-emerald-50,
+.booking-success-details .bg-emerald-100 {
+  background-color: var(--mhj-violet-tint);
+}
+
+.booking-success-details .text-emerald-700,
+.booking-success-details .text-emerald-600 {
+  color: var(--mhj-violet-dark);
+}
+
+.booking-success-details .bg-emerald-400 {
+  background-color: var(--mhj-violet);
+}
+
+.booking-success-details .text-blue-500 {
+  color: var(--mhj-violet);
+}
+
+.booking-success-review textarea {
+  min-height: 3.5rem;
+  resize: vertical;
+}
+
+.error-alert,
+.booking-inline-validation {
+  border-color: var(--mhj-line);
+  border-radius: var(--mhj-radius-md);
+  background: var(--mhj-violet-tint);
+  color: var(--mhj-violet-dark);
+  box-shadow: none;
+  animation: none;
+}
+
+@media (max-width: 767px) {
+  .booking-success-screen {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-y: auto;
+    padding: 1rem 0.75rem 1.25rem;
+  }
+
+  .booking-success-layout {
+    grid-template-areas:
+      "confirmation"
+      "review"
+      "extra"
+      "action"
+      "details";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    max-height: none;
+    overflow: visible;
+    gap: 0.75rem;
+    padding: 0.625rem;
+  }
+
+  .booking-success-layout:not(.booking-success-with-review) {
+    grid-template-areas:
+      "confirmation"
+      "extra"
+      "action"
+      "details";
+  }
+
+  .booking-success-layout.mahjz-success-new,
+  .booking-success-layout.mahjz-success-new:not(.booking-success-with-review) {
+    grid-template-areas:
+      "confirmation"
+      "details"
+      "review"
+      "action";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .booking-success-layout.mahjz-success-new:not(.booking-success-with-review) {
+    grid-template-areas:
+      "confirmation"
+      "details"
+      "action";
+  }
+
+  .booking-success-layout > .booking-success-confirmation {
+    min-height: 6rem;
+    padding: 0.875rem;
+  }
+}
+
+@media (max-height: 740px) and (min-width: 768px) {
+  .booking-success-layout {
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .booking-success-layout > .booking-success-confirmation,
+  .booking-success-review,
+  .booking-success-details {
+    padding: 0.75rem;
+  }
+
+  .booking-success-review textarea {
+    min-height: 2.75rem;
+  }
 }
 

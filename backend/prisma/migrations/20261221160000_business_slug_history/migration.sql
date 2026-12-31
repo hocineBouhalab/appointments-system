@@ -1,0 +1,2 @@
+ALTER TABLE "Business"
+ADD COLUMN "slugAliases" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

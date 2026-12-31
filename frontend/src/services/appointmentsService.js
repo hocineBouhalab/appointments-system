@@ -58,7 +58,7 @@ export const appointmentsService = {
       if (typeof onData === "function") {
         onData([]);
       }
-      return [];
+      throw err;
     }
   },
 

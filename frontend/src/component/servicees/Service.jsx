@@ -208,14 +208,15 @@ const Service = () => {
       <div className="service section">
         <div className="service-head head" data-aos="fade-up">
           <div className="service-title">
-            <h1>{t("services.title")}</h1>
+            <h1 className="app-page-title">{t("services.title")}</h1>
             <p>{t("services.subtitle")}</p>
           </div>
           <div className="flex gap-2">
             {APP_CONFIG.ENABLE_TEMPLATE_TRANSFER && user?.uid && (
               <button
+                type="button"
                 onClick={handleExport}
-                className="service-add-btn flex items-center justify-center w-auto px-4 cursor-pointer bg-amber-600 hover:bg-amber-700 text-white"
+                className="service-secondary-btn flex items-center justify-center w-auto px-4 cursor-pointer"
               >
                 <span className="lg:inline">Export Services</span>
               </button>
@@ -224,13 +225,15 @@ const Service = () => {
               user?.uid &&
               localStorage.getItem("copied_services_data") && (
                 <button
+                  type="button"
                   onClick={handleImport}
-                  className="service-add-btn flex items-center justify-center w-auto px-4 cursor-pointer bg-green-600 hover:bg-green-700 text-white"
+                  className="service-secondary-btn flex items-center justify-center w-auto px-4 cursor-pointer"
                 >
                   <span className="lg:inline">Import Services</span>
                 </button>
               )}
             <button
+              type="button"
               onClick={() => toggleModul()}
               className="service-add-btn flex items-center justify-center w-auto min-w-10.5 lg:w-47.5 px-2 lg:px-0 cursor-pointer"
             >
@@ -247,9 +250,9 @@ const Service = () => {
           >
             <div className="cart-head-service">
               <p>{t("services.totalServices")}</p>
-              <LuBriefcase className="cart-icn text-blue-600" />
+              <LuBriefcase className="cart-icn text-mahj-violet" />
             </div>
-            <h1 className="text-blue-600">{services?.length || 0}</h1>
+            <h1 className="text-mahj-violet">{services?.length || 0}</h1>
           </div>
           <div
             className="cart-service service-stat-card shadow-lg rounded-xl"
@@ -258,9 +261,9 @@ const Service = () => {
           >
             <div className="cart-head-service">
               <p>{t("services.active")}</p>
-              <LiaCheckCircle className="cart-icn text-lg text-green-600" />
+              <LiaCheckCircle className="cart-icn text-lg text-mahj-ok" />
             </div>
-            <h1 className="text-green-600">{servicesActive?.length || 0}</h1>
+            <h1 className="text-mahj-ok">{servicesActive?.length || 0}</h1>
           </div>
           <div
             className="cart-service service-stat-card shadow-lg rounded-xl"
@@ -269,9 +272,9 @@ const Service = () => {
           >
             <div className="cart-head-service">
               <p>{t("services.totalBookings")}</p>
-              <LuTrendingUp className="cart-icn text-cyan-500" />
+              <LuTrendingUp className="cart-icn text-mahj-clay" />
             </div>
-            <h1 className="text-cyan-500">{totalAppointments || 0}</h1>
+            <h1 className="text-mahj-clay">{totalAppointments || 0}</h1>
           </div>
           <div
             className="cart-service service-stat-card shadow-lg rounded-xl"
@@ -280,11 +283,11 @@ const Service = () => {
           >
             <div className="cart-head-service">
               <p>{t("services.avgPrice")}</p>
-              <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-400 font-black text-lg shadow-sm border border-orange-100">
+              <div className="w-10 h-10 rounded-full bg-mahj-warn-bg flex items-center justify-center text-mahj-warn font-black text-lg shadow-sm border border-mahj-warn/20">
                 {getCurrencySymbol(currency)}
               </div>
             </div>
-            <h1 className="text-orange-400">
+            <h1 className="text-mahj-warn">
               {formatMoney(avrPrice || 0, currency, i18n.language)}
             </h1>
           </div>
@@ -293,7 +296,7 @@ const Service = () => {
           <div className="service-filter-input-wrap relative">
             <Search
               size={17}
-              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 ${
+              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-mahj-muted ${
                 i18n.language?.startsWith("ar") ? "right-3" : "left-3"
               }`}
             />

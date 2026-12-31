@@ -24,6 +24,17 @@ const useGiftCardStore = create((set, get) => ({
     }
   },
 
+  handleRealtimeGiftCardCreated: (giftCard) => {
+    if (!giftCard?.id) return;
+
+    set((state) => ({
+      giftCards: [
+        giftCard,
+        ...state.giftCards.filter((card) => card.id !== giftCard.id),
+      ],
+    }));
+  },
+
   updateGiftCardStatus: async (uid, giftCardId, status) => {
     try {
       await giftCardService.updateGiftCardStatus(uid, giftCardId, status);

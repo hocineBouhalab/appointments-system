@@ -1,8 +1,18 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
-const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || "access_secret";
-const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "refresh_secret";
+const isTestEnv = process.env.NODE_ENV === "test";
+
+const ACCESS_SECRET =
+  process.env.JWT_ACCESS_SECRET || (isTestEnv ? "test_access_secret" : "");
+const REFRESH_SECRET =
+  process.env.JWT_REFRESH_SECRET || (isTestEnv ? "test_refresh_secret" : "");
+
+if (!ACCESS_SECRET || !REFRESH_SECRET) {
+  throw new Error(
+    "Missing required JWT_ACCESS_SECRET or JWT_REFRESH_SECRET environment variable.",
+  );
+}
 
 export const hashPassword = async (password: string) => {
   return await bcrypt.hash(password, 10);

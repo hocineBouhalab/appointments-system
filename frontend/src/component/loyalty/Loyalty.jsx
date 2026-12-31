@@ -140,14 +140,17 @@ const Loyalty = () => {
     setDiscountApplyMode(mode);
     await updateDiscountApplyMode(businessUid, mode);
   };
+  const sortedTiers = [...(loyaltyConfig.tiers || [])].sort(
+    (left, right) => left.requiredBookings - right.requiredBookings,
+  );
 
   return (
-    <div className="w-full h-full p-4 md:p-8 animate-fade-in overflow-y-auto" style={{ maxHeight: '100vh' }}>
+    <div className="loyalty-page animate-fade-in">
       <div className="max-w-5xl mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-black text-slate-800 mb-2 flex items-center gap-3">
-              <MdOutlineCardMembership className="text-amber-500" size={32} />
+            <h1 className="app-page-title flex items-center gap-3">
+              <MdOutlineCardMembership className="text-mahj-violet" size={32} />
               {t('loyalty.title', 'Loyalty Program')}
             </h1>
             <p className="text-slate-500 font-medium">{t('loyalty.subtitle', 'Manage reward tiers and discounts')}</p>
@@ -155,10 +158,13 @@ const Loyalty = () => {
           
           <div className="flex items-center gap-4 bg-white p-2 md:p-3 rounded-2xl shadow-sm border border-slate-200">
             <span className="font-bold text-slate-700 text-sm">{loyaltyConfig.enabled ? t('common.on') : t('common.off')}</span>
-            <button 
+            <button
+              type="button"
+              aria-label={t('loyalty.toggleProgram', 'Toggle loyalty program')}
+              aria-pressed={Boolean(loyaltyConfig.enabled)}
               onClick={toggleProgram}
               disabled={isLoading}
-              className={`w-14 h-8 rounded-full relative transition-colors ${loyaltyConfig.enabled ? 'bg-amber-500' : 'bg-slate-300'}`}
+              className={`w-14 h-8 rounded-full relative transition-colors disabled:opacity-60 ${loyaltyConfig.enabled ? 'bg-mahj-violet' : 'bg-slate-300'}`}
             >
               <div className={`w-6 h-6 bg-white rounded-full absolute top-1 transition-all shadow-sm ${loyaltyConfig.enabled ? 'start-7' : 'start-1'}`}></div>
             </button>
@@ -169,17 +175,20 @@ const Loyalty = () => {
           {/* Discount Mode Selector */}
           <div className="bg-white rounded-3xl p-6 md:p-8 mb-8 border border-slate-200 shadow-sm">
             <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center">⚙️</span>
+              <span className="w-8 h-8 rounded-lg bg-mahj-violet-tint text-mahj-violet flex items-center justify-center">⚙️</span>
               {t('loyalty.discountMode', 'Discount Application Rule')}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div 
+              <button
+                type="button"
+                aria-pressed={discountApplyMode === 'all_after_threshold'}
                 onClick={() => handleModeChange('all_after_threshold')}
-                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${discountApplyMode === 'all_after_threshold' ? 'border-amber-500 bg-amber-50' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
+                disabled={!loyaltyConfig.enabled || isLoading}
+                className={`w-full p-4 rounded-xl border-2 text-start transition-all disabled:cursor-not-allowed ${discountApplyMode === 'all_after_threshold' ? 'border-mahj-violet bg-mahj-violet-tint' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
               >
                 <div className="flex items-center gap-3 mb-2">
-                  <div className={`w-5 h-5 rounded-full border-4 flex items-center justify-center ${discountApplyMode === 'all_after_threshold' ? 'border-amber-500 bg-white' : 'border-slate-300'}`}>
-                    {discountApplyMode === 'all_after_threshold' && <div className="w-2 h-2 rounded-full bg-amber-500"></div>}
+                  <div className={`w-5 h-5 rounded-full border-4 flex items-center justify-center ${discountApplyMode === 'all_after_threshold' ? 'border-mahj-violet bg-white' : 'border-slate-300'}`}>
+                    {discountApplyMode === 'all_after_threshold' && <div className="w-2 h-2 rounded-full bg-mahj-violet"></div>}
                   </div>
                   <span className={`font-bold ${discountApplyMode === 'all_after_threshold' ? 'text-slate-900' : 'text-slate-600'}`}>
                     {t('loyalty.modeAllAfter', 'All bookings after reaching target')}
@@ -188,15 +197,18 @@ const Loyalty = () => {
                 <p className="text-sm text-slate-500 ms-8">
                   {t('loyalty.modeAllAfterDesc', 'Once the customer reaches the required number of bookings, all subsequent bookings will receive the discount.')}
                 </p>
-              </div>
+              </button>
 
-              <div 
+              <button
+                type="button"
+                aria-pressed={discountApplyMode === 'only_at_threshold'}
                 onClick={() => handleModeChange('only_at_threshold')}
-                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${discountApplyMode === 'only_at_threshold' ? 'border-amber-500 bg-amber-50' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
+                disabled={!loyaltyConfig.enabled || isLoading}
+                className={`w-full p-4 rounded-xl border-2 text-start transition-all disabled:cursor-not-allowed ${discountApplyMode === 'only_at_threshold' ? 'border-mahj-violet bg-mahj-violet-tint' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
               >
                 <div className="flex items-center gap-3 mb-2">
-                  <div className={`w-5 h-5 rounded-full border-4 flex items-center justify-center ${discountApplyMode === 'only_at_threshold' ? 'border-amber-500 bg-white' : 'border-slate-300'}`}>
-                    {discountApplyMode === 'only_at_threshold' && <div className="w-2 h-2 rounded-full bg-amber-500"></div>}
+                  <div className={`w-5 h-5 rounded-full border-4 flex items-center justify-center ${discountApplyMode === 'only_at_threshold' ? 'border-mahj-violet bg-white' : 'border-slate-300'}`}>
+                    {discountApplyMode === 'only_at_threshold' && <div className="w-2 h-2 rounded-full bg-mahj-violet"></div>}
                   </div>
                   <span className={`font-bold ${discountApplyMode === 'only_at_threshold' ? 'text-slate-900' : 'text-slate-600'}`}>
                     {t('loyalty.modeOnlyAt', 'Only the target booking then reset')}
@@ -205,27 +217,30 @@ const Loyalty = () => {
                 <p className="text-sm text-slate-500 ms-8">
                   {t('loyalty.modeOnlyAtDesc', 'The discount is applied ONLY to the booking that hits the target. After that, the count resets for the next cycle.')}
                 </p>
-              </div>
+              </button>
             </div>
           </div>
 
           {/* Category Discounts (Custom Discount) */}
           <div className="bg-white rounded-3xl p-6 md:p-8 mb-8 border border-slate-200 shadow-sm relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-bl-full -z-10 opacity-70"></div>
+            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-mahj-violet-tint to-white rounded-bl-full -z-10 opacity-70"></div>
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
               <div>
                 <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center">✨</span>
+                  <span className="w-8 h-8 rounded-lg bg-mahj-violet-tint text-mahj-violet flex items-center justify-center">✨</span>
                   {t('loyalty.kidsDiscount', 'Custom Discount')}
                 </h2>
                 <p className="text-sm font-medium text-slate-500 mt-1">{t('loyalty.kidsDiscountDesc', 'Enable a custom discount during internal booking')}</p>
               </div>
               <div className="flex items-center gap-4 bg-slate-50 p-2 rounded-2xl border border-slate-100">
                 <span className="font-bold text-slate-600 text-sm">{kidsDiscountEnabled ? t('common.on') : t('common.off')}</span>
-                <button 
+                <button
+                  type="button"
+                  aria-label={t('loyalty.toggleKidsDiscount', 'Toggle custom discount')}
+                  aria-pressed={kidsDiscountEnabled}
                   onClick={handleToggleKidsDiscount}
                   disabled={isLoading}
-                  className={`w-14 h-8 rounded-full relative transition-colors ${kidsDiscountEnabled ? 'bg-indigo-500' : 'bg-slate-300'}`}
+                  className={`w-14 h-8 rounded-full relative transition-colors disabled:opacity-60 ${kidsDiscountEnabled ? 'bg-mahj-violet' : 'bg-slate-300'}`}
                 >
                   <div className={`w-6 h-6 bg-white rounded-full absolute top-1 transition-all shadow-sm ${kidsDiscountEnabled ? 'start-7' : 'start-1'}`}></div>
                 </button>
@@ -242,7 +257,8 @@ const Loyalty = () => {
                     value={kidsDiscountPercentage}
                     onChange={(e) => setKidsDiscountPercentage(e.target.value)}
                     onBlur={handleSaveKidsDiscount}
-                    className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-0 outline-none font-black text-slate-800 transition-colors"
+                    disabled={!kidsDiscountEnabled || isLoading}
+                    className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-mahj-violet focus:ring-0 outline-none font-black text-slate-800 transition-colors disabled:cursor-not-allowed"
                   />
                   <span className="absolute top-1/2 -translate-y-1/2 end-4 font-black text-slate-400">%</span>
                 </div>
@@ -254,8 +270,9 @@ const Loyalty = () => {
                   value={kidsDiscountLabel}
                   onChange={(e) => setKidsDiscountLabel(e.target.value)}
                   onBlur={handleSaveKidsDiscount}
-                  placeholder="e.g. VIP Discount"
-                  className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-0 outline-none font-medium text-slate-800 transition-colors"
+                  disabled={!kidsDiscountEnabled || isLoading}
+                  placeholder={t('loyalty.kidsDiscountLabelPlaceholder', 'e.g. VIP Discount')}
+                  className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-mahj-violet focus:ring-0 outline-none font-medium text-slate-800 transition-colors disabled:cursor-not-allowed"
                 />
               </div>
             </div>
@@ -263,41 +280,62 @@ const Loyalty = () => {
 
           {/* Loyalty Tiers */}
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold text-slate-800">{t('loyalty.title', 'Loyalty Tiers')}</h2>
+            <div>
+              <h2 className="text-xl font-bold text-slate-800">{t('loyalty.tiersTitle', 'Loyalty Tiers')}</h2>
+              <p className="text-sm text-slate-500 mt-1">{t('loyalty.uniqueVisitDaysHint', 'Each visit date counts once, even if there are multiple appointments that day.')}</p>
+            </div>
             <button 
+              type="button"
               onClick={() => openModal()}
-              className="flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20"
+              disabled={!loyaltyConfig.enabled || isLoading}
+              className="flex h-10 items-center gap-2 rounded-lg border border-mahj-ink bg-mahj-ink px-4 text-sm font-semibold text-white shadow-none transition-colors hover:border-mahj-ink-soft hover:bg-mahj-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <FaPlus />
+              <FaPlus size={20} />
               {t('loyalty.addTier', 'Add Tier')}
             </button>
           </div>
 
           {!loyaltyConfig.tiers || loyaltyConfig.tiers.length === 0 ? (
             <div className="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-sm flex flex-col items-center justify-center min-h-[300px]">
-              <div className="w-20 h-20 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mb-4">
+              <div className="w-20 h-20 bg-mahj-violet-tint text-mahj-violet rounded-full flex items-center justify-center mb-4">
                 <MdOutlineCardMembership size={40} />
               </div>
               <h3 className="text-lg font-bold text-slate-700 mb-2">{t('loyalty.noTiers', 'No loyalty tiers yet')}</h3>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {loyaltyConfig.tiers.sort((a, b) => a.requiredBookings - b.requiredBookings).map((tier) => (
-                <div key={tier.id} className="bg-white rounded-3xl p-6 border-2 border-amber-100 shadow-lg shadow-amber-500/5 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-amber-100 to-amber-50 rounded-bl-full -z-10 opacity-50"></div>
+              {sortedTiers.map((tier) => {
+                const includedServices = tier.includedServiceIds || [];
+                return (
+                <div key={tier.id} className="bg-white rounded-3xl p-6 border border-mahj-line shadow-sm relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-mahj-violet-tint to-white rounded-bl-full -z-10 opacity-70"></div>
                   
                   <div className="flex justify-between items-start mb-4">
                     <div>
-                      <div className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-lg inline-block mb-2">
-                        {tier.requiredBookings} {t('services.bookings', 'bookings')}
+                      <div className="text-xs font-bold text-mahj-violet-dark bg-mahj-violet-tint px-2 py-1 rounded-lg inline-block mb-2">
+                        {tier.requiredBookings} {t('loyalty.visitDaysUnit', 'visit days')}
                       </div>
                       <h3 className="text-xl font-black text-slate-800">{tier.name}</h3>
                     </div>
-                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => openModal(tier)} className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-100 transition-colors">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        aria-label={`${t('common.edit', 'Edit')} ${tier.name}`}
+                        title={t('common.edit', 'Edit')}
+                        onClick={() => openModal(tier)}
+                        disabled={!loyaltyConfig.enabled || isLoading}
+                        className="w-9 h-9 rounded-lg bg-mahj-violet-tint text-mahj-violet-dark flex items-center justify-center hover:bg-mahj-violet/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-mahj-violet transition-colors"
+                      >
                         <FaEdit size={14} />
                       </button>
-                      <button onClick={() => handleDelete(tier.id)} className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center hover:bg-rose-100 transition-colors">
+                      <button
+                        type="button"
+                        aria-label={`${t('common.delete', 'Delete')} ${tier.name}`}
+                        title={t('common.delete', 'Delete')}
+                        onClick={() => handleDelete(tier.id)}
+                        disabled={!loyaltyConfig.enabled || isLoading}
+                        className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center hover:bg-rose-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 transition-colors"
+                      >
                         <FaTrash size={14} />
                       </button>
                     </div>
@@ -310,10 +348,10 @@ const Loyalty = () => {
 
                   <div className="border-t border-slate-100 pt-4">
                     <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-                      {t('loyalty.includedServices', 'Included Services')} ({tier.includedServiceIds.length})
+                      {t('loyalty.includedServices', 'Included Services')} ({includedServices.length})
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {tier.includedServiceIds.slice(0, 3).map(id => {
+                      {includedServices.slice(0, 3).map(id => {
                         const srv = services.find(s => s.id === id);
                         return srv ? (
                           <span key={id} className="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-md border border-slate-200 truncate max-w-[120px]">
@@ -321,18 +359,19 @@ const Loyalty = () => {
                           </span>
                         ) : null;
                       })}
-                      {tier.includedServiceIds.length > 3 && (
+                      {includedServices.length > 3 && (
                         <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
-                          +{tier.includedServiceIds.length - 3}
+                          +{includedServices.length - 3}
                         </span>
                       )}
-                      {tier.includedServiceIds.length === 0 && (
+                      {includedServices.length === 0 && (
                         <span className="text-xs italic text-slate-400">{t('common.noData', 'None')}</span>
                       )}
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -346,7 +385,7 @@ const Loyalty = () => {
               <h3 className="text-xl font-bold text-slate-800">
                 {editingTierId ? t('common.edit') : t('loyalty.addTier')}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 bg-slate-200 hover:bg-slate-300 w-8 h-8 rounded-full flex items-center justify-center transition-colors">
+              <button type="button" aria-label={t('common.close', 'Close')} onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 bg-slate-200 hover:bg-slate-300 w-8 h-8 rounded-full flex items-center justify-center transition-colors">
                 ✕
               </button>
             </div>
@@ -360,8 +399,8 @@ const Loyalty = () => {
                     required
                     value={tierName}
                     onChange={(e) => setTierName(e.target.value)}
-                    className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-amber-500 focus:ring-0 outline-none font-medium transition-colors"
-                    placeholder="VIP, Gold, etc."
+                    className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-mahj-violet focus:ring-0 outline-none font-medium transition-colors"
+                    placeholder={t('loyalty.tierNamePlaceholder', 'e.g. VIP, Gold')}
                   />
                 </div>
                 
@@ -373,7 +412,7 @@ const Loyalty = () => {
                       required min="1"
                       value={requiredBookings}
                       onChange={(e) => setRequiredBookings(e.target.value)}
-                      className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-amber-500 focus:ring-0 outline-none font-black text-slate-800 transition-colors text-center"
+                      className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-mahj-violet focus:ring-0 outline-none font-black text-slate-800 transition-colors text-center"
                     />
                   </div>
                   <div>
@@ -384,7 +423,7 @@ const Loyalty = () => {
                         required min="1" max="100"
                         value={discountPercentage}
                         onChange={(e) => setDiscountPercentage(e.target.value)}
-                        className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-amber-500 focus:ring-0 outline-none font-black text-slate-800 transition-colors text-center"
+                        className="w-full p-3 border-2 border-slate-200 rounded-xl focus:border-mahj-violet focus:ring-0 outline-none font-black text-slate-800 transition-colors text-center"
                       />
                       <span className="absolute top-1/2 -translate-y-1/2 end-4 font-black text-slate-400">%</span>
                     </div>
@@ -399,18 +438,20 @@ const Loyalty = () => {
                     {services.map(srv => {
                       const isSelected = includedServiceIds.includes(srv.id);
                       return (
-                        <div 
+                        <button
+                          type="button"
                           key={srv.id}
                           onClick={() => handleToggleService(srv.id)}
-                          className={`p-3 rounded-xl border-2 cursor-pointer transition-all flex items-center gap-3 ${isSelected ? 'border-amber-500 bg-amber-50/50' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
+                          aria-pressed={isSelected}
+                          className={`w-full text-start p-3 rounded-xl border-2 transition-all flex items-center gap-3 ${isSelected ? 'border-mahj-violet bg-mahj-violet-tint' : 'border-slate-100 hover:border-slate-200 bg-white'}`}
                         >
-                          <div className={`w-5 h-5 rounded flex items-center justify-center border transition-colors shrink-0 ${isSelected ? 'bg-amber-500 border-amber-500 text-white' : 'bg-white border-slate-300'}`}>
+                          <div className={`w-5 h-5 rounded flex items-center justify-center border transition-colors shrink-0 ${isSelected ? 'bg-mahj-violet border-mahj-violet text-white' : 'bg-white border-slate-300'}`}>
                             {isSelected && <LuCheck size={14} />}
                           </div>
                           <span className={`text-sm font-bold ${isSelected ? 'text-slate-800' : 'text-slate-600'}`}>
                             {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
                           </span>
-                        </div>
+                        </button>
                       );
                     })}
                     {services.length === 0 && (
@@ -426,7 +467,7 @@ const Loyalty = () => {
                 type="submit" 
                 form="tier-form"
                 disabled={isLoading}
-                className="w-full py-3.5 bg-amber-500 text-white rounded-xl font-black text-lg hover:bg-amber-600 active:scale-95 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-70"
+                className="w-full py-3.5 bg-mahj-violet text-white rounded-xl font-black text-lg hover:bg-mahj-violet-dark active:scale-95 transition-all shadow-lg shadow-mahj-violet/20 disabled:opacity-70"
               >
                 {isLoading ? <div className="spinner-small mx-auto border-white"></div> : t('loyalty.saveTier', 'Save Tier')}
               </button>

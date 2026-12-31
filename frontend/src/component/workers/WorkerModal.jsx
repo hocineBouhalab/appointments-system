@@ -30,10 +30,8 @@ const createWorkerState = (editingWorker = null) => ({
 const WorkerModal = () => {
   const { t, i18n } = useTranslation();
   const toggleWorkerModul = useWorkersStore((state) => state.toggleWorkerModul);
-  const addWorker = useWorkersStore((state) => state.addWorker);
   const editingWorker = useWorkersStore((state) => state.editingWorker);
   const setEditingWorker = useWorkersStore((state) => state.setEditingWorker);
-  const updateWorker = useWorkersStore((state) => state.updateWorker);
 
   const services = useServiceStore((state) => state.services);
   const fetchService = useServiceStore((state) => state.fetchService);
@@ -144,22 +142,22 @@ const WorkerModal = () => {
   };
 
   return ReactDOM.createPortal(
-    <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-      <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-200 custom-scrollbar">
+    <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-mahj-ink/45 backdrop-blur-sm">
+      <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl border border-mahj-line animate-in fade-in zoom-in duration-200 custom-scrollbar">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-50">
+        <div className="flex items-center justify-between p-6 border-b border-mahj-line-soft">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-violet-50 rounded-lg">
-              <Users size={20} className="text-violet-600" />
+            <div className="p-2 bg-mahj-violet-tint rounded-lg">
+              <Users size={20} className="text-mahj-violet" />
             </div>
-            <h2 className="text-xl font-bold text-slate-800">
+            <h2 className="text-xl font-bold text-mahj-ink">
               {editingWorker
                 ? t('common.edit') + " " + (i18n.language?.startsWith('ar') ? editingWorker.name : (editingWorker.name_en || editingWorker.name))
                 : t('workers.addWorker')}
             </h2>
           </div>
-          <button onClick={handleClose} className="p-2 hover:bg-slate-50 rounded-full transition-colors group">
-            <X size={20} className="text-slate-400 cursor-pointer group-hover:text-slate-600" />
+          <button type="button" onClick={handleClose} className="p-2 hover:bg-mahj-violet-tint rounded-full transition-colors group">
+            <X size={20} className="text-mahj-muted cursor-pointer group-hover:text-mahj-ink" />
           </button>
         </div>
 
@@ -171,12 +169,12 @@ const WorkerModal = () => {
             <div className="relative group">
               <div 
                 onClick={() => !isUploadingPhoto && fileInputRef.current?.click()}
-                className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-slate-50 flex items-center justify-center bg-slate-100 cursor-pointer overflow-hidden shadow-lg transition-all ${isUploadingPhoto ? 'opacity-50' : 'group-hover:border-violet-100 group-hover:shadow-violet-200/50'}`}
+                className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-mahj-violet-tint flex items-center justify-center bg-mahj-paper cursor-pointer overflow-hidden shadow-lg transition-all ${isUploadingPhoto ? 'opacity-50' : 'group-hover:border-mahj-violet/20'}`}
               >
                 {worker.photo ? (
                   <img src={worker.photo} alt="Worker Avatar" className="w-full h-full object-cover" />
                 ) : (
-                  <ImageIcon size={32} className="text-slate-300 group-hover:text-violet-400 transition-colors" />
+                  <ImageIcon size={32} className="text-mahj-muted group-hover:text-mahj-violet transition-colors" />
                 )}
                 
                 {/* Overlay on hover */}
@@ -201,7 +199,7 @@ const WorkerModal = () => {
                     e.stopPropagation();
                     setWorker((prev) => ({ ...prev, photo: "" }));
                   }}
-                  className="absolute -top-1 -right-1 bg-red-100 hover:bg-red-200 text-red-600 p-2 rounded-full shadow-sm transition-all z-10 cursor-pointer"
+                  className="absolute -top-1 -right-1 bg-mahj-danger-bg hover:bg-mahj-danger-bg text-mahj-danger p-2 rounded-full shadow-sm transition-all z-10 cursor-pointer"
                   title={i18n.language?.startsWith('ar') ? 'حذف الصورة' : 'Remove Photo'}
                 >
                   <Trash2 size={16} />
@@ -221,7 +219,7 @@ const WorkerModal = () => {
           {/* Names */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">
+              <label className="block text-sm font-bold text-mahj-ink-soft mb-2">
                 {t('workers.workerName')} (العربية)
               </label>
               <input
@@ -229,19 +227,19 @@ const WorkerModal = () => {
                 type="text"
                 dir="rtl"
                 placeholder="مثال: فاطمة"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-600 outline-none text-slate-800"
+                className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none text-mahj-ink"
                 value={worker.name}
                 onChange={(e) => setWorker({ ...worker, name: e.target.value })}
               />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">
+              <label className="block text-sm font-bold text-mahj-ink-soft mb-2">
                 {t('workers.workerName')} (English)
               </label>
               <input
                 type="text"
                 placeholder="Example: Fatima"
-                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-600 outline-none text-slate-800"
+                className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none text-mahj-ink"
                 value={worker.name_en}
                 onChange={(e) => setWorker({ ...worker, name_en: e.target.value })}
               />
@@ -250,9 +248,9 @@ const WorkerModal = () => {
 
           {/* Phone */}
           <div>
-            <label className="flex items-center gap-1 text-sm font-bold text-slate-700 mb-2">
+            <label className="flex items-center gap-1 text-sm font-bold text-mahj-ink-soft mb-2">
               {t('modal.phone')}
-              <span className="text-[10px] font-normal text-gray-400">({t('modal.optional')})</span>
+              <span className="text-[10px] font-normal text-mahj-muted">({t('modal.optional')})</span>
             </label>
             <input
               type="number"
@@ -261,7 +259,7 @@ const WorkerModal = () => {
                 const prefix = country === 'MA' ? '212' : '966';
                 return `${prefix}xxxxxxxxx`;
               })()}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-violet-600 outline-none text-slate-800"
+              className="w-full px-4 py-2.5 bg-mahj-paper border border-mahj-line rounded-xl focus:ring-2 focus:ring-mahj-violet/30 focus:border-mahj-violet outline-none text-mahj-ink"
               value={worker.phone}
               onChange={(e) => setWorker({ ...worker, phone: e.target.value })}
             />
@@ -269,13 +267,13 @@ const WorkerModal = () => {
 
           {/* Specializations */}
           <div>
-            <label className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-              <Briefcase size={16} className="text-violet-600" />
+            <label className="text-sm font-bold text-mahj-ink-soft mb-2 flex items-center gap-2">
+              <Briefcase size={16} className="text-mahj-violet" />
               {t('workers.specializations')}
             </label>
-            <p className="text-xs text-slate-400 mb-2">{t('workers.specializationsHint')}</p>
+            <p className="text-xs text-mahj-muted mb-2">{t('workers.specializationsHint')}</p>
             {activeServices.length === 0 ? (
-              <div className="p-4 bg-slate-50 text-slate-400 rounded-lg text-center border border-slate-200 text-sm">
+              <div className="p-4 bg-mahj-paper text-mahj-muted rounded-lg text-center border border-mahj-line text-sm">
                 {t('services.noServicesFound')}
               </div>
             ) : (
@@ -304,7 +302,7 @@ const WorkerModal = () => {
 
           {/* Working Days */}
           <div>
-            <label className="text-sm font-bold text-slate-700 mb-2 block">
+            <label className="text-sm font-bold text-mahj-ink-soft mb-2 block">
               {t('workers.workingDays')}
             </label>
             <div className="working-days-grid">
@@ -329,13 +327,13 @@ const WorkerModal = () => {
             <button
               type="button"
               onClick={handleClose}
-              className="flex-1 py-3 px-4 border border-slate-200 text-slate-600 font-bold rounded-xl cursor-pointer hover:bg-slate-50 transition-all"
+              className="flex-1 py-3 px-4 border border-mahj-line text-mahj-ink-soft font-bold rounded-xl cursor-pointer hover:bg-mahj-paper transition-all"
             >
               {t('common.cancel')}
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 px-4 cursor-pointer bg-violet-600 text-white font-bold rounded-xl shadow-lg shadow-violet-100 hover:bg-violet-700 active:scale-[0.98] transition-all"
+              className="flex-1 py-3 px-4 cursor-pointer bg-mahj-ink text-white font-bold rounded-xl shadow-lg hover:bg-mahj-violet-dark active:scale-[0.98] transition-all"
             >
               {t('workers.saveWorker')}
             </button>

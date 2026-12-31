@@ -13,6 +13,7 @@ import {
   resolveBookingItems,
   executeBookingTransaction,
   notifyOwnerOfNewBooking,
+  resolvePublicGiftCard,
 } from "../services/bookingPipelineService";
 import {
   getBusinessLoyaltyConfig,
@@ -23,6 +24,84 @@ import {
 } from "../services/loyaltyService";
 import { withBookingLock } from "../utils/distributedLock";
 import logger from "../lib/logger";
+
+// @route   GET /api/v1/public/discover
+// @desc    Get active public businesses for the marketing page
+export const getDiscoverBusinesses = async (
+  _req: Request,
+  res: Response,
+) => {
+  const businesses = await prisma.business.findMany({
+    where: {
+      slug: { not: null },
+      name: { not: null },
+      showOnLanding: true,
+      owner: {
+        isActive: true,
+        accountStatus: "active",
+      },
+    },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      address: true,
+      brandDescription: true,
+      coverImageURL: true,
+      logoURL: true,
+      googleMapsUrl: true,
+      country: true,
+      owner: {
+        select: {
+          photoURL: true,
+          displayName: true,
+        },
+      },
+      reviews: {
+        select: { rating: true },
+        take: 200,
+      },
+    },
+    orderBy: [
+      { landingOrder: "asc" },
+      { createdAt: "desc" },
+    ],
+    take: 3,
+  });
+
+  const discoverBusinesses = businesses.map((business) => {
+    const ratings = business.reviews.map((review) => review.rating);
+    const reviewCount = ratings.length;
+    const rating =
+      reviewCount > 0
+        ? Number(
+          (ratings.reduce((total, rating) => total + rating, 0) /
+            reviewCount).toFixed(1),
+        )
+        : 0;
+
+    return {
+      id: business.id,
+      slug: business.slug,
+      name: business.name,
+      address: business.address || "",
+      brandDescription: business.brandDescription || "",
+      coverImageURL: business.coverImageURL || null,
+      photoURL: business.logoURL || business.owner?.photoURL || null,
+      googleMapsUrl: business.googleMapsUrl || "",
+      country: business.country || "SA",
+      rating,
+      reviews: reviewCount,
+    };
+  });
+
+  res.status(200).json({
+    status: "success",
+    results: discoverBusinesses.length,
+    data: discoverBusinesses,
+  });
+};
+import { ensureBusinessSlug } from "../services/businessSlugService";
 
 // Format appointment for public response (hide sensitive data)
 const formatPublicAppointment = (app: any) => ({
@@ -79,7 +158,12 @@ const resolveBusinessId = async (idOrOwnerId: string): Promise<string> => {
   if (!idOrOwnerId) return idOrOwnerId;
   const business = await prisma.business.findFirst({
     where: {
-      OR: [{ id: idOrOwnerId }, { ownerId: idOrOwnerId }],
+      OR: [
+        { id: idOrOwnerId },
+        { ownerId: idOrOwnerId },
+        { slug: { equals: idOrOwnerId, mode: "insensitive" } },
+        { slugAliases: { has: idOrOwnerId.toLowerCase() } },
+      ],
     },
     select: { id: true },
   });
@@ -112,15 +196,20 @@ export const getPublicBusinessInfo = async (
   const rawBusinessId = req.params.businessId as string;
   const businessId = await resolveBusinessId(rawBusinessId);
 
-  const [business, offers] = await Promise.all([
+  await ensureBusinessSlug(businessId);
+
+  const [business, offers, reviewSummary] = await Promise.all([
     prisma.business.findUnique({
       where: { id: businessId },
       select: {
         id: true,
+        slug: true,
         name: true,
+        address: true,
         brandDescription: true,
         coverImageURL: true,
         logoURL: true,
+        googleMapsUrl: true,
         workingHours: true,
         holidays: true,
         socialMedia: true,
@@ -131,6 +220,8 @@ export const getPublicBusinessInfo = async (
           select: {
             displayName: true,
             photoURL: true,
+            currency: true,
+            phone: true,
           },
         },
       },
@@ -153,6 +244,11 @@ export const getPublicBusinessInfo = async (
         enabled: true,
       },
     }),
+    prisma.review.aggregate({
+      where: { businessId },
+      _avg: { rating: true },
+      _count: { _all: true },
+    }),
   ]);
 
   if (!business) {
@@ -168,7 +264,11 @@ export const getPublicBusinessInfo = async (
       ...business,
       photoURL,
       displayName,
+      currency: business.owner?.currency || "SAR",
+      phone: business.owner?.phone || null,
       offers,
+      rating: Number(reviewSummary._avg.rating || 0),
+      reviews: reviewSummary._count._all,
     },
   });
 };
@@ -488,7 +588,7 @@ export const createPublicBooking = async (
   // Verify business exists
   const business = await prisma.business.findUnique({
     where: { id: businessId },
-    select: { id: true, promoCodeEnabled: true },
+    select: { id: true, country: true, promoCodeEnabled: true },
   });
 
   if (!business) {
@@ -507,6 +607,8 @@ export const createPublicBooking = async (
     packageId,
     packageWorkers = {},
     promoCode,
+    giftCardId,
+    giftCardServiceIndexes,
   } = req.body;
 
   if (!clientName || !clientPhone) {
@@ -539,11 +641,39 @@ export const createPublicBooking = async (
           serviceId,
           workerId,
           services: inputServices,
-          packageId,
+          packageId: giftCardId ? undefined : packageId,
           packageWorkers,
         });
 
       // 3. Validate scheduling constraints
+      let verifiedGiftCard: any | null = null;
+      let giftCardRedemption: Awaited<
+        ReturnType<typeof resolvePublicGiftCard>
+      >["redemption"] | null = null;
+      if (giftCardId) {
+        if (
+          !Array.isArray(giftCardServiceIndexes) ||
+          giftCardServiceIndexes.length === 0
+        ) {
+          throw new appError("Select gift card services to redeem", 400);
+        }
+        const resolvedGiftCard = await resolvePublicGiftCard({
+          businessId,
+          giftCardId,
+          recipientPhone: clientPhone,
+          country: business.country,
+          serviceIndexes: giftCardServiceIndexes,
+          servicesToBook,
+        });
+        verifiedGiftCard = resolvedGiftCard.card;
+        giftCardRedemption = resolvedGiftCard.redemption;
+      } else if (
+        Array.isArray(giftCardServiceIndexes) &&
+        giftCardServiceIndexes.length > 0
+      ) {
+        throw new appError("Gift card ID is required", 400);
+      }
+
       const validationResult = await validateBookingConstraints({
         businessId,
         date,
@@ -558,7 +688,14 @@ export const createPublicBooking = async (
       let discountAmount = 0;
       let appliedOfferId: string | null = null;
 
-      if (targetPackage) {
+      if (verifiedGiftCard && giftCardRedemption?.coversServices) {
+        originalTotal = servicesToBook.reduce(
+          (sum, service) => sum + service.price * service.quantity,
+          0,
+        );
+        finalPrice = 0;
+        discountAmount = originalTotal;
+      } else if (targetPackage) {
         originalTotal = Number(
           targetPackage.originalPrice || targetPackage.price,
         );
@@ -611,6 +748,15 @@ export const createPublicBooking = async (
         discountAmount = Math.round(computedDiscountAmount * 100) / 100;
       }
 
+      if (verifiedGiftCard && !giftCardRedemption?.coversServices) {
+        const giftDeduction = Math.min(
+          finalPrice,
+          Number(verifiedGiftCard.amount),
+        );
+        finalPrice = Math.max(0, finalPrice - giftDeduction);
+        discountAmount += giftDeduction;
+      }
+
       // 5. Save atomically
       const savedAppointment = await executeBookingTransaction({
         businessId,
@@ -626,6 +772,14 @@ export const createPublicBooking = async (
         promoCode: effectivePromoCode,
         appliedOfferId,
         targetPackage,
+        verifiedGiftCard,
+        publicGiftCardRedemption: giftCardRedemption
+          ? {
+              updatedIncludedServices:
+                giftCardRedemption.updatedIncludedServices,
+              isFullyUsed: giftCardRedemption.isFullyUsed,
+            }
+          : undefined,
         servicesToBook,
       });
 
@@ -676,11 +830,189 @@ export const getPublicLoyaltyStatus = async (
     data: {
       loyaltyEnabled: true,
       visits,
-      totalSpent: client?.totalSpent || 0,
       currentTier,
       nextTier,
       visitsNeeded,
       kidsDiscount: config.kidsDiscount || null,
+    },
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/reviews
+export const getPublicReviews = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = await resolveBusinessId(req.params.businessId as string);
+  const [summary, reviews] = await Promise.all([
+    prisma.review.aggregate({
+      where: { businessId },
+      _avg: { rating: true },
+      _count: { _all: true },
+    }),
+    prisma.review.findMany({
+      where: { businessId },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      include: {
+        client: { select: { name: true } },
+        worker: { select: { id: true, name: true, nameEn: true } },
+      },
+    }),
+  ]);
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      rating: Number(summary._avg.rating || 0),
+      count: summary._count._all,
+      reviews: reviews.map((review) => ({
+        id: review.id,
+        rating: review.rating,
+        comment: review.comment,
+        createdAt: review.createdAt,
+        clientName: review.client.name,
+        workerName: review.worker?.nameEn || review.worker?.name || null,
+      })),
+    },
+  });
+};
+
+// @route   GET /api/v1/public/:businessId/eligible-review
+export const getEligibleReview = async (
+  req: Request,
+  res: Response,
+) => {
+  const businessId = await resolveBusinessId(req.params.businessId as string);
+  const phone = String(req.query.phone || "").trim();
+  if (!phone) {
+    return res.status(200).json({
+      status: "success",
+      data: { eligible: false, appointment: null, workers: [] },
+    });
+  }
+
+  const client = await findClientByPhoneOrId(businessId, { phone });
+  if (!client) {
+    return res.status(200).json({
+      status: "success",
+      data: { eligible: false, appointment: null, workers: [] },
+    });
+  }
+
+  const appointment = await prisma.appointment.findFirst({
+    where: {
+      businessId,
+      clientId: client.id,
+      status: { in: ["confirmed", "completed"] },
+      review: null,
+    },
+    orderBy: [{ date: "desc" }, { time: "desc" }, { createdAt: "desc" }],
+    include: {
+      services: {
+        include: {
+          worker: { select: { id: true, name: true, nameEn: true } },
+        },
+      },
+    },
+  });
+
+  if (!appointment) {
+    return res.status(200).json({
+      status: "success",
+      data: { eligible: false, appointment: null, workers: [] },
+    });
+  }
+
+  const workers = appointment.services
+    .map((item) => item.worker)
+    .filter((worker, index, all) => worker && all.findIndex((candidate) => candidate?.id === worker.id) === index);
+
+  return res.status(200).json({
+    status: "success",
+    data: {
+      eligible: true,
+      appointment: {
+        id: appointment.id,
+        date: appointment.date,
+        time: appointment.time,
+      },
+      workers: workers.map((worker) => ({
+        id: worker!.id,
+        name: worker!.name,
+        nameEn: worker!.nameEn,
+      })),
+    },
+  });
+};
+
+// @route   POST /api/v1/public/:businessId/reviews
+export const createPublicReview = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const businessId = await resolveBusinessId(req.params.businessId as string);
+  const { appointmentId, phone, rating, comment, workerId } = req.body;
+
+  const client = await findClientByPhoneOrId(businessId, { phone });
+  if (!client) {
+    return next(new appError("No eligible client found for this phone number", 400));
+  }
+
+  const appointment = await prisma.appointment.findFirst({
+    where: {
+      id: appointmentId,
+      businessId,
+      clientId: client.id,
+      status: { in: ["confirmed", "completed"] },
+      review: null,
+    },
+    include: {
+      services: { select: { workerId: true } },
+    },
+  });
+  if (!appointment) {
+    return next(new appError("Appointment is not eligible for review", 400));
+  }
+
+  if (workerId) {
+    const workerBelongsToAppointment = appointment.services.some(
+      (item) => item.workerId === workerId,
+    );
+    if (!workerBelongsToAppointment) {
+      return next(new appError("Selected worker is not associated with this appointment", 400));
+    }
+  }
+
+  const review = await prisma.review.create({
+    data: {
+      businessId,
+      clientId: client.id,
+      appointmentId: appointment.id,
+      workerId: workerId || null,
+      rating,
+      comment: comment?.trim() || null,
+    },
+  });
+
+  const summary = await prisma.review.aggregate({
+    where: { businessId },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+
+  return res.status(201).json({
+    status: "success",
+    data: {
+      review: {
+        id: review.id,
+        rating: review.rating,
+        comment: review.comment,
+      },
+      rating: Number(summary._avg.rating || 0),
+      count: summary._count._all,
     },
   });
 };

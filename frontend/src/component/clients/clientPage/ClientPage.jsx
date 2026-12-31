@@ -2,16 +2,13 @@ import React, { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./clientPage.css";
 import { HiArrowLeft } from "react-icons/hi2";
-import { MdOutlineMail } from "react-icons/md";
 import { IoCallOutline } from "react-icons/io5";
 import { LuCalendar } from "react-icons/lu";
-import { IoCashOutline } from "react-icons/io5";
 import { RiHashtag } from "react-icons/ri";
 import { FaRegCheckCircle } from "react-icons/fa";
 import { RiErrorWarningLine } from "react-icons/ri";
 import AppointmentHistory from "./ClientInfoForm";
 import useClientsStore from "../../../store/clientsStore";
-import useAppointmentsStore from "../../../store/appointmentsStore";
 import useAnalyticsStore from "../../../store/analyticsStore";
 import useAuthStore from "../../../store/useAuthStore";
 import {
@@ -59,19 +56,13 @@ const ClientPage = () => {
     }
   }, [businessUid, fetchLoyaltyConfig]);
 
-  const fetch = clientInfo.appointments;
-
-  let confirm;
-  let pending;
-
-  if (clientInfo && fetch) {
-    confirm = fetch.filter((app) => {
-      return app.status === "confirmed" || app.status === "completed";
-    });
-    pending = fetch.filter((app) => {
-      return app.status === "pending";
-    });
-  }
+  const appointments = Array.isArray(clientInfo?.appointments)
+    ? clientInfo.appointments
+    : [];
+  const confirmed = appointments.filter(
+    (app) => app.status === "confirmed" || app.status === "completed",
+  );
+  const pending = appointments.filter((app) => app.status === "pending");
 
   let clientTier = null;
   if (loyaltyConfig?.enabled && loyaltyConfig?.tiers?.length > 0) {
@@ -81,7 +72,7 @@ const ClientPage = () => {
 
     // Count unique visit dates for confirmed appointments
     const uniqueDates = new Set();
-    confirm?.forEach((app) => {
+    confirmed.forEach((app) => {
       const dateKey =
         app.date ||
         (app.createdAt
@@ -113,29 +104,34 @@ const ClientPage = () => {
 
   return (
     <>
-      <section className="clientSection h-full ">
-        <button onClick={() => navigate(-1)} className="btn-back w-40 h-10">
-          <HiArrowLeft className=" text-[16px] " />
+      <section className="clientSection client-profile-page">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="btn-back"
+        >
+          <HiArrowLeft aria-hidden="true" />
           {t("clients.backToClients")}
         </button>
-        <div className="client-cart px-7">
+        <div className="client-cart">
           <div className="client">
             <div
-              className={`clientlogo ${clientTier ? "ring-4 ring-amber-200" : ""}`}
+              className={`clientlogo ${clientTier ? "has-loyalty-tier" : ""}`}
+              aria-hidden="true"
             >
               {clientInfo?.name
                 ? clientInfo?.name.slice(0, 2).toUpperCase()
                 : "NU"}
             </div>
             <div className="client-info">
-              <h1 className="flex items-center gap-2">
+              <h1>
                 {clientInfo?.name
                   ? clientInfo?.name?.charAt(0).toUpperCase() +
                     clientInfo?.name?.slice(1).toLowerCase()
-                  : "UNDIFIND"}
+                  : t("clients.unknownClient")}
                 {clientTier && (
                   <span
-                    className="text-[12px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-md flex items-center gap-1 font-bold"
+                    className="client-tier-badge"
                     title={`${clientTier.name} (${clientTier.discountPercentage}% OFF)`}
                   >
                     <MdOutlineCardMembership size={14} /> {clientTier.name}
@@ -143,96 +139,78 @@ const ClientPage = () => {
                 )}
               </h1>
               <div className="infoCl">
-                <span>
-                  <span>
-                    <MdOutlineMail />
+                {clientInfo?.number && (
+                  <span className="client-profile-meta">
+                    <IoCallOutline aria-hidden="true" />
+                    <span>{clientInfo.number}</span>
                   </span>
-                  {clientInfo?.email || t("clients.noEmail")}
-                </span>
-                <span>
+                )}
+                <span className="client-profile-meta">
+                  <LuCalendar aria-hidden="true" />
                   <span>
-                    <IoCallOutline />
+                    {t("clients.joined")}{" "}
+                    {clientInfo?.joinedAt
+                      ? new Date(clientInfo.joinedAt).toLocaleDateString(
+                          i18n.language?.startsWith("ar")
+                            ? "ar-SA"
+                            : "en-US",
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          },
+                        )
+                      : "—"}
                   </span>
-                  {clientInfo?.number}
-                </span>
-                <span>
-                  <span>
-                    <LuCalendar />
-                  </span>
-                  {t("clients.joined")}{" "}
-                  {clientInfo?.joinedAt
-                    ? new Date(clientInfo.joinedAt).toLocaleDateString(
-                        "en-US",
-                        {
-                          month: "short",
-                          day: "numeric",
-                        },
-                      )
-                    : ""}
                 </span>
               </div>
             </div>
           </div>
         </div>
         <div className="clientInfo-carts">
-          <div
-            className="cart-clientInfo hover:scale-[1.02] transition-all duration-200 hover:shadow-md shadow-lg rounded-xl"
-            data-aos="zoom-in"
-            data-aos-delay="0"
-          >
+          <div className="cart-clientInfo">
             <div className="cart-head-reports">
               <p>{t("clients.totalAppointments")}</p>
-              <RiHashtag className="cart-icn text-green-600" />
+              <RiHashtag className="cart-icn appointments-icon" />
             </div>
-            <h1 className="text-green-600">{fetch?.length || 0}</h1>
+            <h2 className="client-metric-value">{appointments.length}</h2>
           </div>
 
-          <div
-            className="cart-clientInfo hover:scale-[1.02] transition-all duration-200 hover:shadow-md shadow-lg rounded-xl"
-            data-aos="zoom-in"
-            data-aos-delay="100"
-          >
+          <div className="cart-clientInfo">
             <div className="cart-head-reports">
               <p>{t("clients.totalSpent")}</p>
-              <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-black text-lg shadow-sm border border-blue-100">
+              <div className="client-currency-icon">
                 {getCurrencySymbol(currency)}
               </div>
             </div>
-            <h1 className="text-blue-600">
+            <h2 className="client-metric-value spent">
               {formatMoney(
-                (confirm || []).reduce(
+                confirmed.reduce(
                   (sum, app) => sum + Number(app.price || 0),
                   0,
                 ),
                 currency,
                 i18n.language,
               )}
-            </h1>
+            </h2>
           </div>
 
-          <div
-            className="cart-clientInfo hover:scale-[1.02] hover:shadow-md shadow-lg rounded-xl transition-all duration-200"
-            data-aos="zoom-in"
-            data-aos-delay="200"
-          >
+          <div className="cart-clientInfo">
             <div className="cart-head-reports">
               <p>{t("clients.confirmed")}</p>
-              <FaRegCheckCircle className="cart-icn text-cyan-400" />
+              <FaRegCheckCircle className="cart-icn confirmed-icon" />
             </div>
-            <h1 className="text-cyan-400">{confirm?.length}</h1>
+            <h2 className="client-metric-value confirmed">
+              {confirmed.length}
+            </h2>
           </div>
 
-          <div
-            className="cart-clientInfo hover:scale-[1.02] transition-all duration-300 hover:shadow-md shadow-lg rounded-xl"
-            data-aos="zoom-in"
-            data-aos-delay="300"
-          >
+          <div className="cart-clientInfo">
             <div className="cart-head-reports">
               <p>{t("clients.pending")}</p>
-              <RiErrorWarningLine className="cart-icn text-orange-400" />
+              <RiErrorWarningLine className="cart-icn pending-icon" />
             </div>
-            <h1 className="text-orange-400">{pending?.length}</h1>
-            <h3></h3>
+            <h2 className="client-metric-value pending">{pending.length}</h2>
           </div>
         </div>
         <AppointmentHistory clientData={clientInfo} />

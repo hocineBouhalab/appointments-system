@@ -9,6 +9,7 @@ import {
   getMe,
 } from "../controllers/authController";
 import { protect } from "../middlewares/protect";
+import { loginLimiter } from "../middlewares/rateLimiter";
 import { validate } from "../middlewares/zodValidation";
 import {
   registerSchema,
@@ -21,8 +22,8 @@ import asyncHandler from "../utils/assyncWrapper";
 const router = Router();
 
 // Public routes
-router.post("/register", validate(registerSchema), asyncHandler(register));
-router.post("/login", validate(loginSchema), asyncHandler(login));
+router.post("/register", loginLimiter, validate(registerSchema), asyncHandler(register));
+router.post("/login", loginLimiter, validate(loginSchema), asyncHandler(login));
 router.post("/logout", asyncHandler(logout));
 router.post("/refresh", asyncHandler(refreshToken));
 

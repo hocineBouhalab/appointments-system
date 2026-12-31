@@ -102,7 +102,15 @@ const Chart2 = () => {
               tick={{ fill: "#64748b", fontSize: 10 }}
               allowDecimals={false}
             />
-            <Tooltip cursor={{ fill: "#f8fafc" }} isAnimationActive={false} />
+            <Tooltip
+              cursor={{ fill: "#f8fafc" }}
+              contentStyle={{
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                boxShadow: "0 8px 24px rgba(23, 26, 43, 0.1)",
+              }}
+              isAnimationActive={false}
+            />
             <Bar
               dataKey="confirmed"
               name={t("dashboard.confirmed", "Confirmed")}

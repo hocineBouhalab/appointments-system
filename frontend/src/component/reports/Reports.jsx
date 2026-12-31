@@ -1,6 +1,6 @@
 import { useEffect, useState, lazy, Suspense } from "react";
 import "./reports.css";
-import { GoPeople, GoArrowUpRight } from "react-icons/go";
+import { GoPeople, GoArrowUpRight, GoArrowDownRight } from "react-icons/go";
 import { LuCalendar, LuChartColumn, LuDownload } from "react-icons/lu";
 import { reportsApi } from "../../api/reportsApi";
 const Charts = lazy(() => import("./Charts"));
@@ -44,6 +44,19 @@ const Reports = () => {
   const userData = useAnalyticsStore((state) => state.userData[0]);
   const currency = useAnalyticsStore((state) => state.currency);
   const currencySymbol = getCurrencySymbol(currency);
+  const renderGrowth = (value) => {
+    const percentage = Number(value) || 0;
+    const isNegative = percentage < 0;
+    const GrowthIcon = isNegative ? GoArrowDownRight : GoArrowUpRight;
+
+    return (
+      <span className={`metric-trend ${isNegative ? "is-negative" : ""}`}>
+        <GrowthIcon className="icn-reports" />
+        {percentage > 0 && "+"}
+        {percentage}%
+      </span>
+    );
+  };
 
   const growthMonthClPercent = useAnalyticsStore(
     (state) => state.growthClientsPercent,
@@ -154,16 +167,17 @@ const Reports = () => {
   };
 
   return (
-    <div className="reports section" data-aos="fade-up">
+    <div className="reports reports-page section" data-aos="fade-up">
       <div className="reports-head head" data-aos="fade-up">
         <div>
-          <h1>{t("reports.title")}</h1>
+          <h1 className="app-page-title">{t("reports.title")}</h1>
           <p>{t("reports.subtitle")}</p>
         </div>
         <button
+          type="button"
           onClick={handleExportPdf}
           disabled={isGeneratingPdf}
-          className="export-pdf-btn flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          className="reports-export-btn flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
         >
           <LuDownload size={16} />
           {isGeneratingPdf
@@ -187,12 +201,8 @@ const Reports = () => {
           <h1 className="text-green-600">
             {formatMoney(total || 0, currency, i18n.language)}
           </h1>
-          <h3>
-            <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" />{" "}
-              {growthPercent > 0 && "+"}
-              {growthPercent}%
-            </span>
+          <h3 className="metric-comparison">
+            {renderGrowth(growthPercent)}
             <p>{t("common.vsLastPeriod")}</p>
           </h3>
         </div>
@@ -207,12 +217,8 @@ const Reports = () => {
             <LuCalendar className="cart-icn text-blue-600" />
           </div>
           <h1 className="text-blue-600">{totalAppointments || 0}</h1>
-          <h3>
-            <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" />
-              {growthMonthAppPercent > 0 && "+"}
-              {growthMonthAppPercent || 0.0}%
-            </span>
+          <h3 className="metric-comparison">
+            {renderGrowth(growthMonthAppPercent)}
             <p>{t("common.vsLastPeriod")}</p>
           </h3>
         </div>
@@ -227,12 +233,8 @@ const Reports = () => {
             <GoPeople className="cart-icn text-cyan-400" />
           </div>
           <h1 className="text-cyan-400">{totalClients || 0}</h1>
-          <h3>
-            <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" />
-              {growthMonthClPercent > 0 && "+"}
-              {growthMonthClPercent || 0.0}%
-            </span>
+          <h3 className="metric-comparison">
+            {renderGrowth(growthMonthClPercent)}
             <p>{t("common.vsLastPeriod")}</p>
           </h3>
         </div>
@@ -249,12 +251,8 @@ const Reports = () => {
           <h1 className="text-orange-400">
             {formatMoney(AvgOrderValue || 0, currency, i18n.language)}
           </h1>
-          <h3>
-            <span className="text-green-500">
-              <GoArrowUpRight className="icn-reports" />{" "}
-              {growthMonthlyAvg > 0 && "+"}
-              {growthMonthlyAvg || 0.0}%
-            </span>
+          <h3 className="metric-comparison">
+            {renderGrowth(growthMonthlyAvg)}
             <p>{t("common.vsLastPeriod")}</p>
           </h3>
         </div>
@@ -274,18 +272,12 @@ const Reports = () => {
       </div>
 
       <div className="Service-reports" data-aos="fade-up">
-        <div
-          className="service-report breakdown w-[40%] "
-          data-aos="fade-right"
-        >
+        <div className="service-report breakdown" data-aos="fade-right">
           <Suspense fallback={<ChartFallback />}>
             <ServiceBreakdown />
           </Suspense>
         </div>
-        <div
-          className="service-report top-services w-[58%] "
-          data-aos="fade-left"
-        >
+        <div className="service-report top-services" data-aos="fade-left">
           <Suspense fallback={<ChartFallback />}>
             <TopServices />
           </Suspense>

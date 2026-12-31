@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   HiDotsHorizontal,
-  HiOutlineMail,
   HiOutlinePhone,
 } from "react-icons/hi";
 import "./clients.css";
@@ -44,10 +43,13 @@ const ClientsCard = () => {
     if (!value) return "N/A";
     const parsedDate = new Date(value);
     if (Number.isNaN(parsedDate.getTime())) return "N/A";
-    return parsedDate.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
+    return parsedDate.toLocaleDateString(
+      i18n.language?.startsWith("ar") ? "ar-SA" : "en-US",
+      {
+        month: "short",
+        day: "numeric",
+      },
+    );
   };
 
   useEffect(() => {
@@ -110,26 +112,26 @@ const ClientsCard = () => {
             return (
               <div
                 key={client.id}
-                className={`cart-client-form bg-white rounded-2xl p-4 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 hover:scale-[1.03] w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:max-w-[320px] ${showMenu === client.id ? "z-50" : "z-10"} ${clientTier ? "border-amber-200 ring-1 ring-amber-100/50" : ""}`}
+                className={`cart-client-form ${showMenu === client.id ? "menu-open" : ""} ${clientTier ? "vip" : ""}`}
               >
                 <div className="flex justify-between items-start mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-linear-to-br from-blue-700 to-blue-400 flex items-center bg-l justify-center text-white font-bold text-sm shrink-0">
+                    <div className="client-card-avatar">
                       {(client.name || "NA").toUpperCase().slice(0, 2)}
                     </div>
                     <div className="overflow-hidden">
-                      <h3 className="text-[16px] font-bold text-slate-800 truncate leading-tight flex items-center gap-1.5">
+                      <h3 className="client-card-name">
                         {client.name || "Unknown Client"}
                         {clientTier && (
                           <span
-                            className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-md flex items-center gap-0.5"
+                            className="client-vip-badge"
                             title={`${clientTier.name} (${clientTier.discountPercentage}% OFF)`}
                           >
                             <MdOutlineCardMembership /> VIP
                           </span>
                         )}
                       </h3>
-                      <p className="text-[12px] text-slate-400 font-medium">
+                      <p className="client-card-joined">
                         {t("clients.joined")} {formatDate(client.joinedAt)}
                       </p>
                     </div>
@@ -137,26 +139,28 @@ const ClientsCard = () => {
 
                   <div className="relative">
                     <button
+                      type="button"
                       onClick={() => {
                         setShowMenu(showMenu === client.id ? null : client.id);
                       }}
-                      className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer "
+                      className="client-menu-toggle"
+                      aria-label={t("common.actions", "Actions")}
+                      aria-expanded={showMenu === client.id}
                     >
                       <HiDotsHorizontal size={18} />
                     </button>
 
                     {showMenu === client.id && (
-                      <div
-                        className={`absolute ${i18n.language === "ar" ? "left-0" : "right-0"} mt-1 w-32 bg-white rounded-xl shadow-xl border border-slate-50 z-[100] py-1 overflow-hidden`}
-                      >
+                      <div className="client-menu">
                         <Link
                           to={`/client/${client.id}`}
-                          className={`w-full ${i18n.language === "ar" ? "text-right" : "text-left"} block px-3 py-2 text-[13px] cursor-pointer font-semibold text-slate-600 hover:bg-slate-50 transition-colors`}
+                          className="client-menu-link"
                         >
                           {t("clients.viewHistory")}
                         </Link>
                         <button
-                          className={`w-full ${i18n.language === "ar" ? "text-right" : "text-left"} px-3 py-2 text-[13px] cursor-pointer font-semibold text-red-500 hover:bg-red-50 transition-colors`}
+                          type="button"
+                          className="client-menu-delete"
                           onClick={() => {
                             setShowMenu(null);
                             showConfirm({
@@ -194,13 +198,7 @@ const ClientsCard = () => {
                   </div>
                 </div>
 
-                <div className="space-y-1.5 mb-4 border-b border-slate-50 pb-4">
-                  <div className="flex items-center gap-2 text-slate-500">
-                    <HiOutlineMail size={14} className="text-slate-400" />
-                    <span className="text-[14px] truncate">
-                      {client.email || t("clients.noEmail")}
-                    </span>
-                  </div>
+                <div className="client-contact-list">
                   <div className="flex items-center gap-2 text-slate-500">
                     <HiOutlinePhone size={14} className="text-slate-400" />
                     <span className="text-[14px] font-medium">
@@ -209,36 +207,36 @@ const ClientsCard = () => {
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center text-center">
-                  <div>
-                    <p className="text-[15px] font-bold text-slate-800 leading-none">
+                <div className="client-card-stats">
+                  <div className="client-card-stat">
+                    <p className="client-card-stat-value">
                       {apptsCount}
                     </p>
-                    <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
+                    <p className="client-card-stat-label">
                       {t("clients.appts")}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[15px] font-bold text-cyan-500 leading-none">
+                  <div className="client-card-stat">
+                    <p className="client-card-stat-value spent">
                       {formatMoney(
                         totalSpent,
                         userData?.currency,
                         i18n.language,
                       )}
                     </p>
-                    <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
+                    <p className="client-card-stat-label">
                       {t("clients.total")}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[15px] font-bold text-slate-800 leading-none">
+                  <div className="client-card-stat">
+                    <p className="client-card-stat-value">
                       {client.lastVisit
                         ? formatDate(client.lastVisit)
                         : client.joinedAt
                           ? formatDate(client.joinedAt)
                           : "N/A"}
                     </p>
-                    <p className="text-[11px] uppercase tracking-tighter font-bold text-slate-400 mt-1">
+                    <p className="client-card-stat-label">
                       {t("clients.lastVisit")}
                     </p>
                   </div>
@@ -247,15 +245,15 @@ const ClientsCard = () => {
             );
           })
         ) : (
-          <div className="flex flex-col items-center justify-center py-10 px-6 text-center bg-slate-50/50 rounded-3xl border-2 border-dashed border-slate-200">
-            <div className="w-20 h-20 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-6 shadow-sm">
-              <HiOutlineUserGroup className="w-10 h-10" />
+          <div className="client-empty-state">
+            <div className="client-empty-icon">
+              <HiOutlineUserGroup aria-hidden="true" />
             </div>
 
-            <h3 className="text-2xl font-bold text-slate-800 mb-2">
+            <h3>
               {t("clients.noClients")}
             </h3>
-            <p className="text-slate-500 max-w-sm mx-auto mb-8 font-medium">
+            <p>
               {t("clients.noClientsDesc")}
             </p>
           </div>
@@ -267,7 +265,7 @@ const ClientsCard = () => {
           <button
             onClick={handleLoadMore}
             disabled={isLoadingMore}
-            className="px-6 py-2.5 bg-white border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-sm disabled:opacity-50"
+            className="client-load-more"
           >
             {isLoadingMore
               ? t("common.loading", "Loading...")

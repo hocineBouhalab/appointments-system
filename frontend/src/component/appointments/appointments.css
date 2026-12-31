@@ -275,6 +275,329 @@
   scrollbar-width: none;
 }
 
+/* MAHJZ appointments page */
+.appointments .appointments-head {
+  min-height: 64px;
+  height: auto;
+  margin-bottom: 18px;
+}
+
+.appointments .appointments-head h1 {
+  background: none;
+  color: var(--mhj-ink);
+  font-size: 24px;
+  -webkit-text-fill-color: currentColor;
+}
+
+.appointments .appointments-head p {
+  margin-top: 4px;
+  color: var(--mhj-muted);
+  font-size: 13px;
+}
+
+.appointments-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--mhj-line);
+  border-radius: var(--mhj-radius-md);
+  background: #fff;
+}
+
+.appointments-view-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mhj-muted);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.appointments-view-button:hover {
+  background: var(--mhj-fill);
+  color: var(--mhj-ink);
+}
+
+.appointments-view-button.active {
+  background: var(--mhj-violet);
+  color: #fff;
+}
+
+.carts-appointments {
+  margin-top: 20px;
+  gap: 12px;
+}
+
+.appointments .cart-appointments {
+  min-height: 96px;
+  padding: 16px 18px;
+  border: 1px solid var(--mhj-line);
+  border-inline-start: 3px solid var(--mhj-violet);
+  border-radius: var(--mhj-radius-lg);
+  background: #fff;
+  box-shadow: var(--mhj-shadow-lift);
+  cursor: default;
+}
+
+.appointments .cart-appointments:nth-child(2) {
+  border-inline-start-color: var(--mhj-ok);
+}
+
+.appointments .cart-appointments:nth-child(3) {
+  border-inline-start-color: var(--mhj-warn);
+}
+
+.appointments .cart-appointments:nth-child(4) {
+  border-inline-start-color: var(--mhj-danger);
+}
+
+.appointments .cart-appointments:hover {
+  transform: translateY(-2px);
+  border-color: var(--mhj-line);
+  border-top-color: var(--mhj-line);
+  box-shadow: var(--mhj-shadow-lift);
+}
+
+.appointments .cart-appointments::after {
+  display: none;
+}
+
+.appointments .cart-appointments:nth-child(1):hover {
+  border-inline-start-color: var(--mhj-violet);
+}
+
+.appointments .cart-appointments:nth-child(2):hover {
+  border-inline-start-color: var(--mhj-ok);
+}
+
+.appointments .cart-appointments:nth-child(3):hover {
+  border-inline-start-color: var(--mhj-warn);
+}
+
+.appointments .cart-appointments:nth-child(4):hover {
+  border-inline-start-color: var(--mhj-danger);
+}
+
+.appointments .cart-appointments p {
+  color: var(--mhj-muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.appointments .cart-appointments h1 {
+  color: var(--mhj-ink);
+  font-size: 26px;
+}
+
+.appointments .cart-appointments:nth-child(2) h1 {
+  color: var(--mhj-ok);
+}
+
+.appointments .cart-appointments:nth-child(3) h1 {
+  color: var(--mhj-warn);
+}
+
+.appointments .cart-appointments:nth-child(4) h1 {
+  color: var(--mhj-danger);
+}
+
+.appointments-content {
+  margin-top: 24px;
+}
+
+.appointments-list-container,
+.appointment-calendar-container {
+  border: 1px solid var(--mhj-line) !important;
+  border-radius: var(--mhj-radius-lg) !important;
+  background: #fff;
+  box-shadow: none !important;
+}
+
+.appointments-list-container > div:first-child {
+  border-bottom-color: var(--mhj-line) !important;
+  background: #fff !important;
+}
+
+.appointments-list-container > .overflow-x-auto {
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mhj-line) transparent;
+}
+
+.appointments-list-container > .overflow-x-auto::-webkit-scrollbar {
+  height: 6px;
+}
+
+.appointments-list-container > .overflow-x-auto::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--mhj-line);
+}
+
+.appointments-list-container table {
+  min-width: 900px;
+}
+
+.appointments-list-container thead tr {
+  background: var(--mhj-fill) !important;
+}
+
+.appointments-list-container th {
+  border-bottom: 1px solid var(--mhj-line) !important;
+  background: var(--mhj-fill) !important;
+  color: var(--mhj-muted) !important;
+}
+
+.appointments-list-container td {
+  border-color: var(--mhj-line-soft) !important;
+}
+
+.appointments-list-container tbody tr:hover {
+  background: var(--mhj-paper) !important;
+}
+
+.appointments-list-container .bg-blue-50 {
+  background: var(--mhj-violet-tint) !important;
+}
+
+.appointments-list-container .text-blue-600,
+.appointments-list-container .text-blue-500 {
+  color: var(--mhj-violet) !important;
+}
+
+.appointments-list-container .border-blue-100 {
+  border-color: var(--mhj-line) !important;
+}
+
+.appointment-calendar-container .bg-blue-600 {
+  border-color: var(--mhj-violet) !important;
+  background-color: var(--mhj-violet) !important;
+}
+
+.appointment-calendar-container .text-blue-600,
+.appointment-calendar-container .text-blue-500 {
+  color: var(--mhj-violet) !important;
+}
+
+.appointment-calendar-container .bg-blue-50 {
+  background: var(--mhj-violet-tint) !important;
+}
+
+.appointment-calendar-container .border-blue-100 {
+  border-color: var(--mhj-line) !important;
+}
+
+.appointment-calendar-container .border-slate-100 {
+  border-color: var(--mhj-line) !important;
+}
+
+.appointment-calendar-container .bg-slate-50 {
+  background-color: var(--mhj-fill) !important;
+}
+
+.appointment-calendar-container .text-slate-900,
+.appointment-calendar-container .text-slate-800 {
+  color: var(--mhj-ink) !important;
+}
+
+.appointment-calendar-container .text-slate-400,
+.appointment-calendar-container .text-slate-300 {
+  color: var(--mhj-muted) !important;
+}
+
+.appointment-calendar-container [class~="hover:border-blue-100"]:hover,
+.appointment-calendar-container .hover\:border-blue-200:hover {
+  border-color: var(--mhj-line) !important;
+}
+
+.appointment-calendar-container [class~="group-hover:text-blue-600"]:hover,
+.appointment-calendar-container .group:hover [class~="group-hover:text-blue-600"] {
+  color: var(--mhj-violet) !important;
+}
+
+.appointment-calendar-container .group:hover [class~="group-hover:bg-blue-600"] {
+  background-color: var(--mhj-violet) !important;
+}
+
+.appointment-calendar-container [class~="hover:bg-blue-200"]:hover,
+.appointment-calendar-container [class~="hover:bg-blue-100"]:hover {
+  background-color: var(--mhj-violet-tint) !important;
+}
+
+.appointments-list-container [class~="hover:bg-blue-50"]:hover {
+  background-color: var(--mhj-violet-tint) !important;
+}
+
+.appointments-list-container [class~="hover:text-blue-700"]:hover {
+  color: var(--mhj-violet-dark) !important;
+}
+
+.appointments-list-container button.bg-blue-600 {
+  border: 0;
+  background: var(--mhj-violet) !important;
+}
+
+.appointments-list-container button.hover\:bg-blue-700:hover {
+  background: var(--mhj-violet-dark) !important;
+}
+
+@media (max-width: 768px) {
+  .appointments .appointments-head {
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .appointments .appointments-head h1 {
+    font-size: 20px;
+  }
+
+  .appointments-view-toggle {
+    margin-inline-start: auto;
+  }
+
+  .carts-appointments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .appointments .cart-appointments {
+    min-height: 78px;
+    padding: 12px;
+  }
+
+  .appointments .cart-appointments h1 {
+    font-size: 21px;
+  }
+
+  .appointments .cart-appointments p {
+    font-size: 10px;
+  }
+
+  .appointments-content {
+    margin-top: 18px;
+  }
+
+  .appointments-list-container,
+  .appointment-calendar-container {
+    border-radius: var(--mhj-radius-md) !important;
+  }
+
+  .appointment-calendar-container .flex.items-center.bg-slate-50.p-1\.5 {
+    max-width: 100%;
+  }
+}
+
 /* Day View Row Animation */
 .appointment-calendar-container .space-y-4 > div,
 .appointment-calendar-container .animate-fadeIn {

@@ -3,6 +3,10 @@ import { prisma } from "../lib/prisma";
 import appError from "../utils/appError";
 import { defaultWorkingHours } from "../config/defaultWorkingHours";
 import { hashPassword } from "../config/authentication";
+import {
+  ensureBusinessSlug,
+  updateBusinessNameAndSlug,
+} from "../services/businessSlugService";
 
 // @route   GET /api/v1/business
 // @desc    Get complete business details, settings, and profile
@@ -15,6 +19,8 @@ export const getBusinessProfile = async (
   if (!businessId) {
     return next(new appError("No business associated with this account", 400));
   }
+
+  await ensureBusinessSlug(businessId);
 
   const business = await prisma.business.findUnique({
     where: { id: businessId },
@@ -30,6 +36,7 @@ export const getBusinessProfile = async (
           language: true,
           currency: true,
           subscriptionPlan: true,
+          subscriptionExpiresAt: true,
           clientType: true,
           role: true,
         },
@@ -88,18 +95,23 @@ export const updateBusinessProfile = async (
     return next(new appError("No business associated with this account", 400));
   }
 
-  const { name, brandDescription, coverImageURL, logoURL, country } = req.body;
+  const { name, brandDescription, coverImageURL, logoURL, country, googleMapsUrl } = req.body;
 
-  const updatedBusiness = await prisma.business.update({
-    where: { id: businessId },
-    data: {
-      ...(name !== undefined && { name }),
-      ...(brandDescription !== undefined && { brandDescription }),
-      ...(coverImageURL !== undefined && { coverImageURL }),
-      ...(logoURL !== undefined && { logoURL }),
-      ...(country !== undefined && { country }),
-    },
-  });
+  const profileData = {
+    ...(name !== undefined && { name }),
+    ...(brandDescription !== undefined && { brandDescription }),
+    ...(coverImageURL !== undefined && { coverImageURL }),
+    ...(logoURL !== undefined && { logoURL }),
+    ...(country !== undefined && { country }),
+    ...(googleMapsUrl !== undefined && { googleMapsUrl }),
+  };
+  const updatedBusiness =
+    name !== undefined
+      ? await updateBusinessNameAndSlug(businessId, name, profileData)
+      : await prisma.business.update({
+          where: { id: businessId },
+          data: profileData,
+        });
 
   res.status(200).json({
     status: "success",
@@ -527,6 +539,23 @@ export const resetTrialAccount = async (
   const businessId = req.businessId;
   if (!businessId) {
     return next(new appError("No business associated with this account", 400));
+  }
+
+  if (req.user?.role !== "admin") {
+    return next(
+      new appError("Only administrators can reset trial data", 403),
+    );
+  }
+
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: { owner: { select: { subscriptionPlan: true } } },
+  });
+
+  if (business?.owner?.subscriptionPlan !== "trial") {
+    return next(
+      new appError("Data reset is only allowed on trial accounts", 403),
+    );
   }
 
   const [, delApps, delSlots, delClients] = await prisma.$transaction([

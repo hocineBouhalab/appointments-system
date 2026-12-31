@@ -1,6 +1,49 @@
 @import "tailwindcss";
 
 @theme {
+  --color-paper: var(--mhj-paper);
+  --color-ink: var(--mhj-ink);
+  --color-violet: var(--mhj-violet);
+  --color-violet-dark: var(--mhj-violet-dark);
+  --color-violet-tint: var(--mhj-violet-tint);
+  --color-surface: var(--mhj-surface);
+  --color-muted: var(--mhj-muted);
+  --color-line: var(--mhj-line);
+  --color-line-soft: var(--mhj-line-soft);
+  --color-fill: var(--mhj-fill);
+  --color-ok: var(--mhj-ok);
+  --color-danger: var(--mhj-danger);
+  --color-mahj-ink: var(--mhj-ink);
+  --color-mahj-ink-soft: var(--mhj-ink-soft);
+  --color-mahj-violet: var(--mhj-violet);
+  --color-mahj-violet-dark: var(--mhj-violet-dark);
+  --color-mahj-violet-light: var(--mhj-violet-light);
+  --color-mahj-violet-tint: var(--mhj-violet-tint);
+  --color-mahj-paper: var(--mhj-paper);
+  --color-mahj-paper-deep: var(--mhj-paper-deep);
+  --color-mahj-surface: var(--mhj-surface);
+  --color-mahj-muted: var(--mhj-muted);
+  --color-mahj-line: var(--mhj-line);
+  --color-mahj-line-soft: var(--mhj-line-soft);
+  --color-mahj-fill: var(--mhj-fill);
+  --color-mahj-ok: var(--mhj-ok);
+  --color-mahj-ok-bg: var(--mhj-ok-bg);
+  --color-mahj-warn: var(--mhj-warn);
+  --color-mahj-warn-bg: var(--mhj-warn-bg);
+  --color-mahj-danger: var(--mhj-danger);
+  --color-mahj-danger-bg: var(--mhj-danger-bg);
+  --color-mahj-clay: var(--mhj-clay);
+  --color-mahj-clay-dark: var(--mhj-clay-dark);
+  --color-mahj-clay-tint: var(--mhj-clay-tint);
+  --font-mahj-sans: var(--mhj-font-sans);
+  --font-mahj-ar: var(--mhj-font-ar);
+  --font-mahj-display: var(--mhj-font-display);
+  --radius-mahj-xs: var(--mhj-radius-xs);
+  --radius-mahj-sm: var(--mhj-radius-sm);
+  --radius-mahj-md: var(--mhj-radius-md);
+  --radius-mahj-lg: var(--mhj-radius-lg);
+  --radius-mahj-xl: var(--mhj-radius-xl);
+
   --color-primary-light: var(--nx-primary-light);
   --color-primary: var(--nx-primary);
   --color-primary-dark: var(--nx-primary-dark);
@@ -31,6 +74,40 @@
    ================================================ */
 
 :root {
+  /* Additive MAHJZ tokens keep legacy screens stable during the visual migration. */
+  --mhj-ink: #171a2b;
+  --mhj-ink-soft: #3a3e56;
+  --mhj-violet: #6c5ce7;
+  --mhj-violet-dark: #5b4bd6;
+  --mhj-violet-light: #8a7cff;
+  --mhj-violet-tint: #efedff;
+  --mhj-paper: #faf8f5;
+  --mhj-paper-deep: #f1ede8;
+  --mhj-surface: #ffffff;
+  --mhj-muted: #6b6a7a;
+  --mhj-line: #e7e3dd;
+  --mhj-line-soft: #f0ece7;
+  --mhj-fill: #f1ede8;
+  --mhj-ok: #1f7a5c;
+  --mhj-ok-bg: #e7f4ee;
+  --mhj-warn: #9a6a00;
+  --mhj-warn-bg: #fbf1de;
+  --mhj-danger: #b3261e;
+  --mhj-danger-bg: #fbeae8;
+  --mhj-clay: #c2705f;
+  --mhj-clay-dark: #a85a4a;
+  --mhj-clay-tint: #f9efec;
+  --mhj-font-sans: "Inter", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --mhj-font-ar: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+  --mhj-font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --mhj-radius-xs: 4px;
+  --mhj-radius-sm: 6px;
+  --mhj-radius-md: 8px;
+  --mhj-radius-lg: 12px;
+  --mhj-radius-xl: 16px;
+  --mhj-shadow-lift: 0 1px 2px rgba(23, 26, 43, 0.05);
+  --mhj-shadow-panel: 0 8px 28px -18px rgba(23, 26, 43, 0.35);
+
   /* ── Primary Palette ── */
   --nx-primary: #6366f1;
   --nx-primary-light: #818cf8;
@@ -407,12 +484,6 @@ svg {
 [dir="rtl"] .a {
   padding-left: 0;
   padding-right: 14px;
-}
-
-/* ── User profile padding ── */
-[dir="rtl"] .user-profile {
-  padding-left: 0;
-  padding-right: 15px;
 }
 
 /* ── Logout icon ── */

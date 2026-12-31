@@ -24,6 +24,7 @@ import appointmentRoutes from "./routes/appointmentRoutes";
 import notificationRoutes from "./routes/notificationRoutes";
 import reportRoutes from "./routes/reportRoutes";
 import publicBookingRoutes from "./routes/publicBookingRoutes";
+import superAdminRoutes from "./routes/superAdminRoutes";
 import { initWorkers, closeWorkers } from "./workers";
 
 const app = express();
@@ -42,11 +43,11 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
+      const normalizedOrigin = origin.trim().replace(/\/$/, "");
       const isAllowed =
         allowedOrigins.includes("*") ||
-        allowedOrigins.includes(origin) ||
-        allowedOrigins.some((ao) => origin.startsWith(ao));
-      return callback(null, isAllowed ? true : origin);
+        allowedOrigins.includes(normalizedOrigin);
+      return callback(null, isAllowed);
     },
     credentials: true,
   }),
@@ -74,6 +75,7 @@ app.use(["/api/v1/loyalty"], loyaltyRoutes);
 app.use(["/api/v1/appointment", "/api/v1/appointments"], appointmentRoutes);
 app.use(["/api/v1/notification", "/api/v1/notifications"], notificationRoutes);
 app.use(["/api/v1/report", "/api/v1/reports"], reportRoutes);
+app.use("/api/v1/superadmin", superAdminRoutes);
 
 // 404 Handler
 app.all("{*path}", (req, res, next) => {

@@ -1,127 +1,163 @@
 import { Calendar, Clock } from "lucide-react";
-import useAuthStore from "../../../store/useAuthStore";
-import useAppointmentsStore from "../../../store/appointmentsStore";
-import { useEffect } from "react";
-import useClientsStore from "../../../store/clientsStore";
 import { FaRegCheckCircle } from "react-icons/fa";
 import { RiErrorWarningLine } from "react-icons/ri";
 import { MdOutlineClose } from "react-icons/md";
 import useAnalyticsStore from "../../../store/analyticsStore";
 import { formatMoney } from "../../../services/currencyUtils";
+import { getAppointmentServicesText } from "../../../services/appointmentDisplayUtils";
+import { formatTimeTo12Hour } from "../../../services/timeUtils";
 import { useTranslation } from "react-i18next";
 
 const AppointmentHistory = ({ clientData }) => {
   const { t, i18n } = useTranslation();
   const userData = useAnalyticsStore((state) => state.userData[0]);
+  const appointments = Array.isArray(clientData?.appointments)
+    ? clientData.appointments
+    : [];
+  const isArabic = i18n.language?.startsWith("ar");
+  const locale = isArabic ? "ar-SA" : "en-US";
 
-  const fetch = clientData?.appointments || [];
+  const formatDate = (dateValue) => {
+    if (!dateValue) return "—";
+    const date = new Date(`${dateValue}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return dateValue;
+    return date.toLocaleDateString(locale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
 
-  if (!clientData?.id)
+  const getStatusLabel = (status) => {
+    const labels = {
+      confirmed: t("appointments.confirmed"),
+      completed: t("clients.completed"),
+      pending: t("appointments.pending"),
+      cancelled: t("appointments.cancelled"),
+    };
+    return labels[status] || status || "—";
+  };
+
+  const getStatusIcon = (status) => {
+    if (status === "confirmed" || status === "completed") {
+      return <FaRegCheckCircle aria-hidden="true" />;
+    }
+    if (status === "pending") {
+      return <RiErrorWarningLine aria-hidden="true" />;
+    }
+    return <MdOutlineClose aria-hidden="true" />;
+  };
+
+  if (!clientData?.id) {
     return (
-      <div className="p-6 text-center text-gray-400">
-        Loading client data...
+      <div className="client-history-loading">
+        {t("clients.loadingClient")}
       </div>
     );
+  }
+
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 w-full">
-      {/* Header */}
-      <div className="mb-6">
-        <h2 className="text-lg font-semibold text-gray-800">
-          {t("appointments.title", "Appointment History")}
-        </h2>
-        <p className="text-sm text-gray-400">
-          All appointments for this client
-        </p>
+    <section className="client-history-panel">
+      <div className="client-history-heading">
+        <div>
+          <h2>{t("clients.appointmentHistory")}</h2>
+          <p>{t("clients.appointmentHistorySubtitle")}</p>
+        </div>
+        <span className="client-history-count">{appointments.length}</span>
       </div>
 
-      {/* Scrollable Container */}
-      <div className="overflow-x-auto appointments-table-container">
-        <div className="min-w-[700px]">
-          {/* Table Head */}
-          <div className="grid grid-cols-[25%_40%_20%_15%] gap-4 text-sm text-[#747B88] font-medium border-b pb-3 mb-4">
-            <span className="">
-              {t("appointments.tableService", "Service")}
-            </span>
-            <span className="">
-              {t("appointments.tableAppointment", "Date & Time")}
-            </span>
-            <span className="">{t("appointments.tableStatus", "Status")}</span>
-            <span className="text-right">
-              {t("appointments.tableAmount", "Amount")}
-            </span>
+      {appointments.length === 0 ? (
+        <div className="client-history-empty">
+          {t("clients.noAppointmentHistory")}
+        </div>
+      ) : (
+        <>
+          <div className="client-history-table-wrap">
+            <table className="client-history-table">
+              <thead>
+                <tr>
+                  <th>{t("appointments.tableService")}</th>
+                  <th>{t("clients.appointmentDateTime")}</th>
+                  <th>{t("appointments.tableStatus")}</th>
+                  <th>{t("appointments.tableAmount")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {appointments.map((appointment) => (
+                  <tr key={appointment.id}>
+                    <td className="client-history-service">
+                      {getAppointmentServicesText(appointment, isArabic) || "—"}
+                    </td>
+                    <td>
+                      <div className="client-history-date-time">
+                        <span>
+                          <Calendar aria-hidden="true" />
+                          {formatDate(appointment.date)}
+                        </span>
+                        <span dir="ltr">
+                          <Clock aria-hidden="true" />
+                          {formatTimeTo12Hour(appointment.time, i18n.language) ||
+                            "—"}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        className={`client-history-status ${appointment.status || "unknown"}`}
+                      >
+                        {getStatusIcon(appointment.status)}
+                        {getStatusLabel(appointment.status)}
+                      </span>
+                    </td>
+                    <td className="client-history-amount">
+                      {formatMoney(
+                        appointment.price,
+                        userData?.currency,
+                        i18n.language,
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
-          {/* Rows */}
-          <div className="space-y-4">
-            {fetch?.length === 0 && (
-              <div className="text-center text-gray-400 py-6">
-                No appointments yet
-              </div>
-            )}
-
-            {fetch?.map((app) => (
-              <div
-                key={app.id}
-                className="grid grid-cols-[25%_40%_20%_15%] gap-4 items-center border-b last:border-none pb-4"
-              >
-                {/* Service */}
-                <div className="font-medium text-gray-700">
-                  {i18n.language?.startsWith("ar")
-                    ? app?.services?.[0]?.service?.nameAr ||
-                      app?.services?.[0]?.serviceNameAr ||
-                      app?.services?.[0]?.serviceName ||
-                      app?.serviceName ||
-                      "غير محدد"
-                    : app?.services?.[0]?.service?.name ||
-                      app?.services?.[0]?.serviceName ||
-                      app?.serviceName ||
-                      "Unknown"}
-                </div>
-
-                {/* Date & Time */}
-                <div className="flex items-center gap-4 text-sm text-gray-500">
-                  <div className="flex items-center gap-1">
-                    <Calendar size={16} />
-                    <span>{app.date}</span>
+          <div className="client-history-mobile">
+            {appointments.map((appointment) => (
+              <article className="client-history-mobile-card" key={appointment.id}>
+                <div className="client-history-mobile-top">
+                  <div className="client-history-mobile-service">
+                    <strong>
+                      {getAppointmentServicesText(appointment, isArabic) || "—"}
+                    </strong>
+                    <span>{formatDate(appointment.date)}</span>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Clock size={16} />
-                    <span>{app.time}</span>
-                  </div>
-                </div>
-
-                {/* Status */}
-                <div>
                   <span
-                    className={`px-3 flex justify-center gap-1.5 items-center w-25 py-1 text-xs rounded-full font-medium ${
-                      app.status === "pending"
-                        ? "bg-yellow-100 text-yellow-600"
-                        : app.status === "confirmed"
-                          ? "bg-green-100 text-green-600"
-                          : "bg-gray-100 text-red-500"
-                    }`}
+                    className={`client-history-status ${appointment.status || "unknown"}`}
                   >
-                    {app.status === "confirmed" ? (
-                      <FaRegCheckCircle />
-                    ) : app.status === "pending" ? (
-                      <RiErrorWarningLine />
-                    ) : (
-                      <MdOutlineClose />
-                    )}{" "}
-                    {app.status}
+                    {getStatusIcon(appointment.status)}
+                    {getStatusLabel(appointment.status)}
                   </span>
                 </div>
-
-                {/* Amount */}
-                <div className="text-right font-semibold text-gray-800">
-                  {formatMoney(app.price, userData?.currency, i18n.language)}
+                <div className="client-history-mobile-bottom">
+                  <span dir="ltr">
+                    <Clock aria-hidden="true" />
+                    {formatTimeTo12Hour(appointment.time, i18n.language) || "—"}
+                  </span>
+                  <strong>
+                    {formatMoney(
+                      appointment.price,
+                      userData?.currency,
+                      i18n.language,
+                    )}
+                  </strong>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </section>
   );
 };
 

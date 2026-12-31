@@ -3,28 +3,28 @@ import { useParams } from "react-router-dom";
 import usePublicBookingStore from "../../store/publicBookingStore";
 import { useTranslation } from "react-i18next";
 import { formatMoney, getCurrencySymbol } from "../../services/currencyUtils";
-import { LuCheck, LuCalendar, LuUser, LuPhone, LuLanguages, LuPlus, LuFileText, LuTrash2, LuPackage, LuArrowRight, LuArrowLeft } from "react-icons/lu";
+import { LuCheck, LuUser, LuPhone, LuLanguages, LuPlus, LuFileText, LuTrash2, LuPackage, LuArrowRight, LuArrowLeft, LuStar } from "react-icons/lu";
 import useAnalyticsStore from "../../store/analyticsStore";
 import "./booking.css";
 import SocialMediaLinks from "./SocialMediaLinks";
-import AdvertisementBanner from "./AdvertisementBanner";
-import { advertisementService } from "../../services/advertisementService";
 import {
   calculateTotalDuration,
   getServiceTimeline,
   getAssignableWorkersForService,
   getWorkerBusyWindowsForAppointments,
   hasValidWorkerAssignment,
+  isBusinessClosedDate,
   padTime,
   formatTimeTo12Hour,
 } from "../../services/timeUtils";
 import useAvailableSlots from "../../hooks/useAvailableSlots";
-import { initServerTime, getServerTodayStr, getServerNow } from "../../services/serverTimeService";
+import { initServerTime, getSalonTodayStr } from "../../services/serverTimeService";
+import { publicBookingService } from "../../services/publicBookingService";
 
 const PackageBooking = ({ onBack }) => {
   const { uid } = useParams();
   const { t, i18n } = useTranslation();
-  const { providerInfo, packages, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, clientLoyaltyTotalConfirmed, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate, services } = usePublicBookingStore();
+  const { providerInfo, packages, workers, bookedSlots, isLoading, error, isSuccess, clientLoyaltyTier, clientLoyaltyVisits, isCheckingLoyalty, checkLoyaltyStatus, fetchProviderData, submitBooking, fetchBookedSlotsForDate, services } = usePublicBookingStore();
 
   // ✅ State variables
   const [step, setStep] = useState(1);
@@ -38,7 +38,11 @@ const PackageBooking = ({ onBack }) => {
   const [showNoteField, setShowNoteField] = useState(false);
   const [clientNote, setClientNote] = useState("");
   const [validationError, setValidationError] = useState(null);
-  const [ad, setAd] = useState(null);
+  const [eligibleReview, setEligibleReview] = useState(null);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewWorkerId, setReviewWorkerId] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const selectedServices = useMemo(() => selectedPackage?.services || [], [selectedPackage]);
 
   const {
@@ -56,24 +60,19 @@ const PackageBooking = ({ onBack }) => {
   }, [uid, fetchProviderData]);
 
   useEffect(() => {
-    if (!uid) return;
-    let mounted = true;
-    (async () => {
-      try {
-        const loaded = await advertisementService.getAdvertisement(uid);
-        if (mounted) setAd(loaded ? { ...loaded, backgroundColor: '#111827', textColor: '#FFFFFF' } : loaded);
-      } catch {
-        // ignore
-      }
-    })();
-    return () => { mounted = false; };
-  }, [uid]);
-
-  useEffect(() => {
     if (uid && selectedDate) {
       fetchBookedSlotsForDate(uid, selectedDate);
     }
   }, [uid, selectedDate, fetchBookedSlotsForDate]);
+
+  useEffect(() => {
+    if (!isSuccess || !uid || !clientPhone) return;
+    let active = true;
+    publicBookingService.checkEligibleReview(uid, clientPhone).then((result) => {
+      if (active) setEligibleReview(result?.eligible ? result : null);
+    });
+    return () => { active = false; };
+  }, [isSuccess, uid, clientPhone]);
 
   const servicesMap = useMemo(
     () => Object.fromEntries((services || []).map((service) => [service.id, service])),
@@ -100,6 +99,22 @@ const PackageBooking = ({ onBack }) => {
   );
 
   const formatPrice = (price) => formatMoney(price, providerInfo?.currency, i18n.language);
+
+  const dateOptions = useMemo(() => {
+    const todayStr = getSalonTodayStr(providerInfo?.country);
+    const [year, month, day] = todayStr.split('-').map(Number);
+    const start = new Date(year, month - 1, day);
+    return Array.from({ length: 14 }, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      return {
+        date,
+        dateKey,
+        isClosed: isBusinessClosedDate(dateKey, providerInfo),
+      };
+    });
+  }, [providerInfo]);
 
   const effectiveLoyaltyTier = useMemo(() => {
     if (!isPhoneVerified || !clientLoyaltyTier || !selectedPackage) return null;
@@ -238,12 +253,13 @@ const PackageBooking = ({ onBack }) => {
 
   const getSafeLocalDate = (dateStr) => {
     if (!dateStr) {
-      const now = getServerNow();
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [year, month, day] = getSalonTodayStr(providerInfo?.country).split('-').map(Number);
+      return new Date(year, month - 1, day);
     }
     const [year, month, day] = dateStr.split('-').map(Number);
     return new Date(year, month - 1, day);
   };
+
 
   const handleWorkerSelection = (serviceId, workerId) => {
     if (!workerId) {
@@ -276,14 +292,34 @@ const PackageBooking = ({ onBack }) => {
   };
 
   const dateStep = 2;
-  const detailsStep = hasWorkers ? 4 : 3;
-  const totalSteps = hasWorkers ? 4 : 3;
+  const workerStep = 3;
+  const detailsStep = 4;
+  const totalSteps = 4;
 
   const handleVerifyPhone = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     if (!clientPhone || clientPhone.replace(/\D/g, '').length < 8) return;
     await checkLoyaltyStatus(uid, clientPhone);
     setIsPhoneVerified(true);
+  };
+
+  const submitReview = async () => {
+    if (!eligibleReview?.appointment?.id || reviewRating < 1) return;
+    setIsSubmittingReview(true);
+    try {
+      await publicBookingService.createPublicReview(uid, {
+        appointmentId: eligibleReview.appointment.id,
+        phone: clientPhone,
+        rating: reviewRating,
+        comment: reviewComment,
+        workerId: reviewWorkerId || null,
+      });
+      setEligibleReview(null);
+    } catch (err) {
+      console.warn("Failed to submit package review:", err);
+    } finally {
+      setIsSubmittingReview(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -356,56 +392,100 @@ const PackageBooking = ({ onBack }) => {
   };
 
   if (isSuccess) {
+    const isArabic = i18n.language?.startsWith('ar');
+    const successDiscountAmount =
+      effectiveLoyaltyTier && selectedPackage
+        ? Math.max(
+            0,
+            (parseFloat(selectedPackage.packagePrice) || 0) -
+              getFinalPackagePrice(),
+          )
+        : 0;
     return (
-      <div className="booking-page success-state">
-        <div className="success-card shadow-xl">
-          <div className="success-icon">
-            <LuCheck size={40} />
-          </div>
-          <h2>{t('appointments.bookingSuccess', 'يسعدنا لقاؤكِ! تم تأكيد حجز الباقة 🌸')}</h2>
-          <p>{t('appointments.bookingSuccessDesc', 'تم تسجيل وتثبيت حجزكِ بنجاح في جدولنا. نحن بانتظاركِ بكل حب لتقديم أفضل تجربة تليق بكِ ✨')}</p>
-          <div className="success-details">
-            <div className="mb-2">
-              <strong className="block text-slate-400 text-xs uppercase mb-1">{t('packages.title', 'Package')}:</strong>
-              <div className="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-sm font-bold border border-blue-200 inline-block">
-                {i18n.language?.startsWith('ar') && selectedPackage?.name_ar ? selectedPackage.name_ar : selectedPackage?.name}
-              </div>
+      <div dir={isArabic ? 'rtl' : 'ltr'} className="mahjz-booking booking-page success-state booking-success-screen">
+        <div className={`booking-success-layout mahjz-success-new ${eligibleReview ? "booking-success-with-review" : ""}`} dir="ltr">
+          <div className="booking-success-confirmation" dir={isArabic ? 'rtl' : 'ltr'}>
+            <div className="booking-success-mark flex items-center justify-center rounded-full">
+              <LuCheck size={30} />
             </div>
-            <p className="mt-3"><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} - {formatTimeTo12Hour(selectedTime, i18n.language)}</p>
+            <h2 className="text-xl font-black leading-tight">
+              {t('appointments.bookingSuccess', 'تم تأكيد حجز الباقة بنجاح')}
+            </h2>
+            <p className="mb-0 text-sm font-medium leading-relaxed">
+              {t('appointments.bookingSuccessDesc', 'تم تسجيل موعدكِ بنجاح. نتطلع إلى لقائكِ.')}
+            </p>
+          </div>
+          <div className="booking-success-body p-3 sm:p-4" dir={isArabic ? 'rtl' : 'ltr'}>
+            <div className="booking-success-details success-details">
+              <div className="mb-2">
+                <strong className="block text-slate-400 text-xs uppercase mb-1">{t('packages.title', 'Package')}:</strong>
+                <div className="bg-mahj-violet-tint text-mahj-violet-dark px-3 py-1.5 rounded-mahj-md text-sm font-bold border border-mahj-line inline-block">
+                  {i18n.language?.startsWith('ar') && selectedPackage?.name_ar ? selectedPackage.name_ar : selectedPackage?.name}
+                </div>
+              </div>
+              <p className="mt-3"><strong>{t('appointments.date', 'Date')}:</strong> {new Date(selectedDate + 'T00:00:00').toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} - {formatTimeTo12Hour(selectedTime, i18n.language)}</p>
+              {effectiveLoyaltyTier && (
+                <div className="mt-3 rounded-mahj-md border border-mahj-line bg-mahj-violet-tint px-3 py-2.5 text-sm">
+                  <strong className="text-mahj-violet-dark">
+                    {isArabic ? 'مستوى الولاء:' : 'Loyalty tier:'} {effectiveLoyaltyTier.name}
+                  </strong>
+                  {successDiscountAmount > 0 && (
+                    <span className="ms-2 font-extrabold text-mahj-violet-dark">
+                      · {isArabic ? 'تم خصم' : 'Discount'} {formatPrice(successDiscountAmount)}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            {eligibleReview && (
+              <div className="booking-success-review rounded-mahj-lg border border-mahj-line bg-mahj-paper p-4 text-start">
+              <h3 className="font-extrabold text-mahj-ink">
+                {i18n.language?.startsWith('ar') ? 'قيّمي تجربتك' : 'Review your experience'}
+              </h3>
+              {eligibleReview.workers?.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {eligibleReview.workers.map((worker) => (
+                    <button key={worker.id} type="button" onClick={() => setReviewWorkerId(worker.id)} className={`rounded-mahj-md border px-3 py-2 text-xs font-bold ${reviewWorkerId === worker.id ? 'border-mahj-violet bg-mahj-violet-tint text-mahj-violet-dark' : 'border-mahj-line bg-white text-mahj-ink-soft'}`}>
+                      {i18n.language?.startsWith('ar') ? worker.name : worker.nameEn || worker.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="mt-3 flex justify-center gap-2">
+                {[1,2,3,4,5].map((rating) => (
+                  <button key={rating} type="button" onClick={() => setReviewRating(rating)} aria-label={`${rating}/5`}>
+                    <LuStar size={26} className={rating <= reviewRating ? 'fill-mahj-clay text-mahj-clay' : 'text-mahj-line'} />
+                  </button>
+                ))}
+              </div>
+              <textarea value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} maxLength={1000} className="mt-3 min-h-20 w-full rounded-mahj-md border border-mahj-line bg-white p-3 text-sm" />
+              <button type="button" onClick={submitReview} disabled={reviewRating < 1 || isSubmittingReview} className="mt-3 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 font-extrabold text-white disabled:opacity-50">
+                {isSubmittingReview ? (i18n.language?.startsWith('ar') ? 'جاري الإرسال...' : 'Submitting...') : (i18n.language?.startsWith('ar') ? 'إرسال التقييم' : 'Submit review')}
+              </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="booking-success-action min-h-11 rounded-mahj-md bg-mahj-ink px-4 py-3 font-bold text-white transition-colors hover:bg-mahj-ink-soft"
+            >
+              {isArabic ? 'العودة للرئيسية' : 'Back to home'}
+            </button>
           </div>
         </div>
       </div>
     );
   }
 
-  const defaultCoverImage = "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=2000";
-  const coverImage = providerInfo?.coverImageURL || defaultCoverImage;
-
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans relative" style={{ paddingTop: ad && ad.isEnabled ? '72px' : undefined }}>
-      {/* Dynamic Background */}
-      <div 
-        className="fixed inset-0 z-0 opacity-5 bg-cover bg-center"
-        style={{ backgroundImage: `url(${coverImage})`, filter: 'blur(30px)' }}
-      />
+    <div className="min-h-screen w-full bg-mahj-paper flex flex-col font-sans relative">
       
-      {ad && ad.isEnabled && (
-        <AdvertisementBanner
-          text={ad.text}
-          backgroundColor={ad.backgroundColor}
-          textColor={ad.textColor}
-          speed={ad.speed}
-          fontSize={ad.fontSize}
-          fixed={true}
-        />
-      )}
-      
-      <div className="flex-1 w-full max-w-4xl mx-auto px-4 py-6 md:py-10 relative z-10 flex flex-col">
-        {/* Top Bar Navigation */}
-        <div className="flex justify-between items-center mb-6">
+      <div className="flex-1 w-full relative z-10 flex flex-col">
+        {/* Compact flow header */}
+        <div className="flex h-16 items-center justify-between border-b border-mahj-line bg-white px-4 sm:px-6 md:px-8">
           <button 
             onClick={handleBackStep}
-            className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40"
+            className="flex min-h-10 items-center gap-2 text-sm font-bold text-mahj-ink-soft transition-colors hover:text-mahj-violet"
           >
             <span className={i18n.language?.startsWith('ar') ? 'rotate-180' : ''}>←</span>
             {t('common.back', 'Back')}
@@ -416,38 +496,15 @@ const PackageBooking = ({ onBack }) => {
               const newLang = i18n.language?.startsWith('ar') ? 'en' : 'ar';
               i18n.changeLanguage(newLang);
             }}
-            className="flex items-center gap-2 bg-white/60 backdrop-blur-md hover:bg-white/90 px-4 py-2 rounded-full text-sm font-bold text-slate-700 transition-all shadow-sm border border-white/40 ms-auto"
+            className="flex min-h-10 items-center gap-3 border-s border-mahj-line ps-4 text-sm font-bold text-mahj-ink-soft transition-colors hover:text-mahj-violet ms-auto"
           >
             <LuLanguages size={16} />
             {i18n.language?.startsWith('ar') ? 'English' : 'العربية'}
           </button>
         </div>
 
-        <div className="bg-white/80 backdrop-blur-xl shadow-2xl rounded-3xl overflow-hidden border border-white/50">
-          {/* Header */}
-          <div className="bg-gradient-to-br from-emerald-900 to-emerald-800 text-white p-6 md:p-8 relative overflow-hidden flex items-center gap-6">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
-            
-            <div className="relative z-10 shrink-0">
-              {(providerInfo.photoURL || providerInfo.logoURL) ? (
-                <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden shadow-lg ring-2 ring-white/20 bg-white">
-                  <img src={providerInfo.photoURL || providerInfo.logoURL} alt={providerInfo.displayName || providerInfo.name} className="w-full h-full object-cover" />
-                </div>
-              ) : (
-                <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-3xl font-black shadow-lg ring-2 ring-white/20">
-                  {(providerInfo.displayName || providerInfo.name || "B")?.charAt(0).toUpperCase()}
-                </div>
-              )}
-            </div>
-            
-            <div className="relative z-10 flex-1">
-              <h1 className="text-2xl md:text-3xl font-black mb-1">{providerInfo.displayName || providerInfo.name}</h1>
-              <p className="text-emerald-100 text-sm font-medium">{t('packages.bookPackage', 'Book a Package')}</p>
-            </div>
-          </div>
-
-        <div className="booking-body p-6 md:p-8">
+        <div className="flex flex-1 flex-col overflow-hidden bg-white">
+        <div className={`booking-body p-4 sm:p-6 md:p-8 ${step === detailsStep ? 'pb-28 lg:pb-8' : ''}`}>
           {error && (
             <div className="error-alert p-4 bg-rose-50 text-rose-600 rounded-xl mb-6 border border-rose-100 flex items-center gap-3 animate-shake font-medium text-sm">
               <span className="text-xl">⚠️</span>
@@ -456,7 +513,7 @@ const PackageBooking = ({ onBack }) => {
           )}
           
           {validationError && (
-            <div className="fixed inset-0 z-10000 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
+            <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
               <div className="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl border border-slate-100 text-center animate-in zoom-in-95 duration-300">
                 <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
                   <span className="text-3xl">⚠️</span>
@@ -478,11 +535,25 @@ const PackageBooking = ({ onBack }) => {
           )}
           
           {/* Progress Steps */}
-          <div className="steps-indicator flex justify-center mb-8 gap-2">
-            {Array.from({ length: totalSteps }, (_, i) => i + 1).map((s) => (
-              <div key={s} className={`step-dot w-3 h-3 rounded-full transition-colors ${step >= s ? 'bg-blue-600' : 'bg-slate-200'}`}></div>
-            ))}
-          </div>
+          <ol className="mb-6 flex items-center overflow-x-auto px-1" aria-label={i18n.language?.startsWith('ar') ? 'خطوات حجز الباقة' : 'Package booking steps'}>
+            {(i18n.language?.startsWith('ar')
+              ? ["الباقة", "الوقت", "الأخصائية", "البيانات"]
+              : ["Package", "Time", "Specialist", "Details"]
+            ).slice(0, totalSteps).map((label, index) => {
+              const stepNumber = index + 1;
+              const isComplete = step > stepNumber;
+              const isCurrent = step === stepNumber;
+              return (
+                <li key={label} className={`flex min-w-0 items-center ${index < totalSteps - 1 ? 'flex-1' : 'shrink-0'}`}>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${isComplete ? 'bg-mahj-ok text-white' : isCurrent ? 'bg-mahj-violet text-white' : 'bg-mahj-fill text-mahj-muted'}`}>
+                    {isComplete ? <LuCheck size={14} /> : stepNumber}
+                  </span>
+                  <span className={`mx-2 hidden whitespace-nowrap text-xs font-bold sm:block ${isCurrent ? 'text-mahj-ink' : 'text-mahj-muted'}`}>{label}</span>
+                  {index < totalSteps - 1 && <span className={`mx-2 h-px min-w-3 flex-1 ${isComplete ? 'bg-mahj-ok' : 'bg-mahj-line'}`} />}
+                </li>
+              );
+            })}
+          </ol>
 
           {/* Step 1: Select Package */}
           {step === 1 && (
@@ -494,18 +565,19 @@ const PackageBooking = ({ onBack }) => {
                   {t('packages.noPackages', 'No packages available.')}
                 </div>
               ) : (
-                <div className="services-grid gap-4 flex flex-col pb-24">
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+                  <div className="grid grid-cols-1 gap-3 pb-24 sm:grid-cols-2 lg:pb-0">
                   {packages.map((pkg) => {
                     const isSelected = selectedPackage?.id === pkg.id;
                     return (
                       <div
                         key={pkg.id}
                         onClick={() => setSelectedPackage(pkg)}
-                        className={`package-card p-4 rounded-xl border-2 cursor-pointer transition-all ${isSelected ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-100 hover:border-slate-300 bg-white'}`}
+                        className={`package-card w-full p-4 rounded-mahj-lg border text-start cursor-pointer transition-all ${isSelected ? 'border-mahj-violet bg-mahj-violet-tint shadow-sm' : 'border-mahj-line hover:border-mahj-violet/40 bg-white'}`}
                       >
                         <div className="flex justify-between items-start mb-3">
                           <div className="flex items-start gap-3 flex-1 me-3">
-                            <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] select-none ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-200 bg-white text-slate-400'}`}>
+                            <div className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors font-bold text-[10px] select-none ${isSelected ? 'bg-mahj-violet border-mahj-violet text-white' : 'border-mahj-line bg-white text-mahj-muted'}`}>
                               {isSelected ? <LuCheck size={14} /> : <LuPackage size={14} />}
                             </div>
                             <div>
@@ -549,50 +621,48 @@ const PackageBooking = ({ onBack }) => {
                     );
                   })}
                 </div>
-              )}
-
-              {selectedPackage && (
-                <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] z-50 animate-in slide-in-from-bottom duration-300">
-                  <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="text-xs text-blue-600 font-bold uppercase mb-1">
-                        {i18n.language?.startsWith('ar') && selectedPackage.name_ar ? selectedPackage.name_ar : selectedPackage.name}
+                  <aside className="hidden lg:block">
+                    <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                      <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص الحجز' : 'Your booking'}</h3>
+                      <div className="mt-3 border-b border-mahj-line pb-3">
+                        <div className="font-bold text-mahj-ink">{selectedPackage ? (selectedPackage.name_ar || selectedPackage.name) : (i18n.language?.startsWith('ar') ? 'لم تختاري باقة' : 'No package selected')}</div>
+                        {selectedPackage && (
+                          <div className="mt-1 text-xs text-mahj-muted">{selectedPackage.totalDuration} {i18n.language?.startsWith('ar') ? 'دقيقة تقريباً' : 'minutes in total'}</div>
+                        )}
                       </div>
-                      <div className="flex items-center gap-3">
-                        <div className="text-xl font-black text-slate-900">
-                          {formatPrice(selectedPackage.packagePrice)}
-                        </div>
-                        <div className="text-xs text-slate-400 bg-slate-50 px-2 py-1 rounded border border-slate-100 font-medium">
-                          {selectedPackage.totalDuration} {t('common.minutes', 'min')}
-                        </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-sm font-bold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'الإجمالي' : 'Total'}</span>
+                        <span className="text-xl font-extrabold text-mahj-ink">{formatPrice(selectedPackage?.packagePrice || 0)}</span>
                       </div>
+                      <button
+                        type="button"
+                        onClick={handleNextStep}
+                        disabled={!selectedPackage}
+                        className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"
+                      >
+                        {i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue'}
+                      </button>
                     </div>
-                    <button
-                      onClick={handleNextStep}
-                      className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 active:scale-95 transition-all shadow-lg shadow-blue-100"
-                    >
-                      {t('common.continue', 'Continue')}
-                    </button>
-                  </div>
+                  </aside>
                 </div>
               )}
+
             </div>
           )}
 
           {/* Step: Select Workers (only if workers exist) */}
-          {step === 3 && hasWorkers && (
+          {step === workerStep && (
             <div className="step-content animate-fade-in">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <section className="min-w-0">
               <h2 className="text-lg font-bold text-slate-800 mb-1">{t('workers.selectWorker')}</h2>
               <p className="text-sm text-slate-400 mb-5">{t('workers.specializationsHint')}</p>
 
               {providerInfo?.useWorkerFilter && (
-                <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2 duration-500">
-                  <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 font-bold text-lg">
-                    ⚠️
-                  </div>
+                <div className="mb-6 flex items-start gap-3 rounded-mahj-md border border-mahj-line bg-mahj-violet-tint p-3" role="alert">
                   <div>
-                    <h4 className="font-bold text-amber-900 text-sm mb-1">{t('workers.workerSelectionRequired', 'Staff Selection Required')}</h4>
-                    <p className="text-xs text-amber-800/80 leading-relaxed font-medium">
+                   <h4 className="mb-1 text-sm font-bold text-mahj-violet-dark">{t('workers.workerSelectionRequired', 'Staff Selection Required')}</h4>
+                   <p className="text-xs font-medium leading-relaxed text-mahj-ink-soft">
                       {t('workers.workerSelectionRequiredDesc', 'You must select a staff member for each service in order to complete your booking.')}
                     </p>
                   </div>
@@ -604,17 +674,17 @@ const PackageBooking = ({ onBack }) => {
                   const available = getWorkersForService(srv.id);
                   const selectedWorkerId = workerSelections[srv.id] || null;
                   return (
-                    <div key={srv.id} className="bg-slate-50 rounded-xl border border-slate-200 p-4">
-                      <h4 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                    <div key={srv.id} className="rounded-mahj-lg border border-mahj-line bg-mahj-paper p-4">
+                      <h4 className="text-sm font-extrabold text-mahj-ink mb-3 flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-mahj-violet"></span>
                         {i18n.language?.startsWith('ar') && srv.name_ar ? srv.name_ar : srv.name}
                       </h4>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {!providerInfo?.useWorkerFilter && (
                           <button
                             type="button"
                             onClick={() => handleWorkerSelection(srv.id, null)}
-                            className={`p-3 rounded-xl border-2 text-start transition-all ${!selectedWorkerId ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                            className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-mahj-md border p-3 text-center transition-colors ${!selectedWorkerId ? 'border-mahj-violet bg-mahj-violet-tint text-mahj-violet-dark' : 'border-mahj-line bg-white text-mahj-ink-soft hover:border-mahj-violet/40'}`}
                           >
                             <div className="flex items-center gap-2">
                               <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${!selectedWorkerId ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'}`}>✦</div>
@@ -630,7 +700,7 @@ const PackageBooking = ({ onBack }) => {
                             key={w.id}
                             type="button"
                             onClick={() => handleWorkerSelection(srv.id, w.id)}
-                            className={`p-3 rounded-xl border-2 text-start transition-all ${selectedWorkerId === w.id ? 'border-blue-600 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                            className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-mahj-md border p-3 text-center transition-colors ${selectedWorkerId === w.id ? 'border-mahj-violet bg-mahj-violet-tint text-mahj-violet-dark' : 'border-mahj-line bg-white text-mahj-ink-soft hover:border-mahj-violet/40'}`}
                           >
                             <div className="flex items-center gap-2">
                               <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${selectedWorkerId === w.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
@@ -654,45 +724,62 @@ const PackageBooking = ({ onBack }) => {
                 })}
               </div>
 
-              <div className="flex gap-3">
-                <button onClick={handleBackStep} className="w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors">
-                  {t('common.back')}
-                </button>
-                <button
-                  onClick={handleNextStep}
-                  className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors"
-                >
-                  {t('common.continue')}
-                </button>
+              </section>
+              <aside className="hidden lg:block">
+                <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                  <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص الحجز' : 'Your booking'}</h3>
+                  <div className="mt-3 border-b border-mahj-line pb-3">
+                    <div className="font-bold text-mahj-ink">{selectedPackage?.name_ar || selectedPackage?.name}</div>
+                    <div className="mt-1 text-xs text-mahj-muted">{selectedPackage?.totalDuration} {i18n.language?.startsWith('ar') ? 'دقيقة تقريباً' : 'minutes in total'}</div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-sm font-bold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'الإجمالي' : 'Total'}</span>
+                    <span className="text-xl font-extrabold text-mahj-ink">{formatPrice(selectedPackage?.packagePrice || 0)}</span>
+                  </div>
+                  <button type="button" onClick={handleNextStep} className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white">
+                    {i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue'}
+                  </button>
+                </div>
+              </aside>
               </div>
-
             </div>
           )}
 
           {/* Step: Select Date */}
-          {step === 2 && (
+          {step === dateStep && (
             <div className="step-content animate-fade-in">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <section className="min-w-0">
               <h2 className="text-lg font-bold text-slate-800 mb-4">{t('appointments.selectDate', 'Select Date & Time')}</h2>
 
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 mb-6 relative flex items-center">
-                <LuCalendar className="text-slate-400 ms-2 shrink-0" size={20} />
-                <input
-                  type="date"
-                  className="w-full bg-transparent border-none outline-none ps-3 text-slate-700 font-medium cursor-pointer"
-                  value={selectedDate}
-                  onChange={(e) => {
-                    setSelectedDate(e.target.value);
-                    setSelectedTime("");
-                  }}
-                  min={getServerTodayStr()}
-                />
+              <div className="mb-5 flex gap-2 overflow-x-auto pb-2" dir={i18n.language?.startsWith('ar') ? 'rtl' : 'ltr'}>
+                {dateOptions.map(({ date, dateKey, isClosed }) => {
+                  const isSelected = selectedDate === dateKey;
+                  const weekday = new Intl.DateTimeFormat(i18n.language?.startsWith('ar') ? 'ar-SA' : 'en-US', { weekday: 'short' }).format(date);
+                  return (
+                    <button
+                      key={dateKey}
+                      type="button"
+                      aria-label={`${weekday} ${date.getDate()}${isClosed ? `, ${i18n.language?.startsWith('ar') ? 'مغلق' : 'Closed'}` : ''}`}
+                      disabled={isClosed}
+                      onClick={() => {
+                        setSelectedDate(dateKey);
+                        setSelectedTime("");
+                      }}
+                      className={`flex w-16 shrink-0 flex-col items-center rounded-mahj-md border px-2 py-3 transition-colors ${isClosed ? 'cursor-not-allowed border-mahj-line bg-mahj-fill text-mahj-muted opacity-60' : isSelected ? 'border-mahj-clay bg-mahj-clay text-white' : 'border-mahj-line bg-white text-mahj-ink hover:border-mahj-clay/50'}`}
+                    >
+                      <span className={`text-[11px] font-semibold ${isClosed ? 'line-through decoration-mahj-clay' : isSelected ? 'text-white/85' : 'text-mahj-muted'}`}>{weekday}</span>
+                      <span className={`mt-1 block text-lg font-black tabular-nums ${isClosed ? 'line-through decoration-mahj-clay' : ''}`}>{date.getDate()}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {selectedDate && (
                 <div className="mb-6 animate-fade-in">
                   <h3 className="text-md font-bold text-slate-700 mb-3">{t('modal.availableSlots', 'Available Slots')}</h3>
                   {isLoadingAvailableSlots ? (
-                    <div className="flex justify-center p-4"><div className="spinner-small border-blue-600"></div></div>
+                    null
                   ) : availabilityError ? (
                     <div className="p-4 bg-rose-50 text-rose-700 rounded-lg text-center text-sm font-medium border border-rose-200">
                       {i18n.language?.startsWith("ar")
@@ -707,15 +794,15 @@ const PackageBooking = ({ onBack }) => {
                       </button>
                     </div>
                   ) : availableSlots.length > 0 ? (
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                       {availableSlots.map(slot => (
                         <button
                           key={slot}
                           type="button"
                           onClick={() => setSelectedTime(slot)}
                           className={`py-2 rounded-lg text-sm font-semibold transition-all border outline-none ${selectedTime === slot
-                            ? "border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-200"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600"
+                            ? "border-mahj-violet bg-mahj-violet text-white shadow-sm"
+                            : "border-mahj-line bg-white text-mahj-ink-soft hover:border-mahj-violet/40"
                             }`}
                         >
                           {formatTimeTo12Hour(slot, i18n.language)}
@@ -732,20 +819,20 @@ const PackageBooking = ({ onBack }) => {
                 </div>
               )}
 
-              <div className="flex gap-3">
-                <button
-                  onClick={handleBackStep}
-                  className="w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors"
-                >
-                  {t('common.back', 'Back')}
-                </button>
-                <button
-                  onClick={handleNextStep}
-                  disabled={!selectedDate || !selectedTime}
-                  className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
-                >
-                  {t('common.continue', 'Continue')}
-                </button>
+              </section>
+              <aside className="hidden lg:block">
+                <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                  <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص الحجز' : 'Your booking'}</h3>
+                  <div className="mt-3 border-b border-mahj-line pb-3">
+                    <div className="font-bold text-mahj-ink">{selectedPackage?.name_ar || selectedPackage?.name}</div>
+                    {selectedDate && selectedTime && <div className="mt-1 text-xs font-bold text-mahj-clay-dark">{selectedDate} · {formatTimeTo12Hour(selectedTime, i18n.language)}</div>}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between"><span className="text-sm font-bold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'الإجمالي' : 'Total'}</span><span className="text-xl font-extrabold text-mahj-ink">{formatPrice(selectedPackage?.packagePrice || 0)}</span></div>
+                  <button type="button" onClick={handleNextStep} disabled={!selectedDate || !selectedTime} className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">
+                    {i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue'}
+                  </button>
+                </div>
+              </aside>
               </div>
             </div>
           )}
@@ -767,7 +854,8 @@ const PackageBooking = ({ onBack }) => {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit}>
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <form onSubmit={handleSubmit} className="min-w-0">
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-slate-700 mb-1">{t('clients.infoName', 'Full Name')}</label>
                   <div className="relative">
@@ -899,68 +987,47 @@ const PackageBooking = ({ onBack }) => {
                   )}
                 </div>
 
-                <div className="summary-card bg-slate-50 p-4 rounded-xl border border-slate-100 mb-6">
-                  <div className="mb-3 border-b border-slate-200 pb-3">
-                    <span className="text-xs text-slate-400 font-bold uppercase mb-2 block">{t('packages.title', 'Package')}:</span>
-                    <div className="font-bold text-blue-700 text-lg">
-                      {i18n.language?.startsWith('ar') && selectedPackage?.name_ar ? selectedPackage.name_ar : selectedPackage?.name}
-                    </div>
-                    <div className="text-xs text-slate-500 mt-1">
+              </form>
+              <aside className="hidden lg:block">
+                <div className="sticky top-6 rounded-mahj-lg border border-mahj-line bg-mahj-paper p-5">
+                  <h3 className="text-sm font-extrabold text-mahj-muted">{i18n.language?.startsWith('ar') ? 'ملخص حجزك' : 'Your booking'}</h3>
+                  <div className="mt-3 border-b border-mahj-line pb-3">
+                    <div className="font-bold text-mahj-ink">{i18n.language?.startsWith('ar') && selectedPackage?.name_ar ? selectedPackage.name_ar : selectedPackage?.name}</div>
+                    <div className="mt-1 text-xs text-mahj-muted">
                       {(selectedPackage?.services || []).length} {t('services.serviceName', 'Services')} • {selectedPackage?.totalDuration} {t('common.minutes', 'min')}
                     </div>
                   </div>
-                  <p className="text-sm text-slate-500 flex justify-between items-center">
-                    <span className="font-bold">{t('loyalty.finalPrice', 'Final Price')}:</span>
-                    <span className="font-black text-xl text-blue-600 flex items-center gap-1.5">
-                      <span className="text-xs px-1 py-0.5 rounded bg-blue-50 border border-blue-100 uppercase mt-1">{getCurrencySymbol(providerInfo?.currency)}</span>
-                      {formatPrice(getFinalPackagePrice())}
-                    </span>
-                  </p>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-sm font-bold text-mahj-muted">{t('loyalty.finalPrice', 'Final Price')}</span>
+                    <span className="text-xl font-extrabold text-mahj-ink">{formatPrice(getFinalPackagePrice())}</span>
+                  </div>
                   {effectiveLoyaltyTier && (
-                    <div className="text-end text-xs font-bold text-amber-500 mt-1">
-                      <span className="line-through text-slate-400 me-2">{formatPrice(selectedPackage?.packagePrice)}</span>
+                    <div className="mt-1 text-end text-xs font-bold text-amber-500">
+                      <span className="line-through text-mahj-muted me-2">{formatPrice(selectedPackage?.packagePrice)}</span>
                       {t('packages.savings', 'Savings')}
                     </div>
                   )}
-                </div>
-
-                <div className="flex gap-3">
                   <button
                     type="button"
-                    onClick={handleBackStep}
-                    disabled={isLoading}
-                    className="w-1/3 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200 transition-colors disabled:opacity-50"
+                    onClick={handleVerifyPhone}
+                    disabled={isPhoneVerified || isCheckingLoyalty || !clientPhone || clientPhone.replace(/\D/g, '').length < 8}
+                    className="mt-5 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"
                   >
-                    {t('common.back', 'Back')}
+                    {isCheckingLoyalty ? (i18n.language?.startsWith('ar') ? 'جاري التحقق...' : 'Checking...') : isPhoneVerified ? (i18n.language?.startsWith('ar') ? 'تم التحقق' : 'Verified') : t('loyalty.verifyPhone', 'Verify Phone')}
                   </button>
-                  
-                  {!isPhoneVerified ? (
+                  {isPhoneVerified && (
                     <button
                       type="button"
-                      onClick={handleVerifyPhone}
-                      disabled={isCheckingLoyalty || !clientPhone || clientPhone.replace(/\D/g, '').length < 8}
-                      className="w-2/3 bg-amber-500 text-white rounded-xl font-black text-[15px] hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    >
-                      {isCheckingLoyalty ? (
-                        <div className="spinner-small border-white"></div>
-                      ) : (
-                        <>
-                          <LuCheck size={20} />
-                          {t('loyalty.verifyPhone', 'Verify Phone')}
-                        </>
-                      )}
-                    </button>
-                  ) : (
-                    <button
-                      type="submit"
+                      onClick={handleSubmit}
                       disabled={isLoading || !clientName || !clientPhone}
-                      className="w-2/3 py-3 bg-blue-600 text-white rounded-xl font-bold flex justify-center items-center gap-2 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-200"
+                      className="mt-2 min-h-11 w-full rounded-mahj-md bg-mahj-violet px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50"
                     >
-                      {isLoading ? <div className="spinner-small"></div> : t('common.submit', 'Confirm Booking')}
+                      {t('common.submit', 'Confirm Booking')}
                     </button>
                   )}
                 </div>
-              </form>
+              </aside>
+              </div>
             </div>
           )}
 
@@ -968,6 +1035,29 @@ const PackageBooking = ({ onBack }) => {
       </div>
       </div>
 
+      <div className="fixed inset-x-0 bottom-0 z-[100] border-t border-mahj-line bg-white p-3 shadow-[0_-15px_30px_rgba(23,26,43,0.08)] lg:hidden">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
+          <div>
+            <div className="text-xs text-mahj-muted">{selectedPackage?.name_ar || selectedPackage?.name}</div>
+            <div className="text-xl font-black text-mahj-ink">{formatPrice(step === detailsStep ? getFinalPackagePrice() : (selectedPackage?.packagePrice || 0))}</div>
+          </div>
+          {step === detailsStep ? (
+            !isPhoneVerified ? (
+              <button type="button" onClick={handleVerifyPhone} disabled={isCheckingLoyalty || !clientPhone || clientPhone.replace(/\D/g, '').length < 8} className="min-h-11 rounded-mahj-md bg-mahj-violet px-5 text-sm font-extrabold text-white disabled:opacity-50">
+                {isCheckingLoyalty ? (i18n.language?.startsWith('ar') ? 'جاري التحقق...' : 'Checking...') : t('loyalty.verifyPhone', 'Verify Phone')}
+              </button>
+            ) : (
+              <button type="button" onClick={handleSubmit} disabled={isLoading || !clientName || !clientPhone} className="min-h-11 rounded-mahj-md bg-mahj-violet px-5 text-sm font-extrabold text-white disabled:opacity-50">
+                {t('common.submit', 'Confirm Booking')}
+              </button>
+            )
+          ) : (
+            <button type="button" onClick={handleNextStep} disabled={(step === 1 && !selectedPackage) || (step === dateStep && (!selectedDate || !selectedTime))} className="min-h-11 rounded-mahj-md bg-mahj-violet px-5 text-sm font-extrabold text-white disabled:opacity-50">
+              {i18n.language?.startsWith('ar') ? 'متابعة' : 'Continue'}
+            </button>
+          )}
+        </div>
+      </div>
       <SocialMediaLinks socialMedia={providerInfo?.socialMedia} />
 
     </div>

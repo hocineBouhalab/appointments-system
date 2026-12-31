@@ -497,8 +497,9 @@ export const triggerColorizeServicesJob = async (
   const businessId = req.businessId;
   const { all = false, force = true } = req.body || {};
 
-  // If user is admin and explicitly requests all=true, target all businesses
-  const targetBusinessId = all && req.user?.role === "admin" ? undefined : businessId;
+  // Only superAdmin can trigger colorization across all businesses
+  const targetBusinessId =
+    all && req.user?.role === "superAdmin" ? undefined : businessId;
 
   const job = await enqueueColorizeServicesJob({
     businessId: targetBusinessId,

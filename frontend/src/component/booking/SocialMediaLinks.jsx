@@ -47,7 +47,7 @@ const SocialMediaLinks = ({ socialMedia }) => {
   if (activeLinks.length === 0) return null;
 
   return (
-    <div className="fixed bottom-6 start-6 z-[100] flex flex-col gap-3 animate-in slide-in-from-bottom-10 fade-in duration-500">
+    <div className="fixed bottom-20 start-4 z-[100] flex flex-col gap-2 md:hidden animate-in slide-in-from-bottom-10 fade-in duration-500">
       {activeLinks.map((link) => (
         <a
           key={link.key}
