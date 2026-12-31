@@ -10,7 +10,12 @@ async function main() {
 
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(73100421, 1)`;
+      await tx.$queryRaw`
+        WITH advisory_lock AS MATERIALIZED (
+          SELECT pg_advisory_xact_lock(73100421, 1)
+        )
+        SELECT 1 FROM advisory_lock
+      `;
 
       const enumValue = await tx.$queryRaw<Array<{ present: boolean }>>`
         SELECT EXISTS (
